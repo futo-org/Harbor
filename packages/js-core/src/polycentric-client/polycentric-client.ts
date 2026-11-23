@@ -42,10 +42,6 @@ import {
 } from '@polycentric/rs-core-wasm/generated';
 import type { LoginId } from '../platform-interfaces/login-repository';
 
-/** The (collection, signer) event stream of `key`. */
-const streamId = (key: Proto.EventKey): string =>
-  `${key.collection}:${key.signedBy?.keyType}:${bytesToHex(key.signedBy?.key ?? new Uint8Array())}`;
-
 /**
  * PolycentricClient is the top level API for the Polycentric SDK.
  */
@@ -1316,3 +1312,7 @@ export class PolycentricClient {
     return this.storageHandle;
   }
 }
+
+/** The (collection, signer) event stream of `key`. */
+const streamId = (key: Proto.EventKey): string =>
+  `${key.collection}:${key.signedBy?.keyType}:${bytesToHex(key.signedBy?.key ?? new Uint8Array())}`;
