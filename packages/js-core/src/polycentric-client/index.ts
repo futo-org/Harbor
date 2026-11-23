@@ -1,12 +1,5 @@
 export { PolycentricClient } from './polycentric-client';
-export type {
-  PolycentricClientConfig,
-  KeyPair,
-  CreateEventArgs,
-  NewBlob,
-  CreatedEvent,
-  IdentityDeletionResult,
-} from './polycentric-client';
+export type * from './types';
 
 export { IdentityManager } from './identity-manager';
 export type {

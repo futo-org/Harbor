@@ -3,13 +3,20 @@ import { EventService, type ServerPushResult } from './event-service';
 import { IdentityManager } from './identity-manager';
 import { LoginManager } from './login-manager';
 import { PairingSessionManager } from './pairing-session-manager';
-import { COLLECTION, SyncStrategy, type Collection } from '../constants';
-import { sha256 } from '@noble/hashes/sha2.js';
 import type {
-  ICryptoManager,
-  IFileStoreDriver,
-  IStorageDriver,
-} from '../platform-interfaces';
+  BuildEventArgs,
+  BuiltEvent,
+  CommitEventArgs,
+  CreateEventArgs,
+  CreatedEvent,
+  IdentityDeletionResult,
+  KeyPair,
+  LocalBundle,
+  PolycentricClientConfig,
+} from './types';
+import { COLLECTION, SyncStrategy } from '../constants';
+import { sha256 } from '@noble/hashes/sha2.js';
+import type { ICryptoManager, IStorageDriver } from '../platform-interfaces';
 import * as Proto from '../proto/v2';
 import { StorageHandle } from '../data-store/storage-handle';
 import { FileStore } from '../file-store/file-store';
@@ -35,98 +42,9 @@ import {
 } from '@polycentric/rs-core-wasm/generated';
 import type { LoginId } from '../platform-interfaces/login-repository';
 
-type CoreType = PolycentricCoreLike;
-
 /** The (collection, signer) event stream of `key`. */
 const streamId = (key: Proto.EventKey): string =>
   `${key.collection}:${key.signedBy?.keyType}:${bytesToHex(key.signedBy?.key ?? new Uint8Array())}`;
-
-export interface KeyPair {
-  keyType: Proto.KeyType;
-  privateKey: Proto.PrivateKey;
-  publicKey: Proto.PublicKey;
-}
-
-export type LocalBundle = {
-  signedEvent: Proto.SignedEvent;
-  contentBytes?: Uint8Array;
-};
-
-export type BuildEventArgs = {
-  identityKey: string;
-  collection: Collection | number;
-  signer: Proto.PublicKey;
-  content: Proto.Content;
-};
-
-export type BuiltEvent = {
-  event: Proto.Event;
-  eventKey: Proto.EventKey;
-  contentBytes: Uint8Array;
-};
-
-export type CommitEventArgs = {
-  owner: string;
-  signedEvent: Proto.SignedEvent;
-  content: Proto.Content;
-  contentBytes: Uint8Array;
-};
-
-export type NewBlob = {
-  digest: Proto.ContentDigest;
-  bytes: Uint8Array;
-};
-
-export type CreateEventArgs = {
-  collection: Collection | number;
-  content: Proto.Content;
-  blobs?: NewBlob[];
-};
-
-export type IdentityDeletionResult = {
-  server: string;
-  deleted: boolean;
-  error?: unknown;
-};
-
-export type CreatedEvent = {
-  signedEvent: Proto.SignedEvent;
-  event: Proto.Event;
-  eventKey: Proto.EventKey;
-  signer: Proto.PublicKey;
-  eventBytes: Uint8Array;
-  content: Proto.Content;
-  contentBytes: Uint8Array;
-  blobs: NewBlob[];
-};
-
-/**
- * PolycentricClientConfig defines the dependencies and configuration for a PolycentricClient.
- */
-export interface PolycentricClientConfig {
-  /**
-   * The uniffi-generated `PolycentricCore` instance from
-   * `@polycentric/react-native`. Owns crypto, local stores, image
-   * processing, and gRPC client transport.
-   */
-  core: CoreType;
-  storageDriver: IStorageDriver;
-  filestoreDriver: IFileStoreDriver;
-  /**
-   * gRPC-web URLs the client should start with. Used to seed
-   * `client.servers` before `initialize()` fetches each server's
-   * `ServerInfo`.
-   */
-  seedServers?: string[];
-  /**
-   * False when the storage drivers do not survive a restart (e.g. the
-   * in-memory fallback used when private browsing blocks IndexedDB).
-   * UIs should not offer identity creation/pairing in that case.
-   */
-  persistentStorage?: boolean;
-  /** Stamped on every event this client builds. */
-  application?: Proto.Application;
-}
 
 /**
  * PolycentricClient is the top level API for the Polycentric SDK.
@@ -139,7 +57,7 @@ export class PolycentricClient {
   public readonly identityManager = new IdentityManager(this);
   public readonly pairingSessionManager = new PairingSessionManager(this);
 
-  public readonly core: CoreType;
+  public readonly core: PolycentricCoreLike;
 
   public currentKeyPair: KeyPair | null = null;
   /** The identity key the current key pair is actively using. Set by publishIdentity or claimIdentity. */

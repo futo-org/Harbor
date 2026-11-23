@@ -5,11 +5,8 @@ import type {
   LoginId,
   LoginStatus,
 } from '../platform-interfaces/login-repository';
-import type {
-  KeyPair,
-  LocalBundle,
-  PolycentricClient,
-} from './polycentric-client';
+import type { PolycentricClient } from './polycentric-client';
+import type { KeyPair, LocalBundle } from './types';
 import * as Proto from '../proto/v2';
 import { KeyType, PrivateKey, PublicKey } from '../proto/v2';
 import { bytesToHex } from '../utils/hex';
