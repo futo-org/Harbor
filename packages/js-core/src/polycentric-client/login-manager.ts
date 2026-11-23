@@ -9,7 +9,7 @@ import type {
   KeyPair,
   LocalBundle,
   PolycentricClient,
-} from '../polycentric-client';
+} from './polycentric-client';
 import * as Proto from '../proto/v2';
 import { KeyType, PrivateKey, PublicKey } from '../proto/v2';
 import { bytesToHex } from '../utils/hex';

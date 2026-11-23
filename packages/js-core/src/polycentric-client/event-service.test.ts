@@ -4,7 +4,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { EventService } from './event-service';
-import type { KeyPair } from '../polycentric-client';
+import type { KeyPair } from './polycentric-client';
 import * as Proto from '../proto/v2';
 
 const keyPair: KeyPair = {

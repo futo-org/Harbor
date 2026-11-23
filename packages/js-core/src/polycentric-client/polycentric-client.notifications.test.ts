@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PolycentricClient } from './polycentric-client';
-import * as Proto from './proto/v2';
+import * as Proto from '../proto/v2';
 
 const lastSeen = Proto.EventKey.create({
   collection: 5,

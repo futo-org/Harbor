@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { PolycentricClient } from './polycentric-client';
-import { StorageHandle } from './data-store/storage-handle';
-import * as Proto from './proto/v2';
+import { StorageHandle } from '../data-store/storage-handle';
+import * as Proto from '../proto/v2';
 import {
   MemoryFileStoreDriver,
   MemoryStorageDriver,
-} from './memory-storage/memory-storage';
-import type { EventRow } from './platform-interfaces/event-repository';
+} from '../memory-storage/memory-storage';
+import type { EventRow } from '../platform-interfaces/event-repository';
 
 const IDENTITY = 'ab'.repeat(32);
 const OTHER = 'cd'.repeat(32);

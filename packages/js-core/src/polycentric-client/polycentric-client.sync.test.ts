@@ -9,20 +9,20 @@ import type {
   PushResult,
 } from '@polycentric/rs-core-wasm';
 import { PolycentricClient } from './polycentric-client';
-import { StorageHandle } from './data-store/storage-handle';
-import { COLLECTION, SyncStrategy } from './constants';
-import { bytesToHex, toDigestKey } from './utils/hex';
-import * as Proto from './proto/v2';
-import { FileStore } from './file-store/file-store';
+import { StorageHandle } from '../data-store/storage-handle';
+import { COLLECTION, SyncStrategy } from '../constants';
+import { bytesToHex, toDigestKey } from '../utils/hex';
+import * as Proto from '../proto/v2';
+import { FileStore } from '../file-store/file-store';
 import {
   MemoryFileStoreDriver,
   MemoryStorageDriver,
-} from './memory-storage/memory-storage';
+} from '../memory-storage/memory-storage';
 import type {
   ContentStatus,
   EventRow,
   EventKey as RequiredEventKey,
-} from './platform-interfaces/event-repository';
+} from '../platform-interfaces/event-repository';
 
 // ---------------------------------------------------------------------------
 // Deterministic data helpers

@@ -1,7 +1,7 @@
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { COLLECTION, KEY_TYPE, SyncStrategy } from '../constants';
 import { ServerAlreadyAddedError } from '../errors';
-import type { PolycentricClient } from '../polycentric-client';
+import type { PolycentricClient } from './polycentric-client';
 import * as Proto from '../proto/v2';
 import { bytesEqual } from '../utils/bytes';
 

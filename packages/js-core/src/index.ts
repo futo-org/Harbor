@@ -38,46 +38,10 @@ export {
 } from './data-store';
 export type { Repositories } from './data-store';
 
-export { PolycentricClient } from './polycentric-client';
-export type {
-  PolycentricClientConfig,
-  KeyPair,
-  CreateEventArgs,
-  NewBlob,
-  CreatedEvent,
-  IdentityDeletionResult,
-} from './polycentric-client';
+export * from './polycentric-client';
+export type { EventPushIssues } from '@polycentric/rs-core-wasm';
 export { FileStore } from './file-store';
 export { MemoryStorageDriver, MemoryFileStoreDriver } from './memory-storage';
-
-export { IdentityManager } from './client-internal/identity-manager';
-export type {
-  IdentityState,
-  PublishArgs,
-  IdentityUpdate,
-  IdentityDraft,
-} from './client-internal/identity-manager';
-
-export { LoginManager } from './client-internal/login-manager';
-export type {
-  PendingLogin,
-  SignupInfo,
-} from './client-internal/login-manager';
-
-export { ContentManager } from './client-internal/content-manager';
-
-export { EventService } from './client-internal/event-service';
-export type {
-  ContentCreatedPayload,
-  ServerPushResult,
-} from './client-internal/event-service';
-export type { EventPushIssues } from '@polycentric/rs-core-wasm';
-
-export {
-  PairingSessionManager,
-  PAIRING_SESSION_TTL_MILLIS,
-} from './client-internal/pairing-session-manager';
-export type { PairingSession } from './client-internal/pairing-session-manager';
 
 export type {
   LoginId,

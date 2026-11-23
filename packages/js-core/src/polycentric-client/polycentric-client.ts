@@ -1,24 +1,21 @@
-import {
-  ContentManager,
-  EventService,
-  IdentityManager,
-  LoginManager,
-  PairingSessionManager,
-  type ServerPushResult,
-} from './client-internal';
-import { COLLECTION, SyncStrategy, type Collection } from './constants';
+import { ContentManager } from './content-manager';
+import { EventService, type ServerPushResult } from './event-service';
+import { IdentityManager } from './identity-manager';
+import { LoginManager } from './login-manager';
+import { PairingSessionManager } from './pairing-session-manager';
+import { COLLECTION, SyncStrategy, type Collection } from '../constants';
 import { sha256 } from '@noble/hashes/sha2.js';
 import type {
   ICryptoManager,
   IFileStoreDriver,
   IStorageDriver,
-} from './platform-interfaces';
-import * as Proto from './proto/v2';
-import { StorageHandle } from './data-store/storage-handle';
-import { FileStore } from './file-store/file-store';
-import { bytesToHex, toDigestKey } from './utils/hex';
-import { CryptoManager } from './crypto/crypto-manager';
-import { createServerJwt, DEFAULT_EXPIRY_SECONDS } from './crypto/server-jwt';
+} from '../platform-interfaces';
+import * as Proto from '../proto/v2';
+import { StorageHandle } from '../data-store/storage-handle';
+import { FileStore } from '../file-store/file-store';
+import { bytesToHex, toDigestKey } from '../utils/hex';
+import { CryptoManager } from '../crypto/crypto-manager';
+import { createServerJwt, DEFAULT_EXPIRY_SECONDS } from '../crypto/server-jwt';
 
 import type {
   PolycentricCoreLike,
@@ -36,7 +33,7 @@ import {
   QueryStatus,
   type QueryOpts,
 } from '@polycentric/rs-core-wasm/generated';
-import type { LoginId } from './platform-interfaces/login-repository';
+import type { LoginId } from '../platform-interfaces/login-repository';
 
 type CoreType = PolycentricCoreLike;
 
