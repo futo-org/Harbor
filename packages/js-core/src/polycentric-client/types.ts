@@ -15,9 +15,7 @@ export type LocalBundle = {
 };
 
 export type BuildEventArgs = {
-  identityKey: string;
   collection: Collection | number;
-  signer: Proto.PublicKey;
   content: Proto.Content;
 };
 
@@ -28,7 +26,6 @@ export type BuiltEvent = {
 };
 
 export type CommitEventArgs = {
-  owner: string;
   signedEvent: Proto.SignedEvent;
   content: Proto.Content;
   contentBytes: Uint8Array;

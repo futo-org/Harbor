@@ -1,4 +1,5 @@
 export { PolycentricClient } from './polycentric-client';
+export { PolycentricActor } from './polycentric-actor';
 export type * from './types';
 
 export { IdentityManager } from './identity-manager';
