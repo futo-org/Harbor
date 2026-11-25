@@ -16,6 +16,7 @@ use std::sync::{LazyLock, RwLock};
 use crate::lock::RwLockRecover;
 use tonic::service::interceptor::InterceptedService;
 
+use crate::api::CoreError;
 use crate::query::auth::{self, AuthSource};
 
 #[cfg(target_arch = "wasm32")]
@@ -35,15 +36,13 @@ static CHANNELS: LazyLock<RwLock<HashMap<String, RawChannel>>> = LazyLock::new(D
 /// the auth source source provided.
 /// The underlying channels are cached per-server.
 #[cfg(any(target_arch = "wasm32", feature = "native-transport"))]
-pub async fn channel(server_url: &str, auth: Option<&AuthSource>) -> Result<GrpcChannel, String> {
-    let interceptor = auth::interceptor_for(server_url, auth)
-        .await
-        .map_err(|e| e.to_string())?;
-
-    Ok(InterceptedService::new(
-        raw_channel(server_url)?,
-        interceptor,
-    ))
+pub async fn channel(
+    server_url: &str,
+    auth: Option<&AuthSource>,
+) -> Result<GrpcChannel, CoreError> {
+    let interceptor = auth::interceptor_for(server_url, auth).await?;
+    let raw = raw_channel(server_url).map_err(CoreError::Network)?;
+    Ok(InterceptedService::new(raw, interceptor))
 }
 
 /// Ensure we have a cached raw channel for `server_url` and then return it.
@@ -94,7 +93,6 @@ fn make_raw_channel(server_url: &str) -> Result<RawChannel, String> {
 #[cfg(all(test, any(target_arch = "wasm32", feature = "native-transport")))]
 mod tests {
     use super::*;
-    use crate::api::CoreError;
     use crate::query::auth::{AuthToken, ForeignAuthSource};
     use crate::query::event::key::PublicKey;
     use std::sync::Arc;

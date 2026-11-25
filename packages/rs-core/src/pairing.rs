@@ -16,6 +16,7 @@ use std::sync::Mutex;
 use crate::api::CoreError;
 use crate::client::PolycentricClient;
 use crate::lock::LockRecover;
+use crate::query::auth::AuthSource;
 use crate::time;
 
 // ---------- Validation Logic ----------
@@ -148,9 +149,7 @@ pub async fn fetch_session(
     server_url: &str,
     digest_sha256: Vec<u8>,
 ) -> Result<PairingSessionState, CoreError> {
-    let channel = crate::query::channel(server_url)
-        .await
-        .map_err(CoreError::Network)?;
+    let channel = crate::query::channel(server_url, None).await?;
 
     let response = PairingServiceClient::new(channel)
         .get_pairing_session(GetPairingSessionRequest { digest_sha256 })
@@ -168,6 +167,7 @@ pub async fn put(
     client: &Mutex<PolycentricClient>,
     server_url: &str,
     signed_issuer_state: Vec<u8>,
+    auth: Option<&AuthSource>,
 ) -> Result<Vec<u8>, CoreError> {
     // Extract what we need from the caller's request
     let signed = SignedIssuerState::decode(signed_issuer_state.as_slice())
@@ -179,9 +179,7 @@ pub async fn put(
     let digest_sha256 = Sha256::digest(&issuer_state.session_digest);
 
     // Send out the request
-    let channel = crate::query::channel(server_url)
-        .await
-        .map_err(CoreError::Network)?;
+    let channel = crate::query::channel(server_url, auth).await?;
 
     let mut rpc_client = PairingServiceClient::new(channel);
 
@@ -220,9 +218,7 @@ pub async fn join(
     digest_sha256: Vec<u8>,
     claimer_key: PublicKey,
 ) -> Result<(), CoreError> {
-    let channel = crate::query::channel(&server_url)
-        .await
-        .map_err(CoreError::Network)?;
+    let channel = crate::query::channel(&server_url, None).await?;
 
     let mut rpc_client = PairingServiceClient::new(channel);
 

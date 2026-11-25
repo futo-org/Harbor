@@ -1,6 +1,7 @@
 use crate::client::PolycentricClient;
 use crate::lock::LockRecover;
 use crate::pairing;
+use crate::query::auth::{AuthSource, ForeignAuthSource};
 use crate::query::{QueryObserver, QueryResultFfi, QueryStatus};
 use crate::sync;
 use polycentric_common::models::identity::assemble_recovery_payload;
@@ -26,10 +27,12 @@ use std::sync::{Arc, Mutex};
 #[cfg(all(not(target_arch = "wasm32"), not(feature = "native-transport")))]
 compile_error!("rs-core on a non-wasm target requires the `native-transport` feature.");
 
-async fn channel(server_url: &str) -> Result<crate::query::GrpcChannel, CoreError> {
-    crate::query::channel(server_url)
-        .await
-        .map_err(CoreError::Network)
+async fn channel(
+    server_url: &str,
+    auth_source: Option<&Arc<dyn ForeignAuthSource>>,
+) -> Result<crate::query::GrpcChannel, CoreError> {
+    let auth = auth_source.cloned().map(AuthSource::from);
+    crate::query::channel(server_url, auth.as_ref()).await
 }
 
 /// Install a panic hook that logs the panic message
@@ -635,11 +638,14 @@ impl PolycentricCore {
         &self,
         server_url: String,
         event_bundles_bytes: Vec<u8>,
+        auth_source: Option<Arc<dyn ForeignAuthSource>>,
     ) -> Result<Vec<u8>, CoreError> {
         let request = PutEventsRequest::decode(event_bundles_bytes.as_slice())
             .map_err(|e| CoreError::Decode(format!("Failed to decode PutEventsRequest: {e}")))?;
 
-        let mut client = EventSyncServiceClient::new(channel(&server_url).await?);
+        let mut client =
+            EventSyncServiceClient::new(channel(&server_url, auth_source.as_ref()).await?);
+
         let response = client
             .put_events(request)
             .await
@@ -655,11 +661,13 @@ impl PolycentricCore {
         &self,
         server_url: String,
         request_bytes: Vec<u8>,
+        auth_source: Option<Arc<dyn ForeignAuthSource>>,
     ) -> Result<Vec<u8>, CoreError> {
         let request = ListHeadsRequest::decode(request_bytes.as_slice())
             .map_err(|e| CoreError::Decode(format!("Failed to decode ListHeadsRequest: {e}")))?;
 
-        let mut client = EventSyncServiceClient::new(channel(&server_url).await?);
+        let mut client =
+            EventSyncServiceClient::new(channel(&server_url, auth_source.as_ref()).await?);
 
         let response = client
             .list_heads(request)
@@ -669,29 +677,31 @@ impl PolycentricCore {
         Ok(response.into_inner().encode_to_vec())
     }
 
-    /// Push events belonging to `identity` to remote `server`.
+    /// Push events belonging to the auth source's identity to `server_url`.
     /// Pushes all relevant local events if `partial` is false.
     /// Otherwise, only push events that we believe the server to be missing.
     /// Returns `None` if there was nothing to push. Otherwise returns the
     /// server's response along with its errors and warnings for each event.
     pub async fn push_local_events(
         &self,
-        identity: String,
-        server: String,
+        server_url: String,
+        who: Arc<dyn ForeignAuthSource>,
         partial: bool,
     ) -> Result<Option<PushResult>, CoreError> {
+        let who = AuthSource::from(who);
+
         let bundles = if partial {
-            let heads = sync::request_heads(&identity, &server).await?;
+            let heads = sync::request_heads(&server_url, &who).await?;
             let client = self.client.lock_recover();
-            sync::bundle_unsent_events(&client, &identity, heads)?
+            sync::bundle_unsent_events(&client, &who.identity, heads)?
         } else {
             let client = self.client.lock_recover();
-            sync::bundle_local_events(&client, &identity)?
+            sync::bundle_local_events(&client, &who.identity)?
         };
 
         if !bundles.is_empty() {
             let keys: Vec<_> = bundles.iter().map(sync::bundle_key).collect();
-            let response = sync::push_bundles(&server, bundles).await?;
+            let response = sync::push_bundles(&server_url, &who, bundles).await?;
             Ok(Some(PushResult {
                 event_issues: sync::map_event_push_issues(&keys, &response),
                 response: response.encode_to_vec(),
@@ -704,7 +714,7 @@ impl PolycentricCore {
     /// Fetch a server's public info. Returns serialized
     /// `GetServerInfoResponse` proto bytes.
     pub async fn get_server_info(&self, server_url: String) -> Result<Vec<u8>, CoreError> {
-        let mut client = ServerServiceClient::new(channel(&server_url).await?);
+        let mut client = ServerServiceClient::new(channel(&server_url, None).await?);
         let response = client
             .get_info(GetServerInfoRequest {})
             .await
@@ -721,6 +731,7 @@ impl PolycentricCore {
         &self,
         server_url: String,
         request_bytes: Vec<u8>,
+        auth_source: Option<Arc<dyn ForeignAuthSource>>,
     ) -> Result<Vec<u8>, CoreError> {
         let request = GetAttributedToReactionCountsRequest::decode(request_bytes.as_slice())
             .map_err(|e| {
@@ -728,11 +739,15 @@ impl PolycentricCore {
                     "Failed to decode GetAttributedToReactionCountsRequest: {e}"
                 ))
             })?;
-        let mut client = EventSyncServiceClient::new(channel(&server_url).await?);
+
+        let mut client =
+            EventSyncServiceClient::new(channel(&server_url, auth_source.as_ref()).await?);
+
         let response = client
             .get_attributed_to_reaction_counts(request)
             .await
             .map_err(|e| CoreError::Network(format!("get_attributed_to_reaction_counts: {e}")))?;
+
         Ok(response.into_inner().encode_to_vec())
     }
 
@@ -742,14 +757,19 @@ impl PolycentricCore {
         &self,
         server_url: String,
         request_bytes: Vec<u8>,
+        auth_source: Option<Arc<dyn ForeignAuthSource>>,
     ) -> Result<(), CoreError> {
         let request = UploadBlobRequest::decode(request_bytes.as_slice())
             .map_err(|e| CoreError::Decode(format!("Failed to decode UploadBlobRequest: {e}")))?;
-        let mut client = ContentServiceClient::new(channel(&server_url).await?);
+
+        let mut client =
+            ContentServiceClient::new(channel(&server_url, auth_source.as_ref()).await?);
+
         client
             .upload_blob(request)
             .await
             .map_err(|e| CoreError::Network(format!("upload_blob: {e}")))?;
+
         Ok(())
     }
 
@@ -761,21 +781,31 @@ impl PolycentricCore {
         &self,
         server_url: String,
         request_bytes: Vec<u8>,
+        auth_source: Arc<dyn ForeignAuthSource>,
     ) -> Result<Vec<u8>, CoreError> {
         let request = SetBanStatusRequest::decode(request_bytes.as_slice())
             .map_err(|e| CoreError::Decode(format!("Failed to decode SetBanStatusRequest: {e}")))?;
-        let mut client = IdentityServiceClient::new(channel(&server_url).await?);
+
+        let mut client =
+            IdentityServiceClient::new(channel(&server_url, Some(&auth_source)).await?);
+
         let response = client
             .set_ban_status(tonic::Request::new(request))
             .await
             .map_err(|e| CoreError::Network(format!("set_ban_status: {e}")))?;
+
         Ok(response.into_inner().encode_to_vec())
     }
 
     /// `IdentityService.DeleteIdentity` on one server. Deletes the identity
     /// authenticated by the bearer JWT.
-    pub async fn delete_identity(&self, server_url: String) -> Result<(), CoreError> {
-        let mut client = IdentityServiceClient::new(channel(&server_url).await?);
+    pub async fn delete_identity(
+        &self,
+        server_url: String,
+        auth_source: Arc<dyn ForeignAuthSource>,
+    ) -> Result<(), CoreError> {
+        let mut client =
+            IdentityServiceClient::new(channel(&server_url, Some(&auth_source)).await?);
         client
             .delete_identity(tonic::Request::new(DeleteIdentityRequest {}))
             .await
@@ -789,15 +819,20 @@ impl PolycentricCore {
         &self,
         server_url: String,
         request_bytes: Vec<u8>,
+        auth_source: Arc<dyn ForeignAuthSource>,
     ) -> Result<Vec<u8>, CoreError> {
         let request = ResolveReportRequest::decode(request_bytes.as_slice()).map_err(|e| {
             CoreError::Decode(format!("Failed to decode ResolveReportRequest: {e}"))
         })?;
-        let mut client = ModerationServiceClient::new(channel(&server_url).await?);
+
+        let mut client =
+            ModerationServiceClient::new(channel(&server_url, Some(&auth_source)).await?);
+
         let response = client
             .resolve_report(tonic::Request::new(request))
             .await
             .map_err(|e| CoreError::Network(format!("resolve_report: {e}")))?;
+
         Ok(response.into_inner().encode_to_vec())
     }
 
@@ -807,26 +842,39 @@ impl PolycentricCore {
         &self,
         server_url: String,
         request_bytes: Vec<u8>,
+        auth_source: Arc<dyn ForeignAuthSource>,
     ) -> Result<Vec<u8>, CoreError> {
         let request = DeleteContentRequest::decode(request_bytes.as_slice()).map_err(|e| {
             CoreError::Decode(format!("Failed to decode DeleteContentRequest: {e}"))
         })?;
-        let mut client = ModerationServiceClient::new(channel(&server_url).await?);
+
+        let mut client =
+            ModerationServiceClient::new(channel(&server_url, Some(&auth_source)).await?);
+
         let response = client
             .delete_content(tonic::Request::new(request))
             .await
             .map_err(|e| CoreError::Network(format!("delete_content: {e}")))?;
+
         Ok(response.into_inner().encode_to_vec())
     }
 
     /// Fetch link-preview metadata for `url` from a server's unfurl endpoint.
     /// Returns serialized `Link` proto bytes.
-    pub async fn url_info(&self, server_url: String, url: String) -> Result<Vec<u8>, CoreError> {
-        let mut client = ContentServiceClient::new(channel(&server_url).await?);
+    pub async fn url_info(
+        &self,
+        server_url: String,
+        url: String,
+        auth_source: Option<Arc<dyn ForeignAuthSource>>,
+    ) -> Result<Vec<u8>, CoreError> {
+        let mut client =
+            ContentServiceClient::new(channel(&server_url, auth_source.as_ref()).await?);
+
         let response = client
             .url_info(UrlInfoRequest { url })
             .await
             .map_err(|e| CoreError::Network(format!("url_info: {e}")))?;
+
         Ok(response.into_inner().encode_to_vec())
     }
 
@@ -839,8 +887,17 @@ impl PolycentricCore {
         &self,
         server_url: String,
         signed_issuer_state: Vec<u8>,
+        auth_source: Option<Arc<dyn ForeignAuthSource>>,
     ) -> Result<Vec<u8>, CoreError> {
-        pairing::put(&self.client, &server_url, signed_issuer_state).await
+        let auth = auth_source.map(AuthSource::from);
+        let resp_fut = pairing::put(
+            &self.client,
+            &server_url,
+            signed_issuer_state,
+            auth.as_ref(),
+        );
+
+        resp_fut.await
     }
 
     /// Fetch a pairing session by its digest's SHA256 hash.
@@ -909,7 +966,7 @@ impl PolycentricCore {
                 ))
             })?;
 
-        let mut client = NotificationServiceClient::new(channel(&server_url).await?);
+        let mut client = NotificationServiceClient::new(channel(&server_url, None).await?);
 
         client
             .set_device_push_subscriptions(request)
@@ -925,6 +982,7 @@ impl PolycentricCore {
         &self,
         server_url: String,
         request_bytes: Vec<u8>,
+        auth_source: Arc<dyn ForeignAuthSource>,
     ) -> Result<(), CoreError> {
         let request =
             AcknowledgeNotificationsRequest::decode(request_bytes.as_slice()).map_err(|e| {
@@ -932,11 +990,15 @@ impl PolycentricCore {
                     "Failed to decode AcknowledgeNotificationsRequest: {e}"
                 ))
             })?;
-        let mut client = NotificationServiceClient::new(channel(&server_url).await?);
+
+        let mut client =
+            NotificationServiceClient::new(channel(&server_url, Some(&auth_source)).await?);
+
         client
             .acknowledge_notifications(request)
             .await
             .map_err(|e| CoreError::Network(format!("acknowledge_notifications: {e}")))?;
+
         Ok(())
     }
 

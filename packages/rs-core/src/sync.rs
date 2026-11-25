@@ -13,6 +13,7 @@ use crate::{
     api::CoreError,
     client::PolycentricClient,
     query::{
+        auth::AuthSource,
         channel,
         event::{key::EventKey as FfiEventKey, merge::decode_event},
     },
@@ -29,13 +30,12 @@ pub struct EventPushIssues {
     pub warnings: Vec<String>,
 }
 
-/// Wrapper for executing a list_heads RPC
-pub async fn request_heads(identity: &str, server: &str) -> Result<Vec<EventKey>, CoreError> {
-    let mut rpc_client =
-        EventSyncServiceClient::new(channel(server).await.map_err(CoreError::Network)?);
+/// Wrapper for executing a list_heads RPC.
+pub async fn request_heads(server: &str, who: &AuthSource) -> Result<Vec<EventKey>, CoreError> {
+    let mut rpc_client = EventSyncServiceClient::new(channel(server, Some(who)).await?);
 
     let request = ListHeadsRequest {
-        identity: identity.to_string(),
+        identity: who.identity.clone(),
     };
 
     let response = rpc_client
@@ -124,10 +124,10 @@ const PUSH_BATCH_SIZE: usize = 200;
 /// order. The responses are returned as one, as if for a single request.
 pub async fn push_bundles(
     server: &str,
+    auth: &AuthSource,
     mut bundles: Vec<EventBundle>,
 ) -> Result<PutEventsResponse, CoreError> {
-    let mut rpc_client =
-        EventSyncServiceClient::new(channel(server).await.map_err(CoreError::Network)?);
+    let mut rpc_client = EventSyncServiceClient::new(channel(server, Some(auth)).await?);
 
     let mut merged = PutEventsResponse::default();
     let mut sent = 0;
