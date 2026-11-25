@@ -15,7 +15,7 @@ use crate::client::PolycentricClient;
 use crate::lock::LockRecover;
 use crate::query::event::merge::{EventDedupKey, event_dedup_key, merge_event_hints};
 use crate::query::validation::retain_validated_hints;
-use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, auth_from, channel};
+use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, channel};
 
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct ListNotificationsArgs {
@@ -56,12 +56,12 @@ pub fn subscribe_unread_notification_count(
     _args: SubscribeUnreadNotificationCountArgs,
     opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let stream_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         async move {
             let stream =
-                NotificationServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                NotificationServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .subscribe_unread_notification_count(SubscribeUnreadNotificationCountRequest {})
                     .await
                     .map_err(|e| {
@@ -161,16 +161,16 @@ pub fn list_notifications(
     } = args;
     let client = query_client.client().clone();
 
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let identity = identity.clone();
         let after = after.clone();
         let omit_labels = omit_labels.clone();
         let client = client.clone();
         async move {
             let response =
-                NotificationServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                NotificationServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .list_notifications(ListNotificationsRequest {
                         identity,
                         first,

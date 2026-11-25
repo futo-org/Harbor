@@ -20,7 +20,7 @@ use crate::query::event::merge::{
 };
 use crate::query::pagination::{FakeCursorToken, merge_page_info, prepare_page_info};
 use crate::query::validation::retain_validated_hints;
-use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, auth_from, channel};
+use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, channel};
 
 #[derive(Clone, Copy, Debug, uniffi::Enum)]
 pub enum SearchPostsSort {
@@ -288,9 +288,9 @@ pub fn search_posts(
     } = args;
     let client = query_client.client().clone();
 
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let query = query.clone();
         let omit_labels = omit_labels.clone();
         let client = client.clone();
@@ -301,7 +301,7 @@ pub fn search_posts(
 
         async move {
             let mut response =
-                SearchServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                SearchServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .search_posts(SearchPostsRequest {
                         query,
                         sort_by: sort_by.map(|s| SortPostsBy::from(s) as i32),
@@ -361,9 +361,9 @@ pub fn search_users(
     } = args;
     let client = query_client.client().clone();
 
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let query = query.clone();
         let client = client.clone();
 
@@ -373,7 +373,7 @@ pub fn search_users(
 
         async move {
             let mut response =
-                SearchServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                SearchServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .search_users(SearchUsersRequest {
                         query,
                         sort_by: sort_by.map(|s| SortUsersBy::from(s) as i32),

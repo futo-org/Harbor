@@ -17,7 +17,7 @@ use crate::lock::RwLockRecover;
 use tonic::service::interceptor::InterceptedService;
 
 use crate::api::CoreError;
-use crate::query::auth::{self, AuthSource};
+use crate::query::auth::{self, Login};
 
 #[cfg(target_arch = "wasm32")]
 type RawChannel = tonic_web_wasm_client::Client;
@@ -32,15 +32,12 @@ pub type GrpcChannel = InterceptedService<RawChannel, auth::AuthInterceptor>;
 #[cfg(any(target_arch = "wasm32", feature = "native-transport"))]
 static CHANNELS: LazyLock<RwLock<HashMap<String, RawChannel>>> = LazyLock::new(Default::default);
 
-/// Returns a gRPC channel to `server_url` that attaches auth tokens matching
-/// the auth source source provided.
+/// Returns a gRPC channel to `server_url` that attaches auth tokens for the
+/// login provided.
 /// The underlying channels are cached per-server.
 #[cfg(any(target_arch = "wasm32", feature = "native-transport"))]
-pub async fn channel(
-    server_url: &str,
-    auth: Option<&AuthSource>,
-) -> Result<GrpcChannel, CoreError> {
-    let interceptor = auth::interceptor_for(server_url, auth).await?;
+pub async fn channel(server_url: &str, login: Option<&Login>) -> Result<GrpcChannel, CoreError> {
+    let interceptor = auth::interceptor_for(server_url, login).await?;
     let raw = raw_channel(server_url).map_err(CoreError::Network)?;
     Ok(InterceptedService::new(raw, interceptor))
 }
@@ -93,25 +90,14 @@ fn make_raw_channel(server_url: &str) -> Result<RawChannel, String> {
 #[cfg(all(test, any(target_arch = "wasm32", feature = "native-transport")))]
 mod tests {
     use super::*;
-    use crate::query::auth::{AuthToken, ForeignAuthSource};
+    use crate::query::auth::{AuthToken, TokenMinter, register_minter};
     use crate::query::event::key::PublicKey;
     use std::sync::Arc;
 
-    struct StaticSource;
+    struct StaticMinter;
 
     #[async_trait::async_trait]
-    impl ForeignAuthSource for StaticSource {
-        fn identity(&self) -> String {
-            "transport-test".to_string()
-        }
-
-        fn public_key(&self) -> PublicKey {
-            PublicKey {
-                key_type: 1,
-                key: vec![1, 2, 3],
-            }
-        }
-
+    impl TokenMinter for StaticMinter {
         async fn mint(&self, _server_url: String) -> Result<AuthToken, CoreError> {
             Ok(AuthToken {
                 token: "token".to_string(),
@@ -120,9 +106,17 @@ mod tests {
         }
     }
 
-    fn test_auth_source() -> AuthSource {
-        let foreign: Arc<dyn ForeignAuthSource> = Arc::new(StaticSource);
-        AuthSource::from(foreign)
+    /// A login with a registered minter.
+    fn test_login() -> Login {
+        let login = Login {
+            identity: "transport-test".to_string(),
+            public_key: PublicKey {
+                key_type: 1,
+                key: vec![1, 2, 3],
+            },
+        };
+        register_minter(login.clone(), Arc::new(StaticMinter));
+        login
     }
 
     fn entries(url: &str) -> usize {
@@ -155,7 +149,7 @@ mod tests {
         assert_eq!(entries(http), 1);
 
         // Authenticated and unauthenticated calls share the raw channel.
-        channel(https, Some(&test_auth_source())).await.unwrap();
+        channel(https, Some(&test_login())).await.unwrap();
         assert_eq!(entries(https), 1);
     }
 

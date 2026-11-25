@@ -19,7 +19,7 @@ use crate::query::event::merge::{
     merge_event_bundles, merge_event_hints,
 };
 use crate::query::validation::{retain_validated_bundles, retain_validated_hints};
-use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, auth_from, channel};
+use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, channel};
 
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct ListVerificationClaimsArgs {
@@ -195,14 +195,14 @@ pub fn list_verification_claims(
     };
 
     let client = query_client.client().clone();
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let request = request.clone();
         let client = client.clone();
         async move {
             let response =
-                VerificationsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                VerificationsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .list_verification_claims(request)
                     .await
                     .map_err(|e| format!("list_verification_claims [{server_url}]: {e}"))?
@@ -244,14 +244,14 @@ pub fn list_verification_targets(
     };
 
     let client = query_client.client().clone();
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let request = request.clone();
         let client = client.clone();
         async move {
             let response =
-                VerificationsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                VerificationsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .list_verification_targets(request)
                     .await
                     .map_err(|e| format!("list_verification_targets [{server_url}]: {e}"))?
@@ -292,14 +292,14 @@ pub fn list_verification_verifies(
     };
 
     let client = query_client.client().clone();
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let request = request.clone();
         let client = client.clone();
         async move {
             let response =
-                VerificationsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                VerificationsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .list_verification_verifies(request)
                     .await
                     .map_err(|e| format!("list_verification_verifies [{server_url}]: {e}"))?
@@ -341,14 +341,14 @@ pub fn list_targeted_verification_claims(
     };
 
     let client = query_client.client().clone();
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let request = request.clone();
         let client = client.clone();
         async move {
             let response =
-                VerificationsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                VerificationsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .list_targeted_verification_claims(request)
                     .await
                     .map_err(|e| format!("list_targeted_verification_claims [{server_url}]: {e}"))?
@@ -395,14 +395,14 @@ pub fn resolve_verified_claims(
     };
 
     let client = query_client.client().clone();
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let request = request.clone();
         let client = client.clone();
         async move {
             let response =
-                VerificationsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                VerificationsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .resolve_verified_claims(request)
                     .await
                     .map_err(|e| format!("resolve_verified_claims [{server_url}]: {e}"))?

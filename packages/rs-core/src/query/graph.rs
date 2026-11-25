@@ -17,7 +17,7 @@ use crate::lock::LockRecover;
 use crate::query::event::merge::{EventDedupKey, event_dedup_key};
 use crate::query::pagination::{FakeCursorToken, merge_page_info, prepare_page_info};
 use crate::query::validation::{log_dropped, retain_validated_bundles, retain_validated_hints};
-use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, auth_from, channel};
+use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, channel};
 
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct ListFollowingArgs {
@@ -196,9 +196,9 @@ pub fn list_following(
     } = args;
     let client = query_client.client().clone();
 
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let identity = identity.clone();
         let client = client.clone();
 
@@ -208,7 +208,7 @@ pub fn list_following(
 
         async move {
             let mut response =
-                GraphServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                GraphServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .list_following(ListFollowingRequest {
                         identity,
                         page_params: Some(PageParams {
@@ -262,9 +262,9 @@ pub fn list_followers(
     } = args;
     let client = query_client.client().clone();
 
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let identity = identity.clone();
         let client = client.clone();
 
@@ -274,7 +274,7 @@ pub fn list_followers(
 
         async move {
             let mut response =
-                GraphServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                GraphServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .list_followers(ListFollowersRequest {
                         identity,
                         page_params: Some(PageParams {
@@ -328,9 +328,9 @@ pub fn suggest_follow(
     } = args;
     let client = query_client.client().clone();
 
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let client = client.clone();
 
         let (backward_token, backward_offset) =
@@ -339,7 +339,7 @@ pub fn suggest_follow(
 
         async move {
             let mut response =
-                GraphServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                GraphServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .suggest_follow(SuggestFollowRequest {
                         page_params: Some(PageParams {
                             limit,

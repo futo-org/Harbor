@@ -21,7 +21,7 @@ use crate::query::event::merge::{
 };
 use crate::query::validation::retain_validated_hints;
 use crate::query::{
-    QueryClient, QueryKey, QueryObservable, QueryOpts, QueryResult, QueryStatus, auth_from, channel,
+    QueryClient, QueryKey, QueryObservable, QueryOpts, QueryResult, QueryStatus, channel,
 };
 use crate::rx::observable::Observable;
 use crate::store::keys::EventKey as StoreEventKey;
@@ -122,14 +122,14 @@ pub fn list_events(
     };
 
     let client = query_client.client().clone();
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let request = request.clone();
         let client = client.clone();
         async move {
             let response =
-                EventSyncServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                EventSyncServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .list_events(request)
                     .await
                     .map_err(|e| format!("list_events [{server_url}]: {e}"))?
@@ -233,9 +233,9 @@ pub fn get_event(
         }
     };
 
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let request = request.clone();
         let identity = identity.clone();
         let client = client.clone();
@@ -243,7 +243,7 @@ pub fn get_event(
 
         async move {
             let response =
-                EventSyncServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                EventSyncServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .list_events(request)
                     .await
                     .map_err(|e| format!("get_event [{server_url}]: {e}"))?
@@ -394,14 +394,14 @@ pub fn get_post(
         }
     };
 
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let request = request.clone();
         let client = client.clone();
 
         async move {
-            let response = FeedsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+            let response = FeedsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                 .get_post(request)
                 .await
                 .map_err(|e| format!("get_post [{server_url}]: {e}"))?

@@ -13,7 +13,7 @@ use crate::{
     api::CoreError,
     client::PolycentricClient,
     query::{
-        auth::AuthSource,
+        auth::Login,
         event::{key::EventKey as FfiEventKey, merge::decode_event},
         transport::channel,
     },
@@ -31,7 +31,7 @@ pub struct EventPushIssues {
 }
 
 /// Wrapper for executing a list_heads RPC.
-pub async fn request_heads(server: &str, who: &AuthSource) -> Result<Vec<EventKey>, CoreError> {
+pub async fn request_heads(server: &str, who: &Login) -> Result<Vec<EventKey>, CoreError> {
     let mut rpc_client = EventSyncServiceClient::new(channel(server, Some(who)).await?);
 
     let request = ListHeadsRequest {
@@ -124,10 +124,10 @@ const PUSH_BATCH_SIZE: usize = 200;
 /// order. The responses are returned as one, as if for a single request.
 pub async fn push_bundles(
     server: &str,
-    auth: &AuthSource,
+    auth_as: &Login,
     mut bundles: Vec<EventBundle>,
 ) -> Result<PutEventsResponse, CoreError> {
-    let mut rpc_client = EventSyncServiceClient::new(channel(server, Some(auth)).await?);
+    let mut rpc_client = EventSyncServiceClient::new(channel(server, Some(auth_as)).await?);
 
     let mut merged = PutEventsResponse::default();
     let mut sent = 0;

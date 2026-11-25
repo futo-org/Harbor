@@ -16,7 +16,7 @@ use std::sync::Mutex;
 use crate::api::CoreError;
 use crate::client::PolycentricClient;
 use crate::lock::LockRecover;
-use crate::query::auth::AuthSource;
+use crate::query::auth::Login;
 use crate::query::transport;
 use crate::time;
 
@@ -168,7 +168,7 @@ pub async fn put(
     client: &Mutex<PolycentricClient>,
     server_url: &str,
     signed_issuer_state: Vec<u8>,
-    auth: Option<&AuthSource>,
+    login: Option<&Login>,
 ) -> Result<Vec<u8>, CoreError> {
     // Extract what we need from the caller's request
     let signed = SignedIssuerState::decode(signed_issuer_state.as_slice())
@@ -180,7 +180,7 @@ pub async fn put(
     let digest_sha256 = Sha256::digest(&issuer_state.session_digest);
 
     // Send out the request
-    let channel = transport::channel(server_url, auth).await?;
+    let channel = transport::channel(server_url, login).await?;
 
     let mut rpc_client = PairingServiceClient::new(channel);
 

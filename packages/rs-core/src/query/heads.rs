@@ -11,7 +11,7 @@ use polycentric_common::models::protos_v2::{
 use prost::Message;
 
 use crate::client::PolycentricClient;
-use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, auth_from, channel};
+use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, channel};
 
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct SubscribeHeadsArgs {}
@@ -39,11 +39,11 @@ pub fn subscribe_heads(
     _args: SubscribeHeadsArgs,
     opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let stream_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         async move {
-            let opened = EventSyncServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+            let opened = EventSyncServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                 .subscribe_heads(SubscribeHeadsRequest {})
                 .await;
             let error = move |e: tonic::Status| format!("subscribe_heads [{server_url}]: {e}");

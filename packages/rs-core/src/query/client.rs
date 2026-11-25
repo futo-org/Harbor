@@ -60,8 +60,8 @@ pub struct QueryOpts {
     pub update_mode: Option<UpdateMode>,
     /// The set of servers to send the query to.
     pub servers: Vec<String>,
-    /// Identity and key used to authenticate requests, when provided.
-    pub auth_source: Option<Arc<dyn crate::query::auth::ForeignAuthSource>>,
+    /// Login to authenticate requests as, when provided.
+    pub auth_as: Option<crate::query::auth::Login>,
     pub emit_mode: Option<EmitMode>,
     /// How long to wait for each server before treating it as errored,
     /// in milliseconds. Defaults to 5000. Timeouts surface as `error`

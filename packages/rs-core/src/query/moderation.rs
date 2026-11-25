@@ -31,7 +31,7 @@ use polycentric_common::models::protos_v2::{
 use prost::Message;
 
 use crate::client::PolycentricClient;
-use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, auth_from, channel};
+use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, channel};
 
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct IsModeratorArgs {}
@@ -125,12 +125,12 @@ pub fn is_moderator(
     _args: IsModeratorArgs,
     opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         async move {
             let is_moderator =
-                IdentityServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                IdentityServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .is_moderator(IsModeratorRequest {})
                     .await
                     .map_err(|e| format!("is_moderator [{server_url}]: {e}"))?
@@ -152,13 +152,13 @@ pub fn is_banned(
     opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let IsBannedArgs { target_identity } = args;
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let target_identity = target_identity.clone();
         async move {
             let is_banned =
-                IdentityServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                IdentityServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .is_banned(IsBannedRequest { target_identity })
                     .await
                     .map_err(|e| format!("is_banned [{server_url}]: {e}"))?
@@ -184,24 +184,27 @@ pub fn list_bans(
         after,
         query,
     } = args;
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let after = after.clone();
         let query = query.clone();
         async move {
-            let response = IdentityServiceClient::new(channel(&server_url, auth.as_deref()).await?)
-                .list_bans(ListBansRequest {
-                    limit,
-                    after,
-                    query,
-                })
-                .await
-                .map_err(|e| format!("list_bans [{server_url}]: {e}"))?
-                .into_inner();
+            let response =
+                IdentityServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .list_bans(ListBansRequest {
+                        limit,
+                        after,
+                        query,
+                    })
+                    .await
+                    .map_err(|e| format!("list_bans [{server_url}]: {e}"))?
+                    .into_inner();
+
             Ok(response.encode_to_vec())
         }
     };
+
     Arc::new(query_client.fetch(query_key, query_fn, merge_list_bans, opts))
 }
 
@@ -216,13 +219,13 @@ pub fn list_reports(
         forward_token,
         status,
     } = args;
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let forward_token = forward_token.clone();
         async move {
             let response =
-                ModerationServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                ModerationServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .list_reports(ListReportsRequest {
                         page_params: Some(PageParams {
                             limit,

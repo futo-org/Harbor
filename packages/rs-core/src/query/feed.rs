@@ -18,7 +18,7 @@ use crate::time::now_millis;
 use crate::{
     client::PolycentricClient,
     query::{
-        QueryClient, QueryKey, QueryObservable, QueryOpts, auth_from,
+        QueryClient, QueryKey, QueryObservable, QueryOpts,
         blocks::{
             retain_unblocked_bundles, retain_unblocked_hints, retain_unblocked_thread_bundles,
         },
@@ -328,9 +328,9 @@ pub fn get_identity_feed(
     } = args;
     let client = query_client.client().clone();
 
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let identity = identity.clone();
         let omit_labels = omit_labels.clone();
         let client = client.clone();
@@ -346,7 +346,7 @@ pub fn get_identity_feed(
             }
 
             let mut response =
-                FeedsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                FeedsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .get_identity_feed(GetIdentityFeedRequest {
                         identity,
                         page_params: Some(PageParams {
@@ -465,9 +465,9 @@ pub fn get_attributed_to_feed(
         omit_applications,
     } = args;
 
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let only_applications = only_applications.clone();
         let omit_applications = omit_applications.clone();
 
@@ -477,7 +477,7 @@ pub fn get_attributed_to_feed(
 
         async move {
             let mut response =
-                FeedsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                FeedsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .get_attributed_to_feed(GetAttributedToFeedRequest {
                         identity: None,
                         page_params: Some(PageParams {
@@ -540,16 +540,16 @@ pub fn get_attributed_to_stats(
 ) -> Arc<dyn QueryObservable> {
     let GetAttributedToStatsArgs { attributed_to } = args;
 
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let attributed_to = attributed_to.clone();
 
         async move {
             let attributed_to = AttributedTo::decode(&attributed_to[..])
                 .map_err(|e| format!("decode AttributedTo: {e}"))?;
 
-            let response = FeedsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+            let response = FeedsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                 .get_attributed_to_stats(GetAttributedToStatsRequest {
                     attributed_to: Some(attributed_to),
                 })
@@ -586,9 +586,9 @@ pub fn get_attribution_feed(
     } = args;
     let client = query_client.client().clone();
 
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let attributed_to = attributed_to.clone();
         let omit_labels = omit_labels.clone();
         let client = client.clone();
@@ -607,7 +607,7 @@ pub fn get_attribution_feed(
                 .map_err(|e| format!("decode AttributedTo: {e}"))?;
 
             let mut response =
-                FeedsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                FeedsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .get_attribution_feed(GetAttributionFeedRequest {
                         attributed_to: Some(attributed_to),
                         page_params: Some(PageParams {
@@ -662,9 +662,9 @@ pub fn get_following_feed(
     let client = query_client.client().clone();
     let order = sort_by.map_or(FeedOrder::CreatedAt, FeedOrder::from);
 
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let follower_identity = follower_identity.clone();
         let omit_labels = omit_labels.clone();
         let client = client.clone();
@@ -680,7 +680,7 @@ pub fn get_following_feed(
             }
 
             let mut response =
-                FeedsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                FeedsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .get_following_feed(GetFollowingFeedRequest {
                         follower_identity,
                         page_params: Some(PageParams {
@@ -738,9 +738,9 @@ pub fn get_recommended_feed(
     let client = query_client.client().clone();
     let order = sort_by.map_or(FeedOrder::CreatedAt, FeedOrder::from);
 
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let follower_identity = follower_identity.clone();
         let omit_labels = omit_labels.clone();
         let client = client.clone();
@@ -756,7 +756,7 @@ pub fn get_recommended_feed(
             }
 
             let mut response =
-                FeedsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                FeedsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .get_recommended_feed(GetFollowingFeedRequest {
                         follower_identity,
                         page_params: Some(PageParams {
@@ -812,9 +812,9 @@ pub fn get_explore_feed(
     let client = query_client.client().clone();
     let order = sort_by.map_or(FeedOrder::CreatedAt, FeedOrder::from);
 
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let identity = identity.clone();
         let omit_labels = omit_labels.clone();
         let client = client.clone();
@@ -830,7 +830,7 @@ pub fn get_explore_feed(
             }
 
             let mut response =
-                FeedsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                FeedsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .get_explore_feed(GetExploreFeedRequest {
                         identity: identity.clone(),
                         page_params: Some(PageParams {
@@ -891,13 +891,13 @@ pub fn get_post_thread(
 
     let client = query_client.client().clone();
 
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let request = request.clone();
         let client = client.clone();
         async move {
-            let response = FeedsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+            let response = FeedsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                 .get_post_thread(request)
                 .await
                 .map_err(|e| format!("get_post_thread [{server_url}]: {e}"))?

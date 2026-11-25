@@ -14,7 +14,7 @@ use crate::lock::LockRecover;
 use crate::query::event::key::EventKey;
 use crate::query::event::merge::{merge_event_bundles, merge_event_hints};
 use crate::query::validation::{retain_validated_bundles, retain_validated_hints};
-use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, auth_from, channel};
+use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, channel};
 
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct GetReactionsArgs {
@@ -108,15 +108,15 @@ pub fn get_reactions(
     };
 
     let client = query_client.client().clone();
-    let auth = auth_from(&opts);
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
-        let auth = auth.clone();
+        let auth_as = auth_as.clone();
         let request = request.clone();
         let client = client.clone();
 
         async move {
             let response =
-                EventSyncServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                EventSyncServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                     .get_reactions(request)
                     .await
                     .map_err(|e| format!("get_reactions [{server_url}]: {e}"))?
