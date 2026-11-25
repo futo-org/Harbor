@@ -175,7 +175,7 @@ impl QueryObserver for FirstSuccessObserver {
     }
 }
 
-// See AuthTokenProvider: single-threaded wasm32 wants non-Send futures.
+// See ForeignAuthSource: single-threaded wasm32 wants non-Send futures.
 #[uniffi::export(with_foreign)]
 #[cfg_attr(not(target_arch = "wasm32"), async_trait::async_trait)]
 #[cfg_attr(target_arch = "wasm32", async_trait::async_trait(?Send))]
@@ -212,18 +212,13 @@ impl PolycentricCore {
         self.client.lock_recover().set_servers(servers);
     }
 
-    /// Register the provider consulted for the auth token attached to every
-    /// outgoing gRPC request.
-    pub fn set_auth_token_provider(
+    /// Drop every cached auth token for the identity and key specified.
+    pub fn clear_auth_tokens_for(
         &self,
-        provider: Arc<dyn crate::query::auth::AuthTokenProvider>,
+        identity: String,
+        public_key: crate::query::event::key::PublicKey,
     ) {
-        crate::query::auth::set_auth_token_provider(provider);
-    }
-
-    /// Drop every cached auth token — e.g. when the active identity changes.
-    pub fn clear_auth_tokens(&self) {
-        crate::query::auth::clear_auth_tokens();
+        crate::query::auth::clear_auth_tokens_for(&identity, &public_key);
     }
 
     /// Set the `traceparent` sent with gRPC requests, or `None` for one per request.
