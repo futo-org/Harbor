@@ -54,7 +54,7 @@ pub enum EmitMode {
 }
 
 /// Options for the query such as the fetch mode or a list of servers
-#[derive(Clone, Default, uniffi::Record)]
+#[derive(Clone, Debug, Default, uniffi::Record)]
 pub struct QueryOpts {
     pub fetch_mode: Option<FetchMode>,
     pub update_mode: Option<UpdateMode>,
