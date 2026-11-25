@@ -31,7 +31,7 @@ use polycentric_common::models::protos_v2::{
 use prost::Message;
 
 use crate::client::PolycentricClient;
-use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, channel};
+use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, auth_from, channel};
 
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct IsModeratorArgs {}
@@ -123,17 +123,22 @@ pub fn is_moderator(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     _args: IsModeratorArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
-    let query_fn = move |server_url: String| async move {
-        let is_moderator = IdentityServiceClient::new(channel(&server_url).await?)
-            .is_moderator(IsModeratorRequest {})
-            .await
-            .map_err(|e| format!("is_moderator [{server_url}]: {e}"))?
-            .into_inner()
-            .is_moderator;
-        let entry = BTreeMap::from([(server_url, is_moderator)]);
-        serde_json::to_vec(&entry).map_err(|e| format!("is_moderator encode: {e}"))
+    let auth = auth_from(&opts);
+    let query_fn = move |server_url: String| {
+        let auth = auth.clone();
+        async move {
+            let is_moderator =
+                IdentityServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                    .is_moderator(IsModeratorRequest {})
+                    .await
+                    .map_err(|e| format!("is_moderator [{server_url}]: {e}"))?
+                    .into_inner()
+                    .is_moderator;
+            let entry = BTreeMap::from([(server_url, is_moderator)]);
+            serde_json::to_vec(&entry).map_err(|e| format!("is_moderator encode: {e}"))
+        }
     };
     Arc::new(query_client.fetch(query_key, query_fn, merge_status_by_server, opts))
 }
@@ -144,18 +149,21 @@ pub fn is_banned(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: IsBannedArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let IsBannedArgs { target_identity } = args;
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let target_identity = target_identity.clone();
         async move {
-            let is_banned = IdentityServiceClient::new(channel(&server_url).await?)
-                .is_banned(IsBannedRequest { target_identity })
-                .await
-                .map_err(|e| format!("is_banned [{server_url}]: {e}"))?
-                .into_inner()
-                .is_banned;
+            let is_banned =
+                IdentityServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                    .is_banned(IsBannedRequest { target_identity })
+                    .await
+                    .map_err(|e| format!("is_banned [{server_url}]: {e}"))?
+                    .into_inner()
+                    .is_banned;
             let entry = BTreeMap::from([(server_url, is_banned)]);
             serde_json::to_vec(&entry).map_err(|e| format!("is_banned encode: {e}"))
         }
@@ -169,18 +177,20 @@ pub fn list_bans(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: ListBansArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let ListBansArgs {
         limit,
         after,
         query,
     } = args;
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let after = after.clone();
         let query = query.clone();
         async move {
-            let response = IdentityServiceClient::new(channel(&server_url).await?)
+            let response = IdentityServiceClient::new(channel(&server_url, auth.as_deref()).await?)
                 .list_bans(ListBansRequest {
                     limit,
                     after,
@@ -199,28 +209,31 @@ pub fn list_reports(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: ListReportsArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let ListReportsArgs {
         limit,
         forward_token,
         status,
     } = args;
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let forward_token = forward_token.clone();
         async move {
-            let response = ModerationServiceClient::new(channel(&server_url).await?)
-                .list_reports(ListReportsRequest {
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token: None,
-                        forward_token,
-                    }),
-                    status,
-                })
-                .await
-                .map_err(|e| format!("list_reports [{server_url}]: {e}"))?
-                .into_inner();
+            let response =
+                ModerationServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                    .list_reports(ListReportsRequest {
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token: None,
+                            forward_token,
+                        }),
+                        status,
+                    })
+                    .await
+                    .map_err(|e| format!("list_reports [{server_url}]: {e}"))?
+                    .into_inner();
             tag_response(server_url, response.encode_to_vec())
         }
     };

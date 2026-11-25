@@ -18,7 +18,7 @@ use crate::time::now_millis;
 use crate::{
     client::PolycentricClient,
     query::{
-        QueryClient, QueryKey, QueryObservable, QueryOpts,
+        QueryClient, QueryKey, QueryObservable, QueryOpts, auth_from,
         blocks::{
             retain_unblocked_bundles, retain_unblocked_hints, retain_unblocked_thread_bundles,
         },
@@ -316,7 +316,7 @@ pub fn get_identity_feed(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetIdentityFeedArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetIdentityFeedArgs {
         identity,
@@ -328,7 +328,9 @@ pub fn get_identity_feed(
     } = args;
     let client = query_client.client().clone();
 
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let identity = identity.clone();
         let omit_labels = omit_labels.clone();
         let client = client.clone();
@@ -343,19 +345,20 @@ pub fn get_identity_feed(
                 return Ok(GetFeedResponse::default().encode_to_vec());
             }
 
-            let mut response = FeedsServiceClient::new(channel(&server_url).await?)
-                .get_identity_feed(GetIdentityFeedRequest {
-                    identity,
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                    omit_labels,
-                })
-                .await
-                .map_err(|e| format!("get_identity_feed [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                FeedsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                    .get_identity_feed(GetIdentityFeedRequest {
+                        identity,
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                        omit_labels,
+                    })
+                    .await
+                    .map_err(|e| format!("get_identity_feed [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,
@@ -451,7 +454,7 @@ pub fn get_attributed_to_feed(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetAttributedToFeedArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetAttributedToFeedArgs {
         sort_by,
@@ -462,7 +465,9 @@ pub fn get_attributed_to_feed(
         omit_applications,
     } = args;
 
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let only_applications = only_applications.clone();
         let omit_applications = omit_applications.clone();
 
@@ -471,21 +476,22 @@ pub fn get_attributed_to_feed(
         let (forward_token, forward_offset) = FakeCursorToken::extract(&forward_token, &server_url);
 
         async move {
-            let mut response = FeedsServiceClient::new(channel(&server_url).await?)
-                .get_attributed_to_feed(GetAttributedToFeedRequest {
-                    identity: None,
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                    sort_by: sort_by.map(|s| SortPostsBy::from(s) as i32),
-                    only_applications,
-                    omit_applications,
-                })
-                .await
-                .map_err(|e| format!("get_attributed_to_feed [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                FeedsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                    .get_attributed_to_feed(GetAttributedToFeedRequest {
+                        identity: None,
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                        sort_by: sort_by.map(|s| SortPostsBy::from(s) as i32),
+                        only_applications,
+                        omit_applications,
+                    })
+                    .await
+                    .map_err(|e| format!("get_attributed_to_feed [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,
@@ -530,18 +536,20 @@ pub fn get_attributed_to_stats(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetAttributedToStatsArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetAttributedToStatsArgs { attributed_to } = args;
 
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let attributed_to = attributed_to.clone();
 
         async move {
             let attributed_to = AttributedTo::decode(&attributed_to[..])
                 .map_err(|e| format!("decode AttributedTo: {e}"))?;
 
-            let response = FeedsServiceClient::new(channel(&server_url).await?)
+            let response = FeedsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
                 .get_attributed_to_stats(GetAttributedToStatsRequest {
                     attributed_to: Some(attributed_to),
                 })
@@ -566,7 +574,7 @@ pub fn get_attribution_feed(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetAttributionFeedArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetAttributionFeedArgs {
         attributed_to,
@@ -578,7 +586,9 @@ pub fn get_attribution_feed(
     } = args;
     let client = query_client.client().clone();
 
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let attributed_to = attributed_to.clone();
         let omit_labels = omit_labels.clone();
         let client = client.clone();
@@ -596,19 +606,20 @@ pub fn get_attribution_feed(
             let attributed_to = AttributedTo::decode(&attributed_to[..])
                 .map_err(|e| format!("decode AttributedTo: {e}"))?;
 
-            let mut response = FeedsServiceClient::new(channel(&server_url).await?)
-                .get_attribution_feed(GetAttributionFeedRequest {
-                    attributed_to: Some(attributed_to),
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                    omit_labels,
-                })
-                .await
-                .map_err(|e| format!("get_attribution_feed [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                FeedsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                    .get_attribution_feed(GetAttributionFeedRequest {
+                        attributed_to: Some(attributed_to),
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                        omit_labels,
+                    })
+                    .await
+                    .map_err(|e| format!("get_attribution_feed [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,
@@ -637,7 +648,7 @@ pub fn get_following_feed(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetFollowingFeedArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetFollowingFeedArgs {
         follower_identity,
@@ -651,7 +662,9 @@ pub fn get_following_feed(
     let client = query_client.client().clone();
     let order = sort_by.map_or(FeedOrder::CreatedAt, FeedOrder::from);
 
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let follower_identity = follower_identity.clone();
         let omit_labels = omit_labels.clone();
         let client = client.clone();
@@ -666,20 +679,21 @@ pub fn get_following_feed(
                 return Ok(GetFeedResponse::default().encode_to_vec());
             }
 
-            let mut response = FeedsServiceClient::new(channel(&server_url).await?)
-                .get_following_feed(GetFollowingFeedRequest {
-                    follower_identity,
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                    omit_labels,
-                    sort_by: sort_by.map(|s| SortPostsBy::from(s) as i32),
-                })
-                .await
-                .map_err(|e| format!("get_following_feed [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                FeedsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                    .get_following_feed(GetFollowingFeedRequest {
+                        follower_identity,
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                        omit_labels,
+                        sort_by: sort_by.map(|s| SortPostsBy::from(s) as i32),
+                    })
+                    .await
+                    .map_err(|e| format!("get_following_feed [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,
@@ -710,7 +724,7 @@ pub fn get_recommended_feed(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetFollowingFeedArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetFollowingFeedArgs {
         follower_identity,
@@ -724,7 +738,9 @@ pub fn get_recommended_feed(
     let client = query_client.client().clone();
     let order = sort_by.map_or(FeedOrder::CreatedAt, FeedOrder::from);
 
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let follower_identity = follower_identity.clone();
         let omit_labels = omit_labels.clone();
         let client = client.clone();
@@ -739,20 +755,21 @@ pub fn get_recommended_feed(
                 return Ok(GetFeedResponse::default().encode_to_vec());
             }
 
-            let mut response = FeedsServiceClient::new(channel(&server_url).await?)
-                .get_recommended_feed(GetFollowingFeedRequest {
-                    follower_identity,
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                    omit_labels,
-                    sort_by: sort_by.map(|s| SortPostsBy::from(s) as i32),
-                })
-                .await
-                .map_err(|e| format!("get_recommended_feed [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                FeedsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                    .get_recommended_feed(GetFollowingFeedRequest {
+                        follower_identity,
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                        omit_labels,
+                        sort_by: sort_by.map(|s| SortPostsBy::from(s) as i32),
+                    })
+                    .await
+                    .map_err(|e| format!("get_recommended_feed [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,
@@ -781,7 +798,7 @@ pub fn get_explore_feed(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetExploreFeedArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetExploreFeedArgs {
         identity,
@@ -795,7 +812,9 @@ pub fn get_explore_feed(
     let client = query_client.client().clone();
     let order = sort_by.map_or(FeedOrder::CreatedAt, FeedOrder::from);
 
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let identity = identity.clone();
         let omit_labels = omit_labels.clone();
         let client = client.clone();
@@ -810,20 +829,21 @@ pub fn get_explore_feed(
                 return Ok(GetFeedResponse::default().encode_to_vec());
             }
 
-            let mut response = FeedsServiceClient::new(channel(&server_url).await?)
-                .get_explore_feed(GetExploreFeedRequest {
-                    identity: identity.clone(),
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                    omit_labels,
-                    sort_by: sort_by.map(|s| SortPostsBy::from(s) as i32),
-                })
-                .await
-                .map_err(|e| format!("get_explore_feed [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                FeedsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                    .get_explore_feed(GetExploreFeedRequest {
+                        identity: identity.clone(),
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                        omit_labels,
+                        sort_by: sort_by.map(|s| SortPostsBy::from(s) as i32),
+                    })
+                    .await
+                    .map_err(|e| format!("get_explore_feed [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,
@@ -856,7 +876,7 @@ pub fn get_post_thread(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetPostThreadArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetPostThreadArgs {
         event_key,
@@ -871,11 +891,13 @@ pub fn get_post_thread(
 
     let client = query_client.client().clone();
 
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let request = request.clone();
         let client = client.clone();
         async move {
-            let response = FeedsServiceClient::new(channel(&server_url).await?)
+            let response = FeedsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
                 .get_post_thread(request)
                 .await
                 .map_err(|e| format!("get_post_thread [{server_url}]: {e}"))?

@@ -10,7 +10,8 @@ use crate::lock::LockRecover;
 use crate::query::event::merge::{decode_event, merge_event_bundles, merge_event_hints};
 use crate::query::validation::{retain_validated_bundles, retain_validated_hints};
 use crate::query::{
-    FetchMode, QueryClient, QueryKey, QueryObservable, QueryOpts, QueryResult, QueryStatus, channel,
+    FetchMode, QueryClient, QueryKey, QueryObservable, QueryOpts, QueryResult, QueryStatus,
+    auth_from, channel,
 };
 use crate::rx::observable::Observable;
 use crate::store::keys::EventKey as StoreEventKey;
@@ -97,10 +98,10 @@ pub fn get_profile(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetProfileArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetProfileArgs { identity } = args;
-    let fetch_mode = opts.as_ref().and_then(|o| o.fetch_mode);
+    let fetch_mode = opts.fetch_mode;
 
     let local_bytes = local_profile_bytes(query_client, &identity);
 
@@ -123,11 +124,13 @@ pub fn get_profile(
 
     // Network path. Build the query_fn and hand off to QueryClient.
     let client = query_client.client().clone();
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let identity = identity.clone();
         let client = client.clone();
         async move {
-            let response = ProfileServiceClient::new(channel(&server_url).await?)
+            let response = ProfileServiceClient::new(channel(&server_url, auth.as_deref()).await?)
                 .get_profile(GetProfileRequest { identity })
                 .await
                 .map_err(|e| format!("get_profile [{server_url}]: {e}"))?

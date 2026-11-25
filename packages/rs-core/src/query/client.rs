@@ -54,13 +54,14 @@ pub enum EmitMode {
 }
 
 /// Options for the query such as the fetch mode or a list of servers
-#[derive(Clone, Debug, Default, uniffi::Record)]
+#[derive(Clone, Default, uniffi::Record)]
 pub struct QueryOpts {
     pub fetch_mode: Option<FetchMode>,
     pub update_mode: Option<UpdateMode>,
-    /// Optional list of servers the query should call. `None` uses
-    /// `client.servers()`.
-    pub servers: Option<Vec<String>>,
+    /// The set of servers to send the query to.
+    pub servers: Vec<String>,
+    /// Identity and key used to authenticate requests, when provided.
+    pub auth_source: Option<Arc<dyn crate::query::auth::ForeignAuthSource>>,
     pub emit_mode: Option<EmitMode>,
     /// How long to wait for each server before treating it as errored,
     /// in milliseconds. Defaults to 5000. Timeouts surface as `error`
@@ -372,7 +373,7 @@ where
         query_key: Option<QueryKey>,
         query_fn: F,
         merge_fn: M,
-        opts: Option<QueryOpts>,
+        opts: QueryOpts,
     ) -> Observable<QueryResult<T>>
     where
         F: Fn(String) -> Fut + Send + Sync + 'static,
@@ -383,21 +384,13 @@ where
         let client = self.client.clone();
         let query_fn: QueryFnBox<T> = Arc::new(move |server_url| Box::pin(query_fn(server_url)));
         let merge_fn: MergeFn<T> = Arc::new(merge_fn);
-        let fetch_mode = opts
-            .as_ref()
-            .and_then(|o| o.fetch_mode)
-            .unwrap_or(FetchMode::Default);
-        let update_mode = opts
-            .as_ref()
-            .and_then(|opts| opts.update_mode)
-            .unwrap_or_default();
-        let emit_mode = opts.as_ref().and_then(|o| o.emit_mode).unwrap_or_default();
+        let fetch_mode = opts.fetch_mode.unwrap_or(FetchMode::Default);
+        let update_mode = opts.update_mode.unwrap_or_default();
+        let emit_mode = opts.emit_mode.unwrap_or_default();
         let server_timeout = Duration::from_millis(
-            opts.as_ref()
-                .and_then(|o| o.server_timeout_ms)
-                .unwrap_or(DEFAULT_SERVER_TIMEOUT_MS) as u64,
+            opts.server_timeout_ms.unwrap_or(DEFAULT_SERVER_TIMEOUT_MS) as u64,
         );
-        let servers = opts.and_then(|o| o.servers);
+        let servers = opts.servers;
 
         Observable::new(move |subscriber| {
             if subscriber.is_closed() {
@@ -420,7 +413,7 @@ where
             };
 
             let target_servers = if needs_fetch {
-                resolve_servers(servers.as_deref(), &client)
+                servers.clone()
             } else {
                 Vec::new()
             };
@@ -466,7 +459,7 @@ where
         query_key: Option<QueryKey>,
         stream_fn: F,
         merge_fn: M,
-        opts: Option<QueryOpts>,
+        opts: QueryOpts,
     ) -> Observable<QueryResult<T>>
     where
         F: Fn(String) -> Fut + Send + Sync + 'static,
@@ -482,11 +475,9 @@ where
         });
         let merge_fn: MergeFn<T> = Arc::new(merge_fn);
         let server_timeout = Duration::from_millis(
-            opts.as_ref()
-                .and_then(|o| o.server_timeout_ms)
-                .unwrap_or(DEFAULT_SERVER_TIMEOUT_MS) as u64,
+            opts.server_timeout_ms.unwrap_or(DEFAULT_SERVER_TIMEOUT_MS) as u64,
         );
-        let servers = opts.and_then(|o| o.servers);
+        let servers = opts.servers;
 
         Observable::new(move |subscriber| {
             if subscriber.is_closed() {
@@ -494,7 +485,7 @@ where
             }
             let subscriber = Arc::new(subscriber);
             let state = get_or_create_state(&queries, &query_key);
-            let target_servers = resolve_servers(servers.as_deref(), &client);
+            let target_servers = servers.clone();
 
             let cached = {
                 let mut s = state.lock_recover();
@@ -503,7 +494,11 @@ where
             if cached.is_some() {
                 subscriber.next(QueryResult {
                     data: cached,
-                    status: QueryStatus::Loading,
+                    status: if target_servers.is_empty() {
+                        QueryStatus::Success
+                    } else {
+                        QueryStatus::Loading
+                    },
                     successful_servers: 0,
                     pending_servers: target_servers.len(),
                 });
@@ -569,18 +564,6 @@ where
             state.next_fanout(UpdateMode::Replace);
         }
     }
-}
-
-/// Resolve the target server list for a fan-out: the caller's
-/// override when set, otherwise the client's configured list.
-fn resolve_servers(
-    override_servers: Option<&[String]>,
-    client: &Mutex<PolycentricClient>,
-) -> Vec<String> {
-    if let Some(list) = override_servers {
-        return list.to_vec();
-    }
-    client.lock_recover().servers()
 }
 
 fn get_or_create_state<T>(
@@ -862,6 +845,13 @@ async fn get_server_response<T>(
 mod tests {
     use super::*;
 
+    fn query_opts(servers: &[&str]) -> QueryOpts {
+        QueryOpts {
+            servers: servers.iter().map(|server| (*server).to_string()).collect(),
+            ..Default::default()
+        }
+    }
+
     enum Ev {
         Next(Vec<u8>),
         Error(String),
@@ -903,13 +893,13 @@ mod tests {
     ) -> Vec<String> {
         let opts = QueryOpts {
             update_mode: Some(UpdateMode::Merge),
-            ..Default::default()
+            ..query_opts(&["s1"])
         };
         let obs = qc.fetch(
             Some(key.clone()),
             move |_server| async move { Ok(response.as_bytes().to_vec()) },
             merge_join,
-            Some(opts),
+            opts,
         );
 
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
@@ -993,13 +983,13 @@ mod tests {
     ) -> Vec<String> {
         let opts = QueryOpts {
             update_mode: Some(UpdateMode::Merge),
-            ..Default::default()
+            ..query_opts(&["s1"])
         };
         let obs = qc.fetch(
             Some(key.clone()),
             move |_server| async move { Ok(response.as_bytes().to_vec()) },
             merge_anchored,
-            Some(opts),
+            opts,
         );
 
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
@@ -1028,7 +1018,6 @@ mod tests {
     #[tokio::test]
     async fn a_merge_can_keep_the_order_it_emitted() {
         let client = Arc::new(Mutex::new(PolycentricClient::new()));
-        client.lock_recover().set_servers(vec!["s1".to_string()]);
         let qc: QueryClient<Vec<u8>> = QueryClient::new(client);
         let key: QueryKey = vec!["feed".to_string()];
 
@@ -1055,7 +1044,7 @@ mod tests {
             Some(key.clone()),
             move |_server| async move { Ok(response.as_bytes().to_vec()) },
             merge_join,
-            None,
+            query_opts(&["s1"]),
         );
 
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
@@ -1084,7 +1073,6 @@ mod tests {
     #[tokio::test]
     async fn a_replace_fanout_emits_the_first_response() {
         let client = Arc::new(Mutex::new(PolycentricClient::new()));
-        client.lock_recover().set_servers(vec!["s1".to_string()]);
         let qc: QueryClient<Vec<u8>> = QueryClient::new(client);
         let key: QueryKey = vec!["events".to_string()];
 
@@ -1106,7 +1094,6 @@ mod tests {
     #[tokio::test]
     async fn merge_fanouts_accumulate_batches() {
         let client = Arc::new(Mutex::new(PolycentricClient::new()));
-        client.lock_recover().set_servers(vec!["s1".to_string()]);
         let qc: QueryClient<Vec<u8>> = QueryClient::new(client);
         let key: QueryKey = vec!["feed".to_string()];
 
@@ -1129,7 +1116,6 @@ mod tests {
     #[tokio::test]
     async fn fanout_panics_become_errors() {
         let client = Arc::new(Mutex::new(PolycentricClient::new()));
-        client.lock_recover().set_servers(vec!["s1".to_string()]);
         let qc: QueryClient<Vec<u8>> = QueryClient::new(client);
         let key: QueryKey = vec!["panic".to_string()];
 
@@ -1137,7 +1123,7 @@ mod tests {
             Some(key.clone()),
             move |_server| async move { panic!("boom") },
             merge_join,
-            None,
+            query_opts(&["s1"]),
         );
 
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
@@ -1295,17 +1281,43 @@ mod tests {
         }
     }
 
-    fn subscribe_client(servers: &[&str]) -> QueryClient<Vec<u8>> {
-        let client = Arc::new(Mutex::new(PolycentricClient::new()));
-        client
-            .lock_recover()
-            .set_servers(servers.iter().map(|s| s.to_string()).collect());
-        QueryClient::new(client)
+    fn subscribe_client() -> QueryClient<Vec<u8>> {
+        QueryClient::new(Arc::new(Mutex::new(PolycentricClient::new())))
+    }
+
+    #[tokio::test]
+    async fn empty_servers_complete_with_cached_success_or_no_emission() {
+        let qc = subscribe_client();
+        let key = vec!["empty-servers".to_string()];
+        for cached in [false, true] {
+            if cached {
+                run_replace_fanout(&qc, &key, "7").await;
+            }
+            let obs = qc.subscribe(
+                Some(key.clone()),
+                |_server: String| -> futures::future::Ready<Result<TestStream, String>> {
+                    panic!("empty server list must not open a stream")
+                },
+                merge_max,
+                QueryOpts::default(),
+            );
+            let (got, _sub) = collect(&obs, 0, 10).await;
+            assert!(got.completed);
+            assert!(got.errors.is_empty());
+            assert_eq!(
+                got.data,
+                if cached {
+                    vec![("7".into(), QueryStatus::Success)]
+                } else {
+                    vec![]
+                }
+            );
+        }
     }
 
     #[tokio::test]
     async fn subscribe_merges_the_latest_value_of_every_server() {
-        let qc = subscribe_client(&["s1", "s2"]);
+        let qc = subscribe_client();
         let obs = qc.subscribe(
             Some(vec!["unread".to_string()]),
             |server: String| async move {
@@ -1315,7 +1327,7 @@ mod tests {
                 })
             },
             merge_max,
-            None,
+            query_opts(&["s1", "s2"]),
         );
 
         let (got, _sub) = collect(&obs, 3, 100).await;
@@ -1334,12 +1346,12 @@ mod tests {
 
     #[tokio::test]
     async fn subscribe_replaces_a_servers_earlier_value() {
-        let qc = subscribe_client(&["s1"]);
+        let qc = subscribe_client();
         let obs = qc.subscribe(
             Some(vec!["unread".to_string()]),
             |_server: String| async move { Ok(open_stream(&[Ok("5"), Ok("2")])) },
             merge_max,
-            None,
+            query_opts(&["s1"]),
         );
 
         let (got, _sub) = collect(&obs, 2, 100).await;
@@ -1354,13 +1366,13 @@ mod tests {
 
     #[tokio::test]
     async fn subscribe_emits_the_cached_value_before_the_stream() {
-        let qc = subscribe_client(&["s1"]);
+        let qc = subscribe_client();
         let key = vec!["unread".to_string()];
         let first = qc.subscribe(
             Some(key.clone()),
             |_server: String| async move { Ok(open_stream(&[Ok("7")])) },
             merge_max,
-            None,
+            query_opts(&["s1"]),
         );
         let (_, sub) = collect(&first, 1, 0).await;
         sub.unsubscribe();
@@ -1369,7 +1381,7 @@ mod tests {
             Some(key),
             |_server: String| async move { Ok(open_stream(&[])) },
             merge_max,
-            None,
+            query_opts(&["s1"]),
         );
         let (got, _sub) = collect(&second, 1, 100).await;
 
@@ -1378,12 +1390,12 @@ mod tests {
 
     #[tokio::test]
     async fn subscribe_reports_a_stream_error_without_completing() {
-        let qc = subscribe_client(&["s1"]);
+        let qc = subscribe_client();
         let obs = qc.subscribe(
             Some(vec!["unread".to_string()]),
             |_server: String| async move { Ok(open_stream(&[Ok("1"), Err("boom")])) },
             merge_max,
-            None,
+            query_opts(&["s1"]),
         );
 
         let (got, _sub) = collect(&obs, 1, 300).await;
@@ -1396,12 +1408,12 @@ mod tests {
 
     #[tokio::test]
     async fn subscribe_reports_a_failed_open_without_completing() {
-        let qc = subscribe_client(&["s1"]);
+        let qc = subscribe_client();
         let obs = qc.subscribe(
             Some(vec!["unread".to_string()]),
             |_server: String| async move { Err::<TestStream, _>("refused".to_string()) },
             merge_max,
-            None,
+            query_opts(&["s1"]),
         );
 
         let (got, _sub) = collect(&obs, 0, 300).await;
@@ -1418,12 +1430,12 @@ mod tests {
 
     #[tokio::test]
     async fn subscribe_without_servers_completes() {
-        let qc = subscribe_client(&[]);
+        let qc = subscribe_client();
         let obs = qc.subscribe(
             Some(vec!["unread".to_string()]),
             |_server: String| async move { Ok(open_stream(&[Ok("1")])) },
             merge_max,
-            None,
+            query_opts(&[]),
         );
 
         let (got, _sub) = collect(&obs, 0, 100).await;
@@ -1458,7 +1470,7 @@ mod tests {
     async fn unsubscribing_drops_the_server_stream() {
         let dropped = Arc::new(AtomicBool::new(false));
         let flag = dropped.clone();
-        let qc = subscribe_client(&["s1"]);
+        let qc = subscribe_client();
         let obs = qc.subscribe(
             Some(vec!["unread".to_string()]),
             move |_server: String| {
@@ -1471,7 +1483,7 @@ mod tests {
                 }
             },
             merge_max,
-            None,
+            query_opts(&["s1"]),
         );
 
         let (_, sub) = collect(&obs, 1, 0).await;
@@ -1496,7 +1508,7 @@ mod tests {
     async fn subscribe_reopens_a_stream_that_ended() {
         let opens = Arc::new(AtomicUsize::new(0));
         let counter = opens.clone();
-        let qc = subscribe_client(&["s1"]);
+        let qc = subscribe_client();
         let obs = qc.subscribe(
             Some(vec!["unread".to_string()]),
             move |_server: String| {
@@ -1511,7 +1523,7 @@ mod tests {
                 }
             },
             merge_max,
-            None,
+            query_opts(&["s1"]),
         );
 
         let (got, _sub) = collect(&obs, 2, 0).await;
@@ -1529,7 +1541,7 @@ mod tests {
     async fn subscribe_reopens_after_a_failed_open() {
         let opens = Arc::new(AtomicUsize::new(0));
         let counter = opens.clone();
-        let qc = subscribe_client(&["s1"]);
+        let qc = subscribe_client();
         let obs = qc.subscribe(
             Some(vec!["unread".to_string()]),
             move |_server: String| {
@@ -1543,7 +1555,7 @@ mod tests {
                 }
             },
             merge_max,
-            None,
+            query_opts(&["s1"]),
         );
 
         let (got, _sub) = collect(&obs, 1, 0).await;
@@ -1554,16 +1566,16 @@ mod tests {
 
     #[tokio::test]
     async fn subscribe_times_out_an_open_that_hangs() {
-        let qc = subscribe_client(&["s1"]);
+        let qc = subscribe_client();
         let opts = QueryOpts {
             server_timeout_ms: Some(100),
-            ..Default::default()
+            ..query_opts(&["s1"])
         };
         let obs = qc.subscribe(
             Some(vec!["unread".to_string()]),
             |_server: String| futures::future::pending::<Result<TestStream, String>>(),
             merge_max,
-            Some(opts),
+            opts,
         );
 
         let (got, _sub) = collect(&obs, 0, 400).await;
@@ -1580,14 +1592,10 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn subscribe_honours_the_servers_override() {
+    async fn subscribe_uses_the_supplied_servers() {
         let opened = Arc::new(Mutex::new(Vec::<String>::new()));
         let record = opened.clone();
-        let qc = subscribe_client(&["s1", "s2"]);
-        let opts = QueryOpts {
-            servers: Some(vec!["only".to_string()]),
-            ..Default::default()
-        };
+        let qc = subscribe_client();
         let obs = qc.subscribe(
             Some(vec!["unread".to_string()]),
             move |server: String| {
@@ -1595,7 +1603,7 @@ mod tests {
                 async move { Ok(open_stream(&[Ok("1")])) }
             },
             merge_max,
-            Some(opts),
+            query_opts(&["only"]),
         );
 
         let (got, _sub) = collect(&obs, 1, 100).await;
@@ -1606,7 +1614,7 @@ mod tests {
 
     #[tokio::test]
     async fn subscribe_stays_loading_until_every_server_has_answered() {
-        let qc = subscribe_client(&["s1", "s2"]);
+        let qc = subscribe_client();
         let obs = qc.subscribe(
             Some(vec!["unread".to_string()]),
             |server: String| async move {
@@ -1616,7 +1624,7 @@ mod tests {
                 })
             },
             merge_max,
-            None,
+            query_opts(&["s1", "s2"]),
         );
 
         let (got, _sub) = collect(&obs, 1, 200).await;
@@ -1626,13 +1634,13 @@ mod tests {
 
     #[tokio::test]
     async fn invalidate_drops_the_streamed_cache() {
-        let qc = subscribe_client(&["s1"]);
+        let qc = subscribe_client();
         let key = vec!["unread".to_string()];
         let first = qc.subscribe(
             Some(key.clone()),
             |_server: String| async move { Ok(open_stream(&[Ok("7")])) },
             merge_max,
-            None,
+            query_opts(&["s1"]),
         );
         let (_, sub) = collect(&first, 1, 0).await;
         sub.unsubscribe();
@@ -1643,7 +1651,7 @@ mod tests {
             Some(key),
             |_server: String| async move { Ok(open_stream(&[Ok("9")])) },
             merge_max,
-            None,
+            query_opts(&["s1"]),
         );
         let (got, _sub) = collect(&second, 1, 100).await;
 

@@ -32,7 +32,7 @@ async fn channel(
     auth_source: Option<&Arc<dyn ForeignAuthSource>>,
 ) -> Result<crate::query::GrpcChannel, CoreError> {
     let auth = auth_source.cloned().map(AuthSource::from);
-    crate::query::channel(server_url, auth.as_ref()).await
+    crate::query::transport::channel(server_url, auth.as_ref()).await
 }
 
 /// Install a panic hook that logs the panic message
@@ -209,12 +209,6 @@ impl PolycentricCore {
         })
     }
 
-    /// Replace the list of gRPC servers the core's `Observable`-returning
-    /// methods will fan out to.
-    pub fn set_servers(&self, servers: Vec<String>) {
-        self.client.lock_recover().set_servers(servers);
-    }
-
     /// Drop every cached auth token for the identity and key specified.
     pub fn clear_auth_tokens_for(
         &self,
@@ -227,11 +221,6 @@ impl PolycentricCore {
     /// Set the `traceparent` sent with gRPC requests, or `None` for one per request.
     pub fn set_traceparent(&self, traceparent: Option<String>) -> Result<(), CoreError> {
         crate::query::trace::set_traceparent(traceparent).map_err(CoreError::InvalidInput)
-    }
-
-    /// Return a snapshot of the currently configured servers.
-    pub fn get_servers(&self) -> Vec<String> {
-        self.client.lock_recover().servers()
     }
 
     /// Set the user's identity for user-specific state (i.e. the set of identities
@@ -455,13 +444,13 @@ impl PolycentricCore {
     /// `query` selects which RPC to run and supplies its parameters.
     /// `query_key` is the cache key shared across subscribers.
     /// Pass in `None` to bypass the cache.
-    /// `opts` carries the optional fetch mode and per-call servers override.
+    /// `opts` carries various settings that can affect the query results.
     /// Always returns a `QueryObservable` regardless of variant.
     pub fn fetch_query(
         &self,
         query_key: Option<crate::query::QueryKey>,
         query: Query,
-        opts: Option<crate::query::QueryOpts>,
+        opts: crate::query::QueryOpts,
     ) -> Arc<dyn crate::query::QueryObservable> {
         match query {
             Query::GetProfile(args) => {
@@ -603,7 +592,7 @@ impl PolycentricCore {
         &self,
         query: Query,
         query_key: Option<crate::query::QueryKey>,
-        opts: Option<crate::query::QueryOpts>,
+        opts: crate::query::QueryOpts,
     ) -> Result<Option<Vec<u8>>, CoreError> {
         let observable = self.fetch_query(query_key, query, opts);
         let (tx, rx) = futures::channel::oneshot::channel::<Result<Option<Vec<u8>>, CoreError>>();
@@ -626,8 +615,7 @@ impl PolycentricCore {
         self.query_client.invalidate(&query_key);
     }
 
-    /// Clear the cache of every query key, e.g. after the configured
-    /// server list changes.
+    /// Clear the cache of every query key.
     pub fn invalidate_all_queries(&self) {
         self.query_client.invalidate_all();
     }
@@ -1032,8 +1020,11 @@ mod tests {
             panic!("poison the client");
         }));
 
-        core.set_servers(vec!["s1".to_string()]);
-        assert_eq!(core.client.lock_recover().servers(), vec!["s1".to_string()]);
+        core.set_active_identity(Some("identity".to_string()));
+        assert_eq!(
+            core.client.lock_recover().active_identity(),
+            Some("identity".to_string())
+        );
     }
 
     struct Recording(Arc<StdMutex<Vec<String>>>);

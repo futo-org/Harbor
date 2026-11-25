@@ -21,7 +21,7 @@ use crate::query::event::merge::{
 };
 use crate::query::validation::retain_validated_hints;
 use crate::query::{
-    QueryClient, QueryKey, QueryObservable, QueryOpts, QueryResult, QueryStatus, channel,
+    QueryClient, QueryKey, QueryObservable, QueryOpts, QueryResult, QueryStatus, auth_from, channel,
 };
 use crate::rx::observable::Observable;
 use crate::store::keys::EventKey as StoreEventKey;
@@ -76,7 +76,7 @@ pub fn list_events(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: ListEventsArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let ListEventsArgs {
         size,
@@ -122,15 +122,18 @@ pub fn list_events(
     };
 
     let client = query_client.client().clone();
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let request = request.clone();
         let client = client.clone();
         async move {
-            let response = EventSyncServiceClient::new(channel(&server_url).await?)
-                .list_events(request)
-                .await
-                .map_err(|e| format!("list_events [{server_url}]: {e}"))?
-                .into_inner();
+            let response =
+                EventSyncServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                    .list_events(request)
+                    .await
+                    .map_err(|e| format!("list_events [{server_url}]: {e}"))?
+                    .into_inner();
             let bytes = response.encode_to_vec();
             let hint_bundles: Vec<_> = response
                 .event_hints
@@ -159,7 +162,7 @@ pub fn get_event(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetEventArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetEventArgs {
         identity,
@@ -230,18 +233,21 @@ pub fn get_event(
         }
     };
 
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let request = request.clone();
         let identity = identity.clone();
         let client = client.clone();
         let signer_key_prefix = signer_key_prefix.clone();
 
         async move {
-            let response = EventSyncServiceClient::new(channel(&server_url).await?)
-                .list_events(request)
-                .await
-                .map_err(|e| format!("get_event [{server_url}]: {e}"))?
-                .into_inner();
+            let response =
+                EventSyncServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                    .list_events(request)
+                    .await
+                    .map_err(|e| format!("get_event [{server_url}]: {e}"))?
+                    .into_inner();
 
             let hint_bundles: Vec<_> = response
                 .event_hints
@@ -304,7 +310,7 @@ pub fn get_post(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetPostArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetPostArgs {
         identity,
@@ -388,12 +394,14 @@ pub fn get_post(
         }
     };
 
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let request = request.clone();
         let client = client.clone();
 
         async move {
-            let response = FeedsServiceClient::new(channel(&server_url).await?)
+            let response = FeedsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
                 .get_post(request)
                 .await
                 .map_err(|e| format!("get_post [{server_url}]: {e}"))?

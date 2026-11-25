@@ -35,7 +35,6 @@ fn block_target(bundle: &EventBundle) -> Option<String> {
 
 #[derive(Default)]
 pub struct PolycentricClient {
-    servers: Mutex<Vec<String>>,
     active_identity: Mutex<Option<String>>,
     blocked_identities: Mutex<Option<Arc<HashSet<String>>>>,
     event_store: EventStore,
@@ -50,16 +49,6 @@ pub struct PolycentricClient {
 impl PolycentricClient {
     pub fn new() -> Self {
         Self::default()
-    }
-
-    /// Replace the list of gRPC servers this client knows about.
-    pub fn set_servers(&self, servers: Vec<String>) {
-        *self.servers.lock_recover() = servers;
-    }
-
-    /// Return a snapshot of the configured servers.
-    pub fn servers(&self) -> Vec<String> {
-        self.servers.lock_recover().clone()
     }
 
     /// Set the identity whose local state the client reads for viewer-specific

@@ -14,7 +14,7 @@ use crate::lock::LockRecover;
 use crate::query::event::key::EventKey;
 use crate::query::event::merge::{merge_event_bundles, merge_event_hints};
 use crate::query::validation::{retain_validated_bundles, retain_validated_hints};
-use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, channel};
+use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, auth_from, channel};
 
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct GetReactionsArgs {
@@ -89,7 +89,7 @@ pub fn get_reactions(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetReactionsArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetReactionsArgs {
         target,
@@ -108,16 +108,19 @@ pub fn get_reactions(
     };
 
     let client = query_client.client().clone();
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let request = request.clone();
         let client = client.clone();
 
         async move {
-            let response = EventSyncServiceClient::new(channel(&server_url).await?)
-                .get_reactions(request)
-                .await
-                .map_err(|e| format!("get_reactions [{server_url}]: {e}"))?
-                .into_inner();
+            let response =
+                EventSyncServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                    .get_reactions(request)
+                    .await
+                    .map_err(|e| format!("get_reactions [{server_url}]: {e}"))?
+                    .into_inner();
 
             let bytes = response.encode_to_vec();
 

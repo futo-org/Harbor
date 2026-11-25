@@ -14,8 +14,8 @@ use crate::{
     client::PolycentricClient,
     query::{
         auth::AuthSource,
-        channel,
         event::{key::EventKey as FfiEventKey, merge::decode_event},
+        transport::channel,
     },
 };
 

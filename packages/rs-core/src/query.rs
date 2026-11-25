@@ -30,4 +30,19 @@ pub use client::{
 pub use query_observable::{
     QueryObservable, QueryObserver, QueryResult, QueryResultFfi, QueryStatus, ToFfiBytes,
 };
-pub use transport::{GrpcChannel, channel};
+pub use transport::GrpcChannel;
+
+/// Convert the query's foreign auth source once for reuse across server calls.
+fn auth_from(opts: &QueryOpts) -> Option<std::sync::Arc<auth::AuthSource>> {
+    opts.auth_source
+        .clone()
+        .map(auth::AuthSource::from)
+        .map(std::sync::Arc::new)
+}
+
+/// Open a channel and adapt transport errors for the observable API.
+async fn channel(server_url: &str, auth: Option<&auth::AuthSource>) -> Result<GrpcChannel, String> {
+    transport::channel(server_url, auth)
+        .await
+        .map_err(|error| error.to_string())
+}

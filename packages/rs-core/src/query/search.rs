@@ -20,7 +20,7 @@ use crate::query::event::merge::{
 };
 use crate::query::pagination::{FakeCursorToken, merge_page_info, prepare_page_info};
 use crate::query::validation::retain_validated_hints;
-use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, channel};
+use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, auth_from, channel};
 
 #[derive(Clone, Copy, Debug, uniffi::Enum)]
 pub enum SearchPostsSort {
@@ -276,7 +276,7 @@ pub fn search_posts(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: SearchPostsArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let SearchPostsArgs {
         query,
@@ -288,7 +288,9 @@ pub fn search_posts(
     } = args;
     let client = query_client.client().clone();
 
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let query = query.clone();
         let omit_labels = omit_labels.clone();
         let client = client.clone();
@@ -298,20 +300,21 @@ pub fn search_posts(
         let (forward_token, forward_offset) = FakeCursorToken::extract(&forward_token, &server_url);
 
         async move {
-            let mut response = SearchServiceClient::new(channel(&server_url).await?)
-                .search_posts(SearchPostsRequest {
-                    query,
-                    sort_by: sort_by.map(|s| SortPostsBy::from(s) as i32),
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                    omit_labels,
-                })
-                .await
-                .map_err(|e| format!("search_posts [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                SearchServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                    .search_posts(SearchPostsRequest {
+                        query,
+                        sort_by: sort_by.map(|s| SortPostsBy::from(s) as i32),
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                        omit_labels,
+                    })
+                    .await
+                    .map_err(|e| format!("search_posts [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,
@@ -347,7 +350,7 @@ pub fn search_users(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: SearchUsersArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let SearchUsersArgs {
         query,
@@ -358,7 +361,9 @@ pub fn search_users(
     } = args;
     let client = query_client.client().clone();
 
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let query = query.clone();
         let client = client.clone();
 
@@ -367,19 +372,20 @@ pub fn search_users(
         let (forward_token, forward_offset) = FakeCursorToken::extract(&forward_token, &server_url);
 
         async move {
-            let mut response = SearchServiceClient::new(channel(&server_url).await?)
-                .search_users(SearchUsersRequest {
-                    query,
-                    sort_by: sort_by.map(|s| SortUsersBy::from(s) as i32),
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                })
-                .await
-                .map_err(|e| format!("search_users [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                SearchServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                    .search_users(SearchUsersRequest {
+                        query,
+                        sort_by: sort_by.map(|s| SortUsersBy::from(s) as i32),
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                    })
+                    .await
+                    .map_err(|e| format!("search_users [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,

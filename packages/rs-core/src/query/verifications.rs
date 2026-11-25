@@ -19,7 +19,7 @@ use crate::query::event::merge::{
     merge_event_bundles, merge_event_hints,
 };
 use crate::query::validation::{retain_validated_bundles, retain_validated_hints};
-use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, channel};
+use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, auth_from, channel};
 
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct ListVerificationClaimsArgs {
@@ -188,22 +188,25 @@ pub fn list_verification_claims(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: ListVerificationClaimsArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let request = ListVerificationClaimsRequest {
         claimed_by_identity: args.claimed_by_identity,
     };
 
     let client = query_client.client().clone();
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let request = request.clone();
         let client = client.clone();
         async move {
-            let response = VerificationsServiceClient::new(channel(&server_url).await?)
-                .list_verification_claims(request)
-                .await
-                .map_err(|e| format!("list_verification_claims [{server_url}]: {e}"))?
-                .into_inner();
+            let response =
+                VerificationsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                    .list_verification_claims(request)
+                    .await
+                    .map_err(|e| format!("list_verification_claims [{server_url}]: {e}"))?
+                    .into_inner();
             let bytes = response.encode_to_vec();
             let hint_bundles: Vec<_> = response
                 .event_hints
@@ -234,22 +237,25 @@ pub fn list_verification_targets(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: ListVerificationTargetsArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let request = ListVerificationTargetsRequest {
         claim_event_key: Some(args.claim_event_key.into()),
     };
 
     let client = query_client.client().clone();
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let request = request.clone();
         let client = client.clone();
         async move {
-            let response = VerificationsServiceClient::new(channel(&server_url).await?)
-                .list_verification_targets(request)
-                .await
-                .map_err(|e| format!("list_verification_targets [{server_url}]: {e}"))?
-                .into_inner();
+            let response =
+                VerificationsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                    .list_verification_targets(request)
+                    .await
+                    .map_err(|e| format!("list_verification_targets [{server_url}]: {e}"))?
+                    .into_inner();
             let bytes = response.encode_to_vec();
             let hint_bundles: Vec<_> = response
                 .event_hints
@@ -279,22 +285,25 @@ pub fn list_verification_verifies(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: ListVerificationVerifiesArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let request = ListVerificationVerifiesRequest {
         claim_event_key: Some(args.claim_event_key.into()),
     };
 
     let client = query_client.client().clone();
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let request = request.clone();
         let client = client.clone();
         async move {
-            let response = VerificationsServiceClient::new(channel(&server_url).await?)
-                .list_verification_verifies(request)
-                .await
-                .map_err(|e| format!("list_verification_verifies [{server_url}]: {e}"))?
-                .into_inner();
+            let response =
+                VerificationsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                    .list_verification_verifies(request)
+                    .await
+                    .map_err(|e| format!("list_verification_verifies [{server_url}]: {e}"))?
+                    .into_inner();
             let bytes = response.encode_to_vec();
             let hint_bundles: Vec<_> = response
                 .event_hints
@@ -325,22 +334,25 @@ pub fn list_targeted_verification_claims(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: ListTargetedVerificationClaimsArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let request = ListTargetedVerificationClaimsRequest {
         target_identity: args.target_identity,
     };
 
     let client = query_client.client().clone();
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let request = request.clone();
         let client = client.clone();
         async move {
-            let response = VerificationsServiceClient::new(channel(&server_url).await?)
-                .list_targeted_verification_claims(request)
-                .await
-                .map_err(|e| format!("list_targeted_verification_claims [{server_url}]: {e}"))?
-                .into_inner();
+            let response =
+                VerificationsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                    .list_targeted_verification_claims(request)
+                    .await
+                    .map_err(|e| format!("list_targeted_verification_claims [{server_url}]: {e}"))?
+                    .into_inner();
             let bytes = response.encode_to_vec();
             let hint_bundles: Vec<_> = response
                 .event_hints
@@ -371,7 +383,7 @@ pub fn resolve_verified_claims(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: ResolveVerifiedClaimsArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let request = ResolveVerifiedClaimsRequest {
         schema_digest: args.schema_digest.map(|value| ContentDigest {
@@ -383,15 +395,18 @@ pub fn resolve_verified_claims(
     };
 
     let client = query_client.client().clone();
+    let auth = auth_from(&opts);
     let query_fn = move |server_url: String| {
+        let auth = auth.clone();
         let request = request.clone();
         let client = client.clone();
         async move {
-            let response = VerificationsServiceClient::new(channel(&server_url).await?)
-                .resolve_verified_claims(request)
-                .await
-                .map_err(|e| format!("resolve_verified_claims [{server_url}]: {e}"))?
-                .into_inner();
+            let response =
+                VerificationsServiceClient::new(channel(&server_url, auth.as_deref()).await?)
+                    .resolve_verified_claims(request)
+                    .await
+                    .map_err(|e| format!("resolve_verified_claims [{server_url}]: {e}"))?
+                    .into_inner();
             let bytes = response.encode_to_vec();
             let hint_bundles: Vec<_> = response
                 .event_hints
