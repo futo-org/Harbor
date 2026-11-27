@@ -60,13 +60,23 @@ pub struct QueryOpts {
     pub update_mode: Option<UpdateMode>,
     /// The set of servers to send the query to.
     pub servers: Vec<String>,
-    /// Login to authenticate requests as, when provided.
+    /// Specifies which login to authenticate as.
+    /// This will be sent to servers to personalize query results.
+    /// It will also be used for client-side filters, like removing events from
+    /// blocked identities.
     pub auth_as: Option<crate::query::auth::Login>,
     pub emit_mode: Option<EmitMode>,
     /// How long to wait for each server before treating it as errored,
     /// in milliseconds. Defaults to 5000. Timeouts surface as `error`
     /// emissions prefixed with `timeout [server]`.
     pub server_timeout_ms: Option<u32>,
+}
+
+impl QueryOpts {
+    /// The identity of the `auth_as` login, if any.
+    pub fn auth_identity(&self) -> Option<String> {
+        self.auth_as.as_ref().map(|login| login.identity.clone())
+    }
 }
 
 #[cfg(target_arch = "wasm32")]

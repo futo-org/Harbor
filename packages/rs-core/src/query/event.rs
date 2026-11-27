@@ -288,6 +288,7 @@ fn get_events_from_stores(
     collection: i32,
     sequence: u64,
     signer_key_prefix: Option<&str>,
+    for_identity: Option<&str>,
 ) -> Vec<EventBundle> {
     let c = client.lock_recover();
 
@@ -299,7 +300,11 @@ fn get_events_from_stores(
         .into_iter()
         .collect();
 
-    retain_unblocked_bundles(&c.blocked_identities(), &mut candidates);
+    if let Some(for_identity) = for_identity {
+        let blocked_identities = c.blocked_identities_for(for_identity);
+        retain_unblocked_bundles(&blocked_identities, &mut candidates);
+    }
+
     candidates
 }
 
@@ -318,6 +323,7 @@ pub fn get_post(
         signer_key_prefix,
     } = args;
     let signer_key_prefix = Arc::new(signer_key_prefix);
+    let auth_identity = opts.auth_identity();
 
     let candidates = get_events_from_stores(
         query_client.client(),
@@ -325,6 +331,7 @@ pub fn get_post(
         collections::FEED,
         sequence,
         signer_key_prefix.as_deref(),
+        auth_identity.as_deref(),
     );
 
     if !candidates.is_empty() {
@@ -388,6 +395,7 @@ pub fn get_post(
                 collections::FEED,
                 sequence,
                 signer_key_prefix.as_deref(),
+                auth_identity.as_deref(),
             );
 
             merged.encode_to_vec()

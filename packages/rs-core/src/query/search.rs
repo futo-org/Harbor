@@ -238,6 +238,7 @@ impl SearchResponse for SearchUsersResponse {
 fn do_search_merge<T: SearchResponse>(
     values: &[Vec<u8>],
     client: &Arc<Mutex<PolycentricClient>>,
+    for_identity: Option<&str>,
     sort: impl Fn(&mut [SearchResult]),
 ) -> Vec<u8> {
     let mut merged = T::default();
@@ -261,9 +262,11 @@ fn do_search_merge<T: SearchResponse>(
         retain_validated_results(&c, merged.results_mut());
         retain_validated_hints(&c, merged.hints_mut());
 
-        let blocked = c.blocked_identities();
-        retain_unblocked_results(&blocked, merged.results_mut());
-        retain_unblocked_hints(&blocked, merged.hints_mut());
+        if let Some(identity) = for_identity {
+            let blocked = c.blocked_identities_for(identity);
+            retain_unblocked_results(&blocked, merged.results_mut());
+            retain_unblocked_hints(&blocked, merged.hints_mut());
+        }
     }
 
     sort(merged.results_mut());
@@ -331,14 +334,20 @@ pub fn search_posts(
     };
 
     let sort = sort_by.unwrap_or(SearchPostsSort::Default);
+    let auth_identity = opts.auth_identity();
     let merge_fn = move |values: &[Vec<u8>],
                          _previous: Option<&Vec<u8>>,
                          client: &Arc<Mutex<PolycentricClient>>| {
-        do_search_merge::<SearchPostsResponse>(values, client, |results| match sort {
-            SearchPostsSort::Default => sort_by_rank(results),
-            SearchPostsSort::Top => sort_by_positive_reactions(results),
-            SearchPostsSort::Latest => sort_by_created_at(results),
-        })
+        do_search_merge::<SearchPostsResponse>(
+            values,
+            client,
+            auth_identity.as_deref(),
+            |results| match sort {
+                SearchPostsSort::Default => sort_by_rank(results),
+                SearchPostsSort::Top => sort_by_positive_reactions(results),
+                SearchPostsSort::Latest => sort_by_created_at(results),
+            },
+        )
     };
 
     Arc::new(query_client.fetch(query_key, query_fn, merge_fn, opts))
@@ -402,13 +411,19 @@ pub fn search_users(
     };
 
     let sort = sort_by.unwrap_or(SearchUsersSort::Default);
+    let auth_identity = opts.auth_identity();
     let merge_fn = move |values: &[Vec<u8>],
                          _previous: Option<&Vec<u8>>,
                          client: &Arc<Mutex<PolycentricClient>>| {
-        do_search_merge::<SearchUsersResponse>(values, client, |results| match sort {
-            SearchUsersSort::Default => sort_by_rank(results),
-            SearchUsersSort::Alpha => sort_by_profile_name(results),
-        })
+        do_search_merge::<SearchUsersResponse>(
+            values,
+            client,
+            auth_identity.as_deref(),
+            |results| match sort {
+                SearchUsersSort::Default => sort_by_rank(results),
+                SearchUsersSort::Alpha => sort_by_profile_name(results),
+            },
+        )
     };
 
     Arc::new(query_client.fetch(query_key, query_fn, merge_fn, opts))
