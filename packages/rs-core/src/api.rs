@@ -671,7 +671,7 @@ impl PolycentricCore {
         partial: bool,
     ) -> Result<Option<PushResult>, CoreError> {
         let bundles = if partial {
-            let heads = sync::request_heads(&server_url, &who).await?;
+            let heads = sync::request_heads(&server_url, &who.identity, Some(&who)).await?;
             let client = self.client.lock_recover();
             sync::bundle_unsent_events(&client, &who.identity, heads)?
         } else {
@@ -681,7 +681,7 @@ impl PolycentricCore {
 
         if !bundles.is_empty() {
             let keys: Vec<_> = bundles.iter().map(sync::bundle_key).collect();
-            let response = sync::push_bundles(&server_url, &who, bundles).await?;
+            let response = sync::push_bundles(&server_url, bundles, Some(&who)).await?;
             Ok(Some(PushResult {
                 event_issues: sync::map_event_push_issues(&keys, &response),
                 response: response.encode_to_vec(),

@@ -31,11 +31,15 @@ pub struct EventPushIssues {
 }
 
 /// Wrapper for executing a list_heads RPC.
-pub async fn request_heads(server: &str, who: &Login) -> Result<Vec<EventKey>, CoreError> {
-    let mut rpc_client = EventSyncServiceClient::new(channel(server, Some(who)).await?);
+pub async fn request_heads(
+    server: &str,
+    identity: &str,
+    auth_as: Option<&Login>,
+) -> Result<Vec<EventKey>, CoreError> {
+    let mut rpc_client = EventSyncServiceClient::new(channel(server, auth_as).await?);
 
     let request = ListHeadsRequest {
-        identity: who.identity.clone(),
+        identity: identity.to_string(),
     };
 
     let response = rpc_client
@@ -124,10 +128,10 @@ const PUSH_BATCH_SIZE: usize = 200;
 /// order. The responses are returned as one, as if for a single request.
 pub async fn push_bundles(
     server: &str,
-    auth_as: &Login,
     mut bundles: Vec<EventBundle>,
+    auth_as: Option<&Login>,
 ) -> Result<PutEventsResponse, CoreError> {
-    let mut rpc_client = EventSyncServiceClient::new(channel(server, Some(auth_as)).await?);
+    let mut rpc_client = EventSyncServiceClient::new(channel(server, auth_as).await?);
 
     let mut merged = PutEventsResponse::default();
     let mut sent = 0;

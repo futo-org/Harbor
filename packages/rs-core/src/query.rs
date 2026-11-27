@@ -33,7 +33,7 @@ pub use query_observable::{
 pub use transport::GrpcChannel;
 
 /// Open a channel and adapt transport errors for the observable API.
-async fn channel(server_url: &str, login: Option<&auth::Login>) -> Result<GrpcChannel, String> {
+pub async fn channel(server_url: &str, login: Option<&auth::Login>) -> Result<GrpcChannel, String> {
     transport::channel(server_url, login)
         .await
         .map_err(|error| error.to_string())

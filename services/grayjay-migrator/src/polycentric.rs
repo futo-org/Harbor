@@ -404,10 +404,11 @@ pub async fn push(server: &str, bundles: Vec<EventBundle>) -> Result<Vec<String>
     if bundles.is_empty() {
         return Ok(vec![]);
     }
-    let response = tokio::time::timeout(PUSH_TIMEOUT, core_sync::push_bundles(server, bundles))
-        .await
-        .map_err(|_| format!("push to {server} timed out"))?
-        .map_err(|e| e.to_string())?;
+    let response =
+        tokio::time::timeout(PUSH_TIMEOUT, core_sync::push_bundles(server, bundles, None))
+            .await
+            .map_err(|_| format!("push to {server} timed out"))?
+            .map_err(|e| e.to_string())?;
     Ok(response.errors.into_iter().map(|e| e.message).collect())
 }
 

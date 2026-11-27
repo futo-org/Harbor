@@ -30,7 +30,7 @@ pub fn publish(server: &str, events: Vec<ExportedEvent>) -> Result<usize> {
         .build()
         .map_err(|e| anyhow!("building async runtime: {e}"))?;
     runtime
-        .block_on(core.put_events(server.to_string(), request))
+        .block_on(core.put_events(server.to_string(), request, None))
         .map_err(|e| anyhow!("publishing to {server}: {e}"))?;
     Ok(count)
 }
