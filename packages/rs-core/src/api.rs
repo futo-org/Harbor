@@ -223,25 +223,21 @@ impl PolycentricCore {
         crate::query::trace::set_traceparent(traceparent).map_err(CoreError::InvalidInput)
     }
 
-    /// Set the user's identity for user-specific state (i.e. the set of identities
-    /// a user blocks).
-    pub fn set_active_identity(&self, identity: Option<String>) {
-        self.client.lock_recover().set_active_identity(identity);
-    }
-
-    /// Identities the active identity blocks, derived from its non-tombstoned
+    /// Identities that `identity` blocks, derived from its non-tombstoned
     /// social graph events.
-    pub fn blocked_identities(&self) -> Vec<String> {
+    pub fn blocked_identities_for(&self, identity: String) -> Vec<String> {
         self.client
             .lock_recover()
-            .blocked_identities()
+            .blocked_identities_for(&identity)
             .iter()
             .cloned()
             .collect()
     }
 
-    pub fn is_blocked(&self, identity: String) -> bool {
-        self.client.lock_recover().is_blocked(&identity)
+    pub fn is_blocked_by(&self, blocker: String, target_identity: String) -> bool {
+        self.client
+            .lock_recover()
+            .is_blocked_by(&blocker, &target_identity)
     }
 
     pub fn next_sequence(&self, identity: String, collection: i32) -> u64 {
@@ -1008,10 +1004,9 @@ mod tests {
             panic!("poison the client");
         }));
 
-        core.set_active_identity(Some("identity".to_string()));
-        assert_eq!(
-            core.client.lock_recover().active_identity(),
-            Some("identity".to_string())
+        assert!(
+            core.blocked_identities_for("identity".to_string())
+                .is_empty()
         );
     }
 

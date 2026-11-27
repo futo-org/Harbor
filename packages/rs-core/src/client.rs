@@ -33,10 +33,19 @@ fn block_target(bundle: &EventBundle) -> Option<String> {
     }
 }
 
+/// A cache entry of blocked identities derived from our local knowledge
+/// of an identity's block events.
+struct CachedBlocks {
+    /// Identity whose blocks we've cached
+    for_identity: String,
+
+    /// The identity key of each blocked identity.
+    blocked_identities: Arc<HashSet<String>>,
+}
+
 #[derive(Default)]
 pub struct PolycentricClient {
-    active_identity: Mutex<Option<String>>,
-    blocked_identities: Mutex<Option<Arc<HashSet<String>>>>,
+    blocked_identities: Mutex<Option<CachedBlocks>>,
     event_store: EventStore,
     event_proofs_store: EventProofsStore,
     content_store: ContentStore,
@@ -51,59 +60,67 @@ impl PolycentricClient {
         Self::default()
     }
 
-    /// Set the identity whose local state the client reads for viewer-specific
-    /// rules, such as blocking posts from the user's blocked list
-    pub fn set_active_identity(&self, identity: Option<String>) {
-        *self.active_identity.lock_recover() = identity;
-        self.blocked_identities.lock_recover().take();
-    }
-
-    pub fn active_identity(&self) -> Option<String> {
-        self.active_identity.lock_recover().clone()
-    }
-
-    /// Identities the active identity blocks, derived from its non-tombstoned
-    /// social graph events. Empty when there is no active identity. Memoized
-    /// until a copy into the event or content store invalidates it.
-    pub fn blocked_identities(&self) -> Arc<HashSet<String>> {
-        if let Some(cached) = self.blocked_identities.lock_recover().clone() {
-            return cached;
+    /// Identities that `identity` blocks, derived from its non-tombstoned
+    /// social graph events.
+    /// The ressult of the most-recent query is cached and reused when possible.
+    pub fn blocked_identities_for(&self, identity: &str) -> Arc<HashSet<String>> {
+        if let Some(cached) = self.blocked_identities.lock_recover().as_ref()
+            && cached.for_identity == identity
+        {
+            return Arc::clone(&cached.blocked_identities);
         }
 
-        let blocked = Arc::new(match self.active_identity() {
-            None => HashSet::new(),
-            Some(active) => match self.list_valid_events(&active, collections::SOCIAL_GRAPH) {
+        let blocked = Arc::new(
+            match self.list_valid_events(identity, collections::SOCIAL_GRAPH) {
                 Ok(bundles) => bundles.iter().filter_map(block_target).collect(),
                 Err(e) => {
-                    crate::logging::log_warn(|| format!("blocked identities unavailable: {e:?}"));
+                    crate::logging::log_warn(|| {
+                        format!("blocked identities for {identity} unavailable: {e:?}")
+                    });
                     HashSet::new()
                 }
             },
+        );
+
+        *self.blocked_identities.lock_recover() = Some(CachedBlocks {
+            for_identity: identity.to_owned(),
+            blocked_identities: Arc::clone(&blocked),
         });
 
-        *self.blocked_identities.lock_recover() = Some(Arc::clone(&blocked));
         blocked
     }
 
-    pub fn is_blocked(&self, identity: &str) -> bool {
-        self.blocked_identities().contains(identity)
+    pub fn is_blocked_by(&self, blocker: &str, target_identity: &str) -> bool {
+        self.blocked_identities_for(blocker)
+            .contains(target_identity)
+    }
+
+    /// Drop the cached blocks if they were derived for `identity`.
+    fn invalidate_blocks_for(&self, identity: &str) {
+        let mut cached = self.blocked_identities.lock_recover();
+        if cached.as_ref().is_some_and(|c| c.for_identity == identity) {
+            cached.take();
+        }
     }
 
     /// Copy a signed event into the event store.
     pub fn copy_event(&mut self, signed_event: SignedEvent) -> Result<(), CoreError> {
-        self.blocked_identities.lock_recover().take();
-
         let event_key = EventKey::from_signed_event(&signed_event)?;
-        let identity =
-            (event_key.collection == collections::IDENTITY).then(|| event_key.identity.clone());
+        let identity = event_key.identity.clone();
+        let is_identity_event = event_key.collection == collections::IDENTITY;
 
         // Do the insertion
         let inserted = self.event_store.insert_at(signed_event, event_key);
+        if !inserted {
+            return Ok(());
+        }
 
         // If we inserted an identity event, invalidate the relevant identity chain
-        if inserted && let Some(identity) = identity {
+        if is_identity_event {
             self.identity_store.invalidate(&identity);
         }
+
+        self.invalidate_blocks_for(&identity);
 
         Ok(())
     }
@@ -123,22 +140,28 @@ impl PolycentricClient {
             )));
         }
 
-        self.blocked_identities.lock_recover().take();
-
         if !self.content_store.insert(digest, content_bytes) {
             return Ok(());
         }
 
-        // Adding this content may make an identity chain resolve differently if
-        // it's an identity document.
-        let is_identity = self
+        let content_body = self
             .content_store
             .get_decoded(digest)
-            .and_then(|content| content.content_body)
-            .is_some_and(|body| matches!(body, ContentBody::Identity(_)));
+            .and_then(|content| content.content_body);
 
-        if is_identity {
-            self.identity_store.invalidate_all();
+        // Invalidate caches based on the content type.
+        match content_body {
+            Some(ContentBody::Identity(_)) => {
+                // Identity chains may resolve differently.
+                // This invalidates cached chains and also affects which events are valid.
+                self.identity_store.invalidate_all();
+                self.blocked_identities.lock_recover().take();
+            }
+            Some(ContentBody::Block(_) | ContentBody::Delete(_)) => {
+                // Both block events and tombstones can effect the set of valid blocks.
+                self.blocked_identities.lock_recover().take();
+            }
+            _ => {}
         }
 
         Ok(())
@@ -1640,48 +1663,46 @@ mod tests {
         assert!(client.find_content_from_digest(&digest).is_none());
     }
 
+    /// A social graph bundle signed by `signer` at `sequence`, against the
+    /// genesis identity content of a single-key identity.
+    fn graph_bundle(signer: &Keypair, identity: &str, sequence: u64, body: Body) -> EventBundle {
+        use polycentric_common::models::protos_v2::SerializedContent;
+
+        let content_bytes = Content {
+            content_body: Some(body),
+        }
+        .encode_to_vec();
+        let signed_event = sign_event(
+            signer,
+            identity,
+            collections::SOCIAL_GRAPH,
+            sequence,
+            1,
+            vec![sequence],
+            sha256_digest(&content_bytes),
+        );
+        EventBundle {
+            signed_event: Some(signed_event),
+            serialized_content: Some(SerializedContent { content_bytes }),
+            event_proofs: Vec::new(),
+            meta: None,
+        }
+    }
+
     #[test]
     fn blocked_identities_follow_block_and_unblock_events() {
-        use polycentric_common::models::protos_v2::{Block, Delete, SerializedContent};
-
-        fn graph_bundle(
-            signer: &Keypair,
-            identity: &str,
-            sequence: u64,
-            body: Body,
-        ) -> EventBundle {
-            let content_bytes = Content {
-                content_body: Some(body),
-            }
-            .encode_to_vec();
-            let signed_event = sign_event(
-                signer,
-                identity,
-                collections::SOCIAL_GRAPH,
-                sequence,
-                1,
-                vec![sequence],
-                sha256_digest(&content_bytes),
-            );
-            EventBundle {
-                signed_event: Some(signed_event),
-                serialized_content: Some(SerializedContent { content_bytes }),
-                event_proofs: Vec::new(),
-                meta: None,
-            }
-        }
+        use polycentric_common::models::protos_v2::{Block, Delete};
 
         let mut client = PolycentricClient::new();
         let a = keypair(1);
         let identity = add_identity_event(&mut client, &a, None, 1, vec![a.public.clone()], vec![]);
-        client.set_active_identity(Some(identity.clone()));
-        assert!(client.blocked_identities().is_empty());
+        assert!(client.blocked_identities_for(&identity).is_empty());
 
         let block = Block {
             identity: "spammer".to_string(),
         };
         client.copy_bundles(vec![graph_bundle(&a, &identity, 1, Body::Block(block))]);
-        assert!(client.is_blocked("spammer"));
+        assert!(client.is_blocked_by(&identity, "spammer"));
 
         let unblock = Delete {
             event_key: Some(ProtoEventKey {
@@ -1692,7 +1713,7 @@ mod tests {
             }),
         };
         client.copy_bundles(vec![graph_bundle(&a, &identity, 2, Body::Delete(unblock))]);
-        assert!(!client.is_blocked("spammer"));
+        assert!(!client.is_blocked_by(&identity, "spammer"));
     }
 
     #[test]
@@ -1702,7 +1723,6 @@ mod tests {
         let mut client = PolycentricClient::new();
         let a = keypair(1);
         let identity = add_identity_event(&mut client, &a, None, 1, vec![a.public.clone()], vec![]);
-        client.set_active_identity(Some(identity.clone()));
 
         let content_bytes = Content {
             content_body: Some(Body::Block(Block {
@@ -1723,17 +1743,45 @@ mod tests {
                 digest.clone(),
             ))
             .expect("graph event should insert");
-        assert!(!client.is_blocked("spammer"));
+        assert!(!client.is_blocked_by(&identity, "spammer"));
 
         client
             .copy_content(&digest, content_bytes)
             .expect("content should insert");
-        assert!(client.is_blocked("spammer"));
+        assert!(client.is_blocked_by(&identity, "spammer"));
     }
 
     #[test]
-    fn blocked_identities_are_empty_without_an_active_identity() {
+    fn blocked_identities_are_empty_for_an_unknown_identity() {
         let client = PolycentricClient::new();
-        assert!(client.blocked_identities().is_empty());
+        assert!(client.blocked_identities_for("unknown").is_empty());
+    }
+
+    #[test]
+    fn blocked_identities_are_derived_per_requested_identity() {
+        use polycentric_common::models::protos_v2::Block;
+
+        let mut client = PolycentricClient::new();
+        let a = keypair(1);
+        let b = keypair(2);
+        let identity_a =
+            add_identity_event(&mut client, &a, None, 1, vec![a.public.clone()], vec![]);
+        let identity_b =
+            add_identity_event(&mut client, &b, None, 1, vec![b.public.clone()], vec![]);
+
+        let block = |identity: &str| {
+            Body::Block(Block {
+                identity: identity.to_string(),
+            })
+        };
+        client.copy_bundles(vec![
+            graph_bundle(&a, &identity_a, 1, block("x")),
+            graph_bundle(&b, &identity_b, 1, block("y")),
+        ]);
+
+        let expected = |identity: &str| HashSet::from([identity.to_string()]);
+        assert_eq!(*client.blocked_identities_for(&identity_a), expected("x"));
+        assert_eq!(*client.blocked_identities_for(&identity_b), expected("y"));
+        assert_eq!(*client.blocked_identities_for(&identity_a), expected("x"));
     }
 }
