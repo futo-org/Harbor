@@ -5,11 +5,20 @@
 
 use std::collections::HashMap;
 use std::net::Ipv4Addr;
+use std::sync::Mutex;
 use std::sync::Once;
 use std::time::{Duration, Instant};
 
-use opentelemetry_proto::tonic::collector::trace::v1::ExportTraceServiceRequest;
+use axum::Router;
+use axum::body::Bytes;
+use axum::http::StatusCode;
+use axum::response::IntoResponse;
+use axum::routing::post;
+use opentelemetry_proto::tonic::collector::trace::v1::{
+    ExportTraceServiceRequest, ExportTraceServiceResponse,
+};
 use opentelemetry_proto::tonic::common::v1::any_value::Value;
+use opentelemetry_proto::tonic::trace::v1::ResourceSpans;
 use opentelemetry_proto::tonic::trace::v1::Span;
 use opentelemetry_proto::tonic::trace::v1::span::SpanKind;
 use prost::Message;
@@ -25,7 +34,7 @@ async fn start_traces_receiver() {
         tokio::sync::SetOnce::const_new();
     START.call_once(|| {
         let port = trace_port();
-        tokio::spawn(traces_receiver::run(port));
+        tokio::spawn(run_trace_receiver(port));
 
         tokio::spawn(async move {
             let address = (Ipv4Addr::LOCALHOST, port);
@@ -53,19 +62,32 @@ fn trace_port() -> u16 {
         .unwrap_or(4318)
 }
 
+static RECEIVED: Mutex<Vec<ResourceSpans>> = Mutex::new(Vec::new());
+
+pub(crate) async fn run_trace_receiver(port: u16) {
+    let app = Router::new().route("/v1/traces", post(receive_trace));
+    let listener = tokio::net::TcpListener::bind(("0.0.0.0", port))
+        .await
+        .expect("failed to bind the traces receiver");
+    axum::serve(listener, app).await.unwrap();
+}
+
+async fn receive_trace(body: Bytes) -> impl IntoResponse {
+    let Ok(request) = ExportTraceServiceRequest::decode(body) else {
+        return StatusCode::BAD_REQUEST.into_response();
+    };
+    RECEIVED.lock().unwrap().extend(request.resource_spans);
+    (
+        [("content-type", "application/x-protobuf")],
+        ExportTraceServiceResponse::default().encode_to_vec(),
+    )
+        .into_response()
+}
+
 /// Every span the receiver has, each with its resource's `service.name`.
 async fn received() -> Vec<(Option<String>, Span)> {
-    let body =
-        reqwest::get(format!("http://127.0.0.1:{}/v1/traces", trace_port()))
-            .await
-            .expect("traces receiver unreachable")
-            .bytes()
-            .await
-            .unwrap();
-    let request = ExportTraceServiceRequest::decode(body)
-        .expect("invalid OTLP trace request");
     let mut spans = Vec::new();
-    for resource in request.resource_spans {
+    for resource in RECEIVED.lock().unwrap().clone() {
         let service = resource
             .resource
             .as_ref()
