@@ -35,21 +35,19 @@ export class PolycentricClient {
   public readonly contentManager = new ContentManager(this);
   public readonly identityManager = new IdentityManager(this);
   public readonly pairingSessionManager = new PairingSessionManager(this);
+  public readonly cryptoManager: ICryptoManager = new CryptoManager();
 
   public readonly core: PolycentricCoreLike;
-
-  public currentKeyPair: KeyPair | null = null;
-  /** The identity key the current key pair is actively using. Set by publishIdentity or claimIdentity. */
-  public activeIdentityKey: string | null = null;
   public readonly seedServers: string[];
-
-  public readonly cryptoManager: ICryptoManager = new CryptoManager();
 
   public storageHandle: StorageHandle | undefined;
   public readonly storageDriver: IStorageDriver;
   public readonly fileStore: FileStore;
   public readonly persistentStorage: boolean;
   public readonly application: Proto.Application | undefined;
+
+  /** The actor for the active login. */
+  public currentActor: PolycentricActor | null = null;
 
   constructor(config: PolycentricClientConfig) {
     this.core = config.core;
@@ -91,6 +89,13 @@ export class PolycentricClient {
     });
   }
 
+  /**
+   * Create a new actor for this client with the identity and key pair given.
+   */
+  createActor(identity: string, keyPair: KeyPair): PolycentricActor {
+    return PolycentricActor.create(this, identity, keyPair);
+  }
+
   /** URL of the blob with `digest` on `server`. */
   blobUrl(server: string, digest: Proto.ContentDigest): string {
     return `${server}/blob/${toDigestKey(digest)}`;
@@ -106,7 +111,7 @@ export class PolycentricClient {
    * and blobs from this device. Safe to call again after a failure.
    */
   async deleteLocalIdentity(identity: string): Promise<void> {
-    if (this.activeIdentityKey === identity) {
+    if (this.currentActor?.identity === identity) {
       await this.loginAs(null);
     }
 
@@ -362,42 +367,37 @@ export class PolycentricClient {
    * Follows identity switches. Returns a function that stops it.
    */
   startLiveSync(): () => void {
-    let unsubscribe = this.subscribeHeads();
+    let unsubscribe = this.currentActor?.subscribeHeads();
     const resubscribe = () => {
       unsubscribe?.();
-      unsubscribe = this.subscribeHeads();
+      unsubscribe = this.currentActor?.subscribeHeads();
     };
-    this.events.onKeyPairChanged(resubscribe);
+    this.events.onActorChanged(resubscribe);
     return () => {
-      this.events.offKeyPairChanged(resubscribe);
+      this.events.offActorChanged(resubscribe);
       unsubscribe?.();
     };
-  }
-
-  /** Pulls whenever the active identity's heads move. Returns `unsubscribe`. */
-  private subscribeHeads(): (() => void) | undefined {
-    const identity = this.activeIdentityKey;
-    const keyPair = this.currentKeyPair;
-    if (!identity || !keyPair) return undefined;
-
-    return new PolycentricActor(this, identity, keyPair).subscribeHeads();
   }
 
   /**
    * Set our state to match this login and persist it as the active login.
    */
   public async loginAs(
-    login: LoginId | null,
+    as: LoginId | PolycentricActor | null,
     persist: boolean = true,
   ): Promise<void> {
     // Fast-path for logging out
-    if (!login) {
+    if (!as) {
       if (persist) await this.storageDriver.setActiveLogin(null);
-      this.activeIdentityKey = null;
-      this.currentKeyPair = null;
-      this.events.emitKeyPairChanged(null);
+      this.currentActor = null;
+      this.events.emitActorChanged(null);
       return;
     }
+
+    const login: LoginId =
+      as instanceof PolycentricActor
+        ? { identity: as.identity, publicKey: as.keyPair.publicKey }
+        : as;
 
     // Fetch the login details
     const loginDetails = await this.storage.logins.getLoginDetails(
@@ -412,18 +412,21 @@ export class PolycentricClient {
     // Switch active login
     if (persist) await this.storageDriver.setActiveLogin(login);
 
-    this.activeIdentityKey = loginDetails.identity;
-    this.currentKeyPair = {
-      keyType: loginDetails.publicKey.keyType,
-      privateKey: loginDetails.privateKey,
-      publicKey: loginDetails.publicKey,
-    };
+    let actor: PolycentricActor;
+    if (as instanceof PolycentricActor) {
+      actor = as;
+      actor.refreshServers();
+    } else {
+      actor = this.createActor(loginDetails.identity, {
+        keyType: loginDetails.publicKey.keyType,
+        privateKey: loginDetails.privateKey,
+        publicKey: loginDetails.publicKey,
+      });
+    }
 
-    this.events.emitKeyPairChanged(this.currentKeyPair);
-  }
+    this.currentActor = actor;
 
-  get currentSystem(): Proto.PublicKey {
-    return this.currentKeyPair!.publicKey;
+    this.events.emitActorChanged(actor);
   }
 
   get crypto(): ICryptoManager {

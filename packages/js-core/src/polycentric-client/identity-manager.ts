@@ -67,21 +67,17 @@ export class IdentityManager {
 
   /**
    * Resolves an identity's latest known valid state from rs-core's store.
-   * Defaults to the active identity, if any.
-   * Returns `null` if there is no identity to check or no valid chain can
-   * be found locally for the given identity.
+   * Returns `null` if no valid chain can be found locally for the given
+   * identity.
    */
-  resolveIdentity(identityKey?: string): IdentityState | null {
-    const key = identityKey ?? this.client.activeIdentityKey;
-    if (!key) return null;
-
-    const identityBytes = this.client.core.resolveIdentity(key);
+  resolveIdentity(identityKey: string): IdentityState | null {
+    const identityBytes = this.client.core.resolveIdentity(identityKey);
     if (!identityBytes) return null;
 
     const identity = Proto.Identity.fromBinary(new Uint8Array(identityBytes));
 
     return {
-      identityKey: key,
+      identityKey,
       rotationKeys: identity.rotationKeys,
       signingKeys: identity.signingKeys,
       revocationBounds: identity.revocationBounds,
@@ -121,6 +117,19 @@ export class IdentityManager {
   }
 
   /**
+   * Resolves the current actor's identity state.
+   * Throws if there is no current actor or its chain can't be resolved.
+   */
+  private resolveActiveIdentity(): IdentityState {
+    const identity = this.client.currentActor?.identity;
+
+    const state = identity ? this.resolveIdentity(identity) : null;
+    if (!state) throw new Error('No active identity');
+
+    return state;
+  }
+
+  /**
    * Publish an update to the current identity state.
    * The identity key passed in must match the client's active identity.
    */
@@ -128,10 +137,10 @@ export class IdentityManager {
     args: PublishArgs & { identityKey: string },
   ): Promise<IdentityUpdate> {
     const { identityKey } = args;
-    const keyPair = this.client.currentKeyPair;
+    const actor = this.client.currentActor;
 
     // Require the active login to match what we expect
-    if (this.client.activeIdentityKey !== identityKey || !keyPair) {
+    if (!actor || actor.identity !== identityKey) {
       throw new Error('Active login does not match update request');
     }
 
@@ -140,7 +149,7 @@ export class IdentityManager {
     if (!oldHead) throw new Error('No existing identity chain to extend');
 
     const isAuthorized = oldHead.rotationKeys.some((key) =>
-      IdentityManager.keysEqual(key, keyPair.publicKey),
+      IdentityManager.keysEqual(key, actor.keyPair.publicKey),
     );
 
     if (!isAuthorized) {
@@ -151,17 +160,17 @@ export class IdentityManager {
     const { content } = this.draftIdentityContent(args);
 
     // Persist locally
-    const { signedEvent } = await this.client.createEvent({
+    const { signedEvent } = await actor.createEvent({
       collection: COLLECTION.IDENTITY,
       content,
     });
 
     // Ensure our server list is up to date with the latest identity state
-    this.client.refreshServers();
+    actor.refreshServers();
 
     // Push to servers
     // Push errors are currently swallowed
-    await this.client.sync(SyncStrategy.PARTIAL_PUSH);
+    await actor.sync(SyncStrategy.PARTIAL_PUSH);
 
     return { identityKey, signedEvent };
   }
@@ -181,8 +190,7 @@ export class IdentityManager {
    * Adds a signing key to the current identity and publishes the updated document.
    */
   async addSigningKey(publicKey: Proto.PublicKey): Promise<Proto.SignedEvent> {
-    const state = this.resolveIdentity();
-    if (!state) throw new Error('No active identity');
+    const state = this.resolveActiveIdentity();
 
     const signingKeys = [...state.signingKeys, publicKey];
     const { signedEvent } = await this.publishUpdate({ ...state, signingKeys });
@@ -195,8 +203,7 @@ export class IdentityManager {
   async removeSigningKey(
     publicKey: Proto.PublicKey,
   ): Promise<Proto.SignedEvent> {
-    const state = this.resolveIdentity();
-    if (!state) throw new Error('No active identity');
+    const state = this.resolveActiveIdentity();
 
     const signingKeys = state.signingKeys.filter(
       (k) => !IdentityManager.keysEqual(k, publicKey),
@@ -209,8 +216,7 @@ export class IdentityManager {
    * Adds a rotation key to the current identity and publishes the updated document.
    */
   async addRotationKey(publicKey: Proto.PublicKey): Promise<Proto.SignedEvent> {
-    const state = this.resolveIdentity();
-    if (!state) throw new Error('No active identity');
+    const state = this.resolveActiveIdentity();
 
     const keyExists = state.rotationKeys.some((k) =>
       IdentityManager.keysEqual(k, publicKey),
@@ -233,8 +239,7 @@ export class IdentityManager {
   async removeRotationKey(
     publicKey: Proto.PublicKey,
   ): Promise<Proto.SignedEvent> {
-    const state = this.resolveIdentity();
-    if (!state) throw new Error('No active identity');
+    const state = this.resolveActiveIdentity();
 
     const rotationKeys = state.rotationKeys.filter(
       (k) => !IdentityManager.keysEqual(k, publicKey),
@@ -251,8 +256,7 @@ export class IdentityManager {
    * Calls the server's `GetInfo` first — an unreachable server is not added.
    */
   async addServer(url: string): Promise<Proto.SignedEvent> {
-    const state = this.resolveIdentity();
-    if (!state) throw new Error('No active identity');
+    const state = this.resolveActiveIdentity();
 
     // An identity that has never configured its list starts from the
     // client's seed servers.
@@ -275,8 +279,7 @@ export class IdentityManager {
    * update.
    */
   async removeServer(url: string): Promise<Proto.SignedEvent> {
-    const state = this.resolveIdentity();
-    if (!state) throw new Error('No active identity');
+    const state = this.resolveActiveIdentity();
 
     const current = state.servers ?? this.client.seedServers;
     const servers = current.filter((s) => s !== url);
@@ -294,8 +297,7 @@ export class IdentityManager {
    * Returns the private key so it can be saved.
    */
   async rotateRecoveryKey(): Promise<Proto.PrivateKey> {
-    const state = this.resolveIdentity();
-    if (!state) throw new Error('No active identity');
+    const state = this.resolveActiveIdentity();
 
     const keyType = KEY_TYPE.ED25519;
 
@@ -323,7 +325,10 @@ export class IdentityManager {
   ): boolean {
     if (privateKey.keyType !== KEY_TYPE.ED25519) return false;
 
-    const recoveryKey = this.resolveIdentity(identityKey)?.recoveryKey;
+    const identity = identityKey ?? this.client.currentActor?.identity;
+    if (!identity) return false;
+
+    const recoveryKey = this.resolveIdentity(identity)?.recoveryKey;
     if (!recoveryKey || recoveryKey.keyType !== KEY_TYPE.ED25519) return false;
 
     let derived: Uint8Array;

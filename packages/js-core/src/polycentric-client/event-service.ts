@@ -1,5 +1,5 @@
 import EventEmitter from 'eventemitter3';
-import type { KeyPair } from './types';
+import type { PolycentricActor } from './polycentric-actor';
 import type { SignedEvent } from '../proto/polycentric/v2/events';
 import type { Content } from '../proto/polycentric/v2/content';
 import type { EventPushIssues } from '@polycentric/rs-core-wasm';
@@ -23,7 +23,7 @@ export type ServerPushResult = {
 
 // For type safety, this interface maps event names to their payload types
 interface EventMap {
-  identityChanged: KeyPair | null;
+  actorChanged: PolycentricActor | null;
   contentCreated: ContentCreatedPayload;
   pulled: string; // Identity key of the sync/pull
   pushResults: ServerPushResult[]; // One per server pushed to by a sync
@@ -50,15 +50,15 @@ export class EventService {
     this.emitter.off(event, listener);
   }
 
-  // KeyPair events
-  emitKeyPairChanged(identity: KeyPair | null) {
-    this.emit('identityChanged', identity);
+  // Actor events
+  emitActorChanged(actor: PolycentricActor | null) {
+    this.emit('actorChanged', actor);
   }
-  onKeyPairChanged(listener: (identity: KeyPair | null) => void) {
-    this.on('identityChanged', listener);
+  onActorChanged(listener: (actor: PolycentricActor | null) => void) {
+    this.on('actorChanged', listener);
   }
-  offKeyPairChanged(listener: (identity: KeyPair | null) => void) {
-    this.off('identityChanged', listener);
+  offActorChanged(listener: (actor: PolycentricActor | null) => void) {
+    this.off('actorChanged', listener);
   }
 
   // Content events

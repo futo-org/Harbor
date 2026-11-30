@@ -6,6 +6,7 @@ import type {
   LoginStatus,
 } from '../platform-interfaces/login-repository';
 import type { PolycentricClient } from './polycentric-client';
+import type { PolycentricActor } from './polycentric-actor';
 import type { KeyPair, LocalBundle } from './types';
 import * as Proto from '../proto/v2';
 import { KeyType, PrivateKey, PublicKey } from '../proto/v2';
@@ -19,6 +20,7 @@ import {
 
 /** Genesis info for a new identity still being created. */
 export type SignupInfo = {
+  actor: PolycentricActor;
   login: LoginId;
   keyPair: KeyPair;
   genesisEvent: Proto.SignedEvent;
@@ -29,6 +31,7 @@ export type SignupInfo = {
 /** Info for an ongoing login session. */
 export type PendingLogin = LoginDetails & {
   keyPair: KeyPair;
+  actor: PolycentricActor;
 };
 
 export class LoginManager {
@@ -72,46 +75,37 @@ export class LoginManager {
    * this identity.
    */
   async publishLogin(
-    identityKey: string,
-    keyPair: KeyPair,
+    actor: PolycentricActor,
     args: PublishArgs,
   ): Promise<IdentityUpdate> {
     // Create event/content
     const { identity, content } =
       this.client.identityManager.draftIdentityContent(args);
 
-    const publicKey = keyPair.publicKey;
+    const publicKey = actor.keyPair.publicKey;
 
     const power = this.checkAuthorization(identity, publicKey);
     if (!power) throw new Error('Key is not authorized by the identity');
 
-    const { event, contentBytes } = await this.client.buildEvent({
-      identityKey,
+    const { event, contentBytes } = await actor.buildEvent({
       collection: COLLECTION.IDENTITY,
-      signer: publicKey,
       content,
     });
 
     // Persist locally
-    const signedEvent = await this.client.signEvent(event, keyPair);
-    await this.client.commitEvent({
-      owner: identityKey,
-      signedEvent,
-      content,
-      contentBytes,
-    });
+    const signedEvent = await actor.signEvent(event);
+    await actor.commitEvent({ signedEvent, content, contentBytes });
 
     // At this point, we have saved the identity event authorizing us locally
     // and are fully committed to the switch.
-    const loginId = { identity: identityKey, publicKey };
-    await this.finishLogin(loginId, power);
-    await this.client.loginAs(loginId);
+    await this.finishLogin({ identity: actor.identity, publicKey }, power);
+    await this.client.loginAs(actor);
 
     // Push to servers
     // Push errors are currently swallowed
-    await this.client.sync(SyncStrategy.PARTIAL_PUSH);
+    await actor.sync(SyncStrategy.PARTIAL_PUSH);
 
-    return { identityKey, signedEvent };
+    return { identityKey: actor.identity, signedEvent };
   }
 
   /**
@@ -127,14 +121,14 @@ export class LoginManager {
     pendingLogin: PendingLogin,
     servers?: string[],
   ): Promise<IdentityState> {
-    const { identity: identityKey, keyPair, publicKey } = pendingLogin;
+    const { actor, identity, publicKey } = pendingLogin;
 
     // Hydrate all known identity events for `identityKey` to rs-core
     await this.client.listEvents({
-      identity: identityKey,
+      identity,
       collection: COLLECTION.IDENTITY,
       queryOpts: {
-        servers: servers?.length ? servers : this.client.seedServers,
+        servers: servers?.length ? servers : actor.servers,
       },
     });
 
@@ -146,16 +140,16 @@ export class LoginManager {
 
     // Persist all of the identity events needed to authorize us.
     const chain = this.client.resolveIdentityChain(identityKey);
-    await this.client.saveBundles(identityKey, chain);
+    await actor.saveBundles(chain);
 
     // Re-publish the same identity document signed by our own key,
     // proving this key acknowledged its membership.
     // This call will commit another identity event and switch our active
     // identity to `identityKey`.
-    await this.publishLogin(identityKey, keyPair, { ...state });
+    await this.publishLogin(actor, { ...state });
 
     // Sync in this identity's other events in the background.
-    this.client
+    actor
       .sync(SyncStrategy.PARTIAL_PULL)
       .catch((e) => console.error(`Pull error after claim: ${e}`));
 
@@ -233,14 +227,17 @@ export class LoginManager {
   }
 
   /**
-   * Use the backup to authorize `keyPair` and log in.
+   * Use the backup to authorize `actor`'s key pair and log in.
    */
   async recoverIdentity(
-    keyPair: KeyPair,
+    actor: PolycentricActor,
     backup: Proto.IdentityBackup,
   ): Promise<void> {
-    const publicKey = keyPair.publicKey;
+    const publicKey = actor.keyPair.publicKey;
     const identityKey = backup.identityKey;
+    if (actor.identity !== identityKey) {
+      throw new Error('Actor does not match backup identity');
+    }
     const recoveryKey = backup.recoveryKey;
     if (!recoveryKey) throw new Error('Backup has no recovery key');
 
@@ -298,16 +295,16 @@ export class LoginManager {
     // We persist the existing chain now, and then `publish()` tries to add
     // the final event that we need.
     const identityChain = this.client.resolveIdentityChain(identityKey);
-    await this.client.saveBundles(identityKey, identityChain);
+    await actor.saveBundles(identityChain);
 
     // This call will attempt the identity switch and bail if it fails.
-    await this.publishLogin(identityKey, keyPair, publishArgs);
+    await this.publishLogin(actor, publishArgs);
 
     // Best effort sync.
     // We have already published the new identity event, so we won't bail out
     // on failure.
     try {
-      await this.client.sync(SyncStrategy.PARTIAL_PULL);
+      await actor.sync(SyncStrategy.PARTIAL_PULL);
     } catch (err: unknown) {
       console.warn('Pull failed after identity recovery:', err);
     }
@@ -340,7 +337,7 @@ export class LoginManager {
    */
   async beginSignup(): Promise<SignupInfo> {
     const keyPair = await this.generateKeyPair();
-    const info = await this.deriveSignupInfo(keyPair);
+    const info = await this.draftSignup(keyPair);
 
     await this.client.storage.logins.putLogin(
       info.login.identity,
@@ -364,10 +361,10 @@ export class LoginManager {
 
   /**
    * Derive the identity key, genesis identity event, etc. from a key pair.
-   * This method just returns the derived information without writing anything.
+   * Nothing is persisted or published.
    * `beginSignup()` should be preferred where possible.
    */
-  async deriveSignupInfo(keyPair: KeyPair): Promise<SignupInfo> {
+  async draftSignup(keyPair: KeyPair): Promise<SignupInfo> {
     const identity = Proto.Identity.create({
       rotationKeys: [keyPair.publicKey],
       signingKeys: [],
@@ -404,9 +401,11 @@ export class LoginManager {
       application: this.client.application,
     });
 
-    const genesisEvent = await this.client.signEvent(event, keyPair);
+    const actor = this.client.createActor(identityKey, keyPair);
+    const genesisEvent = await actor.signEvent(event);
 
     return {
+      actor,
       login: { identity: identityKey, publicKey: keyPair.publicKey },
       keyPair,
       genesisEvent,
@@ -434,6 +433,7 @@ export class LoginManager {
       privateKey: keyPair.privateKey,
       status,
       keyPair,
+      actor: this.client.createActor(identityKey, keyPair),
     };
   }
 

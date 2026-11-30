@@ -38,16 +38,39 @@ export class PolycentricActor {
   /** The login passed to rs-core to authenticate as this actor. */
   public readonly login: Login;
 
+  /**
+   * Create a new actor with its fields set as specified by the args.
+   * Most callers should obtain an actor instance from the polycentric client
+   * instead of calling this directly.
+   */
   constructor(
     public readonly client: PolycentricClient,
     public readonly identity: string,
     public readonly keyPair: KeyPair,
+    servers: string[],
   ) {
-    this.servers = this.resolveServers();
+    this.servers = servers;
     this.login = toFfiLogin(identity, keyPair.publicKey);
+  }
+
+  /**
+   * Most callers should obtain an actor instance from the polycentric client
+   * instead of calling this directly.
+   */
+  static create(
+    client: PolycentricClient,
+    identity: string,
+    keyPair: KeyPair,
+  ): PolycentricActor {
+    const actor = new PolycentricActor(
+      client,
+      identity,
+      keyPair,
+      PolycentricActor.resolveServers(client, identity),
+    );
 
     // Ensure that rs-core can mint JWTs for this actor.
-    client.core.registerMinter(this.login, {
+    client.core.registerMinter(actor.login, {
       mint: async (serverUrl: string) => {
         const token = await createServerJwt({
           keyPair,
@@ -62,22 +85,27 @@ export class PolycentricActor {
         };
       },
     });
+
+    return actor;
   }
 
   /**
    * Refresh the actor's server list with the latest value.
    */
   refreshServers(): void {
-    this.servers = this.resolveServers();
+    this.servers = PolycentricActor.resolveServers(this.client, this.identity);
   }
 
   /**
-   * Resolve the server list of this actor's identity using the client's seed
-   * servers and our latest identity state.
+   * Resolve the server list of `identity` using the client's seed servers and
+   * our latest identity state.
    */
-  private resolveServers(): string[] {
-    const state = this.client.identityManager.resolveIdentity(this.identity);
-    return state?.servers ? [...state.servers] : [...this.client.seedServers];
+  private static resolveServers(
+    client: PolycentricClient,
+    identity: string,
+  ): string[] {
+    const state = client.identityManager.resolveIdentity(identity);
+    return state?.servers ? [...state.servers] : [...client.seedServers];
   }
 
   /**
@@ -789,8 +817,8 @@ export class PolycentricActor {
   }
 
   /**
-   * Pull this identity's events whenever its heads move, while it is the
-   * client's active identity. Returns `unsubscribe`.
+   * Pull this identity's events whenever its heads move, while this is the
+   * client's current actor. Returns `unsubscribe`.
    */
   subscribeHeads(): () => void {
     const identity = this.identity;
@@ -807,7 +835,7 @@ export class PolycentricActor {
       try {
         do {
           again = false;
-          if (this.client.activeIdentityKey !== identity) return;
+          if (this.client.currentActor !== this) return;
           await this.localHeads()
             .then((heads) => this.pull(true, heads))
             .catch((err) => {
