@@ -1,4 +1,4 @@
-import { v2 } from '@polycentric/react-native';
+import { v2 } from '@polycentric/react-native-sdk';
 
 export type ReportOptions = Record<
   string,
@@ -17,6 +17,10 @@ export const REPORT_OPTIONS: ReportOptions = {
   violence: {
     label: 'Violence',
     value: v2.ReportCategory.VIOLENCE,
+  },
+  sexuallySuggestive: {
+    label: 'Sexually Suggestive',
+    value: v2.ReportCategory.SEXUALLY_SUGGESTIVE,
   },
   sexuallyExplicit: {
     label: 'Sexually Explicit',

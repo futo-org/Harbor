@@ -107,17 +107,15 @@ mod tests {
     }
 
     async fn ctx(db: sea_orm::DatabaseConnection) -> Arc<ServiceContext> {
-        let kafka_producer = common_kafka::build_producer()
-            .await
-            .expect("failed to build Kafka producer");
-        ServiceContext::new(db.clone(), db, kafka_producer)
+        ServiceContext::new_test(db).await
     }
 
     fn authed<T>(message: T, identity: &str) -> Request<T> {
         let mut request = Request::new(message);
-        request
-            .extensions_mut()
-            .insert(AuthenticatedIdentity(identity.to_string()));
+        request.extensions_mut().insert(AuthenticatedIdentity {
+            identity: identity.to_string(),
+            public_key: Default::default(),
+        });
         request
     }
 

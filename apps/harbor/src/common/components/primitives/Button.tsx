@@ -44,25 +44,31 @@ interface ButtonProps extends Omit<PressableProps, 'style' | 'href'> {
 const SIZE_CONFIG: Record<
   ButtonSize,
   {
-    paddingV: number;
+    // Fixed, so icons of any set or size never change it
+    height: number;
     paddingH: number;
     iconSize: number;
     borderRadius: BorderRadiusToken;
   }
 > = {
   sm: {
-    paddingV: 4,
+    height: 30,
     paddingH: Spacing['md'],
     iconSize: 16,
     borderRadius: 'full',
   },
   md: {
-    paddingV: 12,
+    height: 46,
     paddingH: Spacing['xl'],
     iconSize: 20,
     borderRadius: 'full',
   },
-  lg: { paddingV: 18, paddingH: 24, iconSize: 24, borderRadius: 'full' },
+  lg: {
+    height: 58,
+    paddingH: 24,
+    iconSize: 24,
+    borderRadius: 'full',
+  },
 };
 
 export function Button({
@@ -84,9 +90,6 @@ export function Button({
   const sizeConfig = SIZE_CONFIG[size];
   const borderRadius = BorderRadius[sizeConfig.borderRadius];
   const iconOnly = !!icon && !title;
-  const paddingHorizontal = iconOnly
-    ? sizeConfig.paddingV
-    : sizeConfig.paddingH;
   const isDisabled = !!disabled;
   const textColor = isDisabled ? 'muted' : textColorMap[variant];
   const hoverStyle =
@@ -113,14 +116,17 @@ export function Button({
       hitSlop={8}
       style={(state) => [
         styles.base,
+        Atoms.max_w_full,
         Atoms.border,
         fullWidth && Atoms.w_full,
         !fullWidth && styles.fitContent,
         {
-          paddingVertical: sizeConfig.paddingV,
-          paddingHorizontal,
+          height: sizeConfig.height,
           borderRadius,
         },
+        iconOnly
+          ? { width: sizeConfig.height }
+          : { paddingHorizontal: sizeConfig.paddingH },
         isDisabled
           ? [
               theme.atoms.box.raised.bg,
@@ -133,7 +139,7 @@ export function Button({
       ]}
       {...props}
     >
-      <View style={[styles.content, iconOnly && styles.iconOnlyContent]}>
+      <View style={[styles.content, Atoms.max_w_full]}>
         {icon &&
           (typeof icon === 'function' ? (
             icon({ size: sizeConfig.iconSize, color: textColor })
@@ -146,6 +152,7 @@ export function Button({
             fontWeight={FONT_WEIGHT}
             color={textColor}
             numberOfLines={1}
+            style={Atoms.flex_shrink_1}
           >
             {title}
           </Text>
@@ -171,16 +178,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  iconOnlyContent: {
-    aspectRatio: 1,
-  },
 });
 
 const textColorMap: Record<ButtonVariant, TextColor> = {
   primary: 'light',
   secondary: 'accent',
   tertiary: 'primary',
-  destructive: 'danger',
+  destructive: 'light',
 };
 
 const FONT_WEIGHT: FontWeightToken = 'semibold';
@@ -198,7 +202,7 @@ function getVariantStyle(
     case 'tertiary':
       return [transparent.bg, outline];
     case 'destructive':
-      return [box.danger.bg_subtle, box.danger.border_subtle];
+      return [box.danger.bg, box.danger.border];
   }
 }
 
@@ -215,6 +219,6 @@ function getHoverVariantStyle(
     case 'tertiary':
       return box.raised.bg;
     case 'destructive':
-      return box.danger.bg_subtle_hover;
+      return box.danger.bg_hover;
   }
 }

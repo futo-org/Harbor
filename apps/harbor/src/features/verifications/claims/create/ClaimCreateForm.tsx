@@ -6,23 +6,36 @@ import {
 import {
   type ImageAttachment,
   type ImageAttachmentStatus,
+  MAX_ATTACHMENTS,
   useImageAttachments,
 } from '@/src/common/lib/images/useImageAttachments';
 import { Atoms } from '@/src/common/theme';
 import { isWeb } from '@/src/common/util/platform';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { View } from 'react-native';
 import type { ClaimType, FormField } from '../../utils/forms';
 import useCreateClaim, { type ClaimRef } from '../../hooks/useCreateClaim';
 import { formToSchema } from '../../utils/schemas';
 
-// Submission is driven from outside (the sheet header's Create button), so
-// the form reports its current state upward instead of rendering a button.
+// The sheet renders the Create button in its header and the image drop
+// overlay over its body, so the form reports what they need upward.
 export type ClaimFormState = {
   submit: () => void;
   isValid: boolean;
   isPending: boolean;
   hasAttachments: boolean;
+  ingestAssets: (
+    assets: { uri: string; width: number; height: number }[],
+  ) => void;
+  remainingAttachmentSlots: number;
+  attachDisabled: boolean;
 };
 
 // Renders the input form for a claim type, collects values, and publishes the
@@ -30,15 +43,27 @@ export type ClaimFormState = {
 // on the claim type) to reset between types.
 export function ClaimCreateForm({
   claimType,
+  initialValues,
+  header,
+  alsoRequestFrom,
   onSubmitted,
   onFormState,
 }: {
   claimType: ClaimType;
+  // Values for the claim type's hidden fields.
+  initialValues?: Record<string, string>;
+  // Shown above the inputs, e.g. what the claim is about.
+  header?: ReactNode;
+  // Identities to request verification from once the claim is created.
+  alsoRequestFrom?: string[];
   onSubmitted: (ref: ClaimRef) => void;
   onFormState: (state: ClaimFormState | null) => void;
 }) {
   const { submit, isPending } = useCreateClaim();
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [values, setValues] = useState<Record<string, string>>(
+    initialValues ?? {},
+  );
+  const inputs = claimType.fields.filter((field) => !field.hidden);
   const [attachments, setAttachments] = useState<ImageAttachment[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,6 +88,7 @@ export function ClaimCreateForm({
     handleAttachImage,
     handleCaptureImage,
     handleRemoveAttachment,
+    ingestAssets,
     resolveImageSets,
   } = useImageAttachments({
     getAttachments,
@@ -94,6 +120,7 @@ export function ClaimCreateForm({
         schema: formToSchema(claimType),
         values,
         images,
+        alsoRequestFrom,
       });
       onSubmitted(ref);
     } catch (e) {
@@ -103,7 +130,7 @@ export function ClaimCreateForm({
 
   // `onSubmit` closes over hook values that change identity every render, so
   // hand the parent a stable wrapper around a ref and only re-report when the
-  // state the header button renders from changes — reporting on every render
+  // state the sheet renders from changes — reporting on every render
   // would loop: report -> parent setState -> re-render -> report.
   const onSubmitRef = useRef(onSubmit);
   useEffect(() => {
@@ -116,13 +143,26 @@ export function ClaimCreateForm({
       isValid,
       isPending,
       hasAttachments,
+      ingestAssets,
+      remainingAttachmentSlots: MAX_ATTACHMENTS - attachments.length,
+      attachDisabled,
     });
     return () => onFormState(null);
-  }, [onFormState, isValid, isPending, hasAttachments]);
+  }, [
+    onFormState,
+    isValid,
+    isPending,
+    hasAttachments,
+    ingestAssets,
+    attachments.length,
+    attachDisabled,
+  ]);
 
   return (
     <View style={Atoms.gap_md}>
-      {claimType.fields.map((field, i) => (
+      {header}
+
+      {inputs.map((field, i) => (
         <FieldInput
           key={field.key}
           field={field}

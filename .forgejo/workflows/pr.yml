@@ -60,7 +60,7 @@ jobs:
         with:
           registry: ${{ needs.changes.outputs.registry }}
           tag: ${{ needs.changes.outputs.images_tag }}
-          registry-user: ${{ vars.REGISTRY_USER }}
+          registry-user: ${{ env.REGISTRY_USER }}
           registry-token: ${{ env.REGISTRY_TOKEN }}
           cosign-key: ${{ env.COSIGN_PRIVATE_KEY }}
 
@@ -255,6 +255,7 @@ jobs:
       #    make db_schema
       #    git diff --exit-code
       - uses: ./.forgejo/actions/r2-cache
+        if: ${{ !cancelled() }}
         continue-on-error: true
         with:
           mode: save
@@ -275,7 +276,7 @@ jobs:
         with:
           install-args: --filter polycentric
       - name: Biome
-        run: pnpm exec biome check packages/js-core --diagnostic-level=error
+        run: pnpm exec biome check packages/js/js-sdk --diagnostic-level=error
 
   js-services-lint:
     name: Lint JS services
@@ -346,6 +347,8 @@ jobs:
           install-args: --filter polycentric-app... --filter harbor-browser-extension...
       - name: Biome
         run: pnpm exec biome check apps/harbor apps/harbor-browser-extension --diagnostic-level=error
+      - name: Import cycles
+        run: pnpm --filter polycentric-app lint:cycles
       - name: Browser extension typecheck
         run: pnpm --filter harbor-browser-extension typecheck
       - name: Store listing exports
@@ -364,12 +367,12 @@ jobs:
       - uses: ./.forgejo/actions/setup-pnpm
         with:
           install-args: --filter polycentric
-      - name: js-core protos
+      - name: js-sdk protos
         run: |
-          pnpm -C packages/js-core generate
+          pnpm -C packages/js/js-sdk generate
           stale=$(git status --porcelain)
           [ -z "$stale" ] ||
-            { echo "$stale"; echo "::error::Generated protos are stale; run 'pnpm -C packages/js-core generate' and commit the result"; exit 1; }
+            { echo "$stale"; echo "::error::Generated protos are stale; run 'pnpm -C packages/js/js-sdk generate' and commit the result"; exit 1; }
 
   # Unit tests ---------------------------------------------------------------
 
@@ -438,7 +441,7 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # js-core's tests call into the real rs-core wasm.
+      # js-sdk's tests call into the real rs-core wasm.
       - uses: ./.forgejo/actions/sdk-artifacts
       - uses: ./.forgejo/actions/setup-pnpm
         with:
@@ -496,6 +499,9 @@ jobs:
       # The typed routes (.expo/types) are gitignored; expo start writes them locally.
       - name: Generate typed routes
         run: pnpm -C apps/harbor exec expo customize tsconfig.json
+      # Also gitignored; Metro writes it locally.
+      - name: Generate Storybook requires file
+        run: pnpm -C apps/harbor exec sb-rn-get-stories
       - name: Typecheck
         run: pnpm --filter polycentric-app typecheck
 
@@ -561,10 +567,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/ios-build
 
-  kt-core-lint:
+  kotlin-sdk-lint:
     name: Lint Kotlin
     needs: [ changes, setup-images ]
-    if: ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.kt_core_lint && needs.setup-images.result != 'failure' }}
+    if: ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.kotlin_sdk_lint && needs.setup-images.result != 'failure' }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 15
     container:
@@ -577,7 +583,7 @@ jobs:
         with:
           identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_DEV_ID }}
           environment: global
-      - uses: ./.forgejo/actions/kt-core-build
+      - uses: ./.forgejo/actions/kotlin-sdk-build
         with:
           task: ":core:ktlintCheck"
           upload-artifact: "false"
@@ -590,10 +596,10 @@ jobs:
           key: ${{ env.RUST_CACHE_KEY }}
           path: ${{ env.RUST_CACHE_PATHS }}
 
-  kt-core:
+  kotlin-sdk:
     name: Build Kotlin
-    needs: [ changes, setup-images, kt-core-lint ]
-    if: ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.kt_core_build && needs.kt-core-lint.result != 'failure' && needs.setup-images.result != 'failure' }}
+    needs: [ changes, setup-images, kotlin-sdk-lint ]
+    if: ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.kotlin_sdk_build && needs.kotlin-sdk-lint.result != 'failure' && needs.setup-images.result != 'failure' }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 30
     container:
@@ -606,7 +612,9 @@ jobs:
         with:
           identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_DEV_ID }}
           environment: global
-      - uses: ./.forgejo/actions/kt-core-build
+      - uses: ./.forgejo/actions/kotlin-sdk-build
+        with:
+          task: ":core:assembleRelease :core:compileDebugUnitTestKotlin"
       - uses: ./.forgejo/actions/r2-cache
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -641,7 +649,7 @@ jobs:
           android-artifact: ${{ needs.android.result == 'success' }}
           ios-artifact: ${{ needs.ios.result == 'success' }}
           rn-sdk: ${{ fromJSON(needs.changes.outputs.plan).flags.build_rn_sdk }}
-          registry-user: ${{ vars.REGISTRY_USER }}
+          registry-user: ${{ env.REGISTRY_USER }}
           registry-token: ${{ env.REGISTRY_TOKEN }}
 
   # Images -------------------------------------------------------------------
@@ -670,6 +678,7 @@ jobs:
       - uses: ./.forgejo/actions/rust-binaries
         with:
           packages: ${{ steps.packages.outputs.packages }}
+          release: false
 
   service-images:
     name: ${{ matrix.label }}
@@ -694,7 +703,7 @@ jobs:
           dockerfile: ${{ matrix.dockerfile }}
           registry: ${{ needs.changes.outputs.registry }}
           stage-artifact: rust-service-binaries
-          registry-user: ${{ vars.REGISTRY_USER }}
+          registry-user: ${{ env.REGISTRY_USER }}
           registry-token: ${{ env.REGISTRY_TOKEN }}
           cosign-key: ${{ env.COSIGN_PRIVATE_KEY }}
 
@@ -741,7 +750,7 @@ jobs:
           registry: ${{ needs.changes.outputs.registry }}
           stage-artifact: scraper-build
           stage: build
-          registry-user: ${{ vars.REGISTRY_USER }}
+          registry-user: ${{ env.REGISTRY_USER }}
           registry-token: ${{ env.REGISTRY_TOKEN }}
           cosign-key: ${{ env.COSIGN_PRIVATE_KEY }}
 
@@ -788,7 +797,7 @@ jobs:
           registry: ${{ needs.changes.outputs.registry }}
           stage-artifact: verifier-bot-build
           stage: build
-          registry-user: ${{ vars.REGISTRY_USER }}
+          registry-user: ${{ env.REGISTRY_USER }}
           registry-token: ${{ env.REGISTRY_TOKEN }}
           cosign-key: ${{ env.COSIGN_PRIVATE_KEY }}
 
@@ -866,20 +875,16 @@ jobs:
           registry: ${{ needs.changes.outputs.registry }}
           stage-artifact: web-build
           stage: build
-          registry-user: ${{ vars.REGISTRY_USER }}
+          registry-user: ${{ env.REGISTRY_USER }}
           registry-token: ${{ env.REGISTRY_TOKEN }}
           cosign-key: ${{ env.COSIGN_PRIVATE_KEY }}
 
   # Tests on the builds ------------------------------------------------------
 
-  # Both suites share one Compose project name and host ports, so they run
-  # in one job, one after the other (GitLab: resource_group).
-  services-integration:
-    name: Test services integration
+  server-integration:
+    name: Test server integration
     needs: [ changes, service-images ]
-    if: >-
-      ${{ !cancelled() && needs.service-images.result != 'failure' &&
-      (fromJSON(needs.changes.outputs.plan).flags.server_integration || fromJSON(needs.changes.outputs.plan).flags.moderation_integration) }}
+    if: ${{ !cancelled() && needs.service-images.result != 'failure' && fromJSON(needs.changes.outputs.plan).flags.server_integration }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 15
     container:
@@ -896,12 +901,39 @@ jobs:
           environment: global
       - uses: ./.forgejo/actions/rust-env
         with:
-          cache: services-integration
+          cache: server-integration
       - name: Server integration tests
-        if: fromJSON(needs.changes.outputs.plan).flags.server_integration && needs.service-images.result == 'success'
         run: .forgejo/scripts/integration-server.sh --ci
+      - uses: ./.forgejo/actions/r2-cache
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        with:
+          mode: save
+          key: ${{ env.RUST_CACHE_KEY }}
+          path: ${{ env.RUST_CACHE_PATHS }}
+
+  moderation-integration:
+    name: Test moderation integration
+    needs: [ changes, service-images ]
+    if: ${{ !cancelled() && needs.service-images.result != 'failure' && fromJSON(needs.changes.outputs.plan).flags.moderation_integration }}
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    timeout-minutes: 15
+    container:
+      image: ${{ needs.changes.outputs.registry }}/ci/rust-dind:${{ needs.changes.outputs.images_tag }}
+    env:
+      HARBOR_SERVER_IMAGE: ${{ needs.changes.outputs.registry }}/server:${{ github.sha }}
+      RUST_LOG: warn
+      HARBOR_SERVER_FALLBACK_IMAGE: ${{ needs.changes.outputs.registry }}/server:staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.forgejo/actions/infisical-secrets
+        with:
+          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_DEV_ID }}
+          environment: global
+      - uses: ./.forgejo/actions/rust-env
+        with:
+          cache: moderation-integration
       - name: Moderation integration tests
-        if: ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.moderation_integration }}
         run: .forgejo/scripts/integration-moderation.sh
       - uses: ./.forgejo/actions/r2-cache
         if: ${{ !cancelled() }}
@@ -1032,6 +1064,24 @@ jobs:
           path: docs/build
           retention-days: 7
 
+  # Check the code examples written for the docs site, to make sure they stay up
+  # to date with the codebase
+  docs-examples:
+    name: Typecheck docs examples
+    needs: [ changes, sdks ]
+    if: ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.docs_examples && needs.sdks.result == 'success' }}
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    timeout-minutes: 15
+    container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.forgejo/actions/sdk-artifacts
+      - uses: ./.forgejo/actions/setup-pnpm
+        with:
+          install-args: --filter polycentric-docs-examples...
+      - name: Typecheck
+        run: pnpm --filter polycentric-docs-examples typecheck
+
   # Preview at https://pr-<n>.polycentric-docs-cs8.pages.dev
   docs-preview:
     name: Deploy docs preview
@@ -1088,8 +1138,8 @@ jobs:
       - wasm
       - android
       - ios
-      - kt-core
-      - kt-core-lint
+      - kotlin-sdk
+      - kotlin-sdk-lint
       - sdks
       - service-binaries
       - service-images
@@ -1100,12 +1150,16 @@ jobs:
       - web-build
       - web-image
       - browser-extension
-      - browser-extension-safari
-      - services-integration
+      # Runs on every app PR, so the on-prem mac runner going offline would
+      # block merging until Forgejo abandons the job.
+      # - browser-extension-safari
+      - server-integration
+      - moderation-integration
       - scraper-integration
       - verifier-bot
       - web-e2e
       - docs
+      - docs-examples
       - docs-preview
     if: always()
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}

@@ -8,7 +8,7 @@ import {
   COLLECTION,
   v2,
   type PolycentricClient,
-} from '@polycentric/react-native';
+} from '@polycentric/react-native-sdk';
 import { create } from 'zustand';
 import {
   feedQueryKeys,
@@ -98,7 +98,6 @@ const useReposts = create<RepostsState>((set, get) => ({
       invalidateFeeds(client, client.activeIdentityKey ?? post.identity);
     } catch (err) {
       console.error(err);
-      set({ reposts });
     }
   },
   /**

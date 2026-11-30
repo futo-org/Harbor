@@ -15,10 +15,7 @@ import { Switch, View } from 'react-native';
 import { useLabeler } from './useLabeler';
 import { useModerationWarningStore } from './useModerationWarningStore';
 
-/**
- * Confirms revealing labelled content, and can stop warning for its labels.
- * Mounted once at the root; opened via `useModerationWarningStore`.
- */
+/** Confirms revealing labelled content, and can stop warning for its labels. */
 export function ModerationWarningSheet() {
   const { theme } = useTheme();
   const setModeration = useSettings((s) => s.setModeration);
@@ -27,7 +24,7 @@ export function ModerationWarningSheet() {
   const onClose = useModerationWarningStore((s) => s.close);
   const labels = request?.labels ?? [];
   const identity = request?.identity ?? null;
-  const subject = request?.subject ?? 'post';
+  const subject = request?.subject ?? 'content';
   const labeler = useLabeler(labels, identity);
   const [always, setAlways] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -102,7 +99,7 @@ export function ModerationWarningSheet() {
               <Text variant="small" color="muted">
                 {!labeler.isSubject
                   ? `Applied by ${labeler.name}`
-                  : subject === 'post'
+                  : subject === 'content'
                     ? 'Applied by the author'
                     : 'Applied by the identity itself'}
               </Text>

@@ -26,6 +26,9 @@ pub struct Config {
     pub trusted_moderator: Option<String>,
     /// Valkey URL for live sync (`HARBOR_VALKEY_URL`). `None` turns it off.
     pub valkey_url: Option<String>,
+    /// Whether `put_events` requires an auth token
+    /// (`HARBOR_PUT_EVENTS_REQUIRE_AUTH`).
+    pub put_events_require_auth: bool,
     /// Gravity constant used in the reaction_count_decay function.
     ///
     /// Essentially the higher the number the larger the impact of the decay.
@@ -55,6 +58,16 @@ pub struct Config {
     /// Duration in which unused blobs are not yet pruned, with the assumption
     /// that an event will be stored that uses the blob in this time.
     pub blob_prune_grace: Duration,
+    /// Whether or not blob pruning should actually delete any blobs.
+    ///
+    /// If set to false the blobs will be removed from the content stored. If set
+    /// to true the blob that would be removed are not actually removed, but
+    /// are logged if they were.
+    ///
+    /// Defaults to true.
+    pub blob_prune_dry_run: bool,
+    /// Grace duration for when a deleted identity's data is not yet deleted.
+    pub identity_prune_grace: Duration,
     /// The commit this server was built from (`HARBOR_COMMIT`), set by the
     /// chart. Served on `/version`. `None` outside the cluster.
     pub commit: Option<String>,
@@ -100,6 +113,10 @@ pub fn init() -> &'static Config {
                 .ok()
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty()),
+            put_events_require_auth: std::env::var(
+                "HARBOR_PUT_EVENTS_REQUIRE_AUTH",
+            )
+            .is_ok_and(|s| matches!(s.trim(), "1" | "true")),
             feeds_gravity: std::env::var("HARBOR_FEEDS_GRAVITY")
                 .ok()
                 .and_then(|s| s.trim().parse().ok()),
@@ -134,6 +151,16 @@ pub fn init() -> &'static Config {
                     .ok()
                     .and_then(|s| s.trim().parse().ok())
                     .unwrap_or(3 * 24), // 3 days.
+            ),
+            blob_prune_dry_run: std::env::var("HARBOR_BLOB_PRUNE_DRY_RUN")
+                .ok()
+                .and_then(|s| s.trim().parse().ok())
+                .unwrap_or(false),
+            identity_prune_grace: Duration::from_hours(
+                std::env::var("HARBOR_DELETED_IDENTITY_PRUNE_GRACE_HOURS")
+                    .ok()
+                    .and_then(|s| s.trim().parse().ok())
+                    .unwrap_or(24), // 1 day.
             ),
             commit: std::env::var("HARBOR_COMMIT")
                 .ok()

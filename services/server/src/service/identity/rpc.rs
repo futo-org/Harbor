@@ -13,12 +13,13 @@ use crate::service::proto::identity_service_server::{
     IdentityService, IdentityServiceServer,
 };
 use crate::service::proto::{
-    IsBannedRequest, IsBannedResponse, IsModeratorRequest, IsModeratorResponse,
-    ListBansRequest, ListBansResponse, SetBanStatusRequest,
-    SetBanStatusResponse,
+    DeleteIdentityRequest, DeleteIdentityResponse, IsBannedRequest,
+    IsBannedResponse, IsModeratorRequest, IsModeratorResponse, ListBansRequest,
+    ListBansResponse, SetBanStatusRequest, SetBanStatusResponse,
 };
 
 pub mod common;
+pub mod delete_identity;
 pub mod is_banned;
 pub mod is_moderator;
 pub mod list_bans;
@@ -44,7 +45,7 @@ impl IdentityService for IdentityServiceImpl {
         &self,
         request: Request<SetBanStatusRequest>,
     ) -> Result<Response<SetBanStatusResponse>, Status> {
-        let ctx = self.ctx.authenticted_rw(&request).await?;
+        let ctx = self.ctx.authenticted_rw2(&request).await?;
         Ok(Response::new(
             set_ban_status::handle(ctx, request.into_inner()).await?,
         ))
@@ -69,6 +70,16 @@ impl IdentityService for IdentityServiceImpl {
             list_bans::handle(ctx, request.into_inner()).await?,
         ))
     }
+
+    async fn delete_identity(
+        &self,
+        request: Request<DeleteIdentityRequest>,
+    ) -> Result<Response<DeleteIdentityResponse>, Status> {
+        let ctx = self.ctx.authenticted_rw2(&request).await?;
+        Ok(Response::new(
+            delete_identity::handle(ctx, request.into_inner()).await?,
+        ))
+    }
 }
 
 /// Creates the identity gRPC service.
@@ -82,9 +93,11 @@ pub fn build_identity_service(
 mod tests {
     use chrono::Utc;
     use entity::{ban, moderator};
+    use polycentric_common::models::protos_v2::PublicKey;
     use sea_orm::{DbBackend, MockDatabase};
     use tonic::Code;
 
+    use crate::service::context::RequestContext;
     use crate::service::verifications::rpc::common::tests::ctx;
 
     use super::*;
@@ -233,6 +246,18 @@ mod tests {
     #[tokio::test]
     async fn set_ban_status_rejects_non_moderator() {
         let ctx = ctx_moderator(false).await.test_auth(OTHER).await;
+        let RequestContext {
+            db,
+            proof_cache,
+            kafka_producer,
+            auth,
+        } = ctx;
+        let ctx = RequestContext {
+            db,
+            proof_cache,
+            kafka_producer,
+            auth: auth.with_public_key(PublicKey::default()),
+        };
         let request = SetBanStatusRequest {
             target_identity: "target".to_string(),
             banned: true,
