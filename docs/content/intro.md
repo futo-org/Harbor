@@ -1,4 +1,5 @@
 ---
+
 title: Introduction
 sidebar_label: Introduction
 slug: /
@@ -19,6 +20,12 @@ the same protocol and interoperate with Harbor.
 
 The [web client and app](https://harbor.social) and the
 [source code](https://code.futo.org/harbor/harbor) are public.
+
+:::info[Alpha]
+Harbor is in alpha: it is open for public testing, and still changing. Expect
+rough edges, missing features and the occasional breaking change. The
+[roadmap](./roadmap.mdx) shows what has shipped and what comes next.
+:::
 
 ## Download
 
