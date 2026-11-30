@@ -347,6 +347,8 @@ jobs:
           install-args: --filter polycentric-app... --filter harbor-browser-extension...
       - name: Biome
         run: pnpm exec biome check apps/harbor apps/harbor-browser-extension --diagnostic-level=error
+      - name: Import cycles
+        run: pnpm --filter polycentric-app lint:cycles
       - name: Browser extension typecheck
         run: pnpm --filter harbor-browser-extension typecheck
       - name: Store listing exports
