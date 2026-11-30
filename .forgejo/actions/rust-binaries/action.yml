@@ -25,7 +25,7 @@ runs:
         args=()
         for package in $PACKAGES; do args+=(--package "$package"); done
         install -d stage/out
-        cargo build $( if ${{ inputs.release }} ; then echo '--release'; else echo ''; fi ) --jobs "$(nproc)" --timings "${args[@]}" --message-format=json-render-diagnostics |
+        cargo build $( if ${{ format("{0}", inputs.release) }} ; then echo '--release'; else echo ''; fi ) --jobs "$(nproc)" --timings "${args[@]}" --message-format=json-render-diagnostics |
           node -e 'require("readline").createInterface({ input: process.stdin }).on("line", (line) => {
             const message = JSON.parse(line);
             if (message.reason === "compiler-artifact" && message.executable) console.log(message.executable);
