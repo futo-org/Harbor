@@ -80,24 +80,20 @@ export function ClaimMenu({
             testID="claim-clone"
           >
             <Icon name="copy" color="muted" size={16} />
-            <Text variant="secondary" fontWeight="bold">
-              Clone
-            </Text>
+            <Text fontWeight="bold">Clone</Text>
           </DropdownMenu.Item>
         ) : null}
         {isAuthor ? (
           <DropdownMenu.Item onPress={onDeletePress}>
             <Icon name="trashBin" color="danger" size={16} />
-            <Text variant="secondary" fontWeight="bold" color="danger">
+            <Text fontWeight="bold" color="danger">
               Delete
             </Text>
           </DropdownMenu.Item>
         ) : (
           <DropdownMenu.Item onPress={() => openReportSheet(claim.id)}>
             <Icon name="flag" color="muted" size={16} />
-            <Text variant="secondary" fontWeight="bold">
-              Report
-            </Text>
+            <Text fontWeight="bold">Report</Text>
           </DropdownMenu.Item>
         )}
       </DropdownMenu.Content>

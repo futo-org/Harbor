@@ -87,7 +87,7 @@ export function ClaimLinkShareSheet() {
         </View>
 
         {hint ? (
-          <Text variant="secondary" color="muted" style={Atoms.text_center}>
+          <Text color="muted" style={Atoms.text_center}>
             {hint}
           </Text>
         ) : null}

@@ -62,7 +62,7 @@ export function renderWithTwemoji(children: ReactNode): ReactNode {
   );
 }
 
-export type TextVariant = 'title' | 'subtitle' | 'body' | 'secondary' | 'small';
+export type TextVariant = 'title' | 'subtitle' | 'body' | 'small';
 
 interface TextProps extends RNTextProps {
   variant?: TextVariant;
@@ -136,7 +136,6 @@ export const VARIANT_CONFIG = {
   title: { size: 'lg', defaultWeight: 'bold' },
   subtitle: { size: 'lg', defaultWeight: 'semibold' },
   body: { size: 'md', defaultWeight: 'regular' },
-  secondary: { size: 'md', defaultWeight: 'regular' },
   small: { size: 'xs', defaultWeight: 'semibold' },
 } as const satisfies Record<
   TextVariant,

@@ -32,7 +32,7 @@ export function AnywhereCard({
       ) : (
         <LinkPreviewCard link={link} compact={compact} />
       )}
-      <Text variant="secondary" color="muted" style={Atoms.mt_md}>
+      <Text color="muted" style={Atoms.mt_md}>
         {commentCount === undefined
           ? '\u00A0'
           : commentCountLabel(commentCount)}

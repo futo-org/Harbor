@@ -111,9 +111,7 @@ export default function PairIdentityClaimerScreen() {
         ) : (
           <>
             <PairingEmojiCard publicKey={myPublicKey} />
-            <Text variant="secondary" style={{ textAlign: 'center' }}>
-              Check your other device
-            </Text>
+            <Text style={{ textAlign: 'center' }}>Check your other device</Text>
           </>
         )}
       </View>
@@ -266,7 +264,6 @@ function IssuerProfile({ identityKey }: { identityKey: string }) {
         style={{ textAlign: 'center' }}
       />
       <Text
-        variant="secondary"
         color="muted"
         selectable
         monospace

@@ -31,9 +31,7 @@ export function CalendarEventInfo({ event }: CalendarEventInfoProps) {
         <Text variant="body" fontWeight="semibold">
           {formatCalendarEventDate(event)}
         </Text>
-        <Text variant="secondary" color="secondary">
-          {formatCalendarEventHours(event)}
-        </Text>
+        <Text color="secondary">{formatCalendarEventHours(event)}</Text>
       </InfoRow>
       {name || address || point ? (
         <InfoRow icon="location">
@@ -49,7 +47,7 @@ export function CalendarEventInfo({ event }: CalendarEventInfoProps) {
             </Text>
           ) : null}
           {address ? (
-            <Text variant="secondary" color="secondary" selectable>
+            <Text color="secondary" selectable>
               {address}
             </Text>
           ) : null}
@@ -64,7 +62,7 @@ export function CalendarEventInfo({ event }: CalendarEventInfoProps) {
           {isWebUrl(url) ? (
             <LinkText href={url}>{url}</LinkText>
           ) : (
-            <Text variant="secondary" color="secondary" selectable>
+            <Text color="secondary" selectable>
               {url}
             </Text>
           )}
@@ -94,7 +92,7 @@ type LinkTextProps = {
 
 function LinkText({ href, children }: LinkTextProps) {
   return (
-    <Text variant="secondary" color="accent">
+    <Text color="accent">
       <InlineLink href={href} target="_blank">
         {children}
       </InlineLink>

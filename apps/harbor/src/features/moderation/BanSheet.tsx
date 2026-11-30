@@ -48,9 +48,7 @@ export default function BanSheet({
             accessibilityLabel="Checking moderator status"
           />
         ) : servers.length === 0 ? (
-          <Text variant="secondary" color="muted">
-            You are not a moderator on any servers
-          </Text>
+          <Text color="muted">You are not a moderator on any servers</Text>
         ) : (
           <View style={Atoms.gap_sm}>
             {servers.map((server) => (
@@ -109,7 +107,7 @@ function ServerBanRow({
         theme.atoms.box.raised.bg,
       ]}
     >
-      <Text variant="secondary" monospace style={{ flex: 1 }} numberOfLines={1}>
+      <Text monospace style={{ flex: 1 }} numberOfLines={1}>
         {server}
       </Text>
       {isUpdating ? (

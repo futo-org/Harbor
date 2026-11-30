@@ -47,9 +47,7 @@ export function CalendarEventAttendees({ event }: CalendarEventAttendeesProps) {
       </View>
 
       {total === 0 && listed.length === 0 ? (
-        <Text variant="secondary" color="muted">
-          Nobody has answered yet.
-        </Text>
+        <Text color="muted">Nobody has answered yet.</Text>
       ) : null}
       {listed.map((group) => (
         <View key={group.status} style={Atoms.gap_sm}>
@@ -63,12 +61,7 @@ export function CalendarEventAttendees({ event }: CalendarEventAttendeesProps) {
             >
               <ProfileAvatar identityKey={identity} size="sm" linkToProfile />
               <View style={[Atoms.flex_1, Atoms.items_start]}>
-                <Username
-                  identity={identity}
-                  variant="secondary"
-                  fontWeight="bold"
-                  linkToProfile
-                />
+                <Username identity={identity} fontWeight="bold" linkToProfile />
                 <IdentityHandle identity={identity} linkToProfile />
               </View>
               {identity === event.identity ? (

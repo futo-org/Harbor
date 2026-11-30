@@ -64,7 +64,7 @@ export function AddServerForm({ isBusy, error, onSubmit }: AddServerFormProps) {
             Atoms.border,
           ]}
         >
-          <Text variant="secondary" color="danger">
+          <Text color="danger">
             Could not add server.
             <Text fontWeight="bold" color="danger">
               {' '}
@@ -72,7 +72,7 @@ export function AddServerForm({ isBusy, error, onSubmit }: AddServerFormProps) {
             </Text>
           </Text>
           {showErrorLogs && (
-            <Text variant="secondary" color="muted" monospace>
+            <Text color="muted" monospace>
               {error.stack ?? error.message}
             </Text>
           )}

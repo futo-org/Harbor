@@ -286,7 +286,6 @@ function Tab({ children, active = false, menu, onPress, ...props }: TabProps) {
           ]}
         >
           <Text
-            variant="secondary"
             // Content-sized tabs keep a constant weight so they don't change
             // width when selected.
             fontWeight={expand ? (active ? 'bold' : 'regular') : 'semibold'}

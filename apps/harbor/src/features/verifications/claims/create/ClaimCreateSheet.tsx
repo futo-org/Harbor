@@ -588,7 +588,7 @@ function OptionRow({
         <Icon name={icon} size={20} customColor={tint.fg} />
       </View>
       <View style={Atoms.flex_1}>
-        <Text variant="secondary" fontWeight="semibold" selectable={false}>
+        <Text fontWeight="semibold" selectable={false}>
           {title}
         </Text>
         <Text

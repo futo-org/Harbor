@@ -43,9 +43,7 @@ export default function ServersSettingsScreen() {
             ]}
           >
             {servers.length === 0 ? (
-              <Text variant="secondary" color="muted">
-                No servers configured
-              </Text>
+              <Text color="muted">No servers configured</Text>
             ) : (
               <View style={Atoms.gap_sm}>
                 {servers.map((server) => (
@@ -63,9 +61,7 @@ export default function ServersSettingsScreen() {
 
             {suggestedServers.length > 0 && (
               <View style={Atoms.gap_sm}>
-                <Text variant="secondary" color="muted">
-                  Suggested servers
-                </Text>
+                <Text color="muted">Suggested servers</Text>
                 {suggestedServers.map((server) => (
                   <ServerRow
                     key={server}
