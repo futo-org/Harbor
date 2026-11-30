@@ -1575,3 +1575,12 @@ async fn run_admin_cli(args: &[&str]) -> std::process::Output {
 
     output
 }
+
+fn has_admin_cli_logged_warning_or_error(stdout: &str) -> bool {
+    stdout
+        .lines()
+        // Tests run the admin CLI concurrently, so sqlx can warn about slow
+        // connection acquires even when the command itself succeeds.
+        .filter(|line| !line.contains(r#""target":"sqlx::"#))
+        .any(|line| line.contains("WARN") || line.contains("ERROR"))
+}

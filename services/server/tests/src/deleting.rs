@@ -672,7 +672,7 @@ async fn prune_identities() {
             continue;
         }
 
-        if stdout.contains("WARN") || stdout.contains("ERROR") {
+        if has_admin_cli_logged_warning_or_error(&stdout) {
             break;
         }
 
