@@ -71,7 +71,10 @@
       }
     }
   ],
-  "plugins": ["./apps/harbor/biome-plugins/no-router-push.grit"],
+  "plugins": [
+    "./apps/harbor/biome-plugins/no-router-push.grit",
+    "./apps/harbor/biome-plugins/no-reanimated-deps.grit"
+  ],
   "javascript": {
     "formatter": {
       "jsxQuoteStyle": "double",

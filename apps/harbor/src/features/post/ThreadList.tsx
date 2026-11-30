@@ -186,7 +186,6 @@ function useHideScrollHint(canShow: boolean) {
         runOnJS(setIsDismissed)(true);
       }
     },
-    [isScrollHintVisible],
   );
 
   return { scrollY, isScrollHintVisible };
