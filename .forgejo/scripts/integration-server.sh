@@ -277,8 +277,7 @@ if [ "$CI_MODE" = true ]; then
   export HARBOR_CONTENT_BLOB_OS_ACCESS_KEY="${HARBOR_CONTENT_BLOB_OS_ACCESS_KEY:-rustfsadmin}"
   export HARBOR_CONTENT_BLOB_OS_SECRET_KEY="${HARBOR_CONTENT_BLOB_OS_SECRET_KEY:-rustfsadmin}"
 
-  # nextest's `ci` profile writes a JUnit report the CI job uploads to GitLab.
-  cargo nextest run -P ci -p integration-tests --no-fail-fast 2>&1
+  cargo text -p integration-tests 2>&1
 
   if [ "$?" != 0 ]; then
     cd "$REPO_ROOT"
