@@ -14,6 +14,8 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -156,6 +158,22 @@ class VideoTranscodingInstrumentedTest {
   }
 
   @Test
+  fun rejectsAndroidBelow10() {
+    assumeFalse("Only runs below API 29", EncoderImageInput.isSupported)
+    val error = assertThrows(TranscodeException::class.java) {
+      H264Mp4Encoder.encode(
+        outputDirectory = directory,
+        sourceFile = copyAsset("four-colors.gif"),
+        outputWidth = 64,
+        outputHeight = 48,
+        bitrate = 500_000,
+        frames = fourColorFrames(),
+      )
+    }
+    assertEquals("unsupported", error.code)
+  }
+
+  @Test
   fun rejectsOversizedSources() {
     val file = copyAsset("four-colors.gif")
     val error = assertThrows(TranscodeException::class.java) {
@@ -179,6 +197,7 @@ class VideoTranscodingInstrumentedTest {
     asset: String,
     frames: List<ScheduledFrame>,
   ): EncodeResult {
+    assumeTrue("Encoding requires API 29", EncoderImageInput.isSupported)
     return H264Mp4Encoder.encode(
       outputDirectory = directory,
       sourceFile = copyAsset(asset),

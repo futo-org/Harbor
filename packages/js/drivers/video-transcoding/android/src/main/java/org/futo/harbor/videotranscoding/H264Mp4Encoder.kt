@@ -21,8 +21,8 @@ data class EncodeResult(
 )
 
 /**
- * Encodes composited GIF frames into an H.264 Constrained Baseline MP4 with no audio, drawing each
- * frame directly into a `MediaCodec` input surface.
+ * Encodes composited GIF frames into an H.264 Constrained Baseline MP4 with no audio, writing each
+ * frame into a `MediaCodec` input surface through [EncoderImageInput]. Requires API 29.
  */
 object H264Mp4Encoder {
   private const val MIME_TYPE = MediaFormat.MIMETYPE_VIDEO_AVC
@@ -38,6 +38,9 @@ object H264Mp4Encoder {
     frames: List<ScheduledFrame>,
   ): EncodeResult {
     validateRequest(outputWidth, outputHeight, bitrate, frames)
+    if (!EncoderImageInput.isSupported) {
+      throw unsupported("Transcoding requires Android 10 (API 29) or newer.")
+    }
     if (!outputDirectory.isDirectory && !outputDirectory.mkdirs()) {
       throw encodeFailed("Couldn't create the output directory.")
     }
@@ -54,6 +57,7 @@ object H264Mp4Encoder {
 
     var codec: MediaCodec? = null
     var inputSurface: Surface? = null
+    var imageInput: EncoderImageInput? = null
     var muxer: Muxer? = null
     var decoder: GifFrameDecoder? = null
     var succeeded = false
@@ -73,7 +77,8 @@ object H264Mp4Encoder {
       decoder = frameDecoder
       val muxerRef = Muxer(outputFile, frames)
       muxer = muxerRef
-      val surfaceCanvas = EncoderSurfaceCanvas(started.surface, outputWidth, outputHeight)
+      val input = EncoderImageInput.open(started.surface, outputWidth, outputHeight)
+      imageInput = input
       val codecRef = started.codec
 
       var outputFrameCount = 0
@@ -135,13 +140,13 @@ object H264Mp4Encoder {
         }
       }
 
-      var isFirstFrame = true
+      var frameIndex = 0
       frameDecoder.forEachScheduledFrame(frames) { bitmap ->
-        if (isFirstFrame) {
-          writeThumbnail(surfaceCanvas.thumbnail(bitmap), thumbnailFile)
-          isFirstFrame = false
+        if (frameIndex == 0) {
+          writeThumbnail(input.thumbnail(bitmap), thumbnailFile)
         }
-        surfaceCanvas.draw(bitmap)
+        input.write(bitmap, frames[frameIndex].timestampUs)
+        frameIndex += 1
         drain(endOfStream = false)
       }
 
@@ -156,6 +161,8 @@ object H264Mp4Encoder {
         )
       }
 
+      input.close()
+      imageInput = null
       muxerRef.finish()
       muxer = null
       releaseCodec(codecRef, started.surface)
@@ -192,6 +199,10 @@ object H264Mp4Encoder {
         }
         try {
           muxer?.discard()
+        } catch (_: Exception) {
+        }
+        try {
+          imageInput?.close()
         } catch (_: Exception) {
         }
         try {
@@ -404,8 +415,9 @@ object H264Mp4Encoder {
   }
 
   /**
-   * Wraps `MediaMuxer`. Output timestamps come from the TypeScript schedule because surface input
-   * carries no presentation timestamps; Constrained Baseline has no B-frames, so encoder output
+   * Wraps `MediaMuxer`. Output timestamps come from the TypeScript schedule. [EncoderImageInput]
+   * already gives the encoder those timestamps, but taking them from the schedule keeps the MP4
+   * exact even if an encoder adjusts them; Constrained Baseline has no B-frames, so encoder output
    * order matches input order.
    */
   private class Muxer(

@@ -33,13 +33,17 @@ See the `TranscodeLimits` type for more information on the limits.
 ## Android backend
 
 The Android backend is the Expo module `HarborVideoTranscoding`
-(`org.futo.harbor.videotranscoding.VideoTranscodingModule`) and requires Android 7.0 (API 24) or
-newer.
+(`org.futo.harbor.videotranscoding.VideoTranscodingModule`) and requires Android 10 (API 29) or
+newer. Older versions fail with `unsupported`.
 
 - GIF frames are decoded with Glide's `gifdecoder`. Partial frames depend on earlier frames, so the
   encoder advances every source frame up to the last scheduled frame.
-- Each frame is scaled and flattened onto black while drawn into a `MediaCodec` input surface, and
-  the encoder converts RGB to YUV. Output is H.264 Constrained Baseline, yuv420p, no audio, MP4.
+- Each frame is scaled and flattened onto black on the CPU, then queued into the `MediaCodec` input
+  surface through an `ImageWriter` with its scheduled timestamp, and the encoder converts RGB to
+  YUV. `ImageWriter` hands each frame over synchronously, which drawing with `lockHardwareCanvas`
+  doesn't, so no frame can be lost or arrive after end-of-stream. Before API 29 the encoder's
+  surface only accepts an opaque private format, which is why older versions are unsupported.
+- Output is H.264 Constrained Baseline, yuv420p, no audio, MP4.
 - The encoder must advertise `AVCProfileConstrainedBaseline` at the required level. A device
   without one fails with `unsupported` instead of silently producing a different profile.
 - The backend writes `<cacheDir>/video-transcoding/<uuid>.mp4` and `...-thumb.png`, and returns
