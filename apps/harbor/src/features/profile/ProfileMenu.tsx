@@ -7,11 +7,11 @@ import { Atoms, useTheme } from '@/src/common/theme';
 import { COLLECTION } from '@polycentric/react-native-sdk';
 import { useState } from 'react';
 import { View } from 'react-native';
-import EventInfoSheet from '@/src/features/core/event-info/EventInfoSheet';
+import { useEventInfoSheetStore } from '@/src/features/core/event-info/EventInfoSheet';
 import useBlocks from '../block/hooks/useBlocks';
 import BanSheet from '../moderation/BanSheet';
 import useModerationStatus from '../moderation/hooks/useModerationStatus';
-import ReportSheet from '../moderation/ReportSheet';
+import { useReportSheetStore } from '../moderation/ReportSheet';
 import { useProfile } from './hooks/useProfile';
 import { useProfileContext } from './ProfileContext';
 
@@ -41,9 +41,9 @@ export default function ProfileMenu({ onSharePress }: ProfileMenuProps) {
   const removeBlock = useBlocks((s) => s.removeBlock);
 
   const [showBanSheet, setShowBanSheet] = useState<boolean>(false);
-  const [showInfoSheet, setShowInfoSheet] = useState<boolean>(false);
+  const openEventInfoSheet = useEventInfoSheetStore((s) => s.openFor);
+  const openReportSheet = useReportSheetStore((s) => s.openFor);
   // Reports on an identity target its first event.
-  const [reportEventId, setReportEventId] = useState<string | null>(null);
   const profileEventId = useProfile(identityKey ?? null).eventId;
 
   const items: MenuItem[] = [];
@@ -72,7 +72,9 @@ export default function ProfileMenu({ onSharePress }: ProfileMenuProps) {
       label: 'Report',
       // Null only until the profile has loaded.
       onPress: () =>
-        withIdentity(() => setReportEventId(profileEventId ?? null)),
+        withIdentity(() => {
+          if (profileEventId) openReportSheet(profileEventId);
+        }),
     });
     items.push({
       key: 'block',
@@ -91,7 +93,11 @@ export default function ProfileMenu({ onSharePress }: ProfileMenuProps) {
     key: 'info',
     icon: 'infoOutline',
     label: 'Profile info',
-    onPress: () => setShowInfoSheet(true),
+    onPress: () =>
+      openEventInfoSheet({
+        identity: identityKey,
+        collection: COLLECTION.PROFILE,
+      }),
   });
 
   return (
@@ -134,22 +140,10 @@ export default function ProfileMenu({ onSharePress }: ProfileMenuProps) {
       </DropdownMenu>
 
       {/* Modals */}
-      {reportEventId ? (
-        <ReportSheet
-          eventId={reportEventId}
-          open
-          onClose={() => setReportEventId(null)}
-        />
-      ) : null}
       <BanSheet
         identityKey={identityKey}
         open={showBanSheet}
         onClose={() => setShowBanSheet(false)}
-      />
-      <EventInfoSheet
-        source={{ identity: identityKey, collection: COLLECTION.PROFILE }}
-        open={showInfoSheet}
-        onClose={() => setShowInfoSheet(false)}
       />
     </>
   );
