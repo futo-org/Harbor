@@ -498,6 +498,9 @@ jobs:
       # The typed routes (.expo/types) are gitignored; expo start writes them locally.
       - name: Generate typed routes
         run: pnpm -C apps/harbor exec expo customize tsconfig.json
+      # Also gitignored; Metro writes it locally.
+      - name: Generate Storybook requires file
+        run: pnpm -C apps/harbor exec sb-rn-get-stories
       - name: Typecheck
         run: pnpm --filter polycentric-app typecheck
 
