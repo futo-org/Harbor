@@ -13,6 +13,7 @@ import { ModerationWarningSheet } from '@/src/features/moderation/ModerationWarn
 import { ReportSheet } from '@/src/features/moderation/ReportSheet';
 import { EventInfoSheet } from '@/src/features/core/event-info/EventInfoSheet';
 import { ReactionDetailsSheet } from '@/src/features/reaction/ReactionDetailsSheet';
+import { ClaimLinkShareSheet } from '@/src/features/verifications/claims/link/ClaimLinkShareSheet';
 import { LoggedOutShareNotice } from '@/src/features/share-intake/LoggedOutShareNotice';
 import { LinkPreviewsProvider } from '@/src/common/link-previews';
 import {
@@ -226,6 +227,7 @@ export default function RootLayout() {
                   <ReportSheet />
                   <EventInfoSheet />
                   <ReactionDetailsSheet />
+                  <ClaimLinkShareSheet />
                   <AppUpdater />
                 </TrueSheetProvider>
               </PolycentricProvider>
