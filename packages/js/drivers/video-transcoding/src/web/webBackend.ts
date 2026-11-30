@@ -2,6 +2,7 @@ import type {
   EncodeRequest,
   EncodeResult,
   SourceHeader,
+  SourceLimits,
   TranscodeBackend,
 } from '../types';
 
@@ -11,7 +12,7 @@ import type {
 export const webBackend: TranscodeBackend = {
   async readHeader(
     _uri: string,
-    _maxSourceBytes: number,
+    _limits: SourceLimits,
   ): Promise<SourceHeader> {
     throw new Error('webBackend.readHeader: not implemented');
   },

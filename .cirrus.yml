@@ -33,3 +33,19 @@ build_ios_task:
     path: "packages/js/react-native-sdk/ios/**/*"
   xcframework_artifacts:
     path: "packages/js/react-native-sdk/PolycentricReactNativeSdkFramework.xcframework/**/*"
+
+test_ios_transcoding_task:
+  name: testVideoTranscodingIOS
+  macos_instance:
+    image: ghcr.io/cirruslabs/macos-sequoia-xcode:26.2
+  install_script:
+    - brew install pnpm
+    - pnpm i --frozen-lockfile
+  test_script:
+    - cd packages/js/drivers/video-transcoding/ios
+    - xcodebuild -list
+    - >-
+      xcodebuild test
+      -scheme HarborVideoTranscodingCore
+      -destination 'platform=iOS Simulator,OS=latest,name=iPhone 17'
+      CODE_SIGNING_ALLOWED=NO

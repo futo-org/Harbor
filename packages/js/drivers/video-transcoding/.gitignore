@@ -1,0 +1,20 @@
+# Android/Gradle build artifacts
+android/build/
+android/.gradle/
+android/.cxx/
+android/local.properties
+android/.idea/
+android/*.iml
+android/captures/
+
+# iOS build artifacts
+ios/build/
+ios/Pods/
+ios/DerivedData/
+ios/*.xcworkspace/
+ios/*.xcodeproj/
+ios/**/xcuserdata/
+
+# SwiftPM build artifacts
+ios/.build/
+ios/.swiftpm/
