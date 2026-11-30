@@ -1,9 +1,6 @@
 {
-  "platforms": ["android", "apple"],
+  "platforms": ["android"],
   "android": {
     "modules": ["org.futo.harbor.videotranscoding.VideoTranscodingModule"]
-  },
-  "apple": {
-    "modules": ["HarborVideoTranscodingModule"]
   }
 }

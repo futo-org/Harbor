@@ -14,6 +14,8 @@
     "ios",
     "expo-module.config.json",
     "!android/build",
+    "!android/src/test",
+    "!android/src/androidTest",
     "!ios/build",
     "!**/__tests__",
     "!**/*.test.ts"

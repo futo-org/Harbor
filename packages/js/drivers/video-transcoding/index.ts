@@ -1,7 +1,5 @@
-import { requireNativeModule } from 'expo';
-
+import { nativeBackend } from './src/native/nativeBackend';
 import { createTranscoder } from './src/transcode';
-import type { TranscodeBackend } from './src/types';
 
 export {
   DEFAULT_TRANSCODE_LIMITS,
@@ -10,10 +8,6 @@ export {
   type TranscodeLimits,
 } from './src/limits';
 export type { TranscodeOptions, TranscodeResult } from './src/types';
-
-const nativeBackend = requireNativeModule<TranscodeBackend>(
-  'HarborVideoTranscoding',
-);
 
 /** Transcode an animated GIF to H.264 MP4, and also return a thumbnail. */
 export const transcode = createTranscoder(nativeBackend);

@@ -30,6 +30,23 @@ pixels flattened onto black.
 
 See the `TranscodeLimits` type for more information on the limits.
 
+## Android backend
+
+The Android backend is the Expo module `HarborVideoTranscoding`
+(`org.futo.harbor.videotranscoding.VideoTranscodingModule`) and requires Android 7.0 (API 24) or
+newer.
+
+- GIF frames are decoded with Glide's `gifdecoder`. Partial frames depend on earlier frames, so the
+  encoder advances every source frame up to the last scheduled frame.
+- Each frame is scaled and flattened onto black while drawn into a `MediaCodec` input surface, and
+  the encoder converts RGB to YUV. Output is H.264 Constrained Baseline, yuv420p, no audio, MP4.
+- The encoder must advertise `AVCProfileConstrainedBaseline` at the required level. A device
+  without one fails with `unsupported` instead of silently producing a different profile.
+- The backend writes `<cacheDir>/video-transcoding/<uuid>.mp4` and `...-thumb.png`, and returns
+  `file://` URIs. Native code owns those temporary files only while transcoding; the caller must
+  delete them after uploading. (The web backend returns object URLs that the caller must instead
+  revoke.)
+
 ## How it works
 
 `transcode(uri, options)` runs a Typescript pipeline on every platform, which first
