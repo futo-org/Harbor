@@ -3,7 +3,7 @@ import { EventService } from './event-service';
 import { IdentityManager } from './identity-manager';
 import { LoginManager } from './login-manager';
 import { PairingSessionManager } from './pairing-session-manager';
-import { PolycentricActor } from './polycentric-actor';
+import { PolycentricActor, toFfiLogin } from './polycentric-actor';
 import type { KeyPair, LocalBundle, PolycentricClientConfig } from './types';
 import type { ICryptoManager, IStorageDriver } from '../platform-interfaces';
 import * as Proto from '../proto/v2';
@@ -11,7 +11,6 @@ import { StorageHandle } from '../data-store/storage-handle';
 import { FileStore } from '../file-store/file-store';
 import { toDigestKey } from '../utils/hex';
 import { CryptoManager } from '../crypto/crypto-manager';
-import { createServerJwt, DEFAULT_EXPIRY_SECONDS } from '../crypto/server-jwt';
 
 import type { PolycentricCoreLike, EventKey } from '@polycentric/rs-core-wasm';
 
@@ -61,27 +60,6 @@ export class PolycentricClient {
     this.seedServers = config.seedServers?.length
       ? [...config.seedServers]
       : ['http://localhost:3000'];
-
-    // Authenticate every outgoing gRPC request as the active identity. The
-    // core caches each server's token and only calls back when it expires.
-    this.core.setAuthTokenProvider({
-      authToken: async (serverUrl: string) => {
-        if (!this.currentKeyPair || !this.activeIdentityKey) {
-          return undefined;
-        }
-        const token = await createServerJwt({
-          keyPair: this.currentKeyPair,
-          iss: this.activeIdentityKey,
-          aud: serverUrl,
-        });
-        return {
-          token,
-          expiresAt: BigInt(
-            Math.floor(Date.now() / 1000) + DEFAULT_EXPIRY_SECONDS,
-          ),
-        };
-      },
-    });
   }
 
   /** Set the `traceparent` sent with gRPC requests, or `undefined` for one per request. */
@@ -134,6 +112,7 @@ export class PolycentricClient {
 
     const logins = await this.storage.logins.listLogins(identity);
     for (const login of logins) {
+      this.core.unregisterMinter(toFfiLogin(identity, login.publicKey));
       await this.storage.logins.deleteLogin(identity, login.publicKey);
     }
 
@@ -213,7 +192,7 @@ export class PolycentricClient {
     sequenceLt?: number | bigint | null;
     heads?: Proto.EventKey[] | null;
     queryKey?: string[] | null;
-    queryOpts?: QueryOpts | null;
+    queryOpts: QueryOpts;
   }): Promise<Proto.EventBundle[]> {
     const sequenceGt =
       options?.sequenceGt != null ? BigInt(options.sequenceGt) : undefined;
@@ -245,7 +224,7 @@ export class PolycentricClient {
           sequenceLt,
           heads,
         }),
-        options?.queryOpts ?? undefined,
+        options.queryOpts,
       );
 
       // Most up-to-date emission from the query.
@@ -414,8 +393,6 @@ export class PolycentricClient {
     // Fast-path for logging out
     if (!login) {
       if (persist) await this.storageDriver.setActiveLogin(null);
-      this.core.clearAuthTokens();
-      this.core.setActiveIdentity(undefined);
       this.activeIdentityKey = null;
       this.currentKeyPair = null;
       this.events.emitKeyPairChanged(null);
@@ -434,9 +411,6 @@ export class PolycentricClient {
 
     // Switch active login
     if (persist) await this.storageDriver.setActiveLogin(login);
-
-    this.core.clearAuthTokens();
-    this.core.setActiveIdentity(loginDetails.identity);
 
     this.activeIdentityKey = loginDetails.identity;
     this.currentKeyPair = {

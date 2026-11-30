@@ -133,7 +133,9 @@ export class LoginManager {
     await this.client.listEvents({
       identity: identityKey,
       collection: COLLECTION.IDENTITY,
-      queryOpts: { servers },
+      queryOpts: {
+        servers: servers?.length ? servers : this.client.seedServers,
+      },
     });
 
     // Check that we are authorized

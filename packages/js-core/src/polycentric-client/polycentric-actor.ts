@@ -15,9 +15,13 @@ import { COLLECTION, SyncStrategy } from '../constants';
 import { sha256 } from '@noble/hashes/sha2.js';
 import * as Proto from '../proto/v2';
 import { bytesToHex, toDigestKey } from '../utils/hex';
-import { createServerJwt } from '../crypto/server-jwt';
+import { createServerJwt, DEFAULT_EXPIRY_SECONDS } from '../crypto/server-jwt';
 
-import type { EventPushIssues, PushResult } from '@polycentric/rs-core-wasm';
+import type {
+  EventPushIssues,
+  Login,
+  PushResult,
+} from '@polycentric/rs-core-wasm';
 import { Query } from '@polycentric/rs-core-wasm/generated';
 
 /**
@@ -31,12 +35,33 @@ export class PolycentricActor {
    */
   public servers: string[];
 
+  /** The login passed to rs-core to authenticate as this actor. */
+  public readonly login: Login;
+
   constructor(
     public readonly client: PolycentricClient,
     public readonly identity: string,
     public readonly keyPair: KeyPair,
   ) {
     this.servers = this.resolveServers();
+    this.login = toFfiLogin(identity, keyPair.publicKey);
+
+    // Ensure that rs-core can mint JWTs for this actor.
+    client.core.registerMinter(this.login, {
+      mint: async (serverUrl: string) => {
+        const token = await createServerJwt({
+          keyPair,
+          iss: identity,
+          aud: serverUrl,
+        });
+        return {
+          token,
+          expiresAt: BigInt(
+            Math.floor(Date.now() / 1000) + DEFAULT_EXPIRY_SECONDS,
+          ),
+        };
+      },
+    });
   }
 
   /**
@@ -64,7 +89,7 @@ export class PolycentricActor {
   async urlInfo(url: string): Promise<Proto.UrlInfoResponse | null> {
     for (const server of this.servers) {
       try {
-        const bytes = await this.client.core.urlInfo(server, url);
+        const bytes = await this.client.core.urlInfo(server, url, this.login);
         return Proto.UrlInfoResponse.fromBinary(new Uint8Array(bytes));
       } catch {
         // Swallow error and try the next server.
@@ -90,7 +115,11 @@ export class PolycentricActor {
 
     const results = await Promise.allSettled(
       servers.map((server) =>
-        this.client.core.uploadBlob(server, requestBytes.buffer as ArrayBuffer),
+        this.client.core.uploadBlob(
+          server,
+          requestBytes.buffer as ArrayBuffer,
+          this.login,
+        ),
       ),
     );
 
@@ -114,7 +143,11 @@ export class PolycentricActor {
     const body = Proto.SetBanStatusRequest.toBinary(
       Proto.SetBanStatusRequest.create({ targetIdentity, banned }),
     );
-    await this.client.core.setBanStatus(server, body.buffer as ArrayBuffer);
+    await this.client.core.setBanStatus(
+      server,
+      body.buffer as ArrayBuffer,
+      this.login,
+    );
   }
 
   /** Resolve, dismiss or reopen a report (`ModerationService.ResolveReport`). */
@@ -126,7 +159,11 @@ export class PolycentricActor {
     const body = Proto.ResolveReportRequest.toBinary(
       Proto.ResolveReportRequest.create({ reportId, status }),
     );
-    await this.client.core.resolveReport(server, body.buffer as ArrayBuffer);
+    await this.client.core.resolveReport(
+      server,
+      body.buffer as ArrayBuffer,
+      this.login,
+    );
   }
 
   /** Erase an event from one server (`ModerationService.DeleteContent`). */
@@ -134,7 +171,11 @@ export class PolycentricActor {
     const body = Proto.DeleteContentRequest.toBinary(
       Proto.DeleteContentRequest.create({ target }),
     );
-    await this.client.core.deleteContent(server, body.buffer as ArrayBuffer);
+    await this.client.core.deleteContent(
+      server,
+      body.buffer as ArrayBuffer,
+      this.login,
+    );
   }
 
   /**
@@ -175,7 +216,9 @@ export class PolycentricActor {
   async deleteRemoteIdentity(): Promise<IdentityDeletionResult[]> {
     const servers = this.identityServerHistory();
     const results = await Promise.allSettled(
-      servers.map((server) => this.client.core.deleteIdentity(server)),
+      servers.map((server) =>
+        this.client.core.deleteIdentity(server, this.login),
+      ),
     );
 
     return results.map((result, i): IdentityDeletionResult => {
@@ -200,6 +243,7 @@ export class PolycentricActor {
         this.client.core.acknowledgeNotifications(
           server,
           body.buffer as ArrayBuffer,
+          this.login,
         ),
       ),
     );
@@ -409,13 +453,7 @@ export class PolycentricActor {
    * Identities this identity blocks, derived from local block events.
    */
   blockedIdentities(): string[] {
-    // TODO: fix rs-core so that this check isn't needed.
-    if (this.client.activeIdentityKey !== this.identity) {
-      throw new Error(
-        "blockedIdentities requires the actor's identity to be the active identity",
-      );
-    }
-    return this.client.core.blockedIdentities();
+    return this.client.core.blockedIdentitiesFor(this.identity);
   }
 
   /**
@@ -546,6 +584,7 @@ export class PolycentricActor {
     const bundles = await this.client.listEvents({
       identity,
       heads,
+      queryOpts: { servers: this.servers, authAs: this.login },
     });
 
     // Save events/content and collect the blobs referenced
@@ -647,14 +686,14 @@ export class PolycentricActor {
     strategy: SyncStrategy,
   ): ((server: string) => Promise<PushResult | undefined>) | null {
     const core = this.client.core;
-    const identity = this.identity;
+    const login = this.login;
     switch (strategy) {
       case SyncStrategy.FULL:
       case SyncStrategy.FULL_PUSH:
-        return (server) => core.pushLocalEvents(identity, server, false);
+        return (server) => core.pushLocalEvents(server, login, false);
       case SyncStrategy.PARTIAL:
       case SyncStrategy.PARTIAL_PUSH:
-        return (server) => core.pushLocalEvents(identity, server, true);
+        return (server) => core.pushLocalEvents(server, login, true);
       case SyncStrategy.FULL_PULL:
       case SyncStrategy.PARTIAL_PULL:
         return null;
@@ -781,7 +820,10 @@ export class PolycentricActor {
     };
 
     const subscription = this.client.core
-      .fetchQuery(['heads', identity], new Query.SubscribeHeads({}), undefined)
+      .fetchQuery(['heads', identity], new Query.SubscribeHeads({}), {
+        servers: this.servers,
+        authAs: this.login,
+      })
       .subscribe({
         next: (result) => {
           if (!result.data) return;
@@ -851,6 +893,18 @@ export class PolycentricActor {
     );
   }
 }
+
+/** Create a `Login` object for rs-core. */
+export const toFfiLogin = (
+  identity: string,
+  publicKey: Proto.PublicKey,
+): Login => ({
+  identity,
+  publicKey: {
+    keyType: publicKey.keyType,
+    key: publicKey.key.slice().buffer as ArrayBuffer,
+  },
+});
 
 /** The (collection, signer) event stream of `key`. */
 const streamId = (key: Proto.EventKey): string =>
