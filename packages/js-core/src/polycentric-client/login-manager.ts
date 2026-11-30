@@ -123,7 +123,7 @@ export class LoginManager {
   ): Promise<IdentityState> {
     const { actor, identity, publicKey } = pendingLogin;
 
-    // Hydrate all known identity events for `identityKey` to rs-core
+    // Hydrate all known identity events for `identity` to rs-core
     await this.client.listEvents({
       identity,
       collection: COLLECTION.IDENTITY,
@@ -133,19 +133,19 @@ export class LoginManager {
     });
 
     // Check that we are authorized
-    const state = this.client.identityManager.resolveIdentity(identityKey);
+    const state = this.client.identityManager.resolveIdentity(identity);
     if (!state || !this.checkAuthorization(state, publicKey)) {
       throw new Error('Unable to verify authorization');
     }
 
     // Persist all of the identity events needed to authorize us.
-    const chain = this.client.resolveIdentityChain(identityKey);
+    const chain = this.client.resolveIdentityChain(identity);
     await actor.saveBundles(chain);
 
     // Re-publish the same identity document signed by our own key,
     // proving this key acknowledged its membership.
     // This call will commit another identity event and switch our active
-    // identity to `identityKey`.
+    // identity to `identity`.
     await this.publishLogin(actor, { ...state });
 
     // Sync in this identity's other events in the background.
