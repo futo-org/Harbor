@@ -10,6 +10,10 @@ import { useExtensionNavigation } from '@/src/features/anywhere/hooks/useExtensi
 import { extensionScreenLayout } from '@/src/features/anywhere/browser-extension/lib/extension-screen-layout';
 import { EmojiPickerSheet } from '@/src/features/reaction/EmojiPickerSheet';
 import { ModerationWarningSheet } from '@/src/features/moderation/ModerationWarningSheet';
+import { ReportSheet } from '@/src/features/moderation/ReportSheet';
+import { EventInfoSheet } from '@/src/features/core/event-info/EventInfoSheet';
+import { ReactionDetailsSheet } from '@/src/features/reaction/ReactionDetailsSheet';
+import { ClaimLinkShareSheet } from '@/src/features/verifications/claims/link/ClaimLinkShareSheet';
 import { LoggedOutShareNotice } from '@/src/features/share-intake/LoggedOutShareNotice';
 import { LinkPreviewsProvider } from '@/src/common/link-previews';
 import {
@@ -228,6 +232,10 @@ export default function RootLayout() {
                   {isWeb ? <ExtensionLoginSheet /> : null}
                   <EmojiPickerSheet />
                   <ModerationWarningSheet />
+                  <ReportSheet />
+                  <EventInfoSheet />
+                  <ReactionDetailsSheet />
+                  <ClaimLinkShareSheet />
                   <AppUpdater />
                 </TrueSheetProvider>
               </PolycentricProvider>

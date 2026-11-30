@@ -6,21 +6,28 @@ import useReportOptions, { type ReportOptions } from './hooks/useReportOptions';
 import { ActivityIndicator, View } from 'react-native';
 import { Atoms, useTheme } from '@/src/common/theme';
 import RadioGroup from '@/src/common/components/form/RadioGroup';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import useReportAction from './hooks/useReportAction';
+import { create } from 'zustand';
 import type { v2 } from '@polycentric/react-native-sdk';
 
-type ReportSheetProps = {
-  eventId: string;
+export const useReportSheetStore = create<{
+  /** Kept after closing so the native dismiss animation has content. */
+  eventId: string | null;
   open: boolean;
-  onClose: () => void;
-};
+  openFor: (eventId: string) => void;
+  close: () => void;
+}>((set) => ({
+  eventId: null,
+  open: false,
+  openFor: (eventId) => set({ eventId, open: true }),
+  close: () => set({ open: false }),
+}));
 
-export default function ReportSheet({
-  eventId,
-  open,
-  onClose,
-}: ReportSheetProps) {
+export function ReportSheet() {
+  const eventId = useReportSheetStore((s) => s.eventId);
+  const open = useReportSheetStore((s) => s.open);
+  const onClose = useReportSheetStore((s) => s.close);
   const { options } = useReportOptions();
   const { theme } = useTheme();
   const { isPending, submit } = useReportAction();
@@ -32,13 +39,14 @@ export default function ReportSheet({
   const [additionalInfo, setAdditionalInfo] = useState<string>('');
   const [stage, setStage] = useState<'option' | 'additional'>('option');
 
-  const isOption = stage === 'option';
-
-  const reset = () => {
+  useEffect(() => {
+    if (!open) return;
     setStage('option');
     setSelected('');
     setAdditionalInfo('');
-  };
+  }, [open]);
+
+  const isOption = stage === 'option';
 
   /** Go to previous stage or close the sheet. */
   const onBackPress = () => {
@@ -47,7 +55,7 @@ export default function ReportSheet({
   };
 
   const onSubmit = async () => {
-    if (!selected) return;
+    if (!selected || !eventId) return;
 
     await submit({
       eventId,
@@ -55,7 +63,6 @@ export default function ReportSheet({
       additionalInfo,
     });
 
-    reset();
     onClose();
   };
 
