@@ -70,7 +70,7 @@ impl MigrationTrait for Migration {
                     };
 
                     for set in images {
-                        let ImageSet { images } = set;
+                        let ImageSet { images, .. } = set;
                         for image in images {
                             #[rustfmt::skip]
                             let Image { blob, width, height } = image;

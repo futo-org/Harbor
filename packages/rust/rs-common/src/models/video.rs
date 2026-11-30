@@ -1,0 +1,71 @@
+use std::fmt;
+
+use crate::models::blob;
+use crate::models::protos_v2::{Video, VideoPresentation};
+use crate::models::validate::{self, IntConfig, IntError, Validate};
+
+impl Validate for Video {
+    type Error = ValidationError;
+
+    fn validate_check<E, F>(&self, errors: &mut Vec<E>, map_err: F)
+    where
+        F: Fn(Self::Error) -> E,
+    {
+        let Video {
+            blob,
+            duration_ms,
+            presentation,
+        } = self;
+        if let Some(blob) = blob {
+            blob.validate_check(errors, |err| map_err(ValidationError::Blob(err)));
+            if blob.mime_type != "video/mp4" {
+                errors.push(map_err(ValidationError::MimeTypeUnsupported));
+            }
+        } else {
+            errors.push(map_err(ValidationError::BlobMissing));
+        }
+        validate::int(
+            *duration_ms,
+            errors,
+            |err| map_err(ValidationError::DurationMs(err)),
+            IntConfig {
+                min: Some(0),
+                ..Default::default()
+            },
+        );
+        if !matches!(
+            VideoPresentation::try_from(*presentation),
+            Ok(VideoPresentation::AnimatedImage | VideoPresentation::Video)
+        ) {
+            errors.push(map_err(ValidationError::PresentationInvalid));
+        }
+    }
+}
+
+#[derive(Debug)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
+#[cfg_attr(feature = "uniffi", uniffi(name = "VideoValidationError"))]
+pub enum ValidationError {
+    Blob(blob::ValidationError),
+    BlobMissing,
+    MimeTypeUnsupported,
+    DurationMs(IntError),
+    PresentationInvalid,
+}
+
+impl fmt::Display for ValidationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            ValidationError::Blob(err) => write!(f, "blob {err}"),
+            ValidationError::BlobMissing => write!(f, "blob is missing"),
+            ValidationError::MimeTypeUnsupported => {
+                write!(
+                    f,
+                    "blob mime type is unsupported, only video/mp4 is supported"
+                )
+            }
+            ValidationError::DurationMs(err) => write!(f, "duration ms {err}"),
+            ValidationError::PresentationInvalid => write!(f, "presentation is invalid"),
+        }
+    }
+}

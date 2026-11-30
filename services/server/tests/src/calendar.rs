@@ -515,6 +515,7 @@ async fn calendar_event_cover_is_requested_as_blob() {
                 width: 100,
                 height: 100,
             }],
+            video: None,
         }),
         timezone: None,
         hosts: Vec::new(),

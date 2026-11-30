@@ -1,8 +1,8 @@
 use std::fmt;
 
-use crate::models::image;
 use crate::models::protos_v2::ImageSet;
 use crate::models::validate::{self, SliceConfig, SliceError, Validate};
+use crate::models::{image, video};
 
 impl Validate for ImageSet {
     type Error = ValidationError;
@@ -11,7 +11,7 @@ impl Validate for ImageSet {
     where
         F: Fn(Self::Error) -> E,
     {
-        let ImageSet { images } = self;
+        let ImageSet { images, video } = self;
         validate::slice2(
             images,
             errors,
@@ -23,6 +23,13 @@ impl Validate for ImageSet {
             },
             |image, errors, map_err| image.validate_check(errors, map_err),
         );
+        if let Some(video) = video {
+            video.validate_check(errors, |err| map_err(ValidationError::Video(err)));
+            // When video is included, images should be present to be used as thumbnails.
+            if images.is_empty() {
+                errors.push(map_err(ValidationError::VideoWithoutImages));
+            }
+        }
     }
 }
 
@@ -35,6 +42,8 @@ pub enum ValidationError {
         index: u32,
         error: image::ValidationError,
     },
+    Video(video::ValidationError),
+    VideoWithoutImages,
 }
 
 impl fmt::Display for ValidationError {
@@ -42,6 +51,10 @@ impl fmt::Display for ValidationError {
         match self {
             ValidationError::Images(err) => write!(f, "images {err}"),
             ValidationError::ImagesItem { index, error } => write!(f, "images {index}-th {error}"),
+            ValidationError::Video(err) => write!(f, "video {err}"),
+            ValidationError::VideoWithoutImages => {
+                write!(f, "video requires at least one image as a thumbnail")
+            }
         }
     }
 }

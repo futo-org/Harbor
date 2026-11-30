@@ -4,10 +4,10 @@ use prost::Message;
 
 use crate::error::CoreError;
 use crate::models::content_body;
-use crate::models::protos_v2::Blob;
 use crate::models::protos_v2::content::ContentBody::{
     CalendarEvent, Post, ProfileUpdate, VerificationClaim,
 };
+use crate::models::protos_v2::{Blob, ImageSet};
 use crate::models::protos_v2::{Content, Identity, SerializedContent, content::ContentBody};
 use crate::models::validate::Validate;
 
@@ -19,10 +19,8 @@ impl Content {
         }
     }
 
-    /// Gather all of the blobs referenced by this content.
-    pub fn blobs(&self) -> Vec<&Blob> {
-        let mut blobs = vec![];
-
+    /// All image sets in this content.
+    pub fn image_sets(&self) -> Vec<&ImageSet> {
         let mut image_sets = vec![];
 
         if let Some(ref body) = self.content_body {
@@ -49,11 +47,21 @@ impl Content {
             }
         }
 
-        for set in image_sets {
+        image_sets
+    }
+
+    /// Gather all of the blobs referenced by this content.
+    pub fn blobs(&self) -> Vec<&Blob> {
+        let mut blobs = vec![];
+
+        for set in self.image_sets() {
             for image in &set.images {
                 if let Some(ref blob) = image.blob {
                     blobs.push(blob);
                 }
+            }
+            if let Some(blob) = set.video.as_ref().and_then(|video| video.blob.as_ref()) {
+                blobs.push(blob);
             }
         }
 

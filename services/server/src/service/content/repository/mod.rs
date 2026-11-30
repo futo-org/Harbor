@@ -155,7 +155,8 @@ impl Mutation {
         let mut heights = Vec::new();
 
         for set in images {
-            let ImageSet { images } = set;
+            // TODO: store videos
+            let ImageSet { images, video: _ } = set;
             for image in images {
                 // NOTE: before this is called the post should be validated,
                 // which check if all these fields below are some. So the we can

@@ -180,6 +180,7 @@ async fn profile_update_avatar() {
         name: Some(PROFILE_NAME.to_owned()),
         avatar: Some(ImageSet {
             images: vec![avatar_image],
+            video: None,
         }),
         banner: None,
         description: None,
@@ -202,6 +203,7 @@ async fn profile_update_banner() {
         avatar: None,
         banner: Some(ImageSet {
             images: vec![banner_image],
+            video: None,
         }),
         description: None,
         alias: None,
@@ -224,9 +226,11 @@ async fn profile_update_avatar_and_banner() {
         name: Some(PROFILE_NAME.to_owned()),
         avatar: Some(ImageSet {
             images: vec![avatar_image],
+            video: None,
         }),
         banner: Some(ImageSet {
             images: vec![banner_image],
+            video: None,
         }),
         description: None,
         alias: None,
@@ -248,6 +252,7 @@ async fn post_with_one_image() {
         text: "Hello, World!".to_owned(),
         images: vec![ImageSet {
             images: vec![post_image],
+            video: None,
         }],
         ..Default::default()
     };
@@ -272,9 +277,11 @@ async fn post_with_three_images() {
         images: vec![
             ImageSet {
                 images: vec![post_image0, post_image1],
+                video: None,
             },
             ImageSet {
                 images: vec![post_image2],
+                video: None,
             },
         ],
         ..Default::default()
@@ -296,6 +303,7 @@ async fn verification_claim_with_one_image() {
     let mut claim = github_verification_claim("test");
     claim.images = vec![ImageSet {
         images: vec![verification_image],
+        video: None,
     }];
     client.verification_claim(claim, current_timestamp());
     client.submit_events().await;
@@ -317,9 +325,11 @@ async fn verification_claim_with_three_images() {
     claim.images = vec![
         ImageSet {
             images: vec![verification_image0, verification_image1],
+            video: None,
         },
         ImageSet {
             images: vec![verification_image2],
+            video: None,
         },
     ];
     client.verification_claim(claim, current_timestamp());

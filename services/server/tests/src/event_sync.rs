@@ -2204,7 +2204,13 @@ async fn validation_content_content_body_post_imageset_too_many() {
             reply: None,
             images: {
                 let mut i = Vec::new();
-                i.resize(5, ImageSet { images: Vec::new() });
+                i.resize(
+                    5,
+                    ImageSet {
+                        images: Vec::new(),
+                        video: None,
+                    },
+                );
                 i
             },
             quote: None,
@@ -2255,6 +2261,7 @@ async fn validation_content_content_body_post_imageset_images_too_many() {
                     );
                     i
                 },
+                video: None,
             }],
             quote: None,
             links: Vec::new(),
@@ -2298,6 +2305,7 @@ async fn validation_content_content_body_post_imageset_images_blob_digest_invali
                     width: 1,
                     height: 1,
                 }],
+                video: None,
             }],
             quote: None,
             links: Vec::new(),
@@ -2338,6 +2346,7 @@ async fn validation_content_content_body_post_imageset_images_blob_digest_missin
                     width: 1,
                     height: 1,
                 }],
+                video: None,
             }],
             quote: None,
             links: Vec::new(),
@@ -2381,6 +2390,7 @@ async fn validation_content_content_body_post_imageset_images_blob_mime_type_too
                     width: 1,
                     height: 1,
                 }],
+                video: None,
             }],
             quote: None,
             links: Vec::new(),
@@ -2424,6 +2434,7 @@ async fn validation_content_content_body_post_imageset_images_blob_size_too_larg
                     width: 1,
                     height: 1,
                 }],
+                video: None,
             }],
             quote: None,
             links: Vec::new(),
@@ -2459,6 +2470,7 @@ async fn validation_content_content_body_post_imageset_images_blob_missing() {
                     width: 1,
                     height: 1,
                 }],
+                video: None,
             }],
             quote: None,
             links: Vec::new(),
@@ -3944,6 +3956,7 @@ async fn validation_invalid_content_content_body_profile_update_avatar_too_large
                     width: 100,
                     height: 100,
                 }],
+                video: None,
             }),
             banner: None,
             description: None,
@@ -3999,6 +4012,7 @@ async fn validation_invalid_content_content_body_profile_update_banner_too_large
                     width: 100,
                     height: 100,
                 }],
+                video: None,
             }),
             description: None,
             alias: None,
@@ -7485,7 +7499,13 @@ async fn validation_content_content_body_verification_claim_imageset_too_many()
             fields: HashMap::new(),
             images: {
                 let mut i = Vec::new();
-                i.resize(5, ImageSet { images: Vec::new() });
+                i.resize(
+                    5,
+                    ImageSet {
+                        images: Vec::new(),
+                        video: None,
+                    },
+                );
                 i
             },
         })),
@@ -7556,6 +7576,7 @@ async fn validation_content_content_body_verification_claim_imageset_images_too_
                     );
                     i
                 },
+                video: None,
             }],
         })),
     };

@@ -1047,6 +1047,7 @@ mod tests {
                         width: 80,
                         height: 80,
                     }],
+                    video: None,
                 }),
                 banner: None,
                 description: None,

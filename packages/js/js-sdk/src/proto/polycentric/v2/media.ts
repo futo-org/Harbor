@@ -53,15 +53,64 @@ export interface Image {
     height: number;
 }
 /**
+ * Single video with blob reference. Note that dimensions are expected to be set by the `ImageSet`
+ * thumbnail.
+ *
+ * @generated from protobuf message polycentric.v2.Video
+ */
+export interface Video {
+    /**
+     * @generated from protobuf field: polycentric.v2.Blob blob = 1
+     */
+    blob?: Blob;
+    /**
+     * Duration provided so clients can display it without loading the video.
+     *
+     * @generated from protobuf field: int64 duration_ms = 2
+     */
+    durationMs: bigint;
+    /**
+     * @generated from protobuf field: polycentric.v2.VideoPresentation presentation = 3
+     */
+    presentation: VideoPresentation;
+}
+/**
  * Collection of different variants of an image
  *
  * @generated from protobuf message polycentric.v2.ImageSet
  */
 export interface ImageSet {
     /**
+     * Still image variants. When `video` is set these are interpreted as thumbnails.
+     *
      * @generated from protobuf field: repeated polycentric.v2.Image images = 1
      */
     images: Image[];
+    /**
+     * Optional video, which reinterprets the image set as thumbnails plus a video.
+     *
+     * @generated from protobuf field: optional polycentric.v2.Video video = 2
+     */
+    video?: Video;
+}
+/**
+ * Determines how to display a video
+ *
+ * @generated from protobuf enum polycentric.v2.VideoPresentation
+ */
+export enum VideoPresentation {
+    /**
+     * Use playback controls, don't loop, mute, or autoplay
+     *
+     * @generated from protobuf enum value: VIDEO_PRESENTATION_VIDEO = 0;
+     */
+    VIDEO = 0,
+    /**
+     * Mute, autoplay, loop, and hide playback controls
+     *
+     * @generated from protobuf enum value: VIDEO_PRESENTATION_ANIMATED_IMAGE = 1;
+     */
+    ANIMATED_IMAGE = 1
 }
 // @generated message type with reflection information, may provide speed optimized methods
 class Blob$Type extends MessageType<Blob> {
@@ -188,10 +237,73 @@ class Image$Type extends MessageType<Image> {
  */
 export const Image = new Image$Type();
 // @generated message type with reflection information, may provide speed optimized methods
+class Video$Type extends MessageType<Video> {
+    constructor() {
+        super("polycentric.v2.Video", [
+            { no: 1, name: "blob", kind: "message", T: () => Blob },
+            { no: 2, name: "duration_ms", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 3, name: "presentation", kind: "enum", T: () => ["polycentric.v2.VideoPresentation", VideoPresentation, "VIDEO_PRESENTATION_"] }
+        ]);
+    }
+    create(value?: PartialMessage<Video>): Video {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.durationMs = 0n;
+        message.presentation = 0;
+        if (value !== undefined)
+            reflectionMergePartial<Video>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: Video): Video {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* polycentric.v2.Blob blob */ 1:
+                    message.blob = Blob.internalBinaryRead(reader, reader.uint32(), options, message.blob);
+                    break;
+                case /* int64 duration_ms */ 2:
+                    message.durationMs = reader.int64().toBigInt();
+                    break;
+                case /* polycentric.v2.VideoPresentation presentation */ 3:
+                    message.presentation = reader.int32();
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: Video, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* polycentric.v2.Blob blob = 1; */
+        if (message.blob)
+            Blob.internalBinaryWrite(message.blob, writer.tag(1, WireType.LengthDelimited).fork(), options).join();
+        /* int64 duration_ms = 2; */
+        if (message.durationMs !== 0n)
+            writer.tag(2, WireType.Varint).int64(message.durationMs);
+        /* polycentric.v2.VideoPresentation presentation = 3; */
+        if (message.presentation !== 0)
+            writer.tag(3, WireType.Varint).int32(message.presentation);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message polycentric.v2.Video
+ */
+export const Video = new Video$Type();
+// @generated message type with reflection information, may provide speed optimized methods
 class ImageSet$Type extends MessageType<ImageSet> {
     constructor() {
         super("polycentric.v2.ImageSet", [
-            { no: 1, name: "images", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => Image }
+            { no: 1, name: "images", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => Image },
+            { no: 2, name: "video", kind: "message", T: () => Video }
         ]);
     }
     create(value?: PartialMessage<ImageSet>): ImageSet {
@@ -209,6 +321,9 @@ class ImageSet$Type extends MessageType<ImageSet> {
                 case /* repeated polycentric.v2.Image images */ 1:
                     message.images.push(Image.internalBinaryRead(reader, reader.uint32(), options));
                     break;
+                case /* optional polycentric.v2.Video video */ 2:
+                    message.video = Video.internalBinaryRead(reader, reader.uint32(), options, message.video);
+                    break;
                 default:
                     let u = options.readUnknownField;
                     if (u === "throw")
@@ -224,6 +339,9 @@ class ImageSet$Type extends MessageType<ImageSet> {
         /* repeated polycentric.v2.Image images = 1; */
         for (let i = 0; i < message.images.length; i++)
             Image.internalBinaryWrite(message.images[i], writer.tag(1, WireType.LengthDelimited).fork(), options).join();
+        /* optional polycentric.v2.Video video = 2; */
+        if (message.video)
+            Video.internalBinaryWrite(message.video, writer.tag(2, WireType.LengthDelimited).fork(), options).join();
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
