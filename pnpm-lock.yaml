@@ -353,6 +353,9 @@ importers:
       '@storybook/react-native':
         specifier: ^10.7.3
         version: 10.7.3(f86c38f0656975461249d74a976ec935)
+      '@storybook/react-native-ui':
+        specifier: ^10.7.3
+        version: 10.7.3(1a752f0a055a5d1497cc9ad8b52516f2)
       '@tanstack/react-virtual':
         specifier: ^3.14.9
         version: 3.14.26(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
