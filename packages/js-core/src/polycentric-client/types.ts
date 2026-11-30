@@ -72,9 +72,8 @@ export interface PolycentricClientConfig {
   storageDriver: IStorageDriver;
   filestoreDriver: IFileStoreDriver;
   /**
-   * gRPC-web URLs the client should start with. Used to seed
-   * `client.servers` before `initialize()` fetches each server's
-   * `ServerInfo`.
+   * Default gRPC-web URLs to be used when logged out or when first creating a
+   * new identity.
    */
   seedServers?: string[];
   /**

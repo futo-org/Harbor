@@ -204,7 +204,7 @@ export class LoginManager {
         this.client.identityManager.resolveIdentity(identityKey);
       const latestServers = identityState?.servers?.length
         ? identityState.servers
-        : this.client.servers;
+        : this.client.seedServers;
 
       const serversToQuery = latestServers.filter(
         (s) => !queriedServers.has(s),
@@ -370,7 +370,7 @@ export class LoginManager {
       rotationKeys: [keyPair.publicKey],
       signingKeys: [],
       revocationBounds: [],
-      servers: { urls: [...this.client.servers] },
+      servers: { urls: [...this.client.seedServers] },
     });
 
     const content = Proto.Content.create({

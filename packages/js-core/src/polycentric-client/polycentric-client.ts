@@ -42,7 +42,7 @@ export class PolycentricClient {
   public currentKeyPair: KeyPair | null = null;
   /** The identity key the current key pair is actively using. Set by publishIdentity or claimIdentity. */
   public activeIdentityKey: string | null = null;
-  public servers: string[] = ['http://localhost:3000'];
+  public readonly seedServers: string[];
 
   public readonly cryptoManager: ICryptoManager = new CryptoManager();
 
@@ -58,9 +58,9 @@ export class PolycentricClient {
     this.fileStore = new FileStore(config.filestoreDriver);
     this.persistentStorage = config.persistentStorage ?? true;
     this.application = config.application;
-    if (config.seedServers && config.seedServers.length > 0) {
-      this.servers = [...config.seedServers];
-    }
+    this.seedServers = config.seedServers?.length
+      ? [...config.seedServers]
+      : ['http://localhost:3000'];
 
     // Authenticate every outgoing gRPC request as the active identity. The
     // core caches each server's token and only calls back when it expires.
@@ -107,59 +107,20 @@ export class PolycentricClient {
     // Restore active login and hydrate rs-core
     await this.loginManager.restore();
 
-    // Ensures that rs-core has an updated server list even if we have no
-    // active login.
-    this.refreshServers();
-
     // Start background task to ensure blobs are migrated.
     this.fileStore.migrate({ storage: this.storageDriver }).catch((e) => {
       console.error('migrating blobs failed:', e);
     });
   }
 
-  /** Blob URL for each configured server, in order, for fallback. */
-  blobUrls(digest: Proto.ContentDigest): string[] {
-    const key = toDigestKey(digest);
-    return this.servers.map((server) => `${server}/blob/${key}`);
+  /** URL of the blob with `digest` on `server`. */
+  blobUrl(server: string, digest: Proto.ContentDigest): string {
+    return `${server}/blob/${toDigestKey(digest)}`;
   }
 
-  /** First server's blob URL, or `null` if no servers are configured. */
-  blobUrl(digest: Proto.ContentDigest): string | null {
-    return this.blobUrls(digest)[0] ?? null;
-  }
-
-  /**
-   * Proxy a remote image through each server's `/image_proxy` endpoint, in
-   * order, for fallback. Used for link-preview thumbnails so the client never
-   * hotlinks third-party hosts (avoids leaking reader IPs and
-   * mixed-content/CORS issues).
-   */
-  imageProxyUrls(imageUrl: string): string[] {
-    const q = encodeURIComponent(imageUrl);
-    return this.servers.map((server) => `${server}/image_proxy?url=${q}`);
-  }
-
-  /** First server's image-proxy URL, or `null` if no servers are configured. */
-  imageProxyUrl(imageUrl: string): string | null {
-    return this.imageProxyUrls(imageUrl)[0] ?? null;
-  }
-
-  /**
-   * Fetch link-preview metadata for `url` from the configured servers'
-   * unfurl endpoint (`ContentService.UrlInfo`). Tries each server in turn
-   * and returns the first successful `Link`; returns `null` if every server
-   * fails.
-   */
-  async urlInfo(url: string): Promise<Proto.UrlInfoResponse | null> {
-    for (const server of this.servers) {
-      try {
-        const bytes = await this.core.urlInfo(server, url);
-        return Proto.UrlInfoResponse.fromBinary(new Uint8Array(bytes));
-      } catch {
-        // Try the next server.
-      }
-    }
-    return null;
+  /** URL to serve the external image at `imageUrl` through `server`. */
+  imageProxyUrl(server: string, imageUrl: string): string {
+    return `${server}/image_proxy?url=${encodeURIComponent(imageUrl)}`;
   }
 
   /**
@@ -396,51 +357,25 @@ export class PolycentricClient {
   }
 
   /**
-   * Fetch a blob body by digest, trying each server in turn.
+   * Fetch a blob body by digest, trying each of `servers` in turn.
    * Returns null if none serve it.
    */
   async fetchBlobBytes(
+    servers: string[],
     digest: Proto.ContentDigest,
   ): Promise<Uint8Array | null> {
-    for (const url of this.blobUrls(digest)) {
+    const urls = servers.map((server) => this.blobUrl(server, digest));
+
+    for (const url of urls) {
       try {
         const res = await fetch(url);
         if (!res.ok) continue;
         return new Uint8Array(await res.arrayBuffer());
       } catch {
-        // try next server
+        // Swallow error and try next server instead.
       }
     }
     return null;
-  }
-
-  /**
-   * Upload a blob body to all configured servers. The server verifies
-   * that `body` hashes to `blob.digest` before persisting. Rejections
-   * from individual servers are logged but do not throw.
-   */
-  async uploadBlob(
-    blob: Proto.Blob,
-    body: Uint8Array,
-    servers?: string[],
-  ): Promise<void> {
-    servers = servers ?? this.servers;
-
-    const requestBytes = Proto.UploadBlobRequest.toBinary(
-      Proto.UploadBlobRequest.create({ blob, body }),
-    );
-
-    const results = await Promise.allSettled(
-      servers.map((server) =>
-        this.core.uploadBlob(server, requestBytes.buffer as ArrayBuffer),
-      ),
-    );
-
-    for (const result of results) {
-      if (result.status === 'rejected') {
-        console.error('uploadBlob failed for a server:', result.reason);
-      }
-    }
   }
 
   /**
@@ -467,21 +402,6 @@ export class PolycentricClient {
     if (!identity || !keyPair) return undefined;
 
     return new PolycentricActor(this, identity, keyPair).subscribeHeads();
-  }
-
-  /**
-   * Derive `servers` from the active identity's latest Identity document.
-   * Identities that have never configured a server list keep the current
-   * (seed) list.
-   */
-  public refreshServers(): void {
-    if (this.activeIdentityKey) {
-      const state = this.identityManager.resolveIdentity();
-      if (state?.servers) {
-        this.servers = [...state.servers];
-      }
-    }
-    this.core.setServers(this.servers);
   }
 
   /**
@@ -525,7 +445,6 @@ export class PolycentricClient {
       publicKey: loginDetails.publicKey,
     };
 
-    this.refreshServers();
     this.events.emitKeyPairChanged(this.currentKeyPair);
   }
 

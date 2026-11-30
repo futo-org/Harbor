@@ -255,8 +255,8 @@ export class IdentityManager {
     if (!state) throw new Error('No active identity');
 
     // An identity that has never configured its list starts from the
-    // client's effective (default) servers.
-    const servers = state.servers ?? this.client.servers;
+    // client's seed servers.
+    const servers = state.servers ?? this.client.seedServers;
     if (servers.includes(url)) {
       throw new ServerAlreadyAddedError();
     }
@@ -278,7 +278,7 @@ export class IdentityManager {
     const state = this.resolveIdentity();
     if (!state) throw new Error('No active identity');
 
-    const current = state.servers ?? this.client.servers;
+    const current = state.servers ?? this.client.seedServers;
     const servers = current.filter((s) => s !== url);
     if (servers.length === current.length) {
       throw new Error('Server not found');

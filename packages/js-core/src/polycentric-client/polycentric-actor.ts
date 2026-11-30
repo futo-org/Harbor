@@ -25,11 +25,81 @@ import { Query } from '@polycentric/rs-core-wasm/generated';
  * the snapshotted key pair.
  */
 export class PolycentricActor {
+  /**
+   * Cached server list for this actor's identity.
+   * Try to keep this up to date and use it for RPCs.
+   */
+  public servers: string[];
+
   constructor(
     public readonly client: PolycentricClient,
     public readonly identity: string,
     public readonly keyPair: KeyPair,
-  ) {}
+  ) {
+    this.servers = this.resolveServers();
+  }
+
+  /**
+   * Refresh the actor's server list with the latest value.
+   */
+  refreshServers(): void {
+    this.servers = this.resolveServers();
+  }
+
+  /**
+   * Resolve the server list of this actor's identity using the client's seed
+   * servers and our latest identity state.
+   */
+  private resolveServers(): string[] {
+    const state = this.client.identityManager.resolveIdentity(this.identity);
+    return state?.servers ? [...state.servers] : [...this.client.seedServers];
+  }
+
+  /**
+   * Fetch link-preview metadata for `url` from this identity's servers'
+   * unfurl endpoint (`ContentService.UrlInfo`). Tries each server in turn
+   * and returns the first successful `Link`; returns `null` if every server
+   * fails.
+   */
+  async urlInfo(url: string): Promise<Proto.UrlInfoResponse | null> {
+    for (const server of this.servers) {
+      try {
+        const bytes = await this.client.core.urlInfo(server, url);
+        return Proto.UrlInfoResponse.fromBinary(new Uint8Array(bytes));
+      } catch {
+        // Swallow error and try the next server.
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Upload a blob body to `servers` (defaults to this identity's servers).
+   * The server verifies that `body` hashes to `blob.digest` before
+   * persisting. Rejections from individual servers are logged but do not
+   * throw.
+   */
+  async uploadBlob(
+    blob: Proto.Blob,
+    body: Uint8Array,
+    servers: string[] = this.servers,
+  ): Promise<void> {
+    const requestBytes = Proto.UploadBlobRequest.toBinary(
+      Proto.UploadBlobRequest.create({ blob, body }),
+    );
+
+    const results = await Promise.allSettled(
+      servers.map((server) =>
+        this.client.core.uploadBlob(server, requestBytes.buffer as ArrayBuffer),
+      ),
+    );
+
+    for (const result of results) {
+      if (result.status === 'rejected') {
+        console.error('uploadBlob failed for a server:', result.reason);
+      }
+    }
+  }
 
   /**
    * Ban or unban `targetIdentity` on `server`
@@ -68,11 +138,11 @@ export class PolycentricActor {
   }
 
   /**
-   * The client's current servers, followed by every other server this
-   * identity has listed in its identity chain.
+   * This actor's current servers, followed by every other server this
+   * identity has ever listed in its identity chain.
    */
   identityServerHistory(): string[] {
-    const servers = new Set(this.client.servers);
+    const servers = new Set(this.servers);
 
     let chain: Proto.EventBundle[] = [];
     try {
@@ -117,17 +187,16 @@ export class PolycentricActor {
   }
 
   /**
-   * Mark every notification of this identity as read on each configured
-   * server (`NotificationService.AcknowledgeNotifications`), up to the
-   * notification `lastSeen` triggered. Per-server failures are logged but do
-   * not throw.
+   * Mark every notification of this identity as read on each of its servers
+   * (`NotificationService.AcknowledgeNotifications`), up to the notification
+   * `lastSeen` triggered. Per-server failures are logged but do not throw.
    */
   async acknowledgeNotifications(lastSeen: Proto.EventKey): Promise<void> {
     const body = Proto.AcknowledgeNotificationsRequest.toBinary(
       Proto.AcknowledgeNotificationsRequest.create({ lastSeen }),
     );
     const results = await Promise.allSettled(
-      this.client.servers.map((server) =>
+      this.servers.map((server) =>
         this.client.core.acknowledgeNotifications(
           server,
           body.buffer as ArrayBuffer,
@@ -450,7 +519,7 @@ export class PolycentricActor {
   }
 
   /**
-   * Pull signed events for this identity from all configured servers
+   * Pull signed events for this identity from its servers
    * and persist new ones locally. Existing events/content are not overwritten.
    * Emits `pulled` if any new events were persisted, or with `after` if any
    * events came back (another tab may have stored them already).
@@ -520,7 +589,7 @@ export class PolycentricActor {
     blobs = [...blobMap.values()];
 
     // Catch any of our own referenced blobs so they persist locally
-    await this.client.contentManager.pullBlobs(identity, blobs);
+    await this.client.contentManager.pullBlobs(this, blobs);
 
     if (bundles.length > 0) {
       this.client.events.emitPulled(identity);
@@ -611,7 +680,7 @@ export class PolycentricActor {
     const pullTask = pullFn();
 
     // Push new events and blobs to servers
-    const servers = this.client.servers;
+    const servers = this.servers;
     const pushTasks = (pushFn ? servers : []).map(
       async (server): Promise<EventPushIssues[]> => {
         const result = await pushFn?.(server);
@@ -647,7 +716,7 @@ export class PolycentricActor {
             );
             if (!blobData) return;
 
-            await this.client.uploadBlob(blob, blobData, [server]);
+            await this.uploadBlob(blob, blobData, [server]);
           }),
         );
 
