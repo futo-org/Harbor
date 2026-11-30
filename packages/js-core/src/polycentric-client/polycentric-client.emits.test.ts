@@ -3,9 +3,11 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
+import type { PolycentricCoreLike } from '@polycentric/rs-core-wasm';
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 
+import type { PolycentricActor } from './polycentric-actor';
 import { PolycentricClient } from './polycentric-client';
 import type { KeyPair } from './types';
 import { StorageHandle } from '../data-store/storage-handle';
@@ -41,17 +43,23 @@ function makeSigner(seed: number): Signer {
 const IDENTITY = 'ab'.repeat(32);
 const signer = makeSigner(1);
 const login: LoginId = { identity: IDENTITY, publicKey: signer.publicKey };
+const keyPair: KeyPair = {
+  keyType: Proto.KeyType.ED25519,
+  privateKey: Proto.PrivateKey.create({
+    keyType: Proto.KeyType.ED25519,
+    key: signer.privateKey,
+  }),
+  publicKey: signer.publicKey,
+};
 
 /**
  * A core that accepts every call the login and commit paths make.
- * `signEvent` calls back into the client's signer, like the real core does.
+ * `signEvent` calls back into the actor's signer, like the real core does.
  */
 function makeCore() {
   return {
-    setAuthTokenProvider: vi.fn(),
-    clearAuthTokens: vi.fn(),
-    setActiveIdentity: vi.fn(),
-    setServers: vi.fn(),
+    registerMinter: vi.fn(),
+    unregisterMinter: vi.fn(),
     resolveIdentity: vi.fn(() => undefined),
     copyEvents: vi.fn(),
     copyContents: vi.fn(),
@@ -66,10 +74,10 @@ function makeCore() {
             eventBytes: new Uint8Array(eventBytes),
             signature,
           }),
-        ).buffer;
+        ).buffer as ArrayBuffer;
       },
     ),
-  } as any;
+  } satisfies Partial<PolycentricCoreLike> as any;
 }
 
 /** A client backed by in-memory storage holding one live login. */
@@ -142,46 +150,42 @@ function storageKeyOf(eventKey: Proto.EventKey) {
 // Tests
 // ---------------------------------------------------------------------------
 
-describe('PolycentricClient keyPairChanged', () => {
-  it('emits the new key pair after logging in', async () => {
+describe('PolycentricClient actorChanged', () => {
+  it('emits the new actor after logging in', async () => {
     const client = await makeClient();
-    const seen: { payload: KeyPair | null; identity: string | null }[] = [];
-    client.events.onKeyPairChanged((payload) => {
-      seen.push({ payload, identity: client.activeIdentityKey });
+    const seen: {
+      payload: PolycentricActor | null;
+      current: PolycentricActor | null;
+    }[] = [];
+    client.events.onActorChanged((payload) => {
+      seen.push({ payload, current: client.currentActor });
     });
 
     await client.loginAs(login);
 
     expect(seen).toHaveLength(1);
-    expect(seen[0].identity).toBe(IDENTITY);
-    expect(seen[0].payload).toBe(client.currentKeyPair);
-    expect(seen[0].payload).toEqual({
-      keyType: Proto.KeyType.ED25519,
-      privateKey: Proto.PrivateKey.create({
-        keyType: Proto.KeyType.ED25519,
-        key: signer.privateKey,
-      }),
-      publicKey: signer.publicKey,
-    });
+    expect(seen[0].payload).not.toBeNull();
+    expect(seen[0].payload).toBe(seen[0].current);
+    expect(seen[0].payload?.identity).toBe(IDENTITY);
+    expect(seen[0].payload?.keyPair).toEqual(keyPair);
   });
 
   it('emits null after logging out', async () => {
     const client = await makeClient();
     await client.loginAs(login);
     const listener = vi.fn();
-    client.events.onKeyPairChanged(listener);
+    client.events.onActorChanged(listener);
 
     await client.loginAs(null);
 
     expect(listener).toHaveBeenCalledExactlyOnceWith(null);
-    expect(client.currentKeyPair).toBeNull();
-    expect(client.activeIdentityKey).toBeNull();
+    expect(client.currentActor).toBeNull();
   });
 
   it('emits nothing when the login does not exist', async () => {
     const client = await makeClient();
     const listener = vi.fn();
-    client.events.onKeyPairChanged(listener);
+    client.events.onActorChanged(listener);
 
     const unknown: LoginId = {
       identity: IDENTITY,
@@ -196,6 +200,7 @@ describe('PolycentricClient keyPairChanged', () => {
 describe('PolycentricClient contentCreated', () => {
   it('commitEvent emits the event and content once it is stored', async () => {
     const client = await makeClient();
+    const actor = client.createActor(IDENTITY, keyPair);
     const content = makeContent('hello');
     const { event, eventKey, contentBytes } = makeEvent(content);
     const signedEvent = signedEventOf(event);
@@ -210,12 +215,7 @@ describe('PolycentricClient contentCreated', () => {
       );
     });
 
-    await client.commitEvent({
-      owner: IDENTITY,
-      signedEvent,
-      content,
-      contentBytes,
-    });
+    await actor.commitEvent({ signedEvent, content, contentBytes });
 
     expect(listener).toHaveBeenCalledExactlyOnceWith({ signedEvent, content });
     expect(await storedAtEmit).toMatchObject({
@@ -227,12 +227,14 @@ describe('PolycentricClient contentCreated', () => {
   it('createEvent emits the signed event and content', async () => {
     const client = await makeClient();
     await client.loginAs(login);
+    const actor = client.currentActor;
+    if (!actor) throw new Error('Login did not set an actor');
     const content = makeContent('created');
-    vi.spyOn(client, 'buildEvent').mockResolvedValue(makeEvent(content));
+    vi.spyOn(actor, 'buildEvent').mockResolvedValue(makeEvent(content));
     const listener = vi.fn();
     client.events.onContentCreated(listener);
 
-    const created = await client.createEvent({
+    const created = await actor.createEvent({
       collection: COLLECTION.FEED,
       content,
     });

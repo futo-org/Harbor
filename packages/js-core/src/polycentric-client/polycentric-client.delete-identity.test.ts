@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { PolycentricCoreLike } from '@polycentric/rs-core-wasm';
 
 import { PolycentricClient } from './polycentric-client';
 import { StorageHandle } from '../data-store/storage-handle';
@@ -55,10 +56,8 @@ async function makeClient() {
 
   const client = new PolycentricClient({
     core: {
-      setAuthTokenProvider: vi.fn(),
-      clearAuthTokens: vi.fn(),
-      setActiveIdentity: vi.fn(),
-      setServers: vi.fn(),
+      registerMinter: vi.fn(),
+      unregisterMinter: vi.fn(),
       resolveIdentity: vi.fn(() => undefined),
       copyEvents: vi.fn(),
       copyContents: vi.fn(),
@@ -66,10 +65,10 @@ async function makeClient() {
       resolveIdentityChain: vi.fn(
         () =>
           Proto.ListEventsResponse.toBinary(Proto.ListEventsResponse.create())
-            .buffer,
+            .buffer as ArrayBuffer,
       ),
-      setDevicePushSubscriptions: vi.fn(async () => new ArrayBuffer(0)),
-    } as any,
+      setDevicePushSubscriptions: vi.fn(async () => {}),
+    } satisfies Partial<PolycentricCoreLike> as any,
     storageDriver,
     filestoreDriver,
     seedServers: SERVERS,
@@ -79,21 +78,22 @@ async function makeClient() {
     loginRepository,
   });
   await client.loginAs({ identity: IDENTITY, publicKey });
+  const actor = client.currentActor;
+  if (!actor) throw new Error('Login did not set an actor');
 
-  return { client, storageDriver, filestoreDriver };
+  return { client, actor, storageDriver, filestoreDriver };
 }
 
 describe('deleteLocalIdentity', () => {
   it('logs out and erases only that identity', async () => {
     const { client, storageDriver, filestoreDriver } = await makeClient();
-    const keyPairChanged = vi.fn();
-    client.events.onKeyPairChanged(keyPairChanged);
+    const actorChanged = vi.fn();
+    client.events.onActorChanged(actorChanged);
 
     await client.deleteLocalIdentity(IDENTITY);
 
-    expect(client.activeIdentityKey).toBeNull();
-    expect(client.currentKeyPair).toBeNull();
-    expect(keyPairChanged).toHaveBeenCalledWith(null);
+    expect(client.currentActor).toBeNull();
+    expect(actorChanged).toHaveBeenCalledWith(null);
     expect(await storageDriver.getActiveLogin()).toBeNull();
 
     expect(await client.storage.logins.listLogins(IDENTITY)).toEqual([]);
@@ -116,7 +116,7 @@ describe('deleteLocalIdentity', () => {
 
 describe('deleteRemoteIdentity', () => {
   it('asks each server and keeps going past a failure', async () => {
-    const { client } = await makeClient();
+    const { client, actor } = await makeClient();
     const request = client.core.deleteIdentity as ReturnType<typeof vi.fn>;
     request.mockImplementation(async (server: string) => {
       if (server === SERVERS[1]) throw new Error('offline');
@@ -124,9 +124,11 @@ describe('deleteRemoteIdentity', () => {
     // Suppress the console error that we expect from cluttering the output
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    const results = await client.deleteRemoteIdentity();
+    const results = await actor.deleteRemoteIdentity();
 
-    expect(request.mock.calls).toEqual(SERVERS.map((server) => [server]));
+    expect(request.mock.calls).toEqual(
+      SERVERS.map((server) => [server, actor.login]),
+    );
     expect(results).toEqual([
       { server: SERVERS[0], deleted: true },
       { server: SERVERS[1], deleted: false, error: expect.any(Error) },
@@ -136,7 +138,7 @@ describe('deleteRemoteIdentity', () => {
   });
 
   it('includes servers the identity listed in the past', async () => {
-    const { client } = await makeClient();
+    const { client, actor } = await makeClient();
     const identityBundle = (urls: string[]) =>
       Proto.EventBundle.create({
         serializedContent: {
@@ -155,31 +157,22 @@ describe('deleteRemoteIdentity', () => {
       identityBundle(SERVERS),
     ]);
 
-    expect(client.identityServerHistory()).toEqual([
+    expect(actor.identityServerHistory()).toEqual([
       ...SERVERS,
       'https://old.example',
     ]);
 
-    const results = await client.deleteRemoteIdentity();
+    const results = await actor.deleteRemoteIdentity();
     expect(results.map((result) => result.server)).toEqual([
       ...SERVERS,
       'https://old.example',
     ]);
   });
-
-  it('requires an active identity', async () => {
-    const { client } = await makeClient();
-    await client.loginAs(null);
-
-    await expect(client.deleteRemoteIdentity()).rejects.toThrow(
-      'No active identity',
-    );
-  });
 });
 
 describe('clearDevicePushSubscriptions', () => {
   it('sends an empty subscription list for the target to each server', async () => {
-    const { client } = await makeClient();
+    const { client, actor } = await makeClient();
     const send = client.core.setDevicePushSubscriptions as ReturnType<
       typeof vi.fn
     >;
@@ -187,7 +180,7 @@ describe('clearDevicePushSubscriptions', () => {
     // Suppress the console error that we expect from cluttering the output
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    await client.clearDevicePushSubscriptions(SERVERS, {
+    await actor.clearDevicePushSubscriptions(SERVERS, {
       service: 'expo',
       token: 'token',
     });

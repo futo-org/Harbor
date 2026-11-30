@@ -6,8 +6,11 @@ import { Query, QueryStatus } from '@polycentric/rs-core-wasm/generated';
 import type {
   EventKey,
   EventPushIssues,
+  Login,
+  PolycentricCoreLike,
   PushResult,
 } from '@polycentric/rs-core-wasm';
+import type { PolycentricActor } from './polycentric-actor';
 import { PolycentricClient } from './polycentric-client';
 import { StorageHandle } from '../data-store/storage-handle';
 import { COLLECTION, SyncStrategy } from '../constants';
@@ -325,8 +328,8 @@ interface CoreMockOptions {
    * May reject.
    */
   pushResponse?: (
-    identity: string,
     server: string,
+    login: Login,
     partial: boolean,
   ) => Promise<PushResult | undefined>;
 }
@@ -336,8 +339,8 @@ interface CoreMockOptions {
  * The sync code delegates pulls to `fetchQuery` and pushes to
  * `pushLocalEvents`.
  * Both are `vi.fn` spies driven by `CoreMockOptions`, so tests can supply pull
- * results / push responses and assert the arguments the client passes
- * (identity, server, partial flag, head filters).
+ * results / push responses and assert the arguments the actor passes
+ * (server, login, partial flag, head filters).
  * All methods are spies, which also lets tests confirm a strategy never invokes
  * the other half.
  */
@@ -372,9 +375,9 @@ function makeCoreMock(opts: CoreMockOptions = {}) {
   }));
 
   const pushLocalEvents = vi.fn(
-    (identity: string, server: string, partial: boolean) =>
+    (server: string, login: Login, partial: boolean) =>
       opts.pushResponse
-        ? opts.pushResponse(identity, server, partial)
+        ? opts.pushResponse(server, login, partial)
         : Promise.resolve(undefined),
   );
 
@@ -383,12 +386,12 @@ function makeCoreMock(opts: CoreMockOptions = {}) {
     pushLocalEvents,
     copyEvents: vi.fn(),
     copyContents: vi.fn(),
-    setServers: vi.fn(),
-    setActiveIdentity: vi.fn(),
-    setAuthTokenProvider: vi.fn(),
-    clearAuthTokens: vi.fn(),
+    registerMinter: vi.fn(),
+    unregisterMinter: vi.fn(),
+    // No identity documents are known, so actors use the seed servers.
+    resolveIdentity: vi.fn(() => undefined),
     uploadBlob: vi.fn(async () => {}),
-  } as any;
+  } satisfies Partial<PolycentricCoreLike> as any;
 }
 
 /**
@@ -403,47 +406,56 @@ function pullQueryArgs(core: any, callIndex = 0): any {
 
 interface MakeClientArgs {
   core?: any;
+  /** The client's seed servers, which the actor falls back to. */
   servers?: string[];
   /** The active identity. Its identity event/document are seeded too. */
-  identity?: TestIdentity | null;
+  identity: TestIdentity;
   /** Other identities present in the store (seeded but not made active). */
   otherIdentities?: TestIdentity[];
-  signer?: Signer;
+  /** The key the active actor signs with. */
+  signer: Signer;
   /** Events to seed, with their content when it should be present. */
   events?: SeedEvent[];
   fileStoreDriver?: MemoryFileStoreDriver;
 }
 
+function makeActor(
+  client: PolycentricClient,
+  identity: TestIdentity,
+  signer: Signer,
+): PolycentricActor {
+  return client.createActor(identity.key, {
+    keyType: Proto.KeyType.ED25519,
+    privateKey: { keyType: Proto.KeyType.ED25519, key: signer.privateKey },
+    publicKey: signer.publicKey,
+  });
+}
+
 /**
- * Build a `PolycentricClient` wired to the in-memory mocks and ready to sync.
+ * Build a `PolycentricClient` wired to the in-memory mocks, with a current
+ * actor for `identity` signing with `signer` that is ready to sync.
  * The constructor does not run `initialize()`, so the fields that step would
- * normally populate (storage handle, server list, active identity, current key
- * pair) are set directly here, and the seeded events/content are loaded into
- * an in-memory event repository owned by the active identity.
- * Nothing is persisted without an owner, so seeding or reading back events
- * requires an active identity.
- * Returns the client alongside the mocks so tests can both drive behavior and
- * inspect what was read/written:
+ * normally populate (storage handle, current actor) are set directly here,
+ * and the seeded events/content are loaded into an in-memory event repository
+ * owned by the active identity.
+ * Returns the client and actor alongside the mocks so tests can both drive
+ * behavior and inspect what was read/written:
  * - `stored(event)` reads back what the repository holds for an event.
  * - `inserted()` lists the events newly inserted after seeding.
  * - `addContent` spies on content filled in for already-present events.
  */
-async function makeClient(args: MakeClientArgs = {}) {
+async function makeClient(args: MakeClientArgs) {
   const core = args.core ?? makeCoreMock();
-  const owner = args.identity?.key;
+  const owner = args.identity.key;
 
   // Seed each identity's identity event + document so validity checks can
   // resolve its authorized keys.
-  const seededIdentities = [
-    ...(args.identity ? [args.identity] : []),
-    ...(args.otherIdentities ?? []),
-  ];
+  const seededIdentities = [args.identity, ...(args.otherIdentities ?? [])];
   const eventRepository = new MemoryStorageDriver().createEventRepository();
   for (const seed of [
     ...seededIdentities.flatMap((i) => i.identityEvents),
     ...(args.events ?? []),
   ]) {
-    if (!owner) throw new Error('Seeding events requires an active identity');
     await eventRepository.insert(seedRow(owner, seed));
   }
 
@@ -455,7 +467,6 @@ async function makeClient(args: MakeClientArgs = {}) {
   const stored = async (
     signedEvent: Proto.SignedEvent,
   ): Promise<StoredEvent | null> => {
-    if (!owner) throw new Error('Reading events requires an active identity');
     const row = await eventRepository.get(owner, requiredKeyOf(signedEvent));
     return row ? decodeRow(row) : null;
   };
@@ -464,24 +475,17 @@ async function makeClient(args: MakeClientArgs = {}) {
     core,
     storageDriver: {} as any,
     filestoreDriver: args.fileStoreDriver ?? new MemoryFileStoreDriver(),
+    seedServers: args.servers ?? ['http://server-1'],
   });
 
   (client as any).storageHandle = new StorageHandle({
     eventRepository,
     loginRepository: {} as any,
   });
-  client.servers = args.servers ?? ['http://server-1'];
-  client.activeIdentityKey = args.identity ? args.identity.key : null;
-  if (args.signer) {
-    client.currentKeyPair = {
-      keyType: Proto.KeyType.ED25519,
-      privateKey: {
-        keyType: Proto.KeyType.ED25519,
-        key: args.signer.privateKey,
-      },
-      publicKey: args.signer.publicKey,
-    };
-  }
+  const actor = makeActor(client, args.identity, args.signer);
+  // An empty seed list falls back to a default server, so set it directly.
+  if (args.servers?.length === 0) actor.servers = [];
+  client.currentActor = actor;
 
   // Spy after construction so seeded blobs aren't counted.
   // Tests assert which blobs got fetched and stored during a pull.
@@ -490,6 +494,7 @@ async function makeClient(args: MakeClientArgs = {}) {
 
   return {
     client,
+    actor,
     core,
     eventRepository,
     fileStore,
@@ -523,13 +528,13 @@ describe('PolycentricClient sync', () => {
       const core = makeCoreMock({
         pullBundles: () => [makeBundle(remote, content)],
       });
-      const { client, stored } = await makeClient({
+      const { actor, stored } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
       });
 
-      const count = await (client as any).pull(false);
+      const count = await (actor as any).pull(false);
 
       expect(count).toBe(1);
       // The exact event and its content are persisted under its key.
@@ -553,14 +558,14 @@ describe('PolycentricClient sync', () => {
         label: 'seeded',
       });
       const core = makeCoreMock({ pullBundles: () => [] });
-      const { client } = await makeClient({
+      const { actor } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
         events: seeded,
       });
 
-      await (client as any).pull(true);
+      await (actor as any).pull(true);
 
       const heads: EventKey[] = pullQueryArgs(core).heads;
       // The FEED stream head (seq 3) plus the seeded IDENTITY stream head (seq 1).
@@ -580,37 +585,37 @@ describe('PolycentricClient sync', () => {
 
     it('full push calls pushLocalEvents once with partial=false and pulls nothing', async () => {
       const core = makeCoreMock();
-      const { client } = await makeClient({
+      const { actor } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
       });
 
-      const count = await client.sync(SyncStrategy.FULL_PUSH);
+      const count = await actor.sync(SyncStrategy.FULL_PUSH);
 
       expect(count).toBe(0);
       expect(core.fetchQuery).not.toHaveBeenCalled();
       expect(core.pushLocalEvents).toHaveBeenCalledTimes(1);
       expect(core.pushLocalEvents).toHaveBeenCalledWith(
-        identityA.key,
         'http://server-1',
+        actor.login,
         false,
       );
     });
 
     it('partial push calls pushLocalEvents with partial=true', async () => {
       const core = makeCoreMock();
-      const { client } = await makeClient({
+      const { actor } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
       });
 
-      await client.sync(SyncStrategy.PARTIAL_PUSH);
+      await actor.sync(SyncStrategy.PARTIAL_PUSH);
 
       expect(core.pushLocalEvents).toHaveBeenCalledWith(
-        identityA.key,
         'http://server-1',
+        actor.login,
         true,
       );
     });
@@ -627,14 +632,14 @@ describe('PolycentricClient sync', () => {
       const core = makeCoreMock({
         pullBundles: () => [makeBundle(event, content)],
       });
-      const { client, stored, inserted, addContent } = await makeClient({
+      const { actor, stored, inserted, addContent } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
         events: [{ signedEvent: event, content }],
       });
 
-      const count = await (client as any).pull(false);
+      const count = await (actor as any).pull(false);
 
       expect(count).toBe(1); // counts bundles pulled, not new events
       expect(inserted()).toEqual([]);
@@ -648,13 +653,13 @@ describe('PolycentricClient sync', () => {
 
     it('a failed pull propagates out of sync()', async () => {
       const core = makeCoreMock({ pullError: 'server exploded' });
-      const { client } = await makeClient({
+      const { actor } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
       });
 
-      await expect(client.sync(SyncStrategy.FULL_PULL)).rejects.toThrow(
+      await expect(actor.sync(SyncStrategy.FULL_PULL)).rejects.toThrow(
         'server exploded',
       );
     });
@@ -673,18 +678,18 @@ describe('PolycentricClient sync', () => {
       const core = makeCoreMock({
         pullBundles: () => [makeBundle(pulled, content)],
       });
-      const { client } = await makeClient({
+      const { actor } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
       });
 
-      const count = await client.sync(SyncStrategy.FULL);
+      const count = await actor.sync(SyncStrategy.FULL);
 
       expect(count).toBe(1);
       expect(core.pushLocalEvents).toHaveBeenCalledWith(
-        identityA.key,
         'http://server-1',
+        actor.login,
         false,
       );
       expect(core.fetchQuery).toHaveBeenCalledTimes(1);
@@ -701,18 +706,18 @@ describe('PolycentricClient sync', () => {
         label: 'seeded',
       });
       const core = makeCoreMock({ pullBundles: () => [] });
-      const { client } = await makeClient({
+      const { actor } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
         events: seeded,
       });
 
-      await client.sync(SyncStrategy.PARTIAL);
+      await actor.sync(SyncStrategy.PARTIAL);
 
       expect(core.pushLocalEvents).toHaveBeenCalledWith(
-        identityA.key,
         'http://server-1',
+        actor.login,
         true,
       );
       const heads: EventKey[] = pullQueryArgs(core).heads;
@@ -743,13 +748,13 @@ describe('PolycentricClient sync', () => {
         },
       });
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const { client } = await makeClient({
+      const { actor } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
       });
 
-      const count = await client.sync(SyncStrategy.FULL);
+      const count = await actor.sync(SyncStrategy.FULL);
 
       expect(count).toBe(1);
       expect(errorSpy).toHaveBeenCalledWith(
@@ -763,13 +768,13 @@ describe('PolycentricClient sync', () => {
         pullError: 'pull down',
         pushResponse: async () => pushResult({}),
       });
-      const { client } = await makeClient({
+      const { actor } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
       });
 
-      await expect(client.sync(SyncStrategy.FULL)).rejects.toThrow('pull down');
+      await expect(actor.sync(SyncStrategy.FULL)).rejects.toThrow('pull down');
     });
   });
 
@@ -819,7 +824,7 @@ describe('PolycentricClient sync', () => {
 
     it('full push targets every server with the active identity only', async () => {
       const core = makeCoreMock();
-      const { client } = await makeClient({
+      const { actor } = await makeClient({
         core,
         servers,
         identity: identityA,
@@ -828,25 +833,25 @@ describe('PolycentricClient sync', () => {
         events: seedStore(),
       });
 
-      await client.sync(SyncStrategy.FULL_PUSH);
+      await actor.sync(SyncStrategy.FULL_PUSH);
 
       expect(core.pushLocalEvents).toHaveBeenCalledTimes(servers.length);
       for (const server of servers) {
         expect(core.pushLocalEvents).toHaveBeenCalledWith(
-          identityA.key,
           server,
+          actor.login,
           false,
         );
       }
       // Never pushed for another identity.
       for (const call of core.pushLocalEvents.mock.calls) {
-        expect(call[0]).toBe(identityA.key);
+        expect(call[1]).toBe(actor.login);
       }
     });
 
     it('pull requests only the active identity', async () => {
       const core = makeCoreMock({ pullBundles: () => [] });
-      const { client } = await makeClient({
+      const { actor } = await makeClient({
         core,
         servers,
         identity: identityA,
@@ -855,14 +860,14 @@ describe('PolycentricClient sync', () => {
         events: seedStore(),
       });
 
-      await client.sync(SyncStrategy.FULL_PULL);
+      await actor.sync(SyncStrategy.FULL_PULL);
 
       expect(pullQueryArgs(core).identity).toBe(identityA.key);
     });
 
     it('partial pull derives exactly one head per non-empty stream, never cross-wired', async () => {
       const core = makeCoreMock({ pullBundles: () => [] });
-      const { client } = await makeClient({
+      const { actor } = await makeClient({
         core,
         servers,
         identity: identityA,
@@ -871,7 +876,7 @@ describe('PolycentricClient sync', () => {
         events: seedStore(),
       });
 
-      await (client as any).pull(true);
+      await (actor as any).pull(true);
 
       const heads: EventKey[] = pullQueryArgs(core).heads;
       // 4 non-empty streams -> 4 heads: the 3 content streams plus the seeded
@@ -899,18 +904,19 @@ describe('PolycentricClient sync', () => {
 
     it('push-only sync does not mutate the event store', async () => {
       const core = makeCoreMock();
-      const { client, eventRepository, inserted, addContent } =
-        await makeClient({
+      const { actor, eventRepository, inserted, addContent } = await makeClient(
+        {
           core,
           servers,
           identity: identityA,
           otherIdentities: [identityB],
           signer: signerA,
           events: seedStore(),
-        });
+        },
+      );
       const before = await eventRepository.getAll(identityA.key);
 
-      await client.sync(SyncStrategy.FULL_PUSH);
+      await actor.sync(SyncStrategy.FULL_PUSH);
 
       expect(inserted()).toEqual([]);
       expect(addContent).not.toHaveBeenCalled();
@@ -940,14 +946,14 @@ describe('PolycentricClient sync', () => {
           makeBundle(fresh, freshContent),
         ],
       });
-      const { client, stored, inserted } = await makeClient({
+      const { actor, stored, inserted } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
         events: [existing],
       });
 
-      const count = await (client as any).pull(false);
+      const count = await (actor as any).pull(false);
 
       expect(count).toBe(2); // every bundle the servers returned
       // Only `fresh` is inserted, and it is exactly `fresh`.
@@ -970,21 +976,21 @@ describe('PolycentricClient sync', () => {
     it('strategy matrix: pull-only never pushes, push-only never pulls', async () => {
       const make = async () => {
         const core = makeCoreMock({ pullBundles: () => [] });
-        const { client } = await makeClient({
+        const { actor } = await makeClient({
           core,
           servers,
           identity: identityA,
           signer: signerA,
         });
-        return { core, client };
+        return { core, actor };
       };
 
       for (const strategy of [
         SyncStrategy.FULL_PULL,
         SyncStrategy.PARTIAL_PULL,
       ]) {
-        const { core, client } = await make();
-        await client.sync(strategy);
+        const { core, actor } = await make();
+        await actor.sync(strategy);
         expect(core.pushLocalEvents).not.toHaveBeenCalled();
         expect(core.fetchQuery).toHaveBeenCalledTimes(1);
       }
@@ -993,8 +999,8 @@ describe('PolycentricClient sync', () => {
         SyncStrategy.FULL_PUSH,
         SyncStrategy.PARTIAL_PUSH,
       ]) {
-        const { core, client } = await make();
-        const count = await client.sync(strategy);
+        const { core, actor } = await make();
+        const count = await actor.sync(strategy);
         expect(count).toBe(0);
         expect(core.fetchQuery).not.toHaveBeenCalled();
         expect(core.pushLocalEvents).toHaveBeenCalledTimes(servers.length);
@@ -1025,7 +1031,7 @@ describe('PolycentricClient sync', () => {
       const fileStoreDriver = await makeFileStoreDriver(identityA.key, [
         { digest: presentBlob.digest!, bytes: presentBytes },
       ]);
-      const { client, fileStore } = await makeClient({
+      const { client, actor, fileStore } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
@@ -1035,11 +1041,11 @@ describe('PolycentricClient sync', () => {
         .spyOn(client, 'fetchBlobBytes')
         .mockResolvedValue(missingBytes);
 
-      await (client as any).pull(false);
+      await (actor as any).pull(false);
 
       // Only the missing blob is fetched and stored.
       expect(fetchSpy).toHaveBeenCalledTimes(1);
-      expect(toDigestKey(fetchSpy.mock.calls[0][0])).toBe(
+      expect(toDigestKey(fetchSpy.mock.calls[0][1])).toBe(
         toDigestKey(missingBlob.digest!),
       );
       expect(fileStore.put).toHaveBeenCalledTimes(1);
@@ -1081,21 +1087,23 @@ describe('PolycentricClient sync', () => {
           makeBundle(event2, content2),
         ],
       });
-      const { client, stored } = await makeClient({
+      const { client, actor, stored } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
       });
 
       const fetched: string[] = [];
-      vi.spyOn(client, 'fetchBlobBytes').mockImplementation(async (digest) => {
-        fetched.push(toDigestKey(digest));
-        return toDigestKey(digest) === toDigestKey(sharedBlob.digest!)
-          ? sharedBytes
-          : uniqueBytes;
-      });
+      vi.spyOn(client, 'fetchBlobBytes').mockImplementation(
+        async (_servers, digest) => {
+          fetched.push(toDigestKey(digest));
+          return toDigestKey(digest) === toDigestKey(sharedBlob.digest!)
+            ? sharedBytes
+            : uniqueBytes;
+        },
+      );
 
-      await (client as any).pull(false);
+      await (actor as any).pull(false);
 
       // Shared blob fetched once; unique blob fetched once.
       expect(
@@ -1121,7 +1129,7 @@ describe('PolycentricClient sync', () => {
       // server-1 requests blob1, server-2 requests blob2.
       const core = makeCoreMock({
         pullBundles: () => [],
-        pushResponse: async (_identity, server) =>
+        pushResponse: async (server) =>
           server === 'http://server-1'
             ? pushResult({ requestedBlobs: [blob1] })
             : pushResult({ requestedBlobs: [blob2] }),
@@ -1130,7 +1138,7 @@ describe('PolycentricClient sync', () => {
         { digest: blob1.digest!, bytes: blob1Bytes },
         { digest: blob2.digest!, bytes: blob2Bytes },
       ]);
-      const { client } = await makeClient({
+      const { actor } = await makeClient({
         core,
         servers,
         identity: identityA,
@@ -1138,10 +1146,10 @@ describe('PolycentricClient sync', () => {
         fileStoreDriver,
       });
       const uploadSpy = vi
-        .spyOn(client, 'uploadBlob')
+        .spyOn(actor, 'uploadBlob')
         .mockResolvedValue(undefined);
 
-      await client.sync(SyncStrategy.FULL);
+      await actor.sync(SyncStrategy.FULL);
 
       expect(uploadSpy).toHaveBeenCalledTimes(2);
       const byBlob = new Map(
@@ -1166,17 +1174,17 @@ describe('PolycentricClient sync', () => {
         pullBundles: () => [],
         pushResponse: async () => pushResult({ requestedBlobs: [blob] }),
       });
-      const { client } = await makeClient({
+      const { actor } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
         fileStoreDriver: new MemoryFileStoreDriver(), // empty
       });
       const uploadSpy = vi
-        .spyOn(client, 'uploadBlob')
+        .spyOn(actor, 'uploadBlob')
         .mockResolvedValue(undefined);
 
-      await client.sync(SyncStrategy.FULL);
+      await actor.sync(SyncStrategy.FULL);
 
       expect(uploadSpy).not.toHaveBeenCalled();
     });
@@ -1194,14 +1202,14 @@ describe('PolycentricClient sync', () => {
         pullBundles: () => [makeBundle(event, content)],
       });
       // Seed the event but NOT its content.
-      const { client, stored, inserted, addContent } = await makeClient({
+      const { actor, stored, inserted, addContent } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
         events: [event],
       });
 
-      const count = await (client as any).pull(false);
+      const count = await (actor as any).pull(false);
 
       expect(count).toBe(1);
       expect(inserted()).toEqual([]); // event not re-inserted
@@ -1226,7 +1234,7 @@ describe('PolycentricClient sync', () => {
       const core = makeCoreMock({
         pullBundles: () => [makeBundle(event, content)],
       });
-      const { client, eventRepository, stored, inserted, addContent } =
+      const { actor, eventRepository, stored, inserted, addContent } =
         await makeClient({
           core,
           identity: identityA,
@@ -1235,7 +1243,7 @@ describe('PolycentricClient sync', () => {
         });
       await eventRepository.deleteContent(identityA.key, requiredKeyOf(event));
 
-      await (client as any).pull(false);
+      await (actor as any).pull(false);
 
       expect(inserted()).toEqual([]);
       expect(addContent).not.toHaveBeenCalled();
@@ -1262,7 +1270,7 @@ describe('PolycentricClient sync', () => {
       });
       // Seed BOTH the event and its content; the blob is absent from the
       // (empty) filestore.
-      const { client, fileStore } = await makeClient({
+      const { client, actor, fileStore } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
@@ -1272,12 +1280,12 @@ describe('PolycentricClient sync', () => {
         .spyOn(client, 'fetchBlobBytes')
         .mockResolvedValue(blobBytes);
 
-      const count = await (client as any).pull(false);
+      const count = await (actor as any).pull(false);
 
       // Nothing new, yet the missing blob is still requested and stored.
       expect(count).toBe(1);
       expect(fetchSpy).toHaveBeenCalledTimes(1);
-      expect(toDigestKey(fetchSpy.mock.calls[0][0])).toBe(
+      expect(toDigestKey(fetchSpy.mock.calls[0][1])).toBe(
         toDigestKey(blob.digest!),
       );
       expect(fileStore.put).toHaveBeenCalledTimes(1);
@@ -1311,13 +1319,13 @@ describe('PolycentricClient sync', () => {
         pullBundles: () => [badBundle, makeBundle(good, goodContent)],
       });
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      const { client, stored, inserted } = await makeClient({
+      const { actor, stored, inserted } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
       });
 
-      const count = await (client as any).pull(false);
+      const count = await (actor as any).pull(false);
 
       expect(count).toBe(2); // every bundle the servers returned
       // The good sibling, with its own content, is what landed.
@@ -1359,13 +1367,13 @@ describe('PolycentricClient sync', () => {
         pullBundles: () => [tampered, makeBundle(good, goodContent)],
       });
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      const { client, stored } = await makeClient({
+      const { actor, stored } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
       });
 
-      await (client as any).pull(false);
+      await (actor as any).pull(false);
 
       expect((await stored(event))?.content).toBeUndefined();
       expect((await stored(good))?.content).toEqual(goodContent);
@@ -1406,14 +1414,14 @@ describe('PolycentricClient sync', () => {
         pullBundles: () => [bundle, makeBundle(good, goodContent)],
       });
       vi.spyOn(console, 'warn').mockImplementation(() => {});
-      const { client, stored } = await makeClient({
+      const { actor, stored } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
       });
 
       // Whether the undecodable content is kept is deliberately unspecified.
-      await expect((client as any).pull(false)).resolves.toBe(2);
+      await expect((actor as any).pull(false)).resolves.toBe(2);
       expect((await stored(good))?.content).toEqual(goodContent);
     });
 
@@ -1432,17 +1440,17 @@ describe('PolycentricClient sync', () => {
         { digest: blob.digest!, bytes: blobBytes },
       ]);
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const { client } = await makeClient({
+      const { actor } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
         fileStoreDriver,
       });
       const uploadSpy = vi
-        .spyOn(client, 'uploadBlob')
+        .spyOn(actor, 'uploadBlob')
         .mockResolvedValue(undefined);
 
-      await client.sync(SyncStrategy.FULL);
+      await actor.sync(SyncStrategy.FULL);
 
       expect(errorSpy).toHaveBeenCalledWith(
         'Error from event push (http://server-1 collection 2 sequence 1): rejected',
@@ -1464,7 +1472,7 @@ describe('PolycentricClient sync', () => {
         pullBundles: () => [makeBundle(event, content)],
       });
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      const { client, fileStore } = await makeClient({
+      const { client, actor, fileStore } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
@@ -1473,7 +1481,7 @@ describe('PolycentricClient sync', () => {
         new Error('blob fetch failed'),
       );
 
-      const count = await (client as any).pull(false);
+      const count = await (actor as any).pull(false);
 
       expect(count).toBe(1); // event still counted
       expect(fileStore.put).not.toHaveBeenCalled();
@@ -1490,14 +1498,14 @@ describe('PolycentricClient sync', () => {
       const trimmed = buildEventIssues(2, { warnings: ['app name dropped'] });
       const core = makeCoreMock({
         pullBundles: () => [],
-        pushResponse: async (_identity, server) =>
+        pushResponse: async (server) =>
           server === 'http://server-1'
             ? pushResult({ eventIssues: [rejected, trimmed] })
             : pushResult({}),
       });
       vi.spyOn(console, 'error').mockImplementation(() => {});
       vi.spyOn(console, 'warn').mockImplementation(() => {});
-      const { client } = await makeClient({
+      const { client, actor } = await makeClient({
         core,
         servers: ['http://server-1', 'http://server-2'],
         identity: identityA,
@@ -1506,7 +1514,7 @@ describe('PolycentricClient sync', () => {
       const listener = vi.fn();
       client.events.onPushResults(listener);
 
-      await client.sync(SyncStrategy.PARTIAL);
+      await actor.sync(SyncStrategy.PARTIAL);
 
       expect(listener).toHaveBeenCalledTimes(1);
       expect(listener).toHaveBeenCalledWith([
@@ -1532,7 +1540,7 @@ describe('PolycentricClient sync', () => {
         pushResponse: async () =>
           pushResult({ eventIssues: [rejected, trimmed] }),
       });
-      const { client } = await makeClient({
+      const { client, actor } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
@@ -1540,7 +1548,7 @@ describe('PolycentricClient sync', () => {
       const listener = vi.fn();
       client.events.onPushResults(listener);
 
-      await client.sync(SyncStrategy.PARTIAL);
+      await actor.sync(SyncStrategy.PARTIAL);
 
       expect(listener).toHaveBeenCalledWith([
         {
@@ -1553,7 +1561,7 @@ describe('PolycentricClient sync', () => {
 
     it('reports a server with nothing to push as clean', async () => {
       const core = makeCoreMock({ pullBundles: () => [] });
-      const { client } = await makeClient({
+      const { client, actor } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
@@ -1561,7 +1569,7 @@ describe('PolycentricClient sync', () => {
       const listener = vi.fn();
       client.events.onPushResults(listener);
 
-      await client.sync(SyncStrategy.PARTIAL_PUSH);
+      await actor.sync(SyncStrategy.PARTIAL_PUSH);
 
       expect(listener).toHaveBeenCalledWith([
         { identity: identityA.key, server: 'http://server-1', eventIssues: [] },
@@ -1577,7 +1585,7 @@ describe('PolycentricClient sync', () => {
         },
       });
       vi.spyOn(console, 'error').mockImplementation(() => {});
-      const { client } = await makeClient({
+      const { client, actor } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
@@ -1585,7 +1593,7 @@ describe('PolycentricClient sync', () => {
       const listener = vi.fn();
       client.events.onPushResults(listener);
 
-      await client.sync(SyncStrategy.PARTIAL_PUSH);
+      await actor.sync(SyncStrategy.PARTIAL_PUSH);
 
       expect(listener).toHaveBeenCalledWith([
         {
@@ -1606,18 +1614,18 @@ describe('PolycentricClient sync', () => {
           return pushResult({});
         },
       });
-      const { client } = await makeClient({
+      const { client, actor } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
       });
       switchIdentity = () => {
-        client.activeIdentityKey = 'other identity';
+        client.currentActor = makeActor(client, identityB, signerOther);
       };
       const listener = vi.fn();
       client.events.onPushResults(listener);
 
-      await client.sync(SyncStrategy.PARTIAL_PUSH);
+      await actor.sync(SyncStrategy.PARTIAL_PUSH);
 
       expect(listener).toHaveBeenCalledWith([
         expect.objectContaining({ identity: identityA.key }),
@@ -1626,7 +1634,7 @@ describe('PolycentricClient sync', () => {
 
     it('emits nothing for a pull-only sync', async () => {
       const core = makeCoreMock({ pullBundles: () => [] });
-      const { client } = await makeClient({
+      const { client, actor } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
@@ -1634,7 +1642,7 @@ describe('PolycentricClient sync', () => {
       const listener = vi.fn();
       client.events.onPushResults(listener);
 
-      await client.sync(SyncStrategy.PARTIAL_PULL);
+      await actor.sync(SyncStrategy.PARTIAL_PULL);
 
       expect(listener).not.toHaveBeenCalled();
     });
@@ -1643,7 +1651,7 @@ describe('PolycentricClient sync', () => {
   describe('pulled event', () => {
     it('emits nothing when the pull returns no bundles', async () => {
       const core = makeCoreMock({ pullBundles: () => [] });
-      const { client } = await makeClient({
+      const { client, actor } = await makeClient({
         core,
         identity: identityA,
         signer: signerA,
@@ -1651,35 +1659,16 @@ describe('PolycentricClient sync', () => {
       const pulled = vi.fn();
       client.events.onPulled(pulled);
 
-      await client.sync(SyncStrategy.FULL_PULL);
+      await actor.sync(SyncStrategy.FULL_PULL);
 
       expect(pulled).not.toHaveBeenCalled();
     });
   });
 
   describe('edge cases', () => {
-    it('sync() with no active identity returns 0 and does nothing', async () => {
-      const core = makeCoreMock();
-      const { client } = await makeClient({ core, signer: signerA }); // no identity
-
-      const count = await client.sync(SyncStrategy.FULL);
-
-      expect(count).toBe(0);
-      expect(core.fetchQuery).not.toHaveBeenCalled();
-      expect(core.pushLocalEvents).not.toHaveBeenCalled();
-    });
-
-    it('pull() throws when there is no active identity', async () => {
-      const { client } = await makeClient({ signer: signerA }); // no identity
-
-      await expect((client as any).pull(false)).rejects.toThrow(
-        'No active identity',
-      );
-    });
-
     it('sync() with no servers does not push', async () => {
       const core = makeCoreMock({ pullBundles: () => [] });
-      const { client } = await makeClient({
+      const { actor } = await makeClient({
         core,
         servers: [],
         identity: identityA,
@@ -1693,7 +1682,7 @@ describe('PolycentricClient sync', () => {
         }),
       });
 
-      const count = await client.sync(SyncStrategy.FULL);
+      const count = await actor.sync(SyncStrategy.FULL);
 
       expect(count).toBe(0);
       expect(core.pushLocalEvents).not.toHaveBeenCalled();
@@ -1712,33 +1701,33 @@ describe('PolycentricClient sync', () => {
       });
 
     it('rejects a bundle with no signedEvent and saves nothing', async () => {
-      const { client, inserted } = await makeClient({
+      const { actor, inserted } = await makeClient({
         identity: identityA,
         signer: signerA,
       });
       const bundle = Proto.EventBundle.create({ eventProofs: [] });
 
-      await expect(client.saveBundle(identityA.key, bundle)).rejects.toThrow(
+      await expect(actor.saveBundle(bundle)).rejects.toThrow(
         'Bundle is missing signedEvent',
       );
       expect(inserted()).toEqual([]);
     });
 
     it('rejects an event with no key and saves nothing', async () => {
-      const { client, inserted } = await makeClient({
+      const { actor, inserted } = await makeClient({
         identity: identityA,
         signer: signerA,
       });
       const bundle = bundleOf(Proto.Event.create({})); // no key
 
-      await expect(client.saveBundle(identityA.key, bundle)).rejects.toThrow(
+      await expect(actor.saveBundle(bundle)).rejects.toThrow(
         'event key is incomplete',
       );
       expect(inserted()).toEqual([]);
     });
 
     it('rejects an event key with no signedBy and saves nothing', async () => {
-      const { client, inserted } = await makeClient({
+      const { actor, inserted } = await makeClient({
         identity: identityA,
         signer: signerA,
       });
@@ -1752,14 +1741,14 @@ describe('PolycentricClient sync', () => {
         }),
       );
 
-      await expect(client.saveBundle(identityA.key, bundle)).rejects.toThrow(
+      await expect(actor.saveBundle(bundle)).rejects.toThrow(
         'event key is incomplete',
       );
       expect(inserted()).toEqual([]);
     });
 
     it('rejects an event with no contentDigest and saves nothing', async () => {
-      const { client, inserted } = await makeClient({
+      const { actor, inserted } = await makeClient({
         identity: identityA,
         signer: signerA,
       });
@@ -1774,14 +1763,14 @@ describe('PolycentricClient sync', () => {
         }), // no contentDigest
       );
 
-      await expect(client.saveBundle(identityA.key, bundle)).rejects.toThrow(
+      await expect(actor.saveBundle(bundle)).rejects.toThrow(
         'missing content digest',
       );
       expect(inserted()).toEqual([]);
     });
 
     it('rejects content bytes that do not hash to the event digest and saves nothing', async () => {
-      const { client, inserted } = await makeClient({
+      const { actor, inserted } = await makeClient({
         identity: identityA,
         signer: signerA,
       });
@@ -1794,14 +1783,14 @@ describe('PolycentricClient sync', () => {
       });
       const bundle = makeBundle(event, makeContent('tampered'));
 
-      await expect(client.saveBundle(identityA.key, bundle)).rejects.toThrow(
+      await expect(actor.saveBundle(bundle)).rejects.toThrow(
         'content does not match event digest',
       );
       expect(inserted()).toEqual([]);
     });
 
     it('stores the event with absent content when the bundle has no content', async () => {
-      const { client, stored, inserted } = await makeClient({
+      const { actor, stored, inserted } = await makeClient({
         identity: identityA,
         signer: signerA,
       });
@@ -1813,7 +1802,7 @@ describe('PolycentricClient sync', () => {
         content: makeContent('x'),
       });
 
-      await client.saveBundle(identityA.key, makeBundle(event)); // no serializedContent
+      await actor.saveBundle(makeBundle(event)); // no serializedContent
 
       expect(inserted()).toEqual([event]);
       expect(await stored(event)).toEqual({
@@ -2022,8 +2011,8 @@ describe('PolycentricClient live sync', () => {
     });
 
     const stop = client.startLiveSync();
-    client.activeIdentityKey = identityB.key;
-    client.events.emitKeyPairChanged(null);
+    client.currentActor = makeActor(client, identityB, signerOther);
+    client.events.emitActorChanged(client.currentActor);
 
     const subscriptions = queriesOf(core, Query.SubscribeHeads);
     expect(subscriptions.map(([queryKey]) => queryKey)).toEqual([
@@ -2034,7 +2023,7 @@ describe('PolycentricClient live sync', () => {
 
     stop();
     expect(unsubscribe).toHaveBeenCalledTimes(2);
-    client.events.emitKeyPairChanged(null);
+    client.events.emitActorChanged(null);
     expect(queriesOf(core, Query.SubscribeHeads)).toHaveLength(2);
   });
 });
