@@ -1145,7 +1145,9 @@ jobs:
       - web-build
       - web-image
       - browser-extension
-      - browser-extension-safari
+      # Runs on every app PR, so the on-prem mac runner going offline would
+      # block merging until Forgejo abandons the job.
+      # - browser-extension-safari
       - server-integration
       - moderation-integration
       - scraper-integration
