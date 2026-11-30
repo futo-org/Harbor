@@ -171,6 +171,7 @@ if [ "$CI_MODE" = true ]; then
   echo "    migrations applied"
 
   echo "==> Starting server and workers…"
+  export HARBOR_DATABASE_MAX_CONNECTIONS="${HARBOR_DATABASE_MAX_CONNECTIONS:-50}"
   export HARBOR_MODERATION_IDENTITY="$MODERATOR_IDENTITY"
   export HARBOR_TRACES_SCHEDULE_DELAY_MS="${HARBOR_TRACES_SCHEDULE_DELAY_MS:-100}"
   # server-workers materializes notifications (the mention/reply integration
@@ -270,6 +271,7 @@ if [ "$CI_MODE" = true ]; then
   PG_IP="$(docker inspect -f '{{(index .NetworkSettings.Networks "'harbor_default'").IPAddress}}' harbor-postgres-1 2>/dev/null)"
   export HARBOR_DATABASE_URL="postgres://postgres:testing@${PG_IP}:5432"
   export HARBOR_DATABASE_URL_RO="postgres://postgres:testing@${PG_IP}:5432?options=-c%20default_transaction_read_only=on"
+  export HARBOR_DATABASE_MAX_CONNECTIONS='10'
   S3_IP="$(docker inspect -f '{{(index .NetworkSettings.Networks "'harbor_default'").IPAddress}}' harbor-rustfs-1 2>/dev/null)"
   export HARBOR_CONTENT_BLOB_OS_BUCKET="${HARBOR_CONTENT_BLOB_OS_BUCKET:-polycentric-blobs}"
   export HARBOR_CONTENT_BLOB_OS_ENDPOINT="${HARBOR_CONTENT_BLOB_OS_ENDPOINT:-http://${S3_IP}:9000}"
