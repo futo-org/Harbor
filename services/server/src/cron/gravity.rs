@@ -13,7 +13,7 @@ use sea_orm::{ColumnTrait, DatabaseConnection, ExprTrait};
 use crate::config;
 use crate::cron::{AdvisoryLock, Cron};
 use crate::db::fns::decay_interaction_count;
-use crate::db::{Connection, DbConn};
+use crate::db::{Connection, DbConn, interval};
 
 const BATCH_SIZE: u64 = 1000;
 
@@ -21,11 +21,11 @@ pub(crate) fn update(cron: &Cron, db: DatabaseConnection) {
     let config = config::get();
     let gravity = config.feeds_gravity;
     let gravity_per_reaction = config.dynamic_feeds_gravity_per_reaction;
-    let hours = config.dynamic_feeds_gravity_hours;
+    let consideration_time = config.dynamic_feeds_gravity_consideration_time;
     let every = config.feed_count_update_frequency;
     let expire = config.feeds_gravity_expire;
     cron.every(every, move || {
-        tracing::debug!(gravity_per_reaction, hours, "updating gravity");
+        tracing::debug!(gravity_per_reaction, ?consideration_time, "updating gravity");
         let db = db.clone();
         async move {
             let start = Instant::now();
@@ -118,9 +118,7 @@ pub(crate) fn update(cron: &Cron, db: DatabaseConnection) {
                         Expr::col(
                             event::Column::CreatedAt.as_column_ref(),
                         ),
-                        Expr::current_timestamp().sub(Expr::cust(format!(
-                            "INTERVAL '{hours} hours'"
-                        ))),
+                        Expr::current_timestamp().sub(interval(consideration_time))
                     ));
             }
 
@@ -137,17 +135,13 @@ pub(crate) fn update(cron: &Cron, db: DatabaseConnection) {
                 )
                 .value(
                     gravity::Column::ExpiresAt,
-                    Expr::current_timestamp().sub(Expr::cust(format!(
-                        "INTERVAL '{} seconds'", expire.as_secs()
-                    )))
+                    Expr::current_timestamp().sub(interval(expire))
                 )
                 // Don't update the value if it has been updated in the last
                 // `every` time (e.g. in the last 5 minutes).
                 .cond_where(
                     Expr::col(gravity::Column::CalculatedAt.as_column_ref())
-                        .lt(Expr::current_timestamp().sub(Expr::cust(format!(
-                            "INTERVAL '{} seconds'", every.as_secs()
-                        ))))
+                        .lt(Expr::current_timestamp().sub(interval(every)))
                 );
 
             match tx.execute(&update_gravity).await {
@@ -235,9 +229,8 @@ pub(crate) fn update(cron: &Cron, db: DatabaseConnection) {
                     // Ignore events that will be expired below.
                     .and_where(
                         Expr::col(event::Column::CreatedAt.as_column_ref()).gt(
-                            Expr::from(gravity_timestamp_query.clone()).sub(
-                                Expr::cust(format!("INTERVAL '{} seconds'", expire.as_secs())))
-                            )
+                            Expr::from(gravity_timestamp_query.clone()).sub(interval(expire))
+                        )
                     )
                     .returning_col(interaction_tally::Column::EventId);
 
@@ -293,9 +286,8 @@ pub(crate) fn update(cron: &Cron, db: DatabaseConnection) {
                 .and_where(Expr::col(interaction_tally::Column::DecayedCount.as_column_ref()).gt(Expr::Constant(0.into())))
                 .and_where(
                     Expr::col(event::Column::CreatedAt.as_column_ref()).lt(
-                        Expr::from(gravity_timestamp_query).sub(
-                            Expr::cust(format!("INTERVAL '{} seconds'", expire.as_secs())))
-                        )
+                        Expr::from(gravity_timestamp_query).sub(interval(expire))
+                    )
                 );
 
             if let Err(err) =  tx.execute(&expire_tallies).await {

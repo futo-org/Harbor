@@ -65,7 +65,9 @@ export const roadmap: (RoadmapItem | RoadmapPhase | RoadmapGap)[] = [
     title: 'Embedded media',
     description: 'Media players and animated GIFs inside posts.',
   },
+  { phase: 'Alpha' },
   {
+    date: '2026-11-30',
     title: 'Alpha release',
     description: 'Harbor leaves pre-alpha and is open for public testing.',
     milestone: true,
