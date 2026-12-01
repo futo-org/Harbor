@@ -33,6 +33,7 @@ const config: Config = {
       // custom.css, so :root overrides there never apply.
       useCssCascadeLayers: false,
     },
+    faster: true,
   },
 
   url: 'https://join.harbor.social',
