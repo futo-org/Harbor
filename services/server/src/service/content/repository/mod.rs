@@ -339,7 +339,7 @@ impl Query {
 }
 
 /// The five denormalized `EventKey` columns shared by several tables.
-#[cfg_attr(test, derive(Debug))]
+#[derive(Clone, Debug)]
 pub struct EventKeyParts {
     pub collection: i16,
     pub identity: String,

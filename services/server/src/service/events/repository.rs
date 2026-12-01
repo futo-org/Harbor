@@ -1,7 +1,7 @@
 use ::entity::{
     application, block, calendar_event_rsvp, content, content_calendar_event,
     content_calendar_event_host, content_delete, event, follow,
-    interaction_tally, profile, quote, reaction, reply, repost,
+    interaction_tally, notification, profile, quote, reaction, reply, repost,
 };
 use polycentric_common::models::protos_v2::content::ContentBody;
 use polycentric_common::models::protos_v2::{
@@ -11,7 +11,7 @@ use polycentric_common::models::protos_v2::{
 };
 use polycentric_common::models::{collections, content_types};
 use sea_orm::sea_query::{
-    CommonTableExpression, DeleteStatement, Expr, InsertStatement,
+    CommonTableExpression, DeleteStatement, Expr, Func, InsertStatement,
     IntoCondition, IntoTableRef, OnConflict, ReturningClause, SelectExpr,
     SelectStatement, SubQueryStatement, UnionType, UpdateStatement, WithClause,
 };
@@ -260,14 +260,15 @@ impl Mutation {
 
     /// Store an event and it's content.
     ///
-    /// Returns `true` if the event was stored or `false` if the event is
-    /// already stored.
+    /// Returns `None` if the event was already stored. Returns `Some` with a
+    /// vector of identities who will receive a notification and will need to be
+    /// notified.
     #[tracing::instrument(skip_all)]
     pub async fn add_event<C: Connection>(
         db: &mut C,
         event: event::ActiveModel,
         decoded_content: Option<(&[u8], Content, &ContentDigest)>,
-    ) -> Result<bool, Status> {
+    ) -> Result<Option<Vec<String>>, Status> {
         // We're going to build one big query using Common Table Expressions
         // (CTE) store everything related to a single event in one query. We do
         // this for performance reasons.
@@ -284,6 +285,12 @@ impl Mutation {
         let mut cte = CommonTableExpression::new();
         cte.table_name(INSERTED_EVENT).query(insert_event);
         with.cte(cte);
+
+        // Query for identities we need to notify about notifications. Starts as
+        // an empty list, UNIONed by event specific queries to extend it.
+        let mut identities_to_notify = SelectStatement::new();
+        identities_to_notify
+            .expr(Func::cust("UNNEST").arg(Expr::cust("ARRAY[]::TEXT[]")));
 
         if let Some((serialized_bytes, content, digest)) = decoded_content {
             // Store the content of the event, if not already stored (for an
@@ -304,6 +311,7 @@ impl Mutation {
                 );
                 let maybe_query = Mutation::update_cache_query(
                     &mut with,
+                    &mut identities_to_notify,
                     &content_body,
                     event_id_identity,
                 ).map_err(|err| {
@@ -336,17 +344,26 @@ impl Mutation {
             }
         }
 
-        // Dummy query to which we attached everything.
-        let mut query = SelectStatement::new();
-        query.column(event::Column::Id).from(INSERTED_EVENT);
-        let query = query.with(with);
-
-        match db.query_one(&query).await {
-            Ok(res) => Ok(res.is_some()),
+        let query = identities_to_notify.with(with);
+        match db.query_all(&query).await {
+            Ok(rows) => {
+                let mut identities = Vec::with_capacity(rows.len());
+                for row in rows {
+                    let identity = row.try_get_by(0)
+                        .map_err(|error| {
+                            tracing::error!(%error, "failed to get identity from results");
+                            Status::internal("internal server error")
+                        })?;
+                    if !identities.contains(&identity) {
+                        identities.push(identity);
+                    }
+                }
+                Ok(Some(identities))
+            }
             Err(ref err)
                 if is_unique_violation(err, "idx-events-event_key") =>
             {
-                Ok(false)
+                Ok(None)
             }
             Err(err) => {
                 tracing::error!(error = %err, "failed to store event");
@@ -361,6 +378,7 @@ impl Mutation {
     /// created by identity A that is deleting an event of identity B.
     pub fn update_cache_query(
         with: &mut WithClause,
+        identities_to_notify: &mut SelectStatement,
         content_body: &ContentBody,
         event_id_identity: (DynIden, DynIden, DynIden),
     ) -> Result<Option<SubQueryStatement>, DbErr> {
@@ -393,7 +411,10 @@ impl Mutation {
                 Mutation::calendar_event_rsvp_query(rsvp, event_id_identity)
                     .map(|q| Some(q.into()))
             }
-            ContentBody::Delete(delete) => Mutation::delete_query(with, delete),
+            ContentBody::Delete(delete) => {
+                Mutation::delete_query(with, identities_to_notify, delete)?;
+                Ok(None)
+            }
             _ => Ok(None),
         }
     }
@@ -1130,21 +1151,20 @@ impl Mutation {
 
     fn delete_query(
         with: &mut WithClause,
+        identities_to_notify: &mut SelectStatement,
         delete: &Delete,
-    ) -> Result<Option<SubQueryStatement>, DbErr> {
+    ) -> Result<(), DbErr> {
         let key = split_event_key(delete.event_key.clone(), "delete content")
             .map_err(|err| DbErr::Custom(err.message().into()))?;
-        let collection = key.collection;
-        let event_id = select_event_id(key);
+        let mut cte = CommonTableExpression::new();
+        const DELETED_EVENT: &str = "deleted_event";
+        cte.table_name(DELETED_EVENT)
+            .query(select_event(key.clone()));
+        with.cte(cte);
 
-        match collection {
+        match key.collection {
             // Deletion of a post or repost.
             COLLECTION_FEED => {
-                let mut cte = CommonTableExpression::new();
-                const DELETED_EVENT: &str = "to_be_deleted_event";
-                cte.table_name(DELETED_EVENT).query(event_id);
-                with.cte(cte);
-
                 // Since we don't know at this point if the event that is being
                 // deleted is a post or repost we attempt delete data for both
                 // types.
@@ -1460,45 +1480,31 @@ impl Mutation {
                 cte.table_name("update_interaction_tallies")
                     .query(update_interaction_tallies);
                 with.cte(cte);
-
-                Ok(None)
             }
             COLLECTION_PROFILE => {
-                let mut delete_profile = DeleteStatement::new();
-                delete_profile
-                    .from_table(profile::Entity)
-                    .cond_where(profile::Column::EventId.in_subquery(event_id));
-                Ok(Some(delete_profile.into()))
+                let mut cte = CommonTableExpression::new();
+                cte.table_name("delete_profile")
+                    .query(delete_cached_rows(profile::Entity, DELETED_EVENT));
+                with.cte(cte);
             }
             // Deletion of a following or of a block. The event key does not
             // say which, so clear both caches.
             COLLECTION_SOCIAL => {
-                let mut cte = CommonTableExpression::new();
-                cte.table_name("event_id").query(event_id);
-                with.cte(cte);
-
                 for (name, table) in [
                     ("deleted_follows", follow::Entity.into_table_ref()),
                     ("deleted_blocks", block::Entity.into_table_ref()),
                 ] {
                     let mut cte = CommonTableExpression::new();
-                    cte.table_name(name).query(delete_cached_rows(table));
+                    cte.table_name(name)
+                        .query(delete_cached_rows(table, DELETED_EVENT));
                     with.cte(cte);
                 }
-
-                // All delete queries are added a CTEs.
-                Ok(None)
             }
             // Deletion of a reaction and updating the tally.
             COLLECTION_INTERACTIONS => {
-                let mut delete_reaction = DeleteStatement::new();
-                delete_reaction
-                    .from_table(reaction::Entity)
-                    .cond_where(
-                        Expr::col(reaction::Column::EventId)
-                            .in_subquery(event_id),
-                    )
-                    .returning_all();
+                let mut delete_reaction =
+                    delete_cached_rows(reaction::Entity, DELETED_EVENT);
+                delete_reaction.returning_all();
                 let mut cte = CommonTableExpression::new();
                 const DELETED_REACTION: &str = "deleted_reaction";
                 cte.table_name(DELETED_REACTION).query(delete_reaction);
@@ -1578,7 +1584,9 @@ impl Mutation {
                             .eq(Expr::col((DELETED_REACTION, reaction::Column::OnPost))),
                     );
 
-                Ok(Some(query.into()))
+                let mut cte = CommonTableExpression::new();
+                cte.table_name("updated_interaction_tally").query(query);
+                with.cte(cte);
             }
             // Deletion of an RSVP, or of a calendar event and the RSVPs to it.
             COLLECTION_CALENDAR => {
@@ -1589,18 +1597,126 @@ impl Mutation {
                         Condition::any()
                             .add(
                                 Expr::col(calendar_event_rsvp::Column::EventId)
-                                    .in_subquery(event_id.clone()),
+                                    .in_subquery({
+                                        let mut q = SelectStatement::new();
+                                        q.column(event::Column::Id)
+                                            .from(DELETED_EVENT);
+                                        q
+                                    }),
                             )
                             .add(
                                 Expr::col(calendar_event_rsvp::Column::OnEvent)
-                                    .in_subquery(event_id),
+                                    .in_subquery({
+                                        let mut q = SelectStatement::new();
+                                        q.column(event::Column::Id)
+                                            .from(DELETED_EVENT);
+                                        q
+                                    }),
                             ),
                     );
-                Ok(Some(delete_rsvps.into()))
+                let mut cte = CommonTableExpression::new();
+                cte.table_name("deleted_rsvps").query(delete_rsvps);
+                with.cte(cte);
             }
-            // Nothing to delete.
-            _ => Ok(None),
+            _ => {}
         }
+
+        let mut delete_notifications = DeleteStatement::new();
+        delete_notifications
+            .from_table(notification::Entity)
+            // NOTE: this should use `USING deleted_event`, but SeaORM doesn't
+            // support that at time of writing.
+            .cond_where({
+                Condition::any()
+                .add(
+                    Expr::tuple([
+                        Expr::col(
+                            notification::Column::TriggerEventKeyCollection
+                                .as_column_ref(),
+                        ),
+                        Expr::col(
+                            notification::Column::TriggerEventKeyIdentity
+                                .as_column_ref(),
+                        ),
+                        Expr::col(
+                            notification::Column::TriggerEventKeyPublicKeyType
+                                .as_column_ref(),
+                        ),
+                        Expr::col(
+                            notification::Column::TriggerEventKeyPublicKey
+                                .as_column_ref(),
+                        ),
+                        Expr::col(
+                            notification::Column::TriggerEventKeySequence
+                                .as_column_ref(),
+                        ),
+                    ])
+                    .in_subquery({
+                        let mut q = SelectStatement::new();
+                        q
+                            .expr(Expr::col(event::Column::Collection))
+                            .expr(Expr::col(event::Column::Identity))
+                            .expr(Expr::col(event::Column::PublicKeyType))
+                            .expr(Expr::col(event::Column::PublicKey))
+                            .expr(Expr::col(event::Column::Sequence))
+                            .from(DELETED_EVENT);
+                        q
+                    }),
+                )
+                .add(
+                    Expr::tuple([
+                        Expr::col(
+                            notification::Column::TargetEventKeyCollection
+                                .as_column_ref(),
+                        ),
+                        Expr::col(
+                            notification::Column::TargetEventKeyIdentity
+                                .as_column_ref(),
+                        ),
+                        Expr::col(
+                            notification::Column::TargetEventKeyPublicKeyType
+                                .as_column_ref(),
+                        ),
+                        Expr::col(
+                            notification::Column::TargetEventKeyPublicKey
+                                .as_column_ref(),
+                        ),
+                        Expr::col(
+                            notification::Column::TargetEventKeySequence
+                                .as_column_ref(),
+                        ),
+                    ])
+                    .in_subquery({
+                        let mut q = SelectStatement::new();
+                        q
+                            .expr(Expr::col(event::Column::Collection))
+                            .expr(Expr::col(event::Column::Identity))
+                            .expr(Expr::col(event::Column::PublicKeyType))
+                            .expr(Expr::col(event::Column::PublicKey))
+                            .expr(Expr::col(event::Column::Sequence))
+                            .from(DELETED_EVENT);
+                        q
+                    }),
+                )
+            })
+            .returning(ReturningClause::Exprs(vec![Expr::col(
+                notification::Column::ToIdentity.as_column_ref(),
+            )]));
+
+        let mut cte = CommonTableExpression::new();
+        const DELETED_NOTIFICATIONS: &str = "deleted_notifications";
+        cte.table_name(DELETED_NOTIFICATIONS)
+            .query(delete_notifications);
+        with.cte(cte);
+
+        identities_to_notify.union(UnionType::Distinct, {
+            let mut q = SelectStatement::new();
+            q.from(DELETED_NOTIFICATIONS)
+                .expr(Expr::col(notification::Column::ToIdentity));
+            q
+        });
+
+        Ok(())
     }
 }
 
@@ -1622,23 +1738,32 @@ fn is_unique_violation(err: &sea_orm::DbErr, constraint_name: &str) -> bool {
 
 /// Helper that returns a delete statement that deletes rows present in
 /// an expected outer `event_id` table.
-fn delete_cached_rows<T: IntoTableRef>(table: T) -> DeleteStatement {
+fn delete_cached_rows(
+    table: impl IntoTableRef,
+    deleted_event: impl IntoTableRef,
+) -> DeleteStatement {
     let mut query = DeleteStatement::new();
     query
         .from_table(table)
         .cond_where(Expr::col("event_id").in_subquery({
             let mut q = SelectStatement::new();
-            q.column("id").from("event_id");
+            q.column(event::Column::Id).from(deleted_event);
             q
         }));
     query
 }
 
-/// Returns a select statement to get the event id from `key`.
-fn select_event_id(key: EventKeyParts) -> SelectStatement {
+/// Returns a select statement to get the event id, collection, identity, public
+/// key (type) and sequence from `key`.
+fn select_event(key: EventKeyParts) -> SelectStatement {
     let mut query = SelectStatement::new();
     query
         .column(event::Column::Id)
+        .column(event::Column::Collection)
+        .column(event::Column::Identity)
+        .column(event::Column::PublicKeyType)
+        .column(event::Column::PublicKey)
+        .column(event::Column::Sequence)
         .from(event::Entity)
         .and_where(event::Column::Collection.eq(key.collection))
         .and_where(event::Column::Identity.eq(key.identity))
@@ -1649,7 +1774,7 @@ fn select_event_id(key: EventKeyParts) -> SelectStatement {
 }
 
 fn select_not_deleted_event_id(key: EventKeyParts) -> SelectStatement {
-    let mut query = select_event_id(key);
+    let mut query = select_event(key);
     // Make sure the post is not deleted.
     query.and_where(Expr::not_exists({
         let mut q = SelectStatement::new();

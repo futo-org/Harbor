@@ -337,7 +337,7 @@ async fn banning_removes_calendar_events_and_rsvps() {
 // pairing session ?
 // pairing session claimer?
 
-async fn set_ban_status(identity: &str, banned: bool) {
+pub(crate) async fn set_ban_status(identity: &str, banned: bool) {
     let (mut moderator, guard) = TestClient::trusted_moderator().await;
     moderator.submit_events().await;
     drop(guard);
@@ -355,7 +355,7 @@ async fn set_ban_status(identity: &str, banned: bool) {
         .await
         .set_ban_status(request)
         .await
-        .unwrap();
+        .expect("failed to ban identity");
 
     if banned {
         let response = moderator

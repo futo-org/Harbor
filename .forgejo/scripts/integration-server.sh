@@ -87,6 +87,12 @@ docker compose down -v >/dev/null 2>&1 || true
 # ---------------------------------------------------------------------------
 if [ "$NO_DEPS" = false ]; then
   echo "==> Starting PostgreSQL, RustFS, Kafka, and Valkey…"
+
+  export HARBOR_KAFKA_LINGER_MS=100
+  export HARBOR_KAFKA_FETCH_WAIT_MAX_MS=100
+  export HARBOR_KAFKA_AUTO_COMMIT_INTERVAL_MS=100
+  export HARBOR_KAFKA_FETCH_MIN_BYTES=1
+
   if [ "$CI_MODE" = true ]; then
     # CI: docker compose builds the image explicitly; --wait blocks until all
     # services are healthy.

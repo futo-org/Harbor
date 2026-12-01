@@ -42,7 +42,6 @@ impl ServiceContext {
         db: DatabaseConnection,
     ) -> Arc<ServiceContext> {
         let kafka_producer = common_kafka::build_producer()
-            .await
             .expect("failed to build Kafka producer");
         let proof_cache = ProofCache::new();
         ServiceContext::new(db.clone(), db, proof_cache, kafka_producer)

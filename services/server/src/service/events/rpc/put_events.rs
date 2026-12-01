@@ -2,6 +2,7 @@
 //! events pipeline.
 
 use std::collections::{HashMap, HashSet};
+use std::ops::Deref;
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
@@ -24,6 +25,7 @@ use crate::service::events::heads_pubsub;
 use crate::service::events::repository as EventsRepository;
 use crate::service::identity::repository::Query as IdentityRepository;
 use crate::service::identity::service::authorize_event_signer;
+use crate::service::notifications::changes;
 use crate::service::proto::content::ContentBody;
 use crate::service::proto::{
     Application, Content, Event, EventBundle, EventKey, PublicKey,
@@ -367,7 +369,7 @@ async fn process_event(
     )
     .await
     {
-        Ok(true) => {
+        Ok(Some(identities_to_notify)) => {
             tx.commit().await.map_err(|err| {
                 tracing::error!(error = %err, "failed to commit transaction");
                 Status::internal("internal server error")
@@ -379,6 +381,9 @@ async fn process_event(
             if key.collection == collections::IDENTITY {
                 ctx.proof_cache.invalidate_identity(&key.identity).await;
             }
+
+            changes::notify_many(identities_to_notify.iter().map(Deref::deref))
+                .await;
 
             let producer = ctx.kafka_producer.clone();
             let topic = common_kafka::prefixed("events");
@@ -419,7 +424,7 @@ async fn process_event(
             }.instrument(span));
             true
         }
-        Ok(false) => {
+        Ok(None) => {
             // Duplicate event — already stored, treat as success, but revert
             // the content changes.
             tx.rollback().await.map_err(|err| {

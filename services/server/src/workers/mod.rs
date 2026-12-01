@@ -134,7 +134,7 @@ pub async fn run_consumer(
     topics: &[&str],
     handler: impl MessageHandler,
 ) -> Result<(), WorkerError> {
-    let consumer = build_consumer(group_id, topics).await;
+    let consumer = build_consumer(group_id, topics);
 
     // Failure counts for messages currently being retried.
     let mut attempts: HashMap<(i32, i64), u32> = HashMap::new();

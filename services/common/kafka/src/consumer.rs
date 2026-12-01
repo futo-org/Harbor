@@ -8,7 +8,8 @@ use rdkafka::topic_partition_list::TopicPartitionList;
 pub use rdkafka::consumer::Consumer;
 
 use crate::config::{
-    auto_commit_interval_ms, auto_offset_reset, max_poll_interval_ms, prefixed, set_defaults,
+    auto_commit_interval_ms, auto_offset_reset, fetch_wait_max_ms, max_poll_interval_ms, prefixed,
+    set_defaults, fetch_min_bytes
 };
 
 pub struct CustomContext;
@@ -53,7 +54,7 @@ impl ConsumerContext for CustomContext {
 ///
 /// Only offsets stored with [`Consumer::store_offset_from_message`] are
 /// committed, on an interval and on partition revoke.
-pub async fn build_consumer(group_id: &str, topics: &[&str]) -> StreamConsumer<CustomContext> {
+pub fn build_consumer(group_id: &str, topics: &[&str]) -> StreamConsumer<CustomContext> {
     let mut config = ClientConfig::new();
     set_defaults(&mut config);
     config
@@ -62,7 +63,13 @@ pub async fn build_consumer(group_id: &str, topics: &[&str]) -> StreamConsumer<C
         .set("enable.auto.offset.store", "false")
         .set("auto.commit.interval.ms", auto_commit_interval_ms())
         .set("auto.offset.reset", auto_offset_reset())
-        .set("max.poll.interval.ms", max_poll_interval_ms());
+        .set("max.poll.interval.ms", max_poll_interval_ms())
+    if let Some(value) = fetch_min_bytes() {
+        config .set("fetch.min.bytes", value);
+    }
+    if let Some(value) = fetch_wait_max_ms() {
+        config.set("fetch.wait.max.ms", value);
+    }
 
     let consumer: StreamConsumer<CustomContext> = config
         .create_with_context(CustomContext)

@@ -124,9 +124,8 @@ async fn run_server() {
             return;
         }
     };
-    let kafka_producer = build_producer()
-        .await
-        .expect("failed to build Kafka producer");
+    let kafka_producer =
+        build_producer().expect("failed to build Kafka producer");
     let filestore_cfg = ContentFilestoreConfig::from_env()
         .expect("blob store configuration error");
     let filestore = ContentFilestore::new(filestore_cfg).await;
@@ -200,9 +199,8 @@ async fn run_workers(only: Vec<String>) {
         }
     };
     let proof_cache = ProofCache::new();
-    let kafka_producer = build_producer()
-        .await
-        .expect("failed to build Kafka producer");
+    let kafka_producer =
+        build_producer().expect("failed to build Kafka producer");
     let ctx = ServiceContext::new(db, ro_db, proof_cache, kafka_producer);
 
     workers::run_all_workers(ctx, only).await;

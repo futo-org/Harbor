@@ -35,6 +35,9 @@ pub(crate) fn set_defaults(config: &mut ClientConfig) {
     if let Ok(value) = env::var("HARBOR_KAFKA_SSL_KEY") {
         config.set("ssl.key.pem", value);
     }
+    if let Ok(value) = env::var("HARBOR_KAFKA_LINGER_MS") {
+        config.set("linger.ms", value);
+    }
     config.set("message.max.bytes", "4194304");
 
     config.set(
@@ -69,6 +72,16 @@ pub(crate) fn max_poll_interval_ms() -> String {
 /// `HARBOR_KAFKA_AUTO_COMMIT_INTERVAL_MS`.
 pub(crate) fn auto_commit_interval_ms() -> String {
     env::var("HARBOR_KAFKA_AUTO_COMMIT_INTERVAL_MS").unwrap_or_else(|_| "5000".to_string())
+}
+
+/// Consumer `fetch.min.bytes`, set via `HARBOR_KAFKA_FETCH_MIN_BYTES`.
+pub(crate) fn fetch_min_bytes() -> Option<String> {
+    env::var("HARBOR_KAFKA_FETCH_MIN_BYTES").ok()
+}
+
+/// Consumer `fetch.wait.max.ms`, set via `HARBOR_KAFKA_FETCH_WAIT_MAX_MS`.
+pub(crate) fn fetch_wait_max_ms() -> Option<String> {
+    env::var("HARBOR_KAFKA_FETCH_WAIT_MAX_MS").ok()
 }
 
 #[cfg(test)]
