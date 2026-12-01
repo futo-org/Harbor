@@ -6,7 +6,7 @@ use anyhow::{anyhow, Result};
 use ed25519_dalek::SigningKey;
 use polycentric_common::jwt::mint_jwt;
 use polycentric_common::models::protos_v2::{EventBundle, SerializedContent};
-use polycentric_core::sync::{push_bundles_as, push_bundles_with_token};
+use polycentric_core::sync::push_bundles_with_token;
 
 use crate::store::ExportedEvent;
 

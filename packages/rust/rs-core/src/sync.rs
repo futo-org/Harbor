@@ -13,6 +13,7 @@ use crate::{
     api::CoreError,
     client::PolycentricClient,
     query::{
+        GrpcChannel,
         auth::Login,
         event::{key::EventKey as FfiEventKey, merge::decode_event},
         transport::channel,
@@ -128,10 +129,10 @@ const PUSH_BATCH_SIZE: usize = 200;
 /// order. The responses are returned as one, as if for a single request.
 pub async fn push_bundles(
     server_url: &str,
-    mut bundles: Vec<EventBundle>,
+    bundles: Vec<EventBundle>,
     auth_as: Option<&Login>,
 ) -> Result<PutEventsResponse, CoreError> {
-    let chan = channel(server_url, auth_as);
+    let chan = channel(server_url, auth_as).await?;
     push(bundles, chan, None).await
 }
 
@@ -141,7 +142,7 @@ pub async fn push_bundles_with_token(
     bundles: Vec<EventBundle>,
     token: &str,
 ) -> Result<PutEventsResponse, CoreError> {
-    let chan = channel(server_url, None);
+    let chan = channel(server_url, None).await?;
     push(bundles, chan, Some(token)).await
 }
 
@@ -155,7 +156,7 @@ async fn push(
     chan: GrpcChannel,
     auth_token: Option<&str>,
 ) -> Result<PutEventsResponse, CoreError> {
-    let bearer = token
+    let bearer = auth_token
         .map(|token| {
             format!("Bearer {token}")
                 .parse::<tonic::metadata::MetadataValue<_>>()

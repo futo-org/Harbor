@@ -634,18 +634,6 @@ pub(crate) fn fetch_local_first(
     Arc::new(wrapped)
 }
 
-/// Resolve the target server list for a fan-out: the caller's
-/// override when set, otherwise the client's configured list.
-fn resolve_servers(
-    override_servers: Option<&[String]>,
-    client: &Mutex<PolycentricClient>,
-) -> Vec<String> {
-    if let Some(list) = override_servers {
-        return list.to_vec();
-    }
-    client.lock_recover().servers()
-}
-
 fn get_or_create_state<T>(
     queries: &Mutex<HashMap<QueryKey, QueryStateHandle<T>>>,
     query_key: &Option<QueryKey>,

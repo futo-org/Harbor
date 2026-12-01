@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import type { PolycentricCoreLike } from '@polycentric/rs-core-wasm';
+import type { PolycentricCoreLike } from '@polycentric/js-wasm';
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 

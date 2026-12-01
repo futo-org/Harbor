@@ -40,7 +40,7 @@ export type { Repositories } from './data-store';
 
 export * from './polycentric-client';
 
-export type { EventPushIssues } from '@polycentric/rs-core-wasm';
+export type { EventPushIssues } from '@polycentric/js-wasm';
 export { FileStore } from './file-store';
 export { MemoryStorageDriver, MemoryFileStoreDriver } from './memory-storage';
 

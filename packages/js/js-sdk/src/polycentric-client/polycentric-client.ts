@@ -12,7 +12,7 @@ import { FileStore } from '../file-store/file-store';
 import { toDigestKey } from '../utils/hex';
 import { CryptoManager } from '../crypto/crypto-manager';
 
-import type { PolycentricCoreLike, EventKey } from '@polycentric/rs-core-wasm';
+import type { PolycentricCoreLike, EventKey } from '@polycentric/js-wasm';
 
 // `./generated` is the pure-JS bindings subpath; it exposes the Query
 // class and QueryStatus enum without dragging in the wasm asset. The
@@ -22,7 +22,7 @@ import {
   Query,
   QueryStatus,
   type QueryOpts,
-} from '@polycentric/rs-core-wasm/generated';
+} from '@polycentric/js-wasm/generated';
 import type { LoginId } from '../platform-interfaces/login-repository';
 
 /**

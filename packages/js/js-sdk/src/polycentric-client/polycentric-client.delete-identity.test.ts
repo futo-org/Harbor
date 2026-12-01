@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { PolycentricCoreLike } from '@polycentric/rs-core-wasm';
+import type { PolycentricCoreLike } from '@polycentric/js-wasm';
 
 import { PolycentricClient } from './polycentric-client';
 import { StorageHandle } from '../data-store/storage-handle';

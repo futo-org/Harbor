@@ -17,12 +17,8 @@ import * as Proto from '../proto/v2';
 import { bytesToHex, toDigestKey } from '../utils/hex';
 import { createServerJwt, DEFAULT_EXPIRY_SECONDS } from '../crypto/server-jwt';
 
-import type {
-  EventPushIssues,
-  Login,
-  PushResult,
-} from '@polycentric/rs-core-wasm';
-import { Query } from '@polycentric/rs-core-wasm/generated';
+import type { EventPushIssues, Login, PushResult } from '@polycentric/js-wasm';
+import { Query } from '@polycentric/js-wasm/generated';
 
 /**
  * Performs actions on behalf of its snapshotted identity using

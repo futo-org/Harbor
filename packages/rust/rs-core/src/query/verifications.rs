@@ -259,7 +259,7 @@ pub fn get_verification_claim(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetVerificationClaimArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetVerificationClaimArgs {
         identity,
@@ -270,14 +270,18 @@ pub fn get_verification_claim(
         identity: identity.clone(),
         sequence,
     };
+    let auth_as = opts.auth_as.clone();
     let fetch_response = move |server_url: String| {
         let request = request.clone();
+        let auth_as = auth_as.clone();
         async move {
-            Ok(VerificationsServiceClient::new(channel(&server_url).await?)
-                .get_verification_claim(request)
-                .await
-                .map_err(|e| format!("get_verification_claim [{server_url}]: {e}"))?
-                .into_inner())
+            Ok(
+                VerificationsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .get_verification_claim(request)
+                    .await
+                    .map_err(|e| format!("get_verification_claim [{server_url}]: {e}"))?
+                    .into_inner(),
+            )
         }
     };
     get_candidates::<GetVerificationClaimResponse, _, _>(

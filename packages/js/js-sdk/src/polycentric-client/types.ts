@@ -1,4 +1,4 @@
-import type { PolycentricCoreLike } from '@polycentric/rs-core-wasm';
+import type { PolycentricCoreLike } from '@polycentric/js-wasm';
 import type { Collection } from '../constants';
 import type { IFileStoreDriver, IStorageDriver } from '../platform-interfaces';
 import type * as Proto from '../proto/v2';
