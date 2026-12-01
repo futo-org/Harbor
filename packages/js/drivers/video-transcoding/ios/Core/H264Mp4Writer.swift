@@ -2,6 +2,7 @@ import AVFoundation
 import CoreMedia
 import CoreVideo
 import Foundation
+import VideoToolbox
 
 /** Files produced by [H264Mp4Writer.encode]. */
 public struct EncodeResult: Sendable {
@@ -234,7 +235,9 @@ public enum H264Mp4Writer {
 
     let compression: [String: Any] = [
       AVVideoAverageBitRateKey: bitrate,
-      AVVideoProfileLevelKey: AVVideoProfileLevelH264BaselineAutoLevel,
+      // Ask for Constrained Baseline explicitly: the plain Baseline preset makes the iOS hardware
+      // encoder leave constraint_set1 unset (avc1.42000d instead of avc1.42c00d).
+      AVVideoProfileLevelKey: kVTProfileLevel_H264_ConstrainedBaseline_AutoLevel as String,
       AVVideoExpectedSourceFrameRateKey: frameRate,
       AVVideoMaxKeyFrameIntervalKey: max(1, Int((Double(frameRate) * 2).rounded())),
       AVVideoAllowFrameReorderingKey: false,
@@ -245,6 +248,13 @@ public enum H264Mp4Writer {
       AVVideoWidthKey: width,
       AVVideoHeightKey: height,
       AVVideoCompressionPropertiesKey: compression,
+      // Tag the stream explicitly. Untagged SD video gets decoded as BT.601 while VideoToolbox
+      // encodes BT.709, which shifts saturated colors (pure red decodes as ~231,0,1).
+      AVVideoColorPropertiesKey: [
+        AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2,
+        AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
+        AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
+      ],
     ]
     guard writer.canApply(outputSettings: settings, forMediaType: .video) else {
       throw unsupported("No H.264 encoder supports \(width)x\(height).")

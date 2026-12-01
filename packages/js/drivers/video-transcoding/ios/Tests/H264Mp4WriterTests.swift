@@ -17,9 +17,25 @@ final class H264Mp4WriterTests: XCTestCase {
   }
 
   override func tearDownWithError() throws {
-    if let directory {
-      try? FileManager.default.removeItem(at: directory)
+    guard let directory else {
+      return
     }
+    // Opt-in: keep encoded output for visual inspection (pulled off-device).
+    if ProcessInfo.processInfo.environment["KEEP_TEST_OUTPUT"] == "1" {
+      let documents = try FileManager.default.url(
+        for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+      )
+      let name = name.components(separatedBy: " ").last?
+        .trimmingCharacters(in: CharacterSet(charactersIn: "]")) ?? UUID().uuidString
+      let kept = documents.appendingPathComponent("test-output/\(name)", isDirectory: true)
+      try? FileManager.default.removeItem(at: kept)
+      try FileManager.default.createDirectory(
+        at: kept.deletingLastPathComponent(), withIntermediateDirectories: true
+      )
+      try FileManager.default.moveItem(at: directory, to: kept)
+      return
+    }
+    try? FileManager.default.removeItem(at: directory)
   }
 
   func testEncodesTheFixtureToAnMp4WithScheduledTimestamps() throws {
@@ -358,6 +374,11 @@ final class H264Mp4WriterTests: XCTestCase {
 
     var timing: [(Int64, Int64)] = []
     while let sample = output.copyNextSampleBuffer() {
+      // Passthrough reads also return marker buffers with no samples (EditBoundary,
+      // DrainAfterDecoding, EmptyMedia, ...); only real samples carry frame timing.
+      guard CMSampleBufferGetNumSamples(sample) > 0 else {
+        continue
+      }
       timing.append((
         microseconds(CMSampleBufferGetPresentationTimeStamp(sample)),
         microseconds(CMSampleBufferGetDuration(sample))
