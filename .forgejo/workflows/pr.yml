@@ -72,17 +72,12 @@ jobs:
     if: fromJSON(needs.changes.outputs.plan).flags.workflows
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 15
-    container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
+    container: ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516
     env:
       ZIZMOR_VERSION: 1.30.0
       ZIZMOR_SHA256: ec8c95cd800845abb9bbc5f377ec7c57d2eb8e2386a00a201d3a74ee4092e5ed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Install zizmor
-        run: |
-          curl --max-time 10 -fsSL -o zizmor.tar.gz "https://github.com/zizmorcore/zizmor/releases/download/v$ZIZMOR_VERSION/zizmor-x86_64-unknown-linux-gnu.tar.gz"
-          echo "$ZIZMOR_SHA256  zizmor.tar.gz" | sha256sum -c
-          tar xzf zizmor.tar.gz -C /usr/local/bin zizmor
       - name: zizmor
         run: zizmor --no-online-audits --config .forgejo/zizmor.yml .forgejo/workflows/*.yml .forgejo/actions
 
