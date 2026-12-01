@@ -15,7 +15,7 @@ catalog:
   "@noble/hashes": ^2.2.0
   puppeteer: ^25.1.0
   "@types/jest": ^30.0.0
-  "@types/node": ^26.6.6
+  "@types/node": ^26.6.11
   "@ubjs/core": 0.31.0-8
   "@ubjs/wasm": 0.31.0-8
   jest: ^30.5.2
@@ -48,6 +48,7 @@ allowBuilds:
   re2: false
 
 overrides:
+  cross-spawn@<7.1.0: "^7.1.0"
   dompurify@<3.4.17: ">=3.4.17"
   proxy-addr@<2.0.8: ">=2.0.8"
   serialize-javascript@<7.0.5: ">=7.0.5"
