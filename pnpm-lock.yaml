@@ -455,7 +455,7 @@ importers:
         version: 4.0.2
       js-base64:
         specifier: ^3.7.8
-        version: 3.9.7
+        version: 3.9.8
       react:
         specifier: 19.3.0
         version: 19.3.0
@@ -701,7 +701,7 @@ importers:
         version: 3.49.1-build4
       js-base64:
         specifier: ^3.7.8
-        version: 3.9.7
+        version: 3.9.8
     devDependencies:
       '@polycentric/tsconfig':
         specifier: workspace:*
@@ -859,7 +859,7 @@ importers:
         version: 5.0.4
       js-base64:
         specifier: ^3.7.8
-        version: 3.9.7
+        version: 3.9.8
     devDependencies:
       '@bufbuild/buf':
         specifier: ^1.71.0
@@ -10179,8 +10179,8 @@ packages:
   joi@17.13.3:
     resolution: {integrity: sha512-otDA4ldcIx+ZXsKHWmp0YizCweVRZG96J10b0FevjfuncLO1oX59THoAmHkNubYJ+9gWsYsp5k8v4ib6oDv1fA==}
 
-  js-base64@3.9.7:
-    resolution: {integrity: sha512-UT2XYOCbXOXYoymbytretRDFnb6E6vYPqC1blehA/alnG6vRC0mNTQ6ijXYAPtiCG9o1FDNJXJvQtCwbChFDRQ==}
+  js-base64@3.9.8:
+    resolution: {integrity: sha512-7NWSBPIxE0LY7ShjVwJYA2YnuzNghaxIj6S6hUbbAOqTf89Kp5UoJCVQ+3rKy1Wa+oK76bGtg/d8kgmTlXQtlw==}
 
   js-tokens@10.0.0:
     resolution: {integrity: sha512-lM/UBzQmfJRo9ABXbPWemivdCW8V2G8FHaHdypQaIy523snUjog0W71ayWXTjiR+ixeMyVHN2XcpnTd/liPg/Q==}
@@ -26063,7 +26063,7 @@ snapshots:
       '@sideway/formula': 3.0.1
       '@sideway/pinpoint': 2.0.0
 
-  js-base64@3.9.7: {}
+  js-base64@3.9.8: {}
 
   js-tokens@10.0.0: {}
 
