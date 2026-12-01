@@ -44,8 +44,8 @@ export type SourceHeader = {
 /** A planned frame for placement in the output video, determined before encoding/decoding. */
 export type ScheduledFrame = {
   sourceFrameIndex: number;
-  timestampUs: number;
-  durationUs: number;
+  timestampMicroseconds: number;
+  durationMicroseconds: number;
 };
 
 /**
@@ -65,15 +65,25 @@ export type EncodeResult = {
   uri: string;
   thumbnailUri: string;
   byteSize: number;
+  /**
+   * Releases the result's resources. Only for use within this module; callers are not exposed this
+   * method.
+   */
+  dispose?: () => void;
 };
 
 /**
- * Set transcode operation limits (see `TranscodeLimits`) or set a desired video bitrate. Note that
- * `bitrate` is target average bits/sec for variable bitrate encoding.
+ * Set transcode operation limits (see `TranscodeLimits`) or set a desired video bitrate.
  */
 export type TranscodeOptions = {
   limits?: Partial<TranscodeLimits>;
+  /** Target average bits per second of the output. */
   bitrate?: number;
+  /**
+   * Estimated bits required for every pixel of every frame of the output video, used to pick a
+   * bitrate when `bitrate` isn't set.
+   */
+  expectedBitsPerPixelPerFrame?: number;
 };
 
 /** The video output after transcoding, along with metadata. */
