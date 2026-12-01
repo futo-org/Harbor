@@ -1,3 +1,4 @@
+const path = require('node:path');
 const { getDefaultConfig } = require('expo/metro-config');
 const {
   withStorybook,
@@ -19,6 +20,26 @@ config.resolver.blockList = [
   ...config.resolver.blockList,
   /[\\/]e2e[\\/]reports[\\/]/,
 ];
+
+// Web server rendering runs every route module, and Storybook keeps its state
+// on globalThis, which holds each render bundle the dev server runs in memory
+// until Metro runs out of heap
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  const resolution = context.resolveRequest(context, moduleName, platform);
+  if (
+    context.customResolverOptions?.environment === 'node' &&
+    resolution.filePath === path.join(__dirname, '.rnstorybook/index.tsx')
+  ) {
+    return {
+      type: 'sourceFile',
+      filePath: path.join(
+        __dirname,
+        'src/features/storybook/StorybookServerStub.tsx',
+      ),
+    };
+  }
+  return resolution;
+};
 
 // Disabled, it resolves every Storybook import to an empty module, which keeps
 // it out of non-dev bundles
