@@ -171,6 +171,7 @@ if [ "$CI_MODE" = true ]; then
   echo "    migrations applied"
 
   echo "==> Starting server and workers…"
+  export HARBOR_DATABASE_MAX_CONNECTIONS="${HARBOR_DATABASE_MAX_CONNECTIONS:-50}"
   export HARBOR_MODERATION_IDENTITY="$MODERATOR_IDENTITY"
   export HARBOR_TRACES_URL="${HARBOR_TRACES_URL:-http://127.0.0.1:4318}"
   export HARBOR_TRACES_SCHEDULE_DELAY_MS="${HARBOR_TRACES_SCHEDULE_DELAY_MS:-100}"
@@ -263,19 +264,15 @@ fi
 # ---------------------------------------------------------------------------
 echo ""
 echo "==> Running integration tests…"
+if [ "$CI_MODE" = true ]; then
+  set +e # Don't stop on test failure, want to print the server logs in that case.
 
-<<<<<<< HEAD
-set +e # Don't stop on test failure, want to print the server logs in that case.
-cargo test -p integration-tests 2>&1
-||||||| 04b067821
-  # nextest's `ci` profile writes a JUnit report the CI job uploads to GitLab.
-  cargo nextest run -P ci -p integration-tests 2>&1
-=======
   # Needed for running the admin CLI in the tests
   # (it's set for the server, which uses a different IP address).
   PG_IP="$(docker inspect -f '{{(index .NetworkSettings.Networks "'harbor_default'").IPAddress}}' harbor-postgres-1 2>/dev/null)"
   export HARBOR_DATABASE_URL="postgres://postgres:testing@${PG_IP}:5432"
   export HARBOR_DATABASE_URL_RO="postgres://postgres:testing@${PG_IP}:5432?options=-c%20default_transaction_read_only=on"
+  export HARBOR_DATABASE_MAX_CONNECTIONS='10'
   S3_IP="$(docker inspect -f '{{(index .NetworkSettings.Networks "'harbor_default'").IPAddress}}' harbor-rustfs-1 2>/dev/null)"
   export HARBOR_CONTENT_BLOB_OS_BUCKET="${HARBOR_CONTENT_BLOB_OS_BUCKET:-polycentric-blobs}"
   export HARBOR_CONTENT_BLOB_OS_ENDPOINT="${HARBOR_CONTENT_BLOB_OS_ENDPOINT:-http://${S3_IP}:9000}"
@@ -283,17 +280,15 @@ cargo test -p integration-tests 2>&1
   export HARBOR_CONTENT_BLOB_OS_ACCESS_KEY="${HARBOR_CONTENT_BLOB_OS_ACCESS_KEY:-rustfsadmin}"
   export HARBOR_CONTENT_BLOB_OS_SECRET_KEY="${HARBOR_CONTENT_BLOB_OS_SECRET_KEY:-rustfsadmin}"
 
-  # nextest's `ci` profile writes a JUnit report the CI job uploads to GitLab.
-  cargo nextest run -P ci -p integration-tests --no-fail-fast 2>&1
->>>>>>> develop
+  cargo test -p integration-tests 2>&1
 
-if [ "$?" != 0 ] && [ "$CI_MODE" = true ]; then
-  cd "$REPO_ROOT"
-  docker compose logs server
-  exit 1
+  if [ "$?" != 0 ]; then
+    cd "$REPO_ROOT"
+    docker compose logs server
+    exit 1
+  fi
+else
+  cargo test -p integration-tests 2>&1
 fi
-
-set -e
-
 echo ""
 echo "==> Tests completed"
