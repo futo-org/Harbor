@@ -65,6 +65,12 @@ export type EncodeResult = {
   uri: string;
   thumbnailUri: string;
   byteSize: number;
+  /**
+   * Releases the result's resources. The pipeline calls this when it discards a result (for
+   * example, when retrying at a lower bitrate). The caller owns the final result and must release
+   * it through the platform's normal disposal path.
+   */
+  dispose?: () => void;
 };
 
 /**

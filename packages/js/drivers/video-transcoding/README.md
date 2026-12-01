@@ -37,3 +37,17 @@ reads headers, then streams decoded frames one-by-one to the encoder. The frame 
 resolution exceeds limits, and the color space will be converted to YUV. The `TranscodeBackend`,
 implemented for each platform, handles the specifics of reading headers and encoding. If the total
 output size of the video exceeds set limits, the video bitrate will be downscaled.
+
+## Testing
+
+For browser testing, you will need to install Playwright. Run the following:
+
+```sh
+pnpm --filter @polycentric/video-transcoding exec playwright install chromium
+```
+
+Then, to start the tests, run the following:
+
+```sh
+pnpm --filter @polycentric/video-transcoding exec vitest run
+```

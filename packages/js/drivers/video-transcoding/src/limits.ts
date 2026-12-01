@@ -65,21 +65,52 @@ export class TranscodeError extends Error {
 }
 
 /**
+ * Estimated bits required for every pixel of every frame for the output H.264 when transcoding
+ * common GIFs. This value should be tuned to match real data when available.
+ */
+const BITS_PER_PIXEL_PER_FRAME = 0.1;
+
+/**
  * Selects an equal-aspect-ratio resolution that fits within `maxOutputSize` limits.
+ *
+ * Rounds down to even dimensions because H.264 4:2:0 requires an even width and height.
  */
 export function calcOutputResolution(
-  _canvasWidth: number,
-  _canvasHeight: number,
-  _maxOutputPixels: number,
+  canvasWidth: number,
+  canvasHeight: number,
+  maxOutputPixels: number,
 ): { width: number; height: number } {
-  throw new Error('calcOutputResolution: not implemented');
+  if (canvasWidth <= 0 || canvasHeight <= 0) {
+    throw new TranscodeError('decode-failed', 'The source has no pixels.');
+  }
+
+  const sourcePixels = canvasWidth * canvasHeight;
+  const scale =
+    sourcePixels <= maxOutputPixels
+      ? 1
+      : Math.sqrt(maxOutputPixels / sourcePixels);
+
+  return {
+    width: Math.max(2, Math.floor((canvasWidth * scale) / 2) * 2),
+    height: Math.max(2, Math.floor((canvasHeight * scale) / 2) * 2),
+  };
 }
 
-/** Select a bitrate that stays under `maxOutputBytes` limits for most videos at `maxFps`. */
+/**
+ * Selects a bitrate from the `BITS_PER_PIXEL_PER_FRAME` estimate, capped at the average bitrate
+ * that fills `limits.maxOutputBytes` over `durationUs`.
+ */
 export function calcBitrate(
-  _width: number,
-  _height: number,
-  _fps: number,
+  width: number,
+  height: number,
+  fps: number,
+  durationUs: number,
+  limits: Pick<TranscodeLimits, 'maxOutputBytes'>,
 ): number {
-  throw new Error('calcBitrate: not implemented');
+  const estimated = width * height * fps * BITS_PER_PIXEL_PER_FRAME;
+  const maxBitrate =
+    durationUs > 0
+      ? (limits.maxOutputBytes * 8 * 1_000_000) / durationUs
+      : Number.POSITIVE_INFINITY;
+  return Math.round(Math.min(estimated, maxBitrate));
 }

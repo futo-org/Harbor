@@ -24,10 +24,16 @@ export const webBackend: TranscodeBackend = {
   async encode({ uri, ...request }: EncodeRequest): Promise<EncodeResult> {
     const blob = await fetchBlob(uri, Number.POSITIVE_INFINITY);
     const { video, thumbnail } = await callWorker('encode', { blob, request });
+    const videoUri = URL.createObjectURL(video);
+    const thumbnailUri = URL.createObjectURL(thumbnail);
     return {
-      uri: URL.createObjectURL(video),
-      thumbnailUri: URL.createObjectURL(thumbnail),
+      uri: videoUri,
+      thumbnailUri,
       byteSize: video.size,
+      dispose: () => {
+        URL.revokeObjectURL(videoUri);
+        URL.revokeObjectURL(thumbnailUri);
+      },
     };
   },
 };
@@ -37,7 +43,9 @@ function callWorker<M extends keyof WorkerMethods>(
   method: M,
   args: WorkerMethods[M]['args'],
 ): Promise<WorkerMethods[M]['result']> {
-  const worker = new Worker(new URL('./transcodeWorker', import.meta.url));
+  const worker = new Worker(new URL('./transcodeWorker', import.meta.url), {
+    type: 'module',
+  });
   return new Promise<WorkerMethods[M]['result']>((resolve, reject) => {
     worker.addEventListener(
       'message',
