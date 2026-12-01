@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["local>harbor/renovate"],
+  "extends": ["local>harbor/renovate", "customManagers:biomeVersions"],
   "minimumReleaseAge": "3 days",
   "packageRules": [
     {

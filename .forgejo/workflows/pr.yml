@@ -205,7 +205,7 @@ jobs:
         with:
           cache: services-db-schema
       - name: Start Postgres
-        run: docker compose up -d --build --wait postgres || docker logs harbor-postgres-1
+        run: docker compose up -d --build --wait postgres || docker logs harbor-postgres
       - name: Install pg_dump
         env:
           DEBIAN_FRONTEND: noninteractive
@@ -225,7 +225,7 @@ jobs:
           docker network connect harbor_default "$(self_container)"
       - name: Set Postgres IP in env vars
         run: |
-          PG_IP="$(docker inspect -f '{{(index .NetworkSettings.Networks "'harbor_default'").IPAddress}}' harbor-postgres-1 2>/dev/null)"
+          PG_IP="$(docker inspect -f '{{(index .NetworkSettings.Networks "'harbor_default'").IPAddress}}' harbor-postgres 2>/dev/null)"
           echo "DB_HOST=${PG_IP}" >> "${FORGEJO_ENV}"
           echo "HARBOR_DATABASE_URL=postgres://${DB_USER}:${DB_PASSWORD}@${PG_IP}:${DB_PORT}" >> "${FORGEJO_ENV}"
           echo "HARBOR_DATABASE_URL_RO=postgres://${DB_USER}:${DB_PASSWORD}@${PG_IP}:${DB_PORT}?options=-c%20default_transaction_read_only=on" >> "${FORGEJO_ENV}"
@@ -347,6 +347,8 @@ jobs:
           install-args: --filter polycentric-app... --filter harbor-browser-extension...
       - name: Biome
         run: pnpm exec biome check apps/harbor apps/harbor-browser-extension --diagnostic-level=error
+      - name: Import cycles
+        run: pnpm --filter polycentric-app lint:cycles
       - name: Browser extension typecheck
         run: pnpm --filter harbor-browser-extension typecheck
       - name: Store listing exports
@@ -393,7 +395,7 @@ jobs:
         with:
           cache: packages-tests
       - name: Tests
-        run: cargo nextest run -P ci -p polycentric-core -p polycentric-common
+        run: cargo test -p polycentric-core -p polycentric-common
       - uses: ./.forgejo/actions/r2-cache
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -421,7 +423,7 @@ jobs:
         with:
           cache: services-tests
       - name: Tests
-        run: cargo nextest run -P ci -p server -p moderation-service -p push-notifications-service -p otlp-service -p grayjay-migrator
+        run: cargo test -p server -p moderation-service -p push-notifications-service -p otlp-service -p grayjay-migrator
       - uses: ./.forgejo/actions/r2-cache
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -498,6 +500,9 @@ jobs:
       # The typed routes (.expo/types) are gitignored; expo start writes them locally.
       - name: Generate typed routes
         run: pnpm -C apps/harbor exec expo customize tsconfig.json
+      # Also gitignored; Metro writes it locally.
+      - name: Generate Storybook requires file
+        run: pnpm -C apps/harbor exec sb-rn-get-stories
       - name: Typecheck
         run: pnpm --filter polycentric-app typecheck
 
@@ -674,6 +679,7 @@ jobs:
       - uses: ./.forgejo/actions/rust-binaries
         with:
           packages: ${{ steps.packages.outputs.packages }}
+          release: false
 
   service-images:
     name: ${{ matrix.label }}

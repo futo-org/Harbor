@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.7/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -33,6 +33,7 @@
       "!packages/js/react-native-sdk/src/uniffi-init.tsx",
       "!apps/harbor/.expo",
       "!apps/harbor/expo-env.d.ts",
+      "!apps/harbor/.rnstorybook/storybook.requires.ts",
       "!packages/rust/rs-core",
       "!packages/js/drivers/js-wasm-browser",
       "!packages/js/drivers/js-wasm-node",
@@ -71,7 +72,10 @@
       }
     }
   ],
-  "plugins": ["./apps/harbor/biome-plugins/no-router-push.grit"],
+  "plugins": [
+    "./apps/harbor/biome-plugins/no-router-push.grit",
+    "./apps/harbor/biome-plugins/no-reanimated-deps.grit"
+  ],
   "javascript": {
     "formatter": {
       "jsxQuoteStyle": "double",
