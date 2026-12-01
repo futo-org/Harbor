@@ -151,8 +151,13 @@ function RootStack() {
             options={transparentScreenOptions}
           />
           <Stack.Screen name="verifications/index" />
-          <Stack.Screen name="verifications/create" />
           <Stack.Screen name="events/index" />
+        </Stack.Protected>
+
+        {/* Account-only, but logged out web keeps the link and prompts to
+            sign up. These routes wrap their screen in `AuthGateScreen`. */}
+        <Stack.Protected guard={isWeb || accountGuard}>
+          <Stack.Screen name="verifications/create" />
         </Stack.Protected>
 
         <Stack.Screen
