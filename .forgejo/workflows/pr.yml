@@ -395,7 +395,7 @@ jobs:
         with:
           cache: packages-tests
       - name: Tests
-        run: cargo nextest run -P ci -p polycentric-core -p polycentric-common
+        run: cargo test -p polycentric-core -p polycentric-common
       - uses: ./.forgejo/actions/r2-cache
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -423,7 +423,7 @@ jobs:
         with:
           cache: services-tests
       - name: Tests
-        run: cargo nextest run -P ci -p server -p moderation-service -p push-notifications-service -p otlp-service -p grayjay-migrator
+        run: cargo test -p server -p moderation-service -p push-notifications-service -p otlp-service -p grayjay-migrator
       - uses: ./.forgejo/actions/r2-cache
         if: ${{ !cancelled() }}
         continue-on-error: true
