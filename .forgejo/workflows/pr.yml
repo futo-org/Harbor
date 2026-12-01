@@ -403,6 +403,7 @@ jobs:
           mode: save
           key: ${{ env.RUST_CACHE_KEY }}
           path: ${{ env.RUST_CACHE_PATHS }}
+          retention-days: 7
 
   rust-services:
     name: Test Rust services
@@ -445,9 +446,9 @@ jobs:
       - uses: ./.forgejo/actions/sdk-artifacts
       - uses: ./.forgejo/actions/setup-pnpm
         with:
-          install-args: --filter @polycentric/js-core...
-      - name: js-core
-        run: pnpm --filter @polycentric/js-core test:ci
+          install-args: --filter @polycentric/js-sdk...
+      - name: js-sdk
+        run: pnpm --filter @polycentric/js-sdk test:ci
 
   scraper:
     name: Test scraper
