@@ -1047,7 +1047,7 @@ importers:
         version: 2.28.0(@noble/hashes@2.4.0)(debug@4.4.3(supports-color@8.1.1))
       metascraper:
         specifier: ^5.50.6
-        version: 5.58.7(@noble/hashes@2.4.0)(debug@4.4.3(supports-color@8.1.1))
+        version: 5.58.10(@noble/hashes@2.4.0)(debug@4.4.3(supports-color@8.1.1))
       metascraper-description:
         specifier: ^5.50.6
         version: 5.58.10(@noble/hashes@2.4.0)(debug@4.4.3(supports-color@8.1.1))
@@ -10703,8 +10703,8 @@ packages:
     resolution: {integrity: sha512-4We9Qt4FMiXu7tt7+QGoVA5NEKl7aNgag+j+AbKGGcpWzmSi+r9t9EzA2psuSDNK/K05OcP/PgLEkeBIOkxavw==}
     engines: {node: '>= 22'}
 
-  metascraper@5.58.7:
-    resolution: {integrity: sha512-BlLnBeqAkiL8gGi2wgnIyRsJpHewE4psWhMIMdORDBDoeDstg5tlupllFTM/BDLIh92wFJRLoJYZLty3cv+YaA==}
+  metascraper@5.58.10:
+    resolution: {integrity: sha512-suCwS06TnAu2MM4ZuyZ8vtaVUPsF6t0Y55dwHpd0bDqV3mGrOPVFafs1d451kc8JVQTQNDtxVuusaRbMQGBqjQ==}
     engines: {node: '>= 22'}
 
   methods@1.1.2:
@@ -26765,9 +26765,9 @@ snapshots:
       - canvas
       - debug
 
-  metascraper@5.58.7(@noble/hashes@2.4.0)(debug@4.4.3(supports-color@8.1.1)):
+  metascraper@5.58.10(@noble/hashes@2.4.0)(debug@4.4.3(supports-color@8.1.1)):
     dependencies:
-      '@metascraper/helpers': 5.58.7(@noble/hashes@2.4.0)(debug@4.4.3(supports-color@8.1.1))
+      '@metascraper/helpers': 5.58.10(@noble/hashes@2.4.0)(debug@4.4.3(supports-color@8.1.1))
       cheerio: 1.2.0
       debug-logfmt: 1.4.15(debug@4.4.3(supports-color@8.1.1))
       whoops: 5.1.4
