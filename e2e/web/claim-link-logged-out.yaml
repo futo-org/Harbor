@@ -12,6 +12,22 @@ name: Logged out, a claim link prompts to sign up and opens its form after
     script: return location.pathname + location.search
     output: href
 - assertTrue: ${href === '/verifications/create?claim=Skill&skill=Sailing'}
+# The prompt covers the sidebar's signup button, which is the one the next
+# step taps, so close it first
+- evalBrowserScript:
+    script: |
+      window.signupLinks = document.querySelectorAll('a[href^="/signup"]').length;
+      return true;
+- pressKey: Escape
+- evalBrowserScript:
+    script: |
+      const count = () => document.querySelectorAll('a[href^="/signup"]').length;
+      for (let i = 0; i < 50 && count() >= window.signupLinks; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      return count() === window.signupLinks - 1;
+    output: promptClosed
+- assertTrue: ${promptClosed}
 - runFlow: ../steps/create-identity.yaml
 # Signing up lands back on the link, with its form prefilled
 - extendedWaitUntil:
