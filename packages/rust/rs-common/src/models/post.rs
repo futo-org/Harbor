@@ -25,7 +25,7 @@ impl Validate for Post {
             errors,
             |err| map_err(ValidationError::Text(err)),
             StringConfig {
-                max_len: Some(2000),
+                max_len: Some(5000),
                 ..Default::default()
             },
         );
