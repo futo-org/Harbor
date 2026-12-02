@@ -36,9 +36,9 @@ export function ExtensionSiteConsent({ canPost }: { canPost: boolean }) {
               Show Harbor posts about the pages you&apos;re on?
             </Text>
             <Text color="secondary">
-              To find them, Harbor has to send each page&apos;s address to its
-              server. Nothing is sent until you choose. You can review or change
-              your choice anytime in the{' '}
+              To find them, Harbor has to send each page&apos;s address to the
+              servers you&apos;ve chosen. Nothing is sent until you choose. You
+              can review or change your choice anytime in the{' '}
               <Text
                 color="accent"
                 role="link"
@@ -51,7 +51,7 @@ export function ExtensionSiteConsent({ canPost }: { canPost: boolean }) {
           </View>
           <View style={styles.choices}>
             <Button
-              title="Everywhere"
+              title="Always"
               fullWidth
               onPress={() => approve('everywhere')}
             />
@@ -104,14 +104,16 @@ const useStyles = createThemedStyles((theme, define) =>
       theme.atoms.backdrop.modal,
     ],
     intro: [
-      Atoms.flex_row,
-      Atoms.align_center,
+      Atoms.w_full,
+      // As `ExtensionLoginSheet`.
+      { maxWidth: 500 },
+      Atoms.self_center,
       Atoms.gap_lg,
       Atoms.p_xl,
       Atoms.rounded_xl,
       theme.atoms.box.primary.bg,
     ],
-    question: [Atoms.flex_1, Atoms.gap_sm],
+    question: Atoms.gap_sm,
     choices: Atoms.gap_sm,
   }),
 );
