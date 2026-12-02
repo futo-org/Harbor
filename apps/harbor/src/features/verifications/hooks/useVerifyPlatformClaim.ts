@@ -67,7 +67,7 @@ export function platformClaimParts(
  * profile has the token, publish the claim, then have the servers verify it.
  */
 export default function useVerifyPlatformClaim() {
-  const { client, actor } = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const createClaim = useCreateClaim();
   const [isPending, setPending] = useState(false);
 
@@ -83,7 +83,7 @@ export default function useVerifyPlatformClaim() {
       if (isPending) {
         throw 'Already pending';
       }
-      if (!actor) throw new Error('No active identity');
+      const actor = requireActor();
       setPending(true);
       try {
         const url = normalizeProfileUrl(profileUrl);

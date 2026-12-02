@@ -31,7 +31,7 @@ type PostActions = {
  * reporting, etc.
  */
 export default function usePostActions(post: PostData): PostActions {
-  const { client, actor } = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const segments = useSegments();
 
   const { identityId, keyFingerprint, sequence } = useLocalSearchParams<{
@@ -43,7 +43,7 @@ export default function usePostActions(post: PostData): PostActions {
   // Tombstone the event identified by `hexEventKey` (a FEED-collection
   // Delete referencing it).
   const deleteEventAtKey = async (hexEventKey: string) => {
-    if (!actor) throw new Error('No active identity');
+    const actor = requireActor();
     const eventKey = v2.EventKey.fromBinary(hexToBytes(hexEventKey));
     const deleteContent = v2.Content.create({
       contentBody: {

@@ -10,7 +10,7 @@ import { ServerAlreadyAddedError } from '@polycentric/react-native-sdk';
 import { useState } from 'react';
 
 export function useServerSettings() {
-  const { client, actor } = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const { identity, identityKey } = useCurrentIdentity();
   const toast = useToast();
 
@@ -18,8 +18,8 @@ export function useServerSettings() {
   // so we read from useCurrentIdentity().
   // However, we perform our actions on snapshotted actor, so we need to ensure
   // they are not out of sync before we make changes.
-  const requireActor = () => {
-    if (!actor) throw new Error('No active identity');
+  const requireMatchingActor = () => {
+    const actor = requireActor();
     if (actor.identity !== identityKey) {
       throw new Error('Active identity changed');
     }
@@ -42,7 +42,7 @@ export function useServerSettings() {
     setIsBusy(true);
     setAddError(null);
     try {
-      await requireActor().identityMutator.addServer(url);
+      await requireMatchingActor().identityMutator.addServer(url);
       invalidateAllQueries(client);
       toast.success('Server added');
       return true;
@@ -69,7 +69,7 @@ export function useServerSettings() {
     if (!ok) return;
     setIsBusy(true);
     try {
-      await requireActor().identityMutator.removeServer(server);
+      await requireMatchingActor().identityMutator.removeServer(server);
       invalidateAllQueries(client);
       toast.success('Server removed');
     } catch (err) {

@@ -8,7 +8,11 @@ const mockActor = {
   sync: jest.fn().mockResolvedValue(0),
 };
 jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
-  usePolycentric: () => ({ client: {}, actor: mockActor }),
+  usePolycentric: () => ({
+    client: {},
+    actor: mockActor,
+    requireActor: () => mockActor,
+  }),
 }));
 jest.mock('../lib/updateProfile', () => ({
   updateProfile: jest.fn().mockResolvedValue(undefined),

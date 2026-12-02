@@ -39,7 +39,7 @@ export default function useBanList(
   query: string,
   enabled: boolean,
 ): BanListState {
-  const { client, actor } = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const [pageIndex, setPageIndex] = useState<number>(0);
 
   // `after` cursor for each page index; index 0 is the unpaged first
@@ -96,7 +96,7 @@ export default function useBanList(
   }, [result.isLoading, hasNext, pageIndex]);
 
   const unban = async (identity: string) => {
-    if (!actor) throw new Error('No active identity');
+    const actor = requireActor();
     await actor.setBanStatus(server, identity, false);
     // The rust-side cache for this page still holds the unbanned
     // identity; drop it so the next fan-out re-asks the server.

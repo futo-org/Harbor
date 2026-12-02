@@ -19,7 +19,11 @@ let mockIdentityKey: string | null = 'me';
 
 jest.mock('@/src/common/lib/polycentric-hooks', () => ({
   DEFAULT_SEED_SERVERS: ['https://seed-a.example', 'https://seed-b.example'],
-  usePolycentric: () => ({ client: mockClient, actor: mockActor }),
+  usePolycentric: () => ({
+    client: mockClient,
+    actor: mockActor,
+    requireActor: () => mockActor,
+  }),
   useCurrentIdentity: () => ({
     identity: mockIdentity,
     identityKey: mockIdentityKey,

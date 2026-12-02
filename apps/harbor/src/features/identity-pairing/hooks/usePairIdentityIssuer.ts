@@ -67,7 +67,7 @@ type IssuerState = StageState & {
 };
 
 export function usePairIdentityIssuer(): PairIdentityIssuerHookResult {
-  const { client, actor } = usePolycentric();
+  const { client, requireActor } = usePolycentric();
 
   const initialState: IssuerState = {
     canceled: false,
@@ -108,7 +108,7 @@ export function usePairIdentityIssuer(): PairIdentityIssuerHookResult {
 
   const approve = async (claimer: string, asRotation: boolean) => {
     if (stateRef.current.stage !== 'polling') return;
-    if (!actor) throw new Error('No active identity');
+    const actor = requireActor();
 
     stateRef.current = {
       ...stateRef.current,
@@ -197,7 +197,7 @@ export function usePairIdentityIssuer(): PairIdentityIssuerHookResult {
     };
 
     const createAndWatchSession = async () => {
-      if (!actor) throw new Error('No active identity');
+      const actor = requireActor();
 
       const server = actor.servers.at(0);
       if (!server) {

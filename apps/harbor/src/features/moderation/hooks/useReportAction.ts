@@ -3,7 +3,7 @@ import { COLLECTION, v2, SyncStrategy } from '@polycentric/react-native-sdk';
 import { useState } from 'react';
 
 export default function useReportAction() {
-  const { actor } = usePolycentric();
+  const { requireActor } = usePolycentric();
 
   const [isPending, setPending] = useState<boolean>(false);
 
@@ -21,7 +21,7 @@ export default function useReportAction() {
       if (isPending) {
         throw 'Already pending';
       }
-      if (!actor) throw new Error('No active identity');
+      const actor = requireActor();
       setPending(true);
 
       const eventKey = v2.EventKey.fromBinary(hexToBytes(eventId));

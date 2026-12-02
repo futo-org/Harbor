@@ -77,7 +77,7 @@ export function useComposer({
   attachOnMount = false,
   onClose,
 }: UseComposerArgs) {
-  const { client, actor } = usePolycentric();
+  const { client, actor, requireActor } = usePolycentric();
   const currentIdentityKey = actor?.identity ?? null;
 
   const onPostCreatedRef = useRef(onPostCreated);
@@ -202,7 +202,7 @@ export function useComposer({
     setError(null);
     setSubmitting(true);
     try {
-      if (!actor) throw new Error('No active identity');
+      const actor = requireActor();
 
       const imageSets = await resolveImageSets();
 
@@ -294,7 +294,7 @@ export function useComposer({
     attachments,
     submitting,
     client,
-    actor,
+    requireActor,
     isReply,
     quote,
     quotesPost,

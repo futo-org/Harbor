@@ -7,7 +7,7 @@ import { useState } from 'react';
 // Verify a claim as the current identity by publishing a VerificationVerify
 // event referencing the claim.
 export default function useVerifyClaim() {
-  const { client, actor } = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const [isPending, setPending] = useState(false);
   const toast = useToast();
 
@@ -22,7 +22,7 @@ export default function useVerifyClaim() {
       if (isPending) {
         throw 'Already pending';
       }
-      if (!actor) throw new Error('No active identity');
+      const actor = requireActor();
       setPending(true);
       try {
         const claimEventKey = v2.EventKey.fromBinary(hexToBytes(claimId));

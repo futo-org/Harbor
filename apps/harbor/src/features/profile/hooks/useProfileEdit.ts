@@ -39,7 +39,7 @@ export function useProfileEdit(
   profile: ProfileRef,
   identityKey: string,
 ): ProfileEditState {
-  const { client, actor } = usePolycentric();
+  const { client, requireActor } = usePolycentric();
 
   const [editing, setEditing] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
@@ -70,7 +70,7 @@ export function useProfileEdit(
   const handleSave = useCallback(async (): Promise<boolean> => {
     setSaving(true);
     try {
-      if (!actor) throw new Error('No active identity');
+      const actor = requireActor();
 
       // Verify a non-empty alias actually points back to this identity before
       // committing — otherwise the saved alias would never verify on view, and
@@ -110,7 +110,7 @@ export function useProfileEdit(
     }
   }, [
     client,
-    actor,
+    requireActor,
     identityKey,
     nameDraft,
     descriptionDraft,

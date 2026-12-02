@@ -58,7 +58,7 @@ export function useImageAttachments({
   disabled,
   setError,
 }: UseImageAttachmentsArgs) {
-  const { actor } = usePolycentric();
+  const { actor, requireActor } = usePolycentric();
 
   // In-flight (or completed) image processing+upload promises, keyed by
   // attachment id. We start the work as soon as an image is attached so the
@@ -176,8 +176,8 @@ export function useImageAttachments({
   // blob body is usually already on the server. Await those cached promises;
   // fall back to a fresh run if one is missing or previously failed (the catch
   // in `startUpload` evicts failures).
-  const resolveImageSets = useCallback((): Promise<v2.ImageSet[]> => {
-    if (!actor) return Promise.reject(new Error('No active identity'));
+  const resolveImageSets = useCallback(async (): Promise<v2.ImageSet[]> => {
+    const actor = requireActor();
 
     return Promise.all(
       getAttachments().map(
@@ -186,7 +186,7 @@ export function useImageAttachments({
           processAndUploadImage(actor, a.uri, IMAGE_OPTIONS),
       ),
     );
-  }, [getAttachments, actor]);
+  }, [getAttachments, requireActor]);
 
   return {
     attachDisabled,

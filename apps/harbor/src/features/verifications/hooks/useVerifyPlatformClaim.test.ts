@@ -1,7 +1,11 @@
 const mockClient = {};
 const mockActor = { identity: 'me-key', client: mockClient };
 jest.mock('@/src/common/lib/polycentric-hooks', () => ({
-  usePolycentric: () => ({ client: mockClient, actor: mockActor }),
+  usePolycentric: () => ({
+    client: mockClient,
+    actor: mockActor,
+    requireActor: () => mockActor,
+  }),
 }));
 
 jest.mock('@/src/common/query/hooks/useQuery', () => ({

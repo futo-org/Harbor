@@ -53,7 +53,7 @@ export async function publishVerifierBotTargets(
 
 // Request verification of an existing claim from a specific identity.
 export default function useRequestVerification() {
-  const { client, actor } = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const [isPending, setPending] = useState(false);
 
   return {
@@ -70,7 +70,7 @@ export default function useRequestVerification() {
       if (isPending) {
         throw 'Already pending';
       }
-      if (!actor) throw new Error('No active identity');
+      const actor = requireActor();
       setPending(true);
       try {
         const claimEventKey = v2.EventKey.fromBinary(hexToBytes(claimId));

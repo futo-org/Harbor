@@ -16,7 +16,7 @@ import type { DecodedClaim } from './useClaimById';
 
 // Remove a requested verifier from the current identity's own claim.
 export default function useRemoveVerifier(claim: DecodedClaim) {
-  const { client, actor } = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const [isPending, setPending] = useState(false);
 
   return {
@@ -25,7 +25,7 @@ export default function useRemoveVerifier(claim: DecodedClaim) {
       if (isPending) {
         throw 'Already pending';
       }
-      if (!actor) throw new Error('No active identity');
+      const actor = requireActor();
       setPending(true);
       try {
         await removeVerifier(actor, claim.id, verifier);

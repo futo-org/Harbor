@@ -32,12 +32,12 @@ export async function deleteClaim(
 
 // Actions for a verification claim (currently just delete).
 export default function useClaimActions(claim: DecodedClaim) {
-  const { client, actor } = usePolycentric();
+  const { client, requireActor } = usePolycentric();
 
   // Tombstone the claim, refresh the creator's list, and leave the
   // now-deleted claim's screen.
   const deleteAsync = async () => {
-    if (!actor) throw new Error('No active identity');
+    const actor = requireActor();
     await deleteClaim(actor, claim.id);
 
     invalidateQuery(client, ['claims-list', claim.identity]);

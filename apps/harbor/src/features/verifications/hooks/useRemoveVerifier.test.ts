@@ -32,6 +32,10 @@ jest.mock('@/src/common/lib/polycentric-hooks', () => {
     usePolycentric: () => ({
       client: mockClient,
       actor: mockSignedIn ? mockActor : null,
+      requireActor: () => {
+        if (!mockSignedIn) throw new Error('No active identity');
+        return mockActor;
+      },
     }),
     decodeBundle: helpers.decodeBundle,
     eventKeyId: helpers.eventKeyId,

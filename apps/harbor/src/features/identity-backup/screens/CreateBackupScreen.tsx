@@ -33,9 +33,7 @@ type NewBackupState =
 /**
  * Rotate the identity's recovery key and prepare a backup for export.
  */
-async function createNewBackup(actor: PolycentricActor | null) {
-  if (!actor) throw new Error('Must be signed in to create a backup');
-
+async function createNewBackup(actor: PolycentricActor) {
   await actor.sync(SyncStrategy.PARTIAL_PULL);
 
   const privateKey = await actor.identityMutator.rotateRecoveryKey();
@@ -76,7 +74,7 @@ export default function CreateBackupScreen() {
     return () => clearTimeout(timeout);
   }, [state.stage]);
 
-  const { client, actor } = usePolycentric();
+  const { client, actor, requireActor } = usePolycentric();
   const [hadExisting] = useState(() => {
     const identityKey = actor?.identity;
     if (!identityKey) return false;
@@ -92,7 +90,7 @@ export default function CreateBackupScreen() {
 
         void (async () => {
           try {
-            const newBackup = await createNewBackup(actor);
+            const newBackup = await createNewBackup(requireActor());
             setState({
               stage: 'ready',
               saveAttempted: false,

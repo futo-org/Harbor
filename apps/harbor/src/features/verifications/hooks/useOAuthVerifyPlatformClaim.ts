@@ -65,7 +65,7 @@ export async function oauthSignIn(
  * claim for the authenticated account, then have the server verify it.
  */
 export default function useOAuthVerifyPlatformClaim() {
-  const { client, actor } = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const createClaim = useCreateClaim();
   const [isPending, setPending] = useState(false);
 
@@ -75,7 +75,7 @@ export default function useOAuthVerifyPlatformClaim() {
       if (isPending) {
         throw 'Already pending';
       }
-      if (!actor) throw new Error('No active identity');
+      const actor = requireActor();
       setPending(true);
       try {
         const { server, username, token } = await oauthSignIn(platform);

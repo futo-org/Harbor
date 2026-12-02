@@ -20,7 +20,7 @@ export interface ClaimRef {
 }
 
 export default function useCreateClaim() {
-  const { client, actor } = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   // When set, the fresh claim is targeted at this identity for verification.
   const { requestFrom } = useClaimCreateOptions();
 
@@ -43,7 +43,7 @@ export default function useCreateClaim() {
       if (isPending) {
         throw 'Already pending';
       }
-      if (!actor) throw new Error('No active identity');
+      const actor = requireActor();
       setPending(true);
 
       try {

@@ -33,7 +33,7 @@ export interface ReportsState {
  * Each action goes to the server the report came from.
  */
 export default function useReports(status: v2.ReportStatus): ReportsState {
-  const { client, actor } = usePolycentric();
+  const { client, actor, requireActor } = usePolycentric();
   const { moderatedServers: servers, isLoading: serversLoading } =
     useModerationStatus();
 
@@ -110,7 +110,7 @@ export default function useReports(status: v2.ReportStatus): ReportsState {
       return;
     }
     const target = report.target;
-    if (!actor) throw new Error('No active identity');
+    const actor = requireActor();
     await actor.deleteContent(server, target);
     patchCache(
       server,
@@ -125,7 +125,7 @@ export default function useReports(status: v2.ReportStatus): ReportsState {
   const banAuthor = async ({ server, report }: ServerReport) => {
     if (!report.target) return;
     const author = report.target.identity;
-    if (!actor) throw new Error('No active identity');
+    const actor = requireActor();
     await actor.setBanStatus(server, author, true);
     patchCache(
       server,
@@ -138,7 +138,7 @@ export default function useReports(status: v2.ReportStatus): ReportsState {
     { server, report }: ServerReport,
     newStatus: v2.ReportStatus,
   ) => {
-    if (!actor) throw new Error('No active identity');
+    const actor = requireActor();
     await actor.resolveReport(server, report.reportId, newStatus);
     patchCache(server, (row) => row.reportId === report.reportId, newStatus);
   };

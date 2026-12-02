@@ -23,7 +23,7 @@ type CalendarEventMenuProps = { event: CalendarEventData };
 /** Links for everyone. Delete for the creator, report for everyone else */
 export function CalendarEventMenu({ event }: CalendarEventMenuProps) {
   const { theme } = useTheme();
-  const { actor } = usePolycentric();
+  const { actor, requireActor } = usePolycentric();
   const isHost = actor?.identity === event.identity;
   const openReportSheet = useReportSheetStore((s) => s.openFor);
   const openClaimLinkShareSheet = useClaimLinkShareSheetStore(
@@ -38,7 +38,7 @@ export function CalendarEventMenu({ event }: CalendarEventMenuProps) {
         style: 'destructive',
         onPress: async () => {
           try {
-            if (!actor) throw new Error('No active identity');
+            const actor = requireActor();
             await deleteCalendarEvent(actor, event.id);
             toast.success('Event deleted');
             if (router.canGoBack()) router.back();

@@ -11,7 +11,7 @@ import { publishVerifierBotTargets } from './useRequestVerification';
  * profile; OAuth platforms run the sign-in again.
  */
 export default function useRequestPlatformVerification() {
-  const { client, actor } = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const [isPending, setPending] = useState(false);
 
   return {
@@ -26,7 +26,7 @@ export default function useRequestPlatformVerification() {
       if (isPending) {
         throw 'Already pending';
       }
-      if (!actor) throw new Error('No active identity');
+      const actor = requireActor();
       setPending(true);
       try {
         const types = (await verifierApi.platformVerifiers()).get(

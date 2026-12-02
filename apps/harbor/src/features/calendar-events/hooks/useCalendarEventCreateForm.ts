@@ -11,7 +11,7 @@ import { useCoverPhoto } from './useCoverPhoto';
 
 /** State and submit for the create event form */
 export function useCalendarEventCreateForm() {
-  const { actor } = usePolycentric();
+  const { actor, requireActor } = usePolycentric();
   const [form, setForm] = useState(EMPTY_CALENDAR_EVENT_FORM);
   const [error, setError] = useState<string | null>(null);
   const [isPending, setPending] = useState(false);
@@ -43,7 +43,7 @@ export function useCalendarEventCreateForm() {
     setPending(true);
 
     try {
-      if (!actor) throw new Error('No active identity');
+      const actor = requireActor();
       const [image] = await coverPhoto.resolveImageSets();
 
       return await createCalendarEvent(actor, { ...result.event, image });
