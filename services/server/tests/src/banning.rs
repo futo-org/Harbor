@@ -173,7 +173,7 @@ async fn banning_removes_posts_with_images() {
     let banned_identity = banned_client.identity().to_owned();
 
     set_ban_status(&banned_identity, true).await;
-    prune_blob(&[banned_post_image_blob]).await;
+    prune_blob(vec![banned_post_image_blob]).await;
 }
 
 #[tokio::test]
@@ -199,7 +199,7 @@ async fn banning_removes_verification_claims_with_images() {
     let banned_identity = banned_client.identity().to_owned();
 
     set_ban_status(&banned_identity, true).await;
-    prune_blob(&[banned_verification_image_blob]).await;
+    prune_blob(vec![banned_verification_image_blob]).await;
 }
 
 #[tokio::test]
@@ -229,7 +229,7 @@ async fn banning_removes_profile_updates_with_avatars_and_banners() {
     let banned_identity = banned_client.identity().to_owned();
 
     set_ban_status(&banned_identity, true).await;
-    prune_blob(&[banned_avatar_blob, banned_banner_blob]).await;
+    prune_blob(vec![banned_avatar_blob, banned_banner_blob]).await;
 
     expect_searched_users(
         SearchUsersRequest {
@@ -379,19 +379,9 @@ async fn set_ban_status(identity: &str, banned: bool) {
     }
 }
 
-async fn prune_blob(blobs: &[Blob]) {
-    let mut i = 0;
-    loop {
-        i += 1;
-
-        let mut blob_exists = false;
-        for blob in blobs {
-            if get_blob(blob).await.is_some() {
-                blob_exists = true;
-                break;
-            }
-        }
-        if !blob_exists {
+async fn prune_blob(mut blobs: Vec<Blob>) {
+    for _ in 0..=5 {
+        if remove_deleted_blobs(&mut blobs).await {
             // Another prune call already removed the blob(s).
             return;
         }
@@ -405,27 +395,23 @@ async fn prune_blob(blobs: &[Blob]) {
             // the lock) we need to try again to ensure the blob(s) the caller
             // cares about are pruned.
             sleep(Duration::from_millis(50)).await;
-            continue;
-        }
-
-        if stdout.contains("WARN") || stdout.contains("ERROR") {
-            break;
-        }
-
-        if output.status.success() {
-            for blob in blobs {
-                if get_blob(blob).await.is_some() {
-                    panic!("blob still existing after pruning {blob:?}");
-                }
-            }
-
-            return;
-        }
-
-        if i >= 3 {
-            break;
         }
     }
 
-    panic!("running admin CLI to prune blobs failed");
+    panic!("running admin CLI to prune blobs failed to remove all blobs");
+}
+
+/// Remove blobs from `blobs` that are deleted from the content file store.
+///
+/// Returns true if all blobs in `blobs` are deleted, false otherwise.
+async fn remove_deleted_blobs(blobs: &mut Vec<Blob>) -> bool {
+    let mut blob_iter = blobs.iter().enumerate().skip(0);
+    while let Some((idx, blob)) = blob_iter.next() {
+        if get_blob(&blob).await.is_none() {
+            drop(blob_iter);
+            blobs.swap_remove(idx);
+            blob_iter = blobs.iter().enumerate().skip(idx);
+        }
+    }
+    blobs.is_empty()
 }

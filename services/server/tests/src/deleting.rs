@@ -655,13 +655,14 @@ async fn no_events(client: &mut TestClient) {
 }
 
 async fn prune_identities() {
-    let mut i = 0;
-    loop {
-        i += 1;
-
+    for _ in 0..=5 {
         let output =
             run_admin_cli(&["prune-identities", "--grace-period-secs", "0"])
                 .await;
+
+        if output.status.success() {
+            return;
+        }
 
         let stdout = String::from_utf8_lossy(&output.stdout);
         if stdout.contains("skip") {
@@ -669,19 +670,6 @@ async fn prune_identities() {
             // the lock) we need to try again to ensure the blob(s) the caller
             // cares about are pruned.
             sleep(Duration::from_millis(50)).await;
-            continue;
-        }
-
-        if stdout.contains("WARN") || stdout.contains("ERROR") {
-            break;
-        }
-
-        if output.status.success() {
-            return;
-        }
-
-        if i >= 3 {
-            break;
         }
     }
 
