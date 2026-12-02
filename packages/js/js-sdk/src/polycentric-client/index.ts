@@ -6,9 +6,11 @@ export { IdentityManager } from './identity-manager';
 export type {
   IdentityState,
   PublishArgs,
-  IdentityUpdate,
   IdentityDraft,
 } from './identity-manager';
+
+export { IdentityMutator } from './identity-mutator';
+export type { IdentityUpdate } from './identity-mutator';
 
 export { LoginManager } from './login-manager';
 export type { PendingLogin, SignupInfo } from './login-manager';

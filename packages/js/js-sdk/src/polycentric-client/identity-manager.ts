@@ -1,6 +1,5 @@
 import { ed25519 } from '@noble/curves/ed25519.js';
-import { COLLECTION, KEY_TYPE, SyncStrategy } from '../constants';
-import { ServerAlreadyAddedError } from '../errors';
+import { KEY_TYPE } from '../constants';
 import type { PolycentricClient } from './polycentric-client';
 import * as Proto from '../proto/v2';
 import { bytesEqual } from '../utils/bytes';
@@ -42,12 +41,6 @@ export interface PublishArgs {
   recoverySignature?: Uint8Array | null;
 }
 
-/** Information about a published identity event. */
-export interface IdentityUpdate {
-  identityKey: string;
-  signedEvent: Proto.SignedEvent;
-}
-
 /** New, unpublished identity content. */
 export interface IdentityDraft {
   identity: Proto.Identity;
@@ -55,8 +48,7 @@ export interface IdentityDraft {
 }
 
 /**
- * IdentityManager owns identity lifecycle operations — publishing, key
- * rotation — and the authorization checks that go with them.
+ * IdentityManager contains general identity helpers for the client.
  */
 export class IdentityManager {
   static keysEqual(a: Proto.PublicKey, b: Proto.PublicKey): boolean {
@@ -116,65 +108,6 @@ export class IdentityManager {
     return { identity, content };
   }
 
-  /**
-   * Resolves the current actor's identity state.
-   * Throws if there is no current actor or its chain can't be resolved.
-   */
-  private resolveActiveIdentity(): IdentityState {
-    const identity = this.client.currentActor?.identity;
-
-    const state = identity ? this.resolveIdentity(identity) : null;
-    if (!state) throw new Error('No active identity');
-
-    return state;
-  }
-
-  /**
-   * Publish an update to the current identity state.
-   * The identity key passed in must match the client's active identity.
-   */
-  async publishUpdate(
-    args: PublishArgs & { identityKey: string },
-  ): Promise<IdentityUpdate> {
-    const { identityKey } = args;
-    const actor = this.client.currentActor;
-
-    // Require the active login to match what we expect
-    if (!actor || actor.identity !== identityKey) {
-      throw new Error('Active login does not match update request');
-    }
-
-    // Check authorization
-    const oldHead = this.resolveIdentity(identityKey);
-    if (!oldHead) throw new Error('No existing identity chain to extend');
-
-    const isAuthorized = oldHead.rotationKeys.some((key) =>
-      IdentityManager.keysEqual(key, actor.keyPair.publicKey),
-    );
-
-    if (!isAuthorized) {
-      throw new Error('This keypair is not authorized for identity rotation');
-    }
-
-    // Create event/content
-    const { content } = this.draftIdentityContent(args);
-
-    // Persist locally
-    const { signedEvent } = await actor.createEvent({
-      collection: COLLECTION.IDENTITY,
-      content,
-    });
-
-    // Ensure our server list is up to date with the latest identity state
-    actor.refreshServers();
-
-    // Push to servers
-    // Push errors are currently swallowed
-    await actor.sync(SyncStrategy.PARTIAL_PUSH);
-
-    return { identityKey, signedEvent };
-  }
-
   isRotationKeyForIdentity(
     identityKey: string,
     publicKey: Proto.PublicKey,
@@ -187,148 +120,13 @@ export class IdentityManager {
   }
 
   /**
-   * Adds a signing key to the current identity and publishes the updated document.
-   */
-  async addSigningKey(publicKey: Proto.PublicKey): Promise<Proto.SignedEvent> {
-    const state = this.resolveActiveIdentity();
-
-    const signingKeys = [...state.signingKeys, publicKey];
-    const { signedEvent } = await this.publishUpdate({ ...state, signingKeys });
-    return signedEvent;
-  }
-
-  /**
-   * Removes a signing key from the current identity and publishes the updated document.
-   */
-  async removeSigningKey(
-    publicKey: Proto.PublicKey,
-  ): Promise<Proto.SignedEvent> {
-    const state = this.resolveActiveIdentity();
-
-    const signingKeys = state.signingKeys.filter(
-      (k) => !IdentityManager.keysEqual(k, publicKey),
-    );
-    const { signedEvent } = await this.publishUpdate({ ...state, signingKeys });
-    return signedEvent;
-  }
-
-  /**
-   * Adds a rotation key to the current identity and publishes the updated document.
-   */
-  async addRotationKey(publicKey: Proto.PublicKey): Promise<Proto.SignedEvent> {
-    const state = this.resolveActiveIdentity();
-
-    const keyExists = state.rotationKeys.some((k) =>
-      IdentityManager.keysEqual(k, publicKey),
-    );
-    if (keyExists) {
-      throw new Error('Rotation key already exists');
-    }
-
-    const rotationKeys = [...state.rotationKeys, publicKey];
-    const { signedEvent } = await this.publishUpdate({
-      ...state,
-      rotationKeys,
-    });
-    return signedEvent;
-  }
-
-  /**
-   * Removes a rotation key from the current identity and publishes the updated document.
-   */
-  async removeRotationKey(
-    publicKey: Proto.PublicKey,
-  ): Promise<Proto.SignedEvent> {
-    const state = this.resolveActiveIdentity();
-
-    const rotationKeys = state.rotationKeys.filter(
-      (k) => !IdentityManager.keysEqual(k, publicKey),
-    );
-    const { signedEvent } = await this.publishUpdate({
-      ...state,
-      rotationKeys,
-    });
-    return signedEvent;
-  }
-
-  /**
-   * Adds a server to the current identity document and publishes the update.
-   * Calls the server's `GetInfo` first — an unreachable server is not added.
-   */
-  async addServer(url: string): Promise<Proto.SignedEvent> {
-    const state = this.resolveActiveIdentity();
-
-    // An identity that has never configured its list starts from the
-    // client's seed servers.
-    const servers = state.servers ?? this.client.seedServers;
-    if (servers.includes(url)) {
-      throw new ServerAlreadyAddedError();
-    }
-
-    await this.client.core.getServerInfo(url);
-
-    const { signedEvent } = await this.publishUpdate({
-      ...state,
-      servers: [...servers, url],
-    });
-    return signedEvent;
-  }
-
-  /**
-   * Removes a server from the current identity document and publishes the
-   * update.
-   */
-  async removeServer(url: string): Promise<Proto.SignedEvent> {
-    const state = this.resolveActiveIdentity();
-
-    const current = state.servers ?? this.client.seedServers;
-    const servers = current.filter((s) => s !== url);
-    if (servers.length === current.length) {
-      throw new Error('Server not found');
-    }
-
-    const { signedEvent } = await this.publishUpdate({ ...state, servers });
-    return signedEvent;
-  }
-
-  /**
-   * Generate a new recovery keypair for the active identity and publish
-   * a new identity event with it.
-   * Returns the private key so it can be saved.
-   */
-  async rotateRecoveryKey(): Promise<Proto.PrivateKey> {
-    const state = this.resolveActiveIdentity();
-
-    const keyType = KEY_TYPE.ED25519;
-
-    // Generate new key pair for recovery
-    const { privateKey, publicKey } =
-      await this.client.crypto.generateKeyPair(keyType);
-
-    // Try persisting a identity new event locally and publishing it to servers
-    await this.publishUpdate({
-      ...state,
-      recoveryKey: { keyType, key: publicKey },
-    });
-
-    return { keyType, key: privateKey };
-  }
-
-  /**
    * Returns whether `privateKey` is the corresponding private key to the
-   * recovery public key stored on `identityKey`, defaulting to the active
-   * identity.
+   * recovery public key stored for `identityKey`.
    */
-  checkRecoveryKey(
-    privateKey: Proto.PrivateKey,
-    identityKey?: string,
-  ): boolean {
+  checkRecoveryKey(privateKey: Proto.PrivateKey, identityKey: string): boolean {
     if (privateKey.keyType !== KEY_TYPE.ED25519) return false;
 
-    const identity = identityKey ?? this.client.currentActor?.identity;
-    if (!identity) return false;
-
-    const recoveryKey = this.resolveIdentity(identity)?.recoveryKey;
+    const recoveryKey = this.resolveIdentity(identityKey)?.recoveryKey;
     if (!recoveryKey || recoveryKey.keyType !== KEY_TYPE.ED25519) return false;
 
     let derived: Uint8Array;

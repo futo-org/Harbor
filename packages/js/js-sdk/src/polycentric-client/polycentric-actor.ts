@@ -1,4 +1,5 @@
 import { ContentManager } from './content-manager';
+import { IdentityMutator } from './identity-mutator';
 import type { ServerPushResult } from './event-service';
 import type { PolycentricClient } from './polycentric-client';
 import type {
@@ -34,6 +35,9 @@ export class PolycentricActor {
   /** The login passed to rs-core to authenticate as this actor. */
   public readonly login: Login;
 
+  /** Publishes new events to this actor's identity chain. */
+  public readonly identityMutator: IdentityMutator;
+
   /**
    * Create a new actor with its fields set as specified by the args.
    * Most callers should obtain an actor instance from the polycentric client
@@ -47,6 +51,7 @@ export class PolycentricActor {
   ) {
     this.servers = servers;
     this.login = toFfiLogin(identity, keyPair.publicKey);
+    this.identityMutator = new IdentityMutator(this);
   }
 
   /**

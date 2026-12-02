@@ -14,9 +14,9 @@ import { bytesToHex } from '../utils/hex';
 import {
   IdentityManager,
   type IdentityState,
-  type IdentityUpdate,
   type PublishArgs,
 } from './identity-manager';
+import type { IdentityUpdate } from './identity-mutator';
 
 /** Genesis info for a new identity still being created. */
 export type SignupInfo = {
