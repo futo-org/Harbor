@@ -56,7 +56,7 @@ export function ExtensionSiteConsent({ canPost }: { canPost: boolean }) {
               onPress={() => approve('everywhere')}
             />
             <Button
-              title="Only this website "
+              title="Only this website"
               variant="tertiary"
               fullWidth
               size="sm"
