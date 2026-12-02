@@ -1,8 +1,9 @@
 import type {
   IdentityState,
+  PolycentricActor,
   PolycentricClient,
 } from '@polycentric/react-native-sdk';
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useState } from 'react';
 
 export interface PolycentricContextValue {
   client: PolycentricClient;
@@ -26,8 +27,23 @@ export function usePolycentricContext(): PolycentricContextValue {
   return ctx;
 }
 
-export function usePolycentric(): PolycentricClient {
-  const { client, isReady } = usePolycentricContext();
-  if (!isReady) throw new Error('PolycentricClient is not ready');
-  return client;
+export type PolycentricSnapshot = {
+  readonly client: PolycentricClient;
+  readonly actor: PolycentricActor | null;
+};
+
+/**
+ * Snapshot the client and actor first encountered and return it.
+ * Components that need to be reactive to identity changes should use the
+ * context instead.
+ */
+export function usePolycentricSnapshot(): PolycentricSnapshot {
+  const { client } = usePolycentricContext();
+
+  const [snapshot] = useState<PolycentricSnapshot>(() => ({
+    client,
+    actor: client.currentActor,
+  }));
+
+  return snapshot;
 }
