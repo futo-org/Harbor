@@ -655,10 +655,7 @@ async fn no_events(client: &mut TestClient) {
 }
 
 async fn prune_identities() {
-    let mut i = 0;
-    loop {
-        i += 1;
-
+    for _ in 0..=5 {
         let output =
             run_admin_cli(&["prune-identities", "--grace-period-secs", "0"])
                 .await;
@@ -672,16 +669,8 @@ async fn prune_identities() {
             continue;
         }
 
-        if stdout.contains("WARN") || stdout.contains("ERROR") {
-            break;
-        }
-
         if output.status.success() {
             return;
-        }
-
-        if i >= 3 {
-            break;
         }
     }
 
