@@ -490,12 +490,6 @@ jobs:
       - name: Conformance tests
         continue-on-error: true
         run: pnpm --filter @polycentric/video-transcoding test:conformance
-      - uses: forgejo/upload-artifact@v4
-        if: always()
-        with:
-          name: junit-video-transcoding
-          path: packages/js/drivers/video-transcoding/junit.xml
-          retention-days: 7
 
   app:
     name: Test app

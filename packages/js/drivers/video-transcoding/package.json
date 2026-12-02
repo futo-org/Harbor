@@ -22,7 +22,7 @@
     "typecheck": "tsc",
     "lint": "biome lint .",
     "test": "vitest",
-    "test:ci": "vitest run --reporter=default --reporter=junit --outputFile.junit=junit.xml",
+    "test:ci": "vitest run",
     "test:conformance": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/tests/conformance.ts"
   },
   "keywords": [
