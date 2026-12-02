@@ -14,6 +14,7 @@ import { bytesToHex } from '../utils/hex';
 import {
   IdentityManager,
   type IdentityState,
+  type KeyAuthorization,
   type PublishArgs,
 } from './identity-manager';
 import type { IdentityUpdate } from './identity-mutator';
@@ -89,7 +90,7 @@ export class LoginManager {
 
     const publicKey = actor.keyPair.publicKey;
 
-    const power = this.checkAuthorization(identity, publicKey);
+    const power = IdentityManager.checkAuthorization(identity, publicKey);
     if (!power) throw new Error('Key is not authorized by the identity');
 
     const { event, contentBytes } = await actor.buildEvent({
@@ -139,7 +140,7 @@ export class LoginManager {
 
     // Check that we are authorized
     const state = this.client.identityManager.resolveIdentity(identity);
-    if (!state || !this.checkAuthorization(state, publicKey)) {
+    if (!state || !IdentityManager.checkAuthorization(state, publicKey)) {
       throw new Error('Unable to verify authorization');
     }
 
@@ -316,28 +317,6 @@ export class LoginManager {
   }
 
   /**
-   * Returns whether `key` is authorized for rotation, signing, or nothing
-   * in the given identity state.
-   */
-  private checkAuthorization(
-    identity: {
-      rotationKeys: Proto.PublicKey[];
-      signingKeys: Proto.PublicKey[];
-    },
-    key: Proto.PublicKey,
-  ): 'rotation' | 'signing' | null {
-    if (identity.rotationKeys.some((k) => IdentityManager.keysEqual(k, key))) {
-      return 'rotation';
-    }
-
-    if (identity.signingKeys.some((k) => IdentityManager.keysEqual(k, key))) {
-      return 'signing';
-    }
-
-    return null;
-  }
-
-  /**
    * Generate a key pair and persist it as a pending signup.
    */
   async beginSignup(opts?: SignupOpts): Promise<SignupInfo> {
@@ -447,10 +426,7 @@ export class LoginManager {
   /**
    * Mark the login's key pair as live (authorized).
    */
-  async finishLogin(
-    loginId: LoginId,
-    power: 'signing' | 'rotation',
-  ): Promise<void> {
+  async finishLogin(loginId: LoginId, power: KeyAuthorization): Promise<void> {
     const status = power === 'signing' ? 'liveSigningKey' : 'liveRotationKey';
 
     await this.client.storage.logins.changeLoginStatus(

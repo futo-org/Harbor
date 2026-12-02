@@ -7,6 +7,7 @@ export type {
   IdentityState,
   PublishArgs,
   IdentityDraft,
+  KeyAuthorization,
 } from './identity-manager';
 
 export { IdentityMutator } from './identity-mutator';

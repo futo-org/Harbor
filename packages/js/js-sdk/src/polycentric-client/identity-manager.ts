@@ -47,12 +47,37 @@ export interface IdentityDraft {
   content: Proto.Content;
 }
 
+/** The authority a key holds over an identity. */
+export type KeyAuthorization = 'rotation' | 'signing';
+
 /**
  * IdentityManager contains general identity helpers for the client.
  */
 export class IdentityManager {
   static keysEqual(a: Proto.PublicKey, b: Proto.PublicKey): boolean {
     return a.keyType === b.keyType && bytesEqual(a.key, b.key);
+  }
+
+  /**
+   * Returns whether `key` is authorized for rotation, signing, or nothing
+   * in the given identity state.
+   */
+  static checkAuthorization(
+    identity: {
+      rotationKeys: Proto.PublicKey[];
+      signingKeys: Proto.PublicKey[];
+    },
+    key: Proto.PublicKey,
+  ): KeyAuthorization | null {
+    if (identity.rotationKeys.some((k) => IdentityManager.keysEqual(k, key))) {
+      return 'rotation';
+    }
+
+    if (identity.signingKeys.some((k) => IdentityManager.keysEqual(k, key))) {
+      return 'signing';
+    }
+
+    return null;
   }
 
   constructor(private readonly client: PolycentricClient) {}

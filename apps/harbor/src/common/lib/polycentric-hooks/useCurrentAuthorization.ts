@@ -30,13 +30,9 @@ function findAuthorization(
 
   if (!identityState) return { canRotate: false, canSign: false };
 
-  const canRotate = identityState.rotationKeys.some((k) =>
-    IdentityManager.keysEqual(k, myKey),
-  );
-
-  const canSign =
-    canRotate ||
-    identityState.signingKeys.some((k) => IdentityManager.keysEqual(k, myKey));
+  const auth = IdentityManager.checkAuthorization(identityState, myKey);
+  const canRotate = auth === 'rotation';
+  const canSign = auth === 'rotation' || auth === 'signing';
 
   return { canRotate, canSign };
 }
