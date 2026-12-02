@@ -4,7 +4,7 @@ import {
   blobUrls,
   identiconUrl,
   pickImageVariant,
-  usePolycentricSnapshot,
+  usePolycentric,
 } from '../../lib/polycentric-hooks';
 import Icon from '@/src/common/components/Icon';
 import { useFallbackUri } from '@/src/common/components/Image';
@@ -44,7 +44,7 @@ export function ProfileAvatar({
 }: ProfileAvatarProps) {
   const profile = useProfile(identityKey);
   const { obscured } = useProfileModeration(identityKey);
-  const polycentric = usePolycentricSnapshot();
+  const polycentric = usePolycentric();
   const { minPixels } = useAvatarSizeRequest(size, 0.1);
 
   const candidates = useMemo(() => {

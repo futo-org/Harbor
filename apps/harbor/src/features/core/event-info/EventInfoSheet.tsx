@@ -6,7 +6,7 @@ import {
   bytesToHex,
   publicKeyToString,
 } from '@/src/common/lib/polycentric-hooks/helpers';
-import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
 import { Atoms, type Theme, useTheme } from '@/src/common/theme';
 import { isWeb } from '@/src/common/util/platform';
@@ -349,7 +349,7 @@ const CONFIRMATION_CHIPS: Record<
 
 /** Asks the author's servers and ours for this event. */
 function ServerConfirmations({ lookup }: { lookup: EventLookup }) {
-  const { client, actor } = usePolycentricSnapshot();
+  const { client, actor } = usePolycentric();
   const { state } = useIdentityState(lookup.identity);
   const servers = useMemo(
     () =>
@@ -511,7 +511,7 @@ function usePreviousSignatureLookup(
   previousLookup: EventLookup | null,
   previousSigned: v2.SignedEvent | null,
 ): EventLookup | null {
-  const { client } = usePolycentricSnapshot();
+  const { client } = usePolycentric();
   const key = event.key as v2.EventKey;
   const target = bytesToHex(event.previousSignature);
   const [resolved, setResolved] = useState<{

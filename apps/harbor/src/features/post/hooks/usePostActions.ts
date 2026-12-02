@@ -1,7 +1,7 @@
 import {
   hexToBytes,
   type PostData,
-  usePolycentricSnapshot,
+  usePolycentric,
 } from '@/src/common/lib/polycentric-hooks';
 import { getKeyFingerprint } from '@/src/common/lib/polycentric-hooks/helpers';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
@@ -31,7 +31,7 @@ type PostActions = {
  * reporting, etc.
  */
 export default function usePostActions(post: PostData): PostActions {
-  const { client, actor } = usePolycentricSnapshot();
+  const { client, actor } = usePolycentric();
   const segments = useSegments();
 
   const { identityId, keyFingerprint, sequence } = useLocalSearchParams<{

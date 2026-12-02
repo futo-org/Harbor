@@ -1,7 +1,4 @@
-import {
-  hexToBytes,
-  usePolycentricSnapshot,
-} from '@/src/common/lib/polycentric-hooks';
+import { hexToBytes, usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import {
   COLLECTION,
@@ -35,7 +32,7 @@ export async function deleteClaim(
 
 // Actions for a verification claim (currently just delete).
 export default function useClaimActions(claim: DecodedClaim) {
-  const { client, actor } = usePolycentricSnapshot();
+  const { client, actor } = usePolycentric();
 
   // Tombstone the claim, refresh the creator's list, and leave the
   // now-deleted claim's screen.

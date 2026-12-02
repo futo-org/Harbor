@@ -37,7 +37,7 @@ export type PolycentricSnapshot = {
  * Components that need to be reactive to identity changes should use the
  * context instead.
  */
-export function usePolycentricSnapshot(): PolycentricSnapshot {
+export function usePolycentric(): PolycentricSnapshot {
   const { client } = usePolycentricContext();
 
   const [snapshot] = useState<PolycentricSnapshot>(() => ({

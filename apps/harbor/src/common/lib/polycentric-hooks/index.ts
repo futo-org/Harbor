@@ -4,7 +4,7 @@ export {
   DEFAULT_SERVER,
   DEFAULT_SEED_SERVERS,
 } from './PolycentricProvider';
-export { usePolycentricSnapshot, usePolycentricContext } from './context';
+export { usePolycentric, usePolycentricContext } from './context';
 
 // Data query hooks
 export { useIsStoragePersistent, useUsername } from './PolycentricProvider';

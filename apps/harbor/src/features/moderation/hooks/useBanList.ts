@@ -1,4 +1,4 @@
-import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import {
   RefreshStrategy,
   setQueryCache,
@@ -39,7 +39,7 @@ export default function useBanList(
   query: string,
   enabled: boolean,
 ): BanListState {
-  const { client, actor } = usePolycentricSnapshot();
+  const { client, actor } = usePolycentric();
   const [pageIndex, setPageIndex] = useState<number>(0);
 
   // `after` cursor for each page index; index 0 is the unpaged first

@@ -1,6 +1,6 @@
 import { Button, Screen, ScreenHeader, Text } from '@/src/common/components';
 import { showAlert } from '@/src/common/lib/dialogs';
-import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { useCurrentAuthorization } from '@/src/common/lib/polycentric-hooks/useCurrentAuthorization';
 import { Atoms, Spacing, useTheme } from '@/src/common/theme';
 import {
@@ -76,7 +76,7 @@ export default function CreateBackupScreen() {
     return () => clearTimeout(timeout);
   }, [state.stage]);
 
-  const { client, actor } = usePolycentricSnapshot();
+  const { client, actor } = usePolycentric();
   const [hadExisting] = useState(() => {
     const identityKey = actor?.identity;
     if (!identityKey) return false;

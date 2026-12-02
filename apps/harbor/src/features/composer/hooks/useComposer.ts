@@ -5,7 +5,7 @@ import {
   eventKeyId,
   hexToBytes,
   truncateName,
-  usePolycentricSnapshot,
+  usePolycentric,
   useUsername,
   type PostData,
 } from '@/src/common/lib/polycentric-hooks';
@@ -77,7 +77,7 @@ export function useComposer({
   attachOnMount = false,
   onClose,
 }: UseComposerArgs) {
-  const { client, actor } = usePolycentricSnapshot();
+  const { client, actor } = usePolycentric();
   const currentIdentityKey = actor?.identity ?? null;
 
   const onPostCreatedRef = useRef(onPostCreated);

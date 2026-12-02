@@ -5,7 +5,7 @@ import { openCompose } from '@/src/common/constants';
 import {
   type PostData,
   useCurrentIdentity,
-  usePolycentricSnapshot,
+  usePolycentric,
 } from '@/src/common/lib/polycentric-hooks';
 import { canShareUrl, nativeShareUrl } from '@/src/common/util/nativeShareUrl';
 import { View } from 'react-native';
@@ -16,7 +16,7 @@ import PostActionButton from './PostActionButton';
 type RepostButtonProps = { post: PostData };
 
 export default function RepostButton({ post }: RepostButtonProps) {
-  const { actor } = usePolycentricSnapshot();
+  const { actor } = usePolycentric();
   const { hasIdentity } = useCurrentIdentity();
   const hasReposted = useReposts((s) => s.hasReposted(post.id));
   const addRepost = useReposts((s) => s.addRepost);

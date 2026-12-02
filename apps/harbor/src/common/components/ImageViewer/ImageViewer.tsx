@@ -1,7 +1,4 @@
-import {
-  blobUrls,
-  usePolycentricSnapshot,
-} from '@/src/common/lib/polycentric-hooks';
+import { blobUrls, usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { Atoms, useTheme, Spacing } from '@/src/common/theme';
 import Icon from '@/src/common/components/Icon';
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
@@ -41,7 +38,7 @@ export function ImageViewer({
   onClose: () => void;
   onIndexChange?: (index: number) => void;
 }) {
-  const polycentric = usePolycentricSnapshot();
+  const polycentric = usePolycentric();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
 

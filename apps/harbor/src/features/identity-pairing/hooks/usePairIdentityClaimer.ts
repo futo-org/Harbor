@@ -1,4 +1,4 @@
-import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { decodeBundle } from '@/src/common/lib/polycentric-hooks/helpers';
 import { redirectIfLoggedIn } from '@/src/features/onboarding/redirectIfLoggedIn';
 import type {
@@ -54,7 +54,7 @@ type ClaimerState =
 export function usePairIdentityClaimer(
   info: v2.PairingInfo | null | undefined,
 ): PairIdentityClaimerHookResult {
-  const { client } = usePolycentricSnapshot();
+  const { client } = usePolycentric();
   const [state, setState] = useState<ClaimerState>({ stage: 'unstarted' });
 
   useEffect(() => {

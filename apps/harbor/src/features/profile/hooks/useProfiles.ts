@@ -1,4 +1,4 @@
-import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { useQueryStore } from '@/src/common/query/hooks/useQuery';
 import { FetchMode, Query } from '@polycentric/react-native-sdk';
 import { useEffect, useMemo } from 'react';
@@ -9,7 +9,7 @@ import { profileQueryKey } from './useProfile';
 export function useProfiles(
   identities: readonly string[],
 ): Map<string, DecodedProfile | null> {
-  const { client } = usePolycentricSnapshot();
+  const { client } = usePolycentric();
 
   // Key on contents, not array identity, so a re-render with an equal list
   // doesn't churn subscriptions.

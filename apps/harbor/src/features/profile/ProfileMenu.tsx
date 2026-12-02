@@ -2,7 +2,7 @@ import { Text } from '@/src/common/components';
 import DropdownMenu from '@/src/common/components/DropdownMenu';
 import Icon, { type IconName } from '@/src/common/components/Icon';
 import { withIdentity } from '@/src/common/lib/authGate';
-import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { Atoms, useTheme } from '@/src/common/theme';
 import { COLLECTION } from '@polycentric/react-native-sdk';
 import { useState } from 'react';
@@ -33,7 +33,7 @@ type MenuItem = {
  */
 export default function ProfileMenu({ onSharePress }: ProfileMenuProps) {
   const { theme } = useTheme();
-  const { actor } = usePolycentricSnapshot();
+  const { actor } = usePolycentric();
   const { identityKey, isSelf } = useProfileContext();
   const { isModerator } = useModerationStatus();
   const isBlocked = useBlocks((s) => s.isBlocked(identityKey ?? ''));

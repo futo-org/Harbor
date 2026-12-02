@@ -1,4 +1,4 @@
-import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { setQueryCache, useQuery } from '@/src/common/query/hooks/useQuery';
 import {
   decodeStatusByServer,
@@ -33,7 +33,7 @@ export default function useBanStatus(
   targetIdentity: string,
   enabled: boolean,
 ): BanStatusState {
-  const { client, actor } = usePolycentricSnapshot();
+  const { client, actor } = usePolycentric();
   const { moderatedServers: servers } = useModerationStatus();
 
   const queryKey = ['is_banned', targetIdentity, ...servers];

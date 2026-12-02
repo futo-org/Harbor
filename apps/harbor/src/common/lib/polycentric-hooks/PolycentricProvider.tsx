@@ -32,7 +32,7 @@ import { useNotificationNavigation } from '../notifications/useNotificationNavig
 import {
   PolycentricContext,
   usePolycentricContext,
-  usePolycentricSnapshot,
+  usePolycentric,
   type PolycentricContextValue,
 } from './context';
 import useReactions from '@/src/features/reaction/useReactions';
@@ -460,6 +460,6 @@ export function useUsername(
  * signup/pairing should not be offered.
  */
 export function useIsStoragePersistent(): boolean {
-  const { client } = usePolycentricSnapshot();
+  const { client } = usePolycentric();
   return client.persistentStorage;
 }

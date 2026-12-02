@@ -1,4 +1,4 @@
-import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { isWeb } from '@/src/common/util/platform';
 import * as Linking from 'expo-linking';
@@ -65,7 +65,7 @@ export async function oauthSignIn(
  * claim for the authenticated account, then have the server verify it.
  */
 export default function useOAuthVerifyPlatformClaim() {
-  const { client, actor } = usePolycentricSnapshot();
+  const { client, actor } = usePolycentric();
   const createClaim = useCreateClaim();
   const [isPending, setPending] = useState(false);
 

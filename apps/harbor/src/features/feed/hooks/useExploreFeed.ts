@@ -1,7 +1,7 @@
 import { Query, QueryStatus, UpdateMode } from '@polycentric/react-native-sdk';
 import {
   extractFeedToken,
-  usePolycentricSnapshot,
+  usePolycentric,
 } from '@/src/common/lib/polycentric-hooks';
 import { useChainedExtend } from './useChainedExtend';
 import { useFeedWindow } from './useFeedWindow';
@@ -22,7 +22,7 @@ export function useExploreFeed(options?: {
   perServerLimit?: number;
   enabled?: boolean;
 }): FeedHookResult {
-  const { actor } = usePolycentricSnapshot();
+  const { actor } = usePolycentric();
   const enabled = options?.enabled ?? true;
   const sort = options?.sort ?? 'top';
   const identity = actor?.identity ?? '';

@@ -1,4 +1,4 @@
-import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { useState } from 'react';
 import type { Platform } from '../utils/platforms';
@@ -11,7 +11,7 @@ import { publishVerifierBotTargets } from './useRequestVerification';
  * profile; OAuth platforms run the sign-in again.
  */
 export default function useRequestPlatformVerification() {
-  const { client, actor } = usePolycentricSnapshot();
+  const { client, actor } = usePolycentric();
   const [isPending, setPending] = useState(false);
 
   return {

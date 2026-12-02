@@ -1,4 +1,4 @@
-import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { useLinkPreviews } from '@/src/common/link-previews';
 import { v2 } from '@polycentric/react-native-sdk';
 import { useEffect, useReducer } from 'react';
@@ -41,7 +41,7 @@ export function useAnywhereLink(
   url: string | undefined,
   given?: Partial<v2.Link>,
 ): { link: v2.Link | undefined; loading: boolean } {
-  const { actor } = usePolycentricSnapshot();
+  const { actor } = usePolycentric();
   const { enabled } = useLinkPreviews();
   const [, rerender] = useReducer((count: number) => count + 1, 0);
 

@@ -1,4 +1,4 @@
-import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { useState } from 'react';
 import { PLATFORM_SCHEMA_NAME, type Platform } from '../utils/platforms';
@@ -67,7 +67,7 @@ export function platformClaimParts(
  * profile has the token, publish the claim, then have the servers verify it.
  */
 export default function useVerifyPlatformClaim() {
-  const { client, actor } = usePolycentricSnapshot();
+  const { client, actor } = usePolycentric();
   const createClaim = useCreateClaim();
   const [isPending, setPending] = useState(false);
 

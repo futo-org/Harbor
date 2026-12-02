@@ -3,14 +3,14 @@ import { confirm } from '@/src/common/lib/dialogs/alert';
 import {
   DEFAULT_SEED_SERVERS,
   useCurrentIdentity,
-  usePolycentricSnapshot,
+  usePolycentric,
 } from '@/src/common/lib/polycentric-hooks';
 import { invalidateAllQueries } from '@/src/common/query/hooks/useQuery';
 import { ServerAlreadyAddedError } from '@polycentric/react-native-sdk';
 import { useState } from 'react';
 
 export function useServerSettings() {
-  const { client, actor } = usePolycentricSnapshot();
+  const { client, actor } = usePolycentric();
   const { identity, identityKey } = useCurrentIdentity();
   const toast = useToast();
 

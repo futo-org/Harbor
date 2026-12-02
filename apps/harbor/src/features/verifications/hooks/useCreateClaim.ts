@@ -1,4 +1,4 @@
-import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import {
   eventKeyId,
   getKeyFingerprint,
@@ -20,7 +20,7 @@ export interface ClaimRef {
 }
 
 export default function useCreateClaim() {
-  const { client, actor } = usePolycentricSnapshot();
+  const { client, actor } = usePolycentric();
   // When set, the fresh claim is targeted at this identity for verification.
   const { requestFrom } = useClaimCreateOptions();
 

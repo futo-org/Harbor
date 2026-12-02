@@ -1,7 +1,4 @@
-import {
-  hexToBytes,
-  usePolycentricSnapshot,
-} from '@/src/common/lib/polycentric-hooks';
+import { hexToBytes, usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import {
   COLLECTION,
@@ -56,7 +53,7 @@ export async function publishVerifierBotTargets(
 
 // Request verification of an existing claim from a specific identity.
 export default function useRequestVerification() {
-  const { client, actor } = usePolycentricSnapshot();
+  const { client, actor } = usePolycentric();
   const [isPending, setPending] = useState(false);
 
   return {

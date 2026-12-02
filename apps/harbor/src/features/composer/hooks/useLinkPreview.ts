@@ -1,5 +1,5 @@
 import { useLinkPreviews } from '@/src/common/link-previews';
-import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { parseTextLinks } from '@/src/common/util/parseTextLinks';
 import { v2 } from '@polycentric/react-native-sdk';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -28,7 +28,7 @@ export type UseLinkPreviewResult = {
  * user types another url.
  */
 export function useLinkPreview(text: string): UseLinkPreviewResult {
-  const { actor } = usePolycentricSnapshot();
+  const { actor } = usePolycentric();
   const { enabled } = useLinkPreviews();
 
   const [linkPreview, setLinkPreview] = useState<v2.Link | null>(null);

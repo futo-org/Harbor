@@ -1,7 +1,4 @@
-import {
-  blobUrls,
-  usePolycentricSnapshot,
-} from '@/src/common/lib/polycentric-hooks';
+import { blobUrls, usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { resolveImageSources } from '@/src/common/components/ImageViewer';
 import { Atoms, useTheme } from '@/src/common/theme';
 import {
@@ -34,7 +31,7 @@ export const ImageGrid = memo(function ImageGrid({
   onOpenImage: (index: number) => void;
 }) {
   const { theme } = useTheme();
-  const polycentric = usePolycentricSnapshot();
+  const polycentric = usePolycentric();
   const capped = useMemo(() => images.slice(0, MAX_ATTACHMENTS), [images]);
   const sources = useMemo(
     () =>

@@ -2,7 +2,7 @@ import {
   type DecodedBundle,
   decodeBundle,
   eventKeyId,
-  usePolycentricSnapshot,
+  usePolycentric,
 } from '@/src/common/lib/polycentric-hooks';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import {
@@ -16,7 +16,7 @@ import type { DecodedClaim } from './useClaimById';
 
 // Remove a requested verifier from the current identity's own claim.
 export default function useRemoveVerifier(claim: DecodedClaim) {
-  const { client, actor } = usePolycentricSnapshot();
+  const { client, actor } = usePolycentric();
   const [isPending, setPending] = useState(false);
 
   return {

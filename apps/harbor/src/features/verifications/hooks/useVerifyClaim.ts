@@ -1,8 +1,5 @@
 import { useToast } from '@/src/common/components/toast';
-import {
-  hexToBytes,
-  usePolycentricSnapshot,
-} from '@/src/common/lib/polycentric-hooks';
+import { hexToBytes, usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { COLLECTION, SyncStrategy, v2 } from '@polycentric/react-native-sdk';
 import { useState } from 'react';
@@ -10,7 +7,7 @@ import { useState } from 'react';
 // Verify a claim as the current identity by publishing a VerificationVerify
 // event referencing the claim.
 export default function useVerifyClaim() {
-  const { client, actor } = usePolycentricSnapshot();
+  const { client, actor } = usePolycentric();
   const [isPending, setPending] = useState(false);
   const toast = useToast();
 

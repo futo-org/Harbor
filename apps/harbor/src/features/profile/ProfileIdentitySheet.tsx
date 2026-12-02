@@ -3,7 +3,7 @@ import Icon from '@/src/common/components/Icon';
 import { Sheet } from '@/src/common/components/sheet';
 import {
   publicKeyToString,
-  usePolycentricSnapshot,
+  usePolycentric,
 } from '@/src/common/lib/polycentric-hooks';
 import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
 import { useCurrentAuthorization } from '@/src/common/lib/polycentric-hooks/useCurrentAuthorization';
@@ -33,7 +33,7 @@ type KeyEntry = {
 
 export function ProfileIdentitySheet({ identityKey }: { identityKey: string }) {
   const { theme } = useTheme();
-  const { actor } = usePolycentricSnapshot();
+  const { actor } = usePolycentric();
   const { state, isLoading } = useIdentityState(identityKey);
   const { servers: ownServers, addServer, isBusy } = useServerSettings();
   const { canRotate } = useCurrentAuthorization();

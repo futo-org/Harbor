@@ -3,7 +3,7 @@ import { Text } from '@/src/common/components/primitives';
 import { Routes } from '@/src/common/constants';
 import {
   proxiedImageUrls,
-  usePolycentricSnapshot,
+  usePolycentric,
 } from '@/src/common/lib/polycentric-hooks';
 import { Atoms, useTheme } from '@/src/common/theme';
 import { urlHost } from '@/src/common/util/anywhere-url';
@@ -22,7 +22,7 @@ const THUMBNAIL_SIZE = 80;
 /** A commented-on web page in a list; opens its comments. */
 export function AnywhereRow({ link: known, postCount }: AnywhereFeedItem) {
   const { theme } = useTheme();
-  const polycentric = usePolycentricSnapshot();
+  const polycentric = usePolycentric();
   const unfurled = useAnywhereLink(
     known.title && known.image ? undefined : known.url,
     known,

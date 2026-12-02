@@ -2,7 +2,7 @@ import HoverCard, { type TriggerRef } from '@/src/common/components/HoverCard';
 import {
   type PostData,
   useCurrentIdentity,
-  usePolycentricSnapshot,
+  usePolycentric,
 } from '@/src/common/lib/polycentric-hooks';
 import { memo, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -16,7 +16,7 @@ type PostReactionButtonProps = {
 };
 
 function PostReactionButton({ post }: PostReactionButtonProps) {
-  const { actor } = usePolycentricSnapshot();
+  const { actor } = usePolycentric();
   const { hasIdentity } = useCurrentIdentity();
 
   const triggerRef = useRef<TriggerRef>(null);

@@ -1,4 +1,4 @@
-import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import {
   IdentityManager,
   type PolycentricActor,
@@ -42,7 +42,7 @@ function findAuthorization(
 }
 
 export function useCurrentAuthorization(): CurrentAuthorizationHookResult {
-  const { actor } = usePolycentricSnapshot();
+  const { actor } = usePolycentric();
 
   // TODO: this should be reactive instead of having a `refresh()` function.
   // However, `resolveIdentity()` goes through rs-core to get the

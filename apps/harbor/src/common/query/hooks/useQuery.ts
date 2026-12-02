@@ -8,7 +8,7 @@ import {
 } from '@polycentric/react-native-sdk';
 import { create } from 'zustand';
 import { toast } from '../../components/toast/useToast';
-import { usePolycentricSnapshot } from '../../lib/polycentric-hooks/context';
+import { usePolycentric } from '../../lib/polycentric-hooks/context';
 
 /**
  * Either a `Query` value or a function that can produce a `Query` from a previous
@@ -477,7 +477,7 @@ export function useQuery(
   opts: UseQueryOpts = { fetchMode: FetchMode.Default },
   enabled = true,
 ): UseQueryResult {
-  const { client } = usePolycentricSnapshot();
+  const { client } = usePolycentric();
   const cacheKey = queryKey.join('\0');
 
   const entry = useQueryStore((s) => s.queries.get(cacheKey) ?? EMPTY_ENTRY);

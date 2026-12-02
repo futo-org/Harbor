@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from '@/src/common/components/toast/useToast';
 import type { v2 } from '@polycentric/react-native-sdk';
-import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks/context';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { updateProfile } from '../lib/updateProfile';
 import { forceResolveAlias } from '../alias/useAliasResolutionStore';
@@ -39,7 +39,7 @@ export function useProfileEdit(
   profile: ProfileRef,
   identityKey: string,
 ): ProfileEditState {
-  const { client, actor } = usePolycentricSnapshot();
+  const { client, actor } = usePolycentric();
 
   const [editing, setEditing] = useState(false);
   const [nameDraft, setNameDraft] = useState('');

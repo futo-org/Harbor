@@ -1,10 +1,7 @@
 import Icon from '@/src/common/components/Icon';
 import { Image } from '@/src/common/components/Image';
 import { resolveImageSources } from '@/src/common/components/ImageViewer';
-import {
-  blobUrls,
-  usePolycentricSnapshot,
-} from '@/src/common/lib/polycentric-hooks';
+import { blobUrls, usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { Atoms, useTheme } from '@/src/common/theme';
 import type { v2 } from '@polycentric/react-native-sdk';
 import { useMemo } from 'react';
@@ -24,7 +21,7 @@ export function CalendarEventCover({
   style,
 }: CalendarEventCoverProps) {
   const { theme } = useTheme();
-  const polycentric = usePolycentricSnapshot();
+  const polycentric = usePolycentric();
 
   const source = useMemo(
     () =>

@@ -1,5 +1,5 @@
 import { Button, Screen, ScreenHeader, Text } from '@/src/common/components';
-import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { Atoms, Spacing, useTheme } from '@/src/common/theme';
 import {
   decodeIdentityBackup,
@@ -76,7 +76,7 @@ export default function CheckBackupScreen() {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
 
-  const { client, actor } = usePolycentricSnapshot();
+  const { client, actor } = usePolycentric();
 
   const [state, setState] = useState<CheckState>({ stage: 'input' });
 

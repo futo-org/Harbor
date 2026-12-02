@@ -4,7 +4,7 @@ import {
   ImageImportError,
   formatImageImportErrorOrFallback,
 } from '@/src/common/lib/images/ImageImportError';
-import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import type { v2 } from '@polycentric/react-native-sdk';
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useRef } from 'react';
@@ -58,7 +58,7 @@ export function useImageAttachments({
   disabled,
   setError,
 }: UseImageAttachmentsArgs) {
-  const { actor } = usePolycentricSnapshot();
+  const { actor } = usePolycentric();
 
   // In-flight (or completed) image processing+upload promises, keyed by
   // attachment id. We start the work as soon as an image is attached so the

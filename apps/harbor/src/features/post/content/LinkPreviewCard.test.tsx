@@ -41,7 +41,7 @@ jest.mock('@/src/common/components/primitives', () => ({
 jest.mock('@/src/common/lib/polycentric-hooks', () => {
   const snapshot = { client: {}, actor: null };
   return {
-    usePolycentricSnapshot: () => snapshot,
+    usePolycentric: () => snapshot,
     proxiedImageUrls: (_source: unknown, url: string) => [`proxy://${url}`],
   };
 });

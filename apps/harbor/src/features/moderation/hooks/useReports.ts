@@ -1,4 +1,4 @@
-import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { setQueryCache, useQuery } from '@/src/common/query/hooks/useQuery';
 import {
   COLLECTION,
@@ -33,7 +33,7 @@ export interface ReportsState {
  * Each action goes to the server the report came from.
  */
 export default function useReports(status: v2.ReportStatus): ReportsState {
-  const { client, actor } = usePolycentricSnapshot();
+  const { client, actor } = usePolycentric();
   const { moderatedServers: servers, isLoading: serversLoading } =
     useModerationStatus();
 

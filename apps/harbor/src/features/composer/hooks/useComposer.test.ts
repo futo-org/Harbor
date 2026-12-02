@@ -58,7 +58,7 @@ const mockActor = {
 };
 
 jest.mock('@/src/common/lib/polycentric-hooks', () => ({
-  usePolycentricSnapshot: () => ({ client: mockClient, actor: mockActor }),
+  usePolycentric: () => ({ client: mockClient, actor: mockActor }),
   useUsername: () => 'Author',
   truncateName: (n: string) => n,
   hexToBytes: () => new Uint8Array(),

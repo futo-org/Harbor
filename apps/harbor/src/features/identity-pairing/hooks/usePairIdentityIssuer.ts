@@ -1,7 +1,7 @@
 import {
   publicKeyToString,
   stringToPublicKey,
-  usePolycentricSnapshot,
+  usePolycentric,
 } from '@/src/common/lib/polycentric-hooks';
 import type { PairingSession, v2 } from '@polycentric/react-native-sdk';
 import { IdentityManager, SyncStrategy } from '@polycentric/react-native-sdk';
@@ -67,7 +67,7 @@ type IssuerState = StageState & {
 };
 
 export function usePairIdentityIssuer(): PairIdentityIssuerHookResult {
-  const { client, actor } = usePolycentricSnapshot();
+  const { client, actor } = usePolycentric();
 
   const initialState: IssuerState = {
     canceled: false,

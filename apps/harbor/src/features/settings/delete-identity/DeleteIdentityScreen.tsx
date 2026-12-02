@@ -3,7 +3,7 @@ import { Routes } from '@/src/common/constants/routes';
 import { confirm, showAlert } from '@/src/common/lib/dialogs';
 import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
 import { getPushToken } from '@/src/common/lib/notifications/registerPushToken';
-import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { DEFAULT_NOTIFICATION_SERVERS } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { Atoms, Spacing, useTheme } from '@/src/common/theme';
 import { isWeb } from '@/src/common/util/platform';
@@ -28,7 +28,7 @@ export default function DeleteIdentityScreen() {
   usePageTitle('Delete Identity');
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
-  const { client, actor } = usePolycentricSnapshot();
+  const { client, actor } = usePolycentric();
   const identity = actor?.identity;
 
   const [servers] = useState(() => actor?.identityServerHistory() ?? []);

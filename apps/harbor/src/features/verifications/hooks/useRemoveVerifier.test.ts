@@ -29,7 +29,7 @@ jest.mock('@/src/common/lib/polycentric-hooks', () => {
     '@/src/common/lib/polycentric-hooks/helpers',
   );
   return {
-    usePolycentricSnapshot: () => ({
+    usePolycentric: () => ({
       client: mockClient,
       actor: mockSignedIn ? mockActor : null,
     }),

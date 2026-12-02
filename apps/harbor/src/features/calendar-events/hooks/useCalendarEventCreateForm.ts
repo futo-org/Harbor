@@ -1,4 +1,4 @@
-import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { useState } from 'react';
 import { createCalendarEvent } from '../lib/calendar-actions';
 import {
@@ -11,7 +11,7 @@ import { useCoverPhoto } from './useCoverPhoto';
 
 /** State and submit for the create event form */
 export function useCalendarEventCreateForm() {
-  const { actor } = usePolycentricSnapshot();
+  const { actor } = usePolycentric();
   const [form, setForm] = useState(EMPTY_CALENDAR_EVENT_FORM);
   const [error, setError] = useState<string | null>(null);
   const [isPending, setPending] = useState(false);

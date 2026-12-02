@@ -4,7 +4,7 @@ import Icon from '@/src/common/components/Icon';
 import { toast } from '@/src/common/components/toast/useToast';
 import { Routes } from '@/src/common/constants';
 import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
-import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { Atoms, useTheme } from '@/src/common/theme';
 import { Alert } from '@/src/common/util/Alert';
 import { useReportSheetStore } from '@/src/features/moderation/ReportSheet';
@@ -23,7 +23,7 @@ type CalendarEventMenuProps = { event: CalendarEventData };
 /** Links for everyone. Delete for the creator, report for everyone else */
 export function CalendarEventMenu({ event }: CalendarEventMenuProps) {
   const { theme } = useTheme();
-  const { actor } = usePolycentricSnapshot();
+  const { actor } = usePolycentric();
   const isHost = actor?.identity === event.identity;
   const openReportSheet = useReportSheetStore((s) => s.openFor);
   const openClaimLinkShareSheet = useClaimLinkShareSheetStore(

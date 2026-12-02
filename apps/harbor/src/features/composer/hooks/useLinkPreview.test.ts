@@ -48,7 +48,7 @@ const mockActor = {
 };
 
 jest.mock('@/src/common/lib/polycentric-hooks', () => ({
-  usePolycentricSnapshot: () => ({ client: {}, actor: mockActor }),
+  usePolycentric: () => ({ client: {}, actor: mockActor }),
 }));
 
 // Controllable per test; reset to enabled in beforeEach (previews on is the

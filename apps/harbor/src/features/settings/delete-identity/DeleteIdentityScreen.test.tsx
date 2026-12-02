@@ -114,7 +114,7 @@ const mockActor = {
 };
 let mockSignedIn = true;
 jest.mock('@/src/common/lib/polycentric-hooks', () => ({
-  usePolycentricSnapshot: () => ({
+  usePolycentric: () => ({
     client: mockClient,
     actor: mockSignedIn ? mockActor : null,
   }),

@@ -5,7 +5,7 @@ import {
   blobUrls,
   identiconUrl,
   pickImageVariant,
-  usePolycentricSnapshot,
+  usePolycentric,
 } from '../../lib/polycentric-hooks';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';
 
@@ -25,7 +25,7 @@ export function ProfileEditAvatar({
   ...rest
 }: ProfileEditAvatarProps) {
   const profile = useProfile(identityKey);
-  const polycentric = usePolycentricSnapshot();
+  const polycentric = usePolycentric();
   const { minPixels } = useAvatarSizeRequest(size);
 
   const uri = useMemo(() => {
