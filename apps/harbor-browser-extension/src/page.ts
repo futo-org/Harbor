@@ -20,12 +20,12 @@ function readPageMeta(): PageMeta {
 }
 
 /** A host with the `www.` that sites add or drop between addresses. */
-function bareHost(url: URL): string {
+export function bareHost(url: URL): string {
   return url.hostname.replace(/^www\./, '');
 }
 
 /** `url` without its fragment, which is a place in the page, not a page. */
-function withoutFragment(url: string): string {
+export function withoutFragment(url: string): string {
   if (!URL.canParse(url)) return url;
   const page = new URL(url);
   page.hash = '';

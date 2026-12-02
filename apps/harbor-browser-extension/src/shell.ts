@@ -1,4 +1,5 @@
 import { browser } from 'wxt/browser';
+import { approvePage, isPageApproved } from './consent';
 import type { ExtensionToAppMessage } from './message-types';
 import {
   onPanelMessage,
@@ -22,20 +23,34 @@ frame.src = appUrl;
 document.body.append(frame);
 
 let sends = 0;
+// The page the app's consent prompt was last shown for.
+let pendingPage: URL | undefined;
 
 async function sendPageUrl() {
   const send = ++sends;
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+  const page = tab?.url && URL.canParse(tab.url) ? new URL(tab.url) : undefined;
+  // The app shows only web pages, so the browser's own are not sent at all.
+  if (!page || !/^https?:$/.test(page.protocol)) {
+    if (send === sends) postToPanel(frame, { type: 'url' });
+    return;
+  }
+  // Nothing about a page is read or sent until the user allows it.
+  if (!(await isPageApproved(page))) {
+    if (send !== sends) return;
+    pendingPage = page;
+    postToPanel(frame, { type: 'pending' });
+    return;
+  }
   // The app treats the Harbor site's own pages as what they show.
-  const site = tab?.url && URL.canParse(tab.url) ? new URL(tab.url) : undefined;
   const sitePath =
-    site?.origin === __HARBOR_APP_URL__ ? site.pathname : undefined;
-  const meta = tab?.id && site && !sitePath ? await pageMeta(tab.id) : {};
+    page.origin === __HARBOR_APP_URL__ ? page.pathname : undefined;
+  const meta = tab?.id && !sitePath ? await pageMeta(tab.id) : {};
   // A later call has the tab as it is now; a slow page must not undo it.
   if (send !== sends) return;
   postToPanel(frame, {
     type: 'url',
-    url: tab?.url && canonicalUrl(tab.url, meta.canonical),
+    url: canonicalUrl(page.href, meta.canonical),
     title: tab?.title,
     description: meta.description,
     image: meta.image,
@@ -76,6 +91,13 @@ onPanelMessage(frame, (message) => {
     // The app asks for the page once it can receive it.
     case 'ready':
       sendPageUrl();
+      break;
+    case 'approve':
+      if (pendingPage) {
+        approvePage(pendingPage, message.scope, message.remember).then(
+          sendPageUrl,
+        );
+      }
       break;
     case 'open-site': {
       const url = new URL(message.path, __HARBOR_APP_URL__);
