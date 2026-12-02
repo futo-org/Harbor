@@ -88,7 +88,7 @@ fi
 # container is connected to the compose network via `docker network connect`).
 if [[ "${CI:-}" == "true" ]]; then
   SERVER_HOST=server
-  SERVER_IP=$(docker inspect -f '{{(index .NetworkSettings.Networks "'${NETWORK}'").IPAddress}}' harbor-server-1 2>/dev/null)
+  SERVER_IP=$(docker inspect -f '{{(index .NetworkSettings.Networks "'${NETWORK}'").IPAddress}}' harbor-server 2>/dev/null)
   if [ -n "$SERVER_IP" ]; then
     echo "$SERVER_IP server" >> /etc/hosts
   fi

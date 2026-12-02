@@ -1558,6 +1558,10 @@ async fn run_admin_cli(args: &[&str]) -> std::process::Output {
             .expect("failed to build server");
     });
 
+    static RUN: Mutex<()> = Mutex::const_new(());
+
+    let run_guard = RUN.lock().await;
+
     let output = tokio::process::Command::new("../../target/debug/server")
         .args(args)
         .current_dir("..")
@@ -1565,6 +1569,8 @@ async fn run_admin_cli(args: &[&str]) -> std::process::Output {
         .output()
         .await
         .expect("failed to prune blobs via admin CLI");
+
+    drop(run_guard);
 
     for line in String::from_utf8_lossy(&output.stdout).lines() {
         println!("admin CLI: {line}");

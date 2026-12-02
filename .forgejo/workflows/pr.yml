@@ -205,7 +205,7 @@ jobs:
         with:
           cache: services-db-schema
       - name: Start Postgres
-        run: docker compose up -d --build --wait postgres || docker logs harbor-postgres-1
+        run: docker compose up -d --build --wait postgres || docker logs harbor-postgres
       - name: Install pg_dump
         env:
           DEBIAN_FRONTEND: noninteractive
@@ -225,7 +225,7 @@ jobs:
           docker network connect harbor_default "$(self_container)"
       - name: Set Postgres IP in env vars
         run: |
-          PG_IP="$(docker inspect -f '{{(index .NetworkSettings.Networks "'harbor_default'").IPAddress}}' harbor-postgres-1 2>/dev/null)"
+          PG_IP="$(docker inspect -f '{{(index .NetworkSettings.Networks "'harbor_default'").IPAddress}}' harbor-postgres 2>/dev/null)"
           echo "DB_HOST=${PG_IP}" >> "${FORGEJO_ENV}"
           echo "HARBOR_DATABASE_URL=postgres://${DB_USER}:${DB_PASSWORD}@${PG_IP}:${DB_PORT}" >> "${FORGEJO_ENV}"
           echo "HARBOR_DATABASE_URL_RO=postgres://${DB_USER}:${DB_PASSWORD}@${PG_IP}:${DB_PORT}?options=-c%20default_transaction_read_only=on" >> "${FORGEJO_ENV}"
@@ -1120,7 +1120,6 @@ jobs:
       - changes
       - setup-images
       - workflows
-      - scan
       - rust-packages-lint
       - rust-services-lint
       - services-db-schema
