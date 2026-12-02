@@ -351,6 +351,8 @@ jobs:
         run: pnpm --filter polycentric-app lint:cycles
       - name: Browser extension typecheck
         run: pnpm --filter harbor-browser-extension typecheck
+      - name: Browser extension tests
+        run: pnpm --filter harbor-browser-extension test
       - name: Store listing exports
         run: node apps/harbor/marketing/source/export.mjs --check
 
