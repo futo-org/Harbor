@@ -70,15 +70,12 @@ export async function createIdentity(
   client: PolycentricClient,
   server: string,
 ) {
-  if (!client.servers.includes(server)) {
-    client.servers.push(server);
-  }
+  const servers = [...new Set([...client.seedServers, server])];
 
-  const { login, genesisEvent, identityContent, serializedContent } =
-    await client.loginManager.beginSignup();
+  const { login, genesisEvent, identityContent, serializedContent, actor } =
+    await client.loginManager.beginSignup({ servers });
 
-  await client.commitEvent({
-    owner: login.identity,
+  await actor.commitEvent({
     signedEvent: genesisEvent,
     content: identityContent,
     contentBytes: serializedContent.contentBytes,
@@ -88,5 +85,5 @@ export async function createIdentity(
   await client.loginAs(login);
 
   // Push errors are currently swallowed
-  await client.sync(SyncStrategy.PARTIAL_PUSH);
+  await actor.sync(SyncStrategy.PARTIAL_PUSH);
 }

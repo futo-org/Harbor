@@ -18,6 +18,11 @@ import {
 } from './identity-manager';
 import type { IdentityUpdate } from './identity-mutator';
 
+export type SignupOpts = {
+  /** When specified, use these servers instead of the client's seed servers. */
+  servers?: string[];
+};
+
 /** Genesis info for a new identity still being created. */
 export type SignupInfo = {
   actor: PolycentricActor;
@@ -335,9 +340,9 @@ export class LoginManager {
   /**
    * Generate a key pair and persist it as a pending signup.
    */
-  async beginSignup(): Promise<SignupInfo> {
+  async beginSignup(opts?: SignupOpts): Promise<SignupInfo> {
     const keyPair = await this.generateKeyPair();
-    const info = await this.draftSignup(keyPair);
+    const info = await this.draftSignup(keyPair, opts);
 
     await this.client.storage.logins.putLogin(
       info.login.identity,
@@ -364,12 +369,14 @@ export class LoginManager {
    * Nothing is persisted or published.
    * `beginSignup()` should be preferred where possible.
    */
-  async draftSignup(keyPair: KeyPair): Promise<SignupInfo> {
+  async draftSignup(keyPair: KeyPair, opts?: SignupOpts): Promise<SignupInfo> {
+    const servers = opts?.servers ? opts.servers : this.client.seedServers;
+
     const identity = Proto.Identity.create({
       rotationKeys: [keyPair.publicKey],
       signingKeys: [],
       revocationBounds: [],
-      servers: { urls: [...this.client.seedServers] },
+      servers: { urls: [...servers] },
     });
 
     const content = Proto.Content.create({
