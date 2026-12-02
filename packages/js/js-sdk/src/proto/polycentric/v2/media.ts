@@ -70,9 +70,9 @@ export interface Video {
      */
     durationMs: bigint;
     /**
-     * @generated from protobuf field: polycentric.v2.VideoPresentation presentation = 3
+     * @generated from protobuf field: polycentric.v2.OriginalMediaType original_media_type = 3
      */
-    presentation: VideoPresentation;
+    originalMediaType: OriginalMediaType;
 }
 /**
  * Collection of different variants of an image
@@ -94,21 +94,22 @@ export interface ImageSet {
     video?: Video;
 }
 /**
- * Determines how to display a video
+ * `OriginalMediaType` either states the video was always a video, or that it was converted from an
+ * animated image (like GIF). Clients can use this to decide how to present the video.
  *
- * @generated from protobuf enum polycentric.v2.VideoPresentation
+ * @generated from protobuf enum polycentric.v2.OriginalMediaType
  */
-export enum VideoPresentation {
+export enum OriginalMediaType {
     /**
-     * Use playback controls, don't loop, mute, or autoplay
+     * Was always a video.
      *
-     * @generated from protobuf enum value: VIDEO_PRESENTATION_VIDEO = 0;
+     * @generated from protobuf enum value: ORIGINAL_MEDIA_TYPE_VIDEO = 0;
      */
     VIDEO = 0,
     /**
-     * Mute, autoplay, loop, and hide playback controls
+     * Converted from an animated image, such as a GIF, animated WebP, or APNG.
      *
-     * @generated from protobuf enum value: VIDEO_PRESENTATION_ANIMATED_IMAGE = 1;
+     * @generated from protobuf enum value: ORIGINAL_MEDIA_TYPE_ANIMATED_IMAGE = 1;
      */
     ANIMATED_IMAGE = 1
 }
@@ -242,13 +243,13 @@ class Video$Type extends MessageType<Video> {
         super("polycentric.v2.Video", [
             { no: 1, name: "blob", kind: "message", T: () => Blob },
             { no: 2, name: "duration_ms", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
-            { no: 3, name: "presentation", kind: "enum", T: () => ["polycentric.v2.VideoPresentation", VideoPresentation, "VIDEO_PRESENTATION_"] }
+            { no: 3, name: "original_media_type", kind: "enum", T: () => ["polycentric.v2.OriginalMediaType", OriginalMediaType, "ORIGINAL_MEDIA_TYPE_"] }
         ]);
     }
     create(value?: PartialMessage<Video>): Video {
         const message = globalThis.Object.create((this.messagePrototype!));
         message.durationMs = 0n;
-        message.presentation = 0;
+        message.originalMediaType = 0;
         if (value !== undefined)
             reflectionMergePartial<Video>(this, message, value);
         return message;
@@ -264,8 +265,8 @@ class Video$Type extends MessageType<Video> {
                 case /* int64 duration_ms */ 2:
                     message.durationMs = reader.int64().toBigInt();
                     break;
-                case /* polycentric.v2.VideoPresentation presentation */ 3:
-                    message.presentation = reader.int32();
+                case /* polycentric.v2.OriginalMediaType original_media_type */ 3:
+                    message.originalMediaType = reader.int32();
                     break;
                 default:
                     let u = options.readUnknownField;
@@ -285,9 +286,9 @@ class Video$Type extends MessageType<Video> {
         /* int64 duration_ms = 2; */
         if (message.durationMs !== 0n)
             writer.tag(2, WireType.Varint).int64(message.durationMs);
-        /* polycentric.v2.VideoPresentation presentation = 3; */
-        if (message.presentation !== 0)
-            writer.tag(3, WireType.Varint).int32(message.presentation);
+        /* polycentric.v2.OriginalMediaType original_media_type = 3; */
+        if (message.originalMediaType !== 0)
+            writer.tag(3, WireType.Varint).int32(message.originalMediaType);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);

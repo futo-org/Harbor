@@ -19,12 +19,13 @@ message Image {
   int32 height = 3;
 }
 
-// Determines how to display a video
-enum VideoPresentation {
-  // Use playback controls, don't loop, mute, or autoplay
-  VIDEO_PRESENTATION_VIDEO = 0;
-  // Mute, autoplay, loop, and hide playback controls
-  VIDEO_PRESENTATION_ANIMATED_IMAGE = 1;
+// `OriginalMediaType` either states the video was always a video, or that it was converted from an
+// animated image (like GIF). Clients can use this to decide how to present the video.
+enum OriginalMediaType {
+  // Was always a video.
+  ORIGINAL_MEDIA_TYPE_VIDEO = 0;
+  // Converted from an animated image, such as a GIF, animated WebP, or APNG.
+  ORIGINAL_MEDIA_TYPE_ANIMATED_IMAGE = 1;
 }
 
 // Single video with blob reference. Note that dimensions are expected to be set by the `ImageSet`
@@ -33,7 +34,7 @@ message Video {
   Blob blob = 1;
   // Duration provided so clients can display it without loading the video.
   int64 duration_ms = 2;
-  VideoPresentation presentation = 3;
+  OriginalMediaType original_media_type = 3;
 }
 
 // Collection of different variants of an image

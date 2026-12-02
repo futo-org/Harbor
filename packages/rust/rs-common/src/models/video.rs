@@ -1,7 +1,7 @@
 use std::fmt;
 
 use crate::models::blob;
-use crate::models::protos_v2::{Video, VideoPresentation};
+use crate::models::protos_v2::{OriginalMediaType, Video};
 use crate::models::validate::{self, IntConfig, IntError, Validate};
 
 impl Validate for Video {
@@ -14,7 +14,7 @@ impl Validate for Video {
         let Video {
             blob,
             duration_ms,
-            presentation,
+            original_media_type,
         } = self;
         if let Some(blob) = blob {
             blob.validate_check(errors, |err| map_err(ValidationError::Blob(err)));
@@ -34,10 +34,10 @@ impl Validate for Video {
             },
         );
         if !matches!(
-            VideoPresentation::try_from(*presentation),
-            Ok(VideoPresentation::AnimatedImage | VideoPresentation::Video)
+            OriginalMediaType::try_from(*original_media_type),
+            Ok(OriginalMediaType::AnimatedImage | OriginalMediaType::Video)
         ) {
-            errors.push(map_err(ValidationError::PresentationInvalid));
+            errors.push(map_err(ValidationError::OriginalMediaTypeInvalid));
         }
     }
 }
@@ -50,7 +50,7 @@ pub enum ValidationError {
     BlobMissing,
     MimeTypeUnsupported,
     DurationMs(IntError),
-    PresentationInvalid,
+    OriginalMediaTypeInvalid,
 }
 
 impl fmt::Display for ValidationError {
@@ -65,7 +65,9 @@ impl fmt::Display for ValidationError {
                 )
             }
             ValidationError::DurationMs(err) => write!(f, "duration ms {err}"),
-            ValidationError::PresentationInvalid => write!(f, "presentation is invalid"),
+            ValidationError::OriginalMediaTypeInvalid => {
+                write!(f, "original media type is invalid")
+            }
         }
     }
 }
