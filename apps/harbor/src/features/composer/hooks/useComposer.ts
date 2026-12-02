@@ -513,7 +513,7 @@ async function getParentPost(
           sequence: key.sequence,
           signerKeyPrefix: getKeyFingerprint(key.signedBy),
         }),
-        { fetchMode: FetchMode.OfflineOnly },
+        { fetchMode: FetchMode.OfflineOnly, servers: [] },
       )
       .subscribe({
         next: (result) => {

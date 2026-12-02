@@ -373,7 +373,7 @@ function ServerConfirmations({ lookup }: { lookup: EventLookup }) {
     for (const server of servers) {
       void client
         .listEvents({
-          ...lookupQuery(lookup),
+          ...lookupQuery(client, lookup),
           // Per-server key, or the page cache answers for all of them.
           queryKey: ['event-info', 'confirm', server, keyId],
           queryOpts: { servers: [server] },
@@ -541,7 +541,7 @@ function usePreviousSignatureLookup(
     void Promise.all(
       candidates.map(async (candidate) => {
         const bundles = await client
-          .listEvents(lookupQuery(candidate))
+          .listEvents(lookupQuery(client, candidate))
           .catch(() => []);
         return bundles.some(
           (b) =>
