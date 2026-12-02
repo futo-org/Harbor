@@ -378,13 +378,12 @@ async fn set_ban_status(identity: &str, banned: bool) {
 }
 
 async fn prune_blob(mut blobs: Vec<Blob>) {
-    remove_deleted_blobs(&mut blobs).await;
-    if blobs.is_empty() {
-        // Another prune call already removed the blob(s).
-        return;
-    }
-
     for _ in 0..=5 {
+        if remove_deleted_blobs(&mut blobs).await {
+            // Another prune call already removed the blob(s).
+            return;
+        }
+
         let output =
             run_admin_cli(&["prune-blobs", "--grace-period-secs", "0"]).await;
 
@@ -394,18 +393,6 @@ async fn prune_blob(mut blobs: Vec<Blob>) {
             // the lock) we need to try again to ensure the blob(s) the caller
             // cares about are pruned.
             sleep(Duration::from_millis(50)).await;
-            continue;
-        }
-
-        if output.status.success() {
-            remove_deleted_blobs(&mut blobs).await;
-            if blobs.is_empty() {
-                // Another prune call already removed the blob(s).
-                return;
-            } else {
-                eprintln!("blob(s) still exist after pruning: {blobs:?}");
-                continue; // Try again.
-            }
         }
     }
 
@@ -413,7 +400,9 @@ async fn prune_blob(mut blobs: Vec<Blob>) {
 }
 
 /// Remove blobs from `blobs` that are deleted from the content file store.
-async fn remove_deleted_blobs(blobs: &mut Vec<Blob>) {
+///
+/// Returns true if all blobs in `blobs` are deleted, false otherwise.
+async fn remove_deleted_blobs(blobs: &mut Vec<Blob>) -> bool {
     let mut blob_iter = blobs.iter().enumerate().skip(0);
     while let Some((idx, blob)) = blob_iter.next() {
         if get_blob(&blob).await.is_none() {
@@ -422,4 +411,5 @@ async fn remove_deleted_blobs(blobs: &mut Vec<Blob>) {
             blob_iter = blobs.iter().enumerate().skip(idx);
         }
     }
+    blobs.is_empty()
 }

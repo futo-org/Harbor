@@ -660,17 +660,16 @@ async fn prune_identities() {
             run_admin_cli(&["prune-identities", "--grace-period-secs", "0"])
                 .await;
 
+        if output.status.success() {
+            return;
+        }
+
         let stdout = String::from_utf8_lossy(&output.stdout);
         if stdout.contains("skip") {
             // If we skipped the pruning (e.g. when another process is holding
             // the lock) we need to try again to ensure the blob(s) the caller
             // cares about are pruned.
             sleep(Duration::from_millis(50)).await;
-            continue;
-        }
-
-        if output.status.success() {
-            return;
         }
     }
 
