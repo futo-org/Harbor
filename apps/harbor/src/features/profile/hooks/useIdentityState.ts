@@ -31,7 +31,11 @@ export function useIdentityState(
     setState(client.identityManager.resolveIdentity(identityKey));
     setIsLoading(true);
     void client
-      .listEvents({ identity: identityKey, collection: COLLECTION.IDENTITY })
+      .listEvents({
+        identity: identityKey,
+        collection: COLLECTION.IDENTITY,
+        queryOpts: { servers: client.resolveServersFor(client.currentActor) },
+      })
       .then(() => {
         if (cancelled) return;
         setState(client.identityManager.resolveIdentity(identityKey));
