@@ -1,7 +1,6 @@
-//! Minimal MP4 reading to check the video codec of an uploaded video.
-//!
-//! Only box headers are walked (`moov > trak > mdia > hdlr / minf > stbl >
-//! stsd`); no sample data is decoded.
+//! Minimal MP4 reading to check the video codec of an uploaded video. Steps through MP4 box headers
+//! until the header that contains the codec string is found, and compares against the expected
+//! H.264 strings.
 
 const H264_ENTRIES: [[u8; 4]; 2] = [*b"avc1", *b"avc3"];
 
