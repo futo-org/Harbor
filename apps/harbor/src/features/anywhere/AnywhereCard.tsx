@@ -17,7 +17,8 @@ export function AnywhereCard({
   compact,
   commentCount,
 }: {
-  link: v2.Link;
+  /** Until known, a skeleton stands in for the card. */
+  link?: v2.Link;
   /** How many comments the page has; its line is held open until known. */
   commentCount?: number;
   /** Stands in for the card while what it shows is being fetched. */
@@ -27,7 +28,7 @@ export function AnywhereCard({
 }) {
   return (
     <View style={[Atoms.px_md, Atoms.pb_md]}>
-      {loading ? (
+      {loading || !link ? (
         <AnywhereCardSkeleton compact={compact} />
       ) : (
         <LinkPreviewCard link={link} compact={compact} />

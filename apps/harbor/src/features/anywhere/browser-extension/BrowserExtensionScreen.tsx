@@ -27,7 +27,7 @@ export default function BrowserExtensionScreen() {
     <View style={[Atoms.flex_1, theme.atoms.box.primary.bg]}>
       <ExtensionTopbar />
       {isPending ? (
-        <ExtensionSiteConsent />
+        <ExtensionSiteConsent canPost={!!identity} />
       ) : target?.kind === 'post' ? (
         // A thread has its own reply box.
         <ExtensionThread {...target} />
