@@ -10,6 +10,7 @@ import {
 } from '@/src/common/components/metrics';
 import HARBOR_LOGO from '@/src/common/assets/images/harbor-logo-256.png';
 import type { ImageURISource } from 'react-native';
+import { COMPACT_IMAGE_WIDTH } from '@/src/features/post/content/LinkPreviewCard';
 import { POST_SKELETON_LIST_COUNT } from '@/src/features/post/PostSkeleton';
 import {
   BorderRadius,
@@ -17,6 +18,7 @@ import {
   Spacing,
   type Theme,
   themes,
+  typography,
   ZIndex,
 } from '@/src/common/theme';
 
@@ -39,12 +41,17 @@ const SIGNUP_WIDGET_HEIGHT = 324;
 // `Button` size md with the "Sign up" and "Log in" titles.
 const SIGNUP_BAR_BUTTON_HEIGHT = 47;
 const SIGNUP_BAR_BUTTON_WIDTHS = [97, 88];
+// "Harbor Anywhere" in `ExtensionTopbar`.
+const EXTENSION_TITLE_WIDTH = 150;
+// `ProfileAvatar` size sm.
+const EXTENSION_TOPBAR_AVATAR_SIZE = 32;
 
 /**
  * Runs before the first paint. Applies the theme `ThemeProvider` will
  * resolve (the stored preference, or the system scheme for 'system' or
- * nothing stored), and flags a signed-in visitor by the active identity that
- * js-browser's storage driver keeps in localStorage.
+ * nothing stored), flags a signed-in visitor by the active identity that
+ * js-browser's storage driver keeps in localStorage, and flags the browser
+ * extension's panel, which has a skeleton of its own.
  */
 export const BOOT_SKELETON_SCRIPT = `
 var root=document.documentElement;
@@ -52,6 +59,7 @@ try{var t=JSON.parse(localStorage.getItem('polycentric:settings')).state.theme}c
 if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
 root.dataset.theme=t;
 try{for(var i=0;i<localStorage.length;i++)if(localStorage.key(i).indexOf('polycentric:activeIdentity:')===0)root.dataset.signedIn=''}catch(e){}
+if(location.pathname==='/anywhere/browser-extension/panel')root.dataset.extension='';
 `;
 
 /**
@@ -89,6 +97,16 @@ export const BOOT_SKELETON_STYLE = `
 .sk-card{border-radius:${BorderRadius.lg}px}
 .sk-signup-bar{display:none;position:absolute;left:0;right:0;bottom:0;align-items:center;justify-content:space-between;gap:${Spacing.md}px;padding:${Spacing.md}px ${Spacing.lg}px;background:var(--sk-bg);border-top:1px solid var(--sk-border)}
 .sk-signup-text{display:flex;flex-direction:column;gap:${Spacing.sm}px}
+:root:not([data-extension]) .sk-ext,:root[data-extension] .sk-screen{display:none!important}
+.sk-ext{display:flex;flex-direction:column;height:100%}
+.sk-ext-topbar{display:flex;flex-shrink:0;align-items:center;gap:${Spacing.sm}px;height:${TOPBAR_HEIGHT}px;padding:0 ${Spacing.md}px;box-sizing:border-box;border-bottom:1px solid var(--sk-border)}
+.sk-ext-title{flex:1}
+.sk-ext-page{padding:0 ${Spacing.md}px ${Spacing.md}px}
+.sk-ext-card{display:flex;margin-top:${Spacing.md}px;border:1px solid var(--sk-outline);border-radius:${BorderRadius.md}px;overflow:hidden;animation:sk-pulse ${PULSE_MS}ms ease-in-out infinite alternate}
+.sk-ext-card-text{flex:1;display:flex;flex-direction:column;gap:${Spacing.sm}px;padding:${Spacing.md}px}
+.sk-ext-card-image{width:${COMPACT_IMAGE_WIDTH}px;background:var(--sk-bone)}
+.sk-ext-comment-count{height:${typography.lineHeight.md}px;margin-top:${Spacing.md}px}
+.sk-ext-composer{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:${Spacing.md}px;padding:${Spacing.md}px;background:var(--sk-bg);border-top:1px solid var(--sk-border)}
 @container (max-width:${Breakpoints['2xl']}px){.sk-main-inner{width:${LAYOUT_SIZES.mainUpTo2xl}px}.sk-right{margin-right:${LAYOUT_SIZES.rightSidebarNarrowMargin}px;padding:${Spacing.lg}px ${Spacing.md}px 0}}
 @container (max-width:${Breakpoints.xl}px){.sk-left-inner{width:${LAYOUT_SIZES.leftSidebarNarrowWidth}px;padding:0;align-items:center}.sk-logo{margin:${Spacing.sm}px 0 ${Spacing.lg}px}.sk-nav-label,.sk-identity-text{display:none}.sk-post-button{width:${POST_BUTTON_NARROW_SIZE}px;height:${POST_BUTTON_NARROW_SIZE}px}.sk-identity{padding-bottom:${Spacing.md}px}}
 @container (max-width:${Breakpoints.lg}px){.sk-main-inner{width:${LAYOUT_SIZES.mainUpToLg}px}}
@@ -196,6 +214,49 @@ export function BootSkeleton() {
           </div>
         </div>
       </div>
+      <ExtensionBones />
+    </div>
+  );
+}
+
+/**
+ * Mirrors the browser extension's panel as it loads a page's posts:
+ * `ExtensionTopbar`, `AnywhereCard` compact, the feed, and its composer.
+ */
+function ExtensionBones() {
+  return (
+    <div className="sk-ext">
+      <div className="sk-ext-topbar">
+        <img src={HARBOR_LOGO_URI} width={36} height={36} alt="" />
+        <div className="sk-ext-title">
+          <Bone width={EXTENSION_TITLE_WIDTH} />
+        </div>
+        <Bone
+          className="sk-signed-in"
+          width={EXTENSION_TOPBAR_AVATAR_SIZE}
+          height={EXTENSION_TOPBAR_AVATAR_SIZE}
+        />
+      </div>
+      <div className="sk-ext-page">
+        <div className="sk-ext-card">
+          <div className="sk-ext-card-text">
+            <Bone width={96} />
+            <Bone width="80%" />
+            <Bone width="100%" />
+            <Bone width="60%" />
+          </div>
+          <div className="sk-ext-card-image" />
+        </div>
+        <div className="sk-ext-comment-count" />
+      </div>
+      {Array.from({ length: POST_SKELETON_LIST_COUNT }, (_, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder rows never reorder
+        <PostBones key={i} />
+      ))}
+      <div className="sk-ext-composer sk-signed-in">
+        <Bone width={AVATAR_SIZE} height={AVATAR_SIZE} />
+        <Bone width={140} />
+      </div>
     </div>
   );
 }
@@ -258,5 +319,6 @@ function buildColorVariables(colors: Theme['colors']) {
     `--sk-bg:${colors.box.primary.bg}`,
     `--sk-border:${colors.box.primary.border}`,
     `--sk-bone:${colors.box.raised.bg}`,
+    `--sk-outline:${colors.outline}`,
   ].join(';');
 }
