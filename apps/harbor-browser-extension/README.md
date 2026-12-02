@@ -11,12 +11,20 @@ The extension has no UI of its own. It frames the Harbor app's
 tab is on. It reads that page's canonical address, description and image
 (`src/page.ts`), which is why it asks for access to every site.
 
+The app looks up posts about the page on the Harbor server, so the extension
+asks first (`src/consent.ts`): until the user allows a page, its site, or
+every page, it neither reads the page nor tells the app its address, and the
+app shows the prompt instead. Approvals are kept in `storage.local`, on this
+device only, or until the panel closes when "Don't ask again" is off. Harbor's
+own pages need no approval.
+
 ## Develop
 
 ```sh
 pnpm run:web       # in the repo root: the Harbor app on http://localhost:8081
 pnpm dev:chrome    # builds dist/chrome-mv3-dev and rebuilds on change
 pnpm dev:firefox   # builds dist/firefox-mv3-dev
+pnpm test          # unit tests (Vitest)
 ```
 
 Load the `-dev` folder once as described under "Install a local build". Dev
