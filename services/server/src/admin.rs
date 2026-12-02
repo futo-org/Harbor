@@ -12,7 +12,6 @@ use crate::service::content::content_filestore::{
 };
 use crate::service::identity::repository::Query;
 use crate::service::identity::service as identity_service;
-use crate::service::proofs::cache::ProofCache;
 
 pub const USAGE: &str = "usage: server delete-events (--identity <hex> | --public-key <hex>) [--yes]
        server prune-content [--yes]
@@ -74,7 +73,6 @@ pub async fn delete_events(args: Vec<String>) {
         None => identity_service::erase_identity(
             &mut db,
             filestore.as_ref(),
-            None,
             &identities[0],
             identity_service::PerformedBy::AdminCli,
             !yes, /* Dry run. */
@@ -211,7 +209,6 @@ pub async fn identities_prune(args: Vec<String>) {
         &cron,
         pool,
         filestore,
-        ProofCache::new(),
         grace_period,
         min(config::get().database_max_connections as usize, 50),
         dry_run,
