@@ -69,7 +69,7 @@ function useEventsPage(past: boolean, awaitingHost?: string | null) {
 
 /** All events from the servers, plus our own that haven't synced yet */
 export function useCalendarEvents() {
-  const client = usePolycentric();
+  const { client } = usePolycentric();
   const { identityKey } = useCurrentIdentity();
   const ownEvents = useCalendarStore((s) => s.ownEvents);
 

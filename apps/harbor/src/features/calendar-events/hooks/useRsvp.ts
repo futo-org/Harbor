@@ -11,7 +11,7 @@ import useCalendarStore from './useCalendarStore';
 
 /** Our RSVP for an event */
 export function useRsvp(eventId: string | undefined) {
-  const client = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const { identityKey } = useCurrentIdentity();
 
   const status = useCalendarStore((s) =>
@@ -35,7 +35,7 @@ export function useRsvp(eventId: string | undefined) {
         setPending(true);
 
         try {
-          await setRsvp(client, eventId, next === status ? null : next);
+          await setRsvp(requireActor(), eventId, next === status ? null : next);
         } catch (err) {
           console.error(err);
           toast.error("Couldn't save your RSVP. Try again.");
@@ -44,7 +44,7 @@ export function useRsvp(eventId: string | undefined) {
         }
       });
     },
-    [client, eventId, isPending, status],
+    [requireActor, eventId, isPending, status],
   );
 
   return { status, answer };

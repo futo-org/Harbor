@@ -23,8 +23,8 @@ export type ModerationStatus = {
  * re-queries on its own.
  */
 export default function useModerationStatus(): ModerationStatus {
-  const client = usePolycentric();
-  const identity = client.activeIdentityKey ?? '';
+  const { actor } = usePolycentric();
+  const identity = actor?.identity ?? '';
 
   const query = useQuery(
     ['is_moderator', identity],

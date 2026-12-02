@@ -60,7 +60,7 @@ export default function RecoverIdentityScreen() {
         'recovery',
       );
 
-      await client.loginManager.recoverIdentity(pendingLogin.keyPair, backup);
+      await client.loginManager.recoverIdentity(pendingLogin.actor, backup);
     } catch (err: unknown) {
       console.warn('Recovery failed:', err);
 
