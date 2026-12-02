@@ -3,7 +3,7 @@ import type {
   PolycentricActor,
   PolycentricClient,
 } from '@polycentric/react-native-sdk';
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useMemo, useState } from 'react';
 
 export interface PolycentricContextValue {
   client: PolycentricClient;
@@ -27,23 +27,60 @@ export function usePolycentricContext(): PolycentricContextValue {
   return ctx;
 }
 
-export type PolycentricSnapshot = {
-  readonly client: PolycentricClient;
-  readonly actor: PolycentricActor | null;
+export type UsePolycentricOpts = {
+  /**
+   * Whether to capture the result from the first render and continue returning
+   * it in future renders.
+   */
+  snapshot?: boolean;
 };
 
-/**
- * Snapshot the client and actor first encountered and return it.
- * Components that need to be reactive to identity changes should use the
- * context instead.
- */
-export function usePolycentric(): PolycentricSnapshot {
-  const { client } = usePolycentricContext();
+export type UsePolycentricHookResult = {
+  /**
+   * The polycentric client in the polycentric context.
+   * Unlikely to change.
+   */
+  client: PolycentricClient;
 
-  const [snapshot] = useState<PolycentricSnapshot>(() => ({
+  /**
+   * The current actor from the client.
+   * This will change any time the user switches identity if snapshotting is
+   * disabled.
+   */
+  actor: PolycentricActor | null;
+
+  /** Return `actor` or throw an error if it's null. */
+  requireActor: () => PolycentricActor;
+};
+
+/** Derive hook result from the current context value */
+function fromContext({
+  client,
+}: PolycentricContextValue): UsePolycentricHookResult {
+  const actor = client.currentActor;
+
+  return {
     client,
-    actor: client.currentActor,
-  }));
+    actor,
+    requireActor: () => {
+      if (!actor) throw new Error('No active identity');
+      return actor;
+    },
+  };
+}
 
-  return snapshot;
+/**
+ * Provides access to the polycentric client.
+ */
+export function usePolycentric({
+  snapshot = true,
+}: UsePolycentricOpts = {}): UsePolycentricHookResult {
+  const context = usePolycentricContext();
+
+  const [snapshotted] = useState<UsePolycentricHookResult>(() =>
+    fromContext(context),
+  );
+
+  const latest = useMemo(() => fromContext(context), [context]);
+  return snapshot ? snapshotted : latest;
 }
