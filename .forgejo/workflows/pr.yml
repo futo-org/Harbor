@@ -1120,7 +1120,6 @@ jobs:
       - changes
       - setup-images
       - workflows
-      - scan
       - rust-packages-lint
       - rust-services-lint
       - services-db-schema

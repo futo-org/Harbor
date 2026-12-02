@@ -77,6 +77,9 @@ export const createBrowserlessFetcher = async (): Promise<{
         getBrowserless: () => context,
         headers: { 'user-agent': CRAWLER_USER_AGENT },
         getMode: () => fetchMode(targetUrl),
+        // YouTube (and likely others) send ~18 KB of response headers, which exceeds Node's 16 KB
+        // limit.
+        gotOpts: { maxHeaderSize: 64 * 1024 },
       });
       return {
         html: html ?? '',
