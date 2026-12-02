@@ -93,11 +93,11 @@ onPanelMessage(frame, (message) => {
       sendPageUrl();
       break;
     case 'approve':
-      if (pendingPage) {
-        approvePage(pendingPage, message.scope, message.remember).then(
-          sendPageUrl,
-        );
-      }
+      if (pendingPage)
+        approvePage(pendingPage, message.scope).then(sendPageUrl);
+      break;
+    case 'open-options':
+      browser.runtime.openOptionsPage();
       break;
     case 'open-site': {
       const url = new URL(message.path, __HARBOR_APP_URL__);

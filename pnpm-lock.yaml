@@ -571,6 +571,10 @@ importers:
         version: 6.0.3
 
   apps/harbor-browser-extension:
+    dependencies:
+      browser-extension-url-match:
+        specifier: ^1.2.0
+        version: 1.2.0
     devDependencies:
       typescript:
         specifier: ~6.0.3
@@ -7277,6 +7281,9 @@ packages:
     resolution: {integrity: sha512-yQbXgO/OSZVD2IsiLlro+7Hf6Q18EJrKSEsdoMzKePKXct3gvD8oLcOQdIzGupr5Fj+EDe8gO/lxc1BzfMpxvA==}
     engines: {node: '>=8'}
 
+  browser-extension-url-match@1.2.0:
+    resolution: {integrity: sha512-+O/t71m1opNU5KG/bJkeNLvXLp0OxlFekjdR8w6waUOyWhkL6+bnQ6dCDoJxc6YF6ZQM0r64ag/d9K4m05ULsg==}
+
   browserless@14.5.0:
     resolution: {integrity: sha512-/DYt4s3o16QnOfW2N3VWyf0rZTc4m9cHdymICC13CXLk/YMoYJ/Aty+YgeqMXh0iK7ttR2bd3cnop6KSGHNbBA==}
     engines: {node: '>= 24'}
@@ -9044,6 +9051,9 @@ packages:
 
   extend@3.0.2:
     resolution: {integrity: sha512-fjquC59cD7CyW6urNXK0FBufkZcoiGG80wTuPujX590cB5Ttln20E2UB4S/WARVqhXffZl2LNgS+gQdPIIim/g==}
+
+  fancy-regex@0.5.4:
+    resolution: {integrity: sha512-O6qfjtMnrPRs+3XOavCxGQDFaMS9K1vEsQMhPowqx2P/h1fDCvK5RUyeWeyDusMH2FkSHAsRE3IbSBMMg53fmw==}
 
   fast-base64-decode@1.0.0:
     resolution: {integrity: sha512-qwaScUgUGBYeDNRnbc/KyllVU88Jk1pRHPStuF/lO7B0/RTRLj7U0lkdTAutlBblY08rwZDff6tNU9cjv6j//Q==}
@@ -22300,6 +22310,10 @@ snapshots:
     dependencies:
       fill-range: 7.1.1
 
+  browser-extension-url-match@1.2.0:
+    dependencies:
+      fancy-regex: 0.5.4
+
   browserless@14.5.0(@types/node@26.6.11)(debug@4.4.3(supports-color@8.1.1))(puppeteer@25.19.0)(supports-color@8.1.1):
     dependencies:
       '@browserless/errors': 14.0.22(debug@4.4.3(supports-color@8.1.1))
@@ -24604,6 +24618,8 @@ snapshots:
       is-extendable: 0.1.1
 
   extend@3.0.2: {}
+
+  fancy-regex@0.5.4: {}
 
   fast-base64-decode@1.0.0: {}
 

@@ -18,6 +18,9 @@
     "test": "vitest run",
     "postinstall": "wxt prepare"
   },
+  "dependencies": {
+    "browser-extension-url-match": "^1.2.0"
+  },
   "devDependencies": {
     "typescript": "~6.0.3",
     "vite": "^8.3.7",

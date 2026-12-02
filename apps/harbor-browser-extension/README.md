@@ -6,17 +6,12 @@ Browser extension for Chrome, Brave, Firefox and Safari, built with
 Clicking the toolbar icon opens Harbor in the browser's sidebar. Safari has no
 sidebar API for extensions, so there it opens as a popup.
 
-The extension has no UI of its own. It frames the Harbor app's
+Apart from its options page, the extension has no UI of its own. It frames the Harbor app's
 `/anywhere/browser-extension/panel` route (`apps/harbor/src/features/anywhere/browser-extension`) and tells it which page the active
 tab is on. It reads that page's canonical address, description and image
-(`src/page.ts`), which is why it asks for access to every site.
-
-The app looks up posts about the page on the Harbor server, so the extension
-asks first (`src/consent.ts`): until the user allows a page, its site, or
-every page, it neither reads the page nor tells the app its address, and the
-app shows the prompt instead. Approvals are kept in `storage.local`, on this
-device only, or until the panel closes when "Remember my choice" is off. Harbor's
-own pages need no approval.
+(`src/page.ts`), which is why it asks for access to every site. Both happen
+only for pages the user allows (`src/consent.ts`), listed as match patterns on
+the options page.
 
 ## Develop
 

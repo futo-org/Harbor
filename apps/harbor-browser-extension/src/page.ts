@@ -25,7 +25,7 @@ export function bareHost(url: URL): string {
 }
 
 /** `url` without its fragment, which is a place in the page, not a page. */
-export function withoutFragment(url: string): string {
+function withoutFragment(url: string): string {
   if (!URL.canParse(url)) return url;
   const page = new URL(url);
   page.hash = '';

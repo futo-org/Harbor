@@ -26,7 +26,9 @@ export type AppToExtensionMessage =
   /** The panel can receive the tab's page. */
   | { type: 'ready' }
   /** The user allowed the pending page. */
-  | { type: 'approve'; scope: ApprovalScope; remember: boolean }
+  | { type: 'approve'; scope: ApprovalScope }
+  /** Open the extension's options, where the approved sites are listed. */
+  | { type: 'open-options' }
   /** Open the Harbor site at `path`, to sign up or log in there. */
   | { type: 'open-site'; path: string }
   // Passed on to the other side.

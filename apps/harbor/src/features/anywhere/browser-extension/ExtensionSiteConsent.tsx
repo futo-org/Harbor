@@ -1,8 +1,7 @@
 import { Button, Text } from '@/src/common/components';
 import { Atoms, createThemedStyles } from '@/src/common/theme';
 import type { ApprovalScope } from 'harbor-browser-extension/message-types';
-import { useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { postToShell } from '../lib/messaging';
 
 /**
@@ -11,10 +10,9 @@ import { postToShell } from '../lib/messaging';
  */
 export function ExtensionSiteConsent() {
   const styles = useStyles();
-  const [remember, setRemember] = useState(true);
 
   const approve = (scope: ApprovalScope) =>
-    postToShell({ type: 'approve', scope, remember });
+    postToShell({ type: 'approve', scope });
 
   return (
     <View style={styles.container}>
@@ -26,15 +24,6 @@ export function ExtensionSiteConsent() {
           To find them, Harbor has to send each page&apos;s address to its
           server. Nothing is sent until you choose.
         </Text>
-      </View>
-      <View style={styles.rememberRow}>
-        <View style={styles.rememberLabel}>
-          <Text>Remember my choice</Text>
-          <Text variant="small" fontWeight="regular" color="muted">
-            Otherwise it lasts until Harbor Anywhere is closed
-          </Text>
-        </View>
-        <Switch value={remember} onValueChange={setRemember} />
       </View>
       <View style={styles.choices}>
         <Button
@@ -55,6 +44,12 @@ export function ExtensionSiteConsent() {
           onPress={() => approve('page')}
         />
       </View>
+      <Button
+        title="Manage approved sites"
+        variant="tertiary"
+        size="sm"
+        onPress={() => postToShell({ type: 'open-options' })}
+      />
     </View>
   );
 }
@@ -64,7 +59,5 @@ const useStyles = createThemedStyles((_, define) =>
     container: [Atoms.flex_1, Atoms.justify_center, Atoms.p_xl, Atoms.gap_lg],
     intro: Atoms.gap_sm,
     choices: Atoms.gap_sm,
-    rememberRow: [Atoms.flex_row, Atoms.items_center, Atoms.gap_md],
-    rememberLabel: [Atoms.flex_1, Atoms.gap_2xs],
   }),
 );
