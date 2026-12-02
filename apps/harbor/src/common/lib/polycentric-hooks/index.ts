@@ -4,7 +4,7 @@ export {
   DEFAULT_SERVER,
   DEFAULT_SEED_SERVERS,
 } from './PolycentricProvider';
-export { usePolycentric, usePolycentricContext } from './context';
+export { usePolycentricSnapshot, usePolycentricContext } from './context';
 
 // Data query hooks
 export { useIsStoragePersistent, useUsername } from './PolycentricProvider';
@@ -17,6 +17,14 @@ export {
   useProfileEdit,
   type ProfileEditState,
 } from '../../../features/profile/hooks/useProfileEdit';
+
+// Images and other media
+export {
+  MediaSource,
+  resolveMediaServers,
+  blobUrls,
+  proxiedImageUrls,
+} from './media';
 
 // Helpers
 export {
