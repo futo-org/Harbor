@@ -15,7 +15,7 @@ The app looks up posts about the page on the Harbor server, so the extension
 asks first (`src/consent.ts`): until the user allows a page, its site, or
 every page, it neither reads the page nor tells the app its address, and the
 app shows the prompt instead. Approvals are kept in `storage.local`, on this
-device only, or until the panel closes when "Don't ask again" is off. Harbor's
+device only, or until the panel closes when "Remember my choice" is off. Harbor's
 own pages need no approval.
 
 ## Develop

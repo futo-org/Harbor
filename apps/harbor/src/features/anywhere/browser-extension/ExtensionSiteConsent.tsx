@@ -11,7 +11,7 @@ import { postToShell } from '../lib/messaging';
  */
 export function ExtensionSiteConsent() {
   const styles = useStyles();
-  const [remember, setRemember] = useState(false);
+  const [remember, setRemember] = useState(true);
 
   const approve = (scope: ApprovalScope) =>
     postToShell({ type: 'approve', scope, remember });
@@ -19,19 +19,26 @@ export function ExtensionSiteConsent() {
   return (
     <View style={styles.container}>
       <View style={styles.intro}>
-        <Text variant="title">Show posts about this page?</Text>
+        <Text variant="title">
+          Show Harbor posts about the pages you&apos;re on?
+        </Text>
         <Text color="secondary">
-          To find posts, Harbor has to send the page&apos;s address to its
-          server. Nothing is sent until you say yes.
+          To find them, Harbor has to send each page&apos;s address to its
+          server. Nothing is sent until you choose.
         </Text>
       </View>
       <View style={styles.rememberRow}>
-        <Text>Don&apos;t ask again</Text>
+        <View style={styles.rememberLabel}>
+          <Text>Remember my choice</Text>
+          <Text variant="small" fontWeight="regular" color="muted">
+            Otherwise it lasts until Harbor Anywhere is closed
+          </Text>
+        </View>
         <Switch value={remember} onValueChange={setRemember} />
       </View>
       <View style={styles.choices}>
         <Button
-          title="Yes, everywhere"
+          title="Everywhere"
           fullWidth
           onPress={() => approve('everywhere')}
         />
@@ -57,6 +64,7 @@ const useStyles = createThemedStyles((_, define) =>
     container: [Atoms.flex_1, Atoms.justify_center, Atoms.p_xl, Atoms.gap_lg],
     intro: Atoms.gap_sm,
     choices: Atoms.gap_sm,
-    rememberRow: [Atoms.flex_row, Atoms.items_center, Atoms.justify_between],
+    rememberRow: [Atoms.flex_row, Atoms.items_center, Atoms.gap_md],
+    rememberLabel: [Atoms.flex_1, Atoms.gap_2xs],
   }),
 );
