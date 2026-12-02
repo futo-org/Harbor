@@ -509,7 +509,7 @@ async fn calendar_event_cover_is_requested_as_blob() {
         location: None,
         labels: Vec::new(),
         all_day: false,
-        image: Some(ImageSet {
+        image: Some(PostMedia {
             images: vec![Image {
                 blob: Some(blob.clone()),
                 width: 100,

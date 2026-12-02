@@ -161,7 +161,7 @@ async fn banning_removes_posts_with_images() {
     let mut banned_client = TestClient::new().await;
     let post = Post {
         text: "Hello, World!".to_owned(),
-        images: vec![ImageSet {
+        media: vec![PostMedia {
             images: vec![banned_post_image],
             video: None,
         }],
@@ -185,7 +185,7 @@ async fn banning_removes_verification_claims_with_images() {
 
     let mut banned_client = TestClient::new().await;
     let mut claim = github_verification_claim("test");
-    claim.images = vec![ImageSet {
+    claim.images = vec![PostMedia {
         images: vec![banned_verification_image],
         video: None,
     }];
@@ -215,11 +215,9 @@ async fn banning_removes_profile_updates_with_avatars_and_banners() {
         name: Some(profile_name.clone()),
         avatar: Some(ImageSet {
             images: vec![banned_avatar_image],
-            video: None,
         }),
         banner: Some(ImageSet {
             images: vec![banned_banner_image],
-            video: None,
         }),
         description: None,
         alias: None,

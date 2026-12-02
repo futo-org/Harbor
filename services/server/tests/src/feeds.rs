@@ -1779,7 +1779,7 @@ async fn explore_feed_excludes_grayjay() {
             content_body: Some(ContentBody::Post(Post {
                 text: format!("Post from {app_id}"),
                 reply: None,
-                images: Vec::new(),
+                media: Vec::new(),
                 quote: None,
                 links: Vec::new(),
                 labels: Vec::new(),

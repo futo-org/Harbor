@@ -53,8 +53,7 @@ export interface Image {
     height: number;
 }
 /**
- * Single video with blob reference. Note that dimensions are expected to be set by the `ImageSet`
- * thumbnail.
+ * Single video with blob reference.
  *
  * @generated from protobuf message polycentric.v2.Video
  */
@@ -81,13 +80,25 @@ export interface Video {
  */
 export interface ImageSet {
     /**
-     * Still image variants. When `video` is set these are interpreted as thumbnails.
+     * @generated from protobuf field: repeated polycentric.v2.Image images = 1
+     */
+    images: Image[];
+}
+/**
+ * For post-like events (posts, verification claims, etc.) which may have an image or video.
+ *
+ * @generated from protobuf message polycentric.v2.PostMedia
+ */
+export interface PostMedia {
+    /**
+     * A single image with multiple size variants. When `video` is set these are interpreted as the
+     * video's thumbnail.
      *
      * @generated from protobuf field: repeated polycentric.v2.Image images = 1
      */
     images: Image[];
     /**
-     * Optional video, which reinterprets the image set as thumbnails plus a video.
+     * Optional video, which reinterprets the `images` field as a thumbnail.
      *
      * @generated from protobuf field: optional polycentric.v2.Video video = 2
      */
@@ -303,8 +314,7 @@ export const Video = new Video$Type();
 class ImageSet$Type extends MessageType<ImageSet> {
     constructor() {
         super("polycentric.v2.ImageSet", [
-            { no: 1, name: "images", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => Image },
-            { no: 2, name: "video", kind: "message", T: () => Video }
+            { no: 1, name: "images", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => Image }
         ]);
     }
     create(value?: PartialMessage<ImageSet>): ImageSet {
@@ -315,6 +325,54 @@ class ImageSet$Type extends MessageType<ImageSet> {
         return message;
     }
     internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: ImageSet): ImageSet {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* repeated polycentric.v2.Image images */ 1:
+                    message.images.push(Image.internalBinaryRead(reader, reader.uint32(), options));
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: ImageSet, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* repeated polycentric.v2.Image images = 1; */
+        for (let i = 0; i < message.images.length; i++)
+            Image.internalBinaryWrite(message.images[i], writer.tag(1, WireType.LengthDelimited).fork(), options).join();
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message polycentric.v2.ImageSet
+ */
+export const ImageSet = new ImageSet$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class PostMedia$Type extends MessageType<PostMedia> {
+    constructor() {
+        super("polycentric.v2.PostMedia", [
+            { no: 1, name: "images", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => Image },
+            { no: 2, name: "video", kind: "message", T: () => Video }
+        ]);
+    }
+    create(value?: PartialMessage<PostMedia>): PostMedia {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.images = [];
+        if (value !== undefined)
+            reflectionMergePartial<PostMedia>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: PostMedia): PostMedia {
         let message = target ?? this.create(), end = reader.pos + length;
         while (reader.pos < end) {
             let [fieldNo, wireType] = reader.tag();
@@ -336,7 +394,7 @@ class ImageSet$Type extends MessageType<ImageSet> {
         }
         return message;
     }
-    internalBinaryWrite(message: ImageSet, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+    internalBinaryWrite(message: PostMedia, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
         /* repeated polycentric.v2.Image images = 1; */
         for (let i = 0; i < message.images.length; i++)
             Image.internalBinaryWrite(message.images[i], writer.tag(1, WireType.LengthDelimited).fork(), options).join();
@@ -350,6 +408,6 @@ class ImageSet$Type extends MessageType<ImageSet> {
     }
 }
 /**
- * @generated MessageType for protobuf message polycentric.v2.ImageSet
+ * @generated MessageType for protobuf message polycentric.v2.PostMedia
  */
-export const ImageSet = new ImageSet$Type();
+export const PostMedia = new PostMedia$Type();

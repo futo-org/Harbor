@@ -16,7 +16,7 @@ use polycentric::{PolycentricClient, PublishError};
 use polycentric_common::models::{
     collections,
     protos_v2::{
-        Content, ContentDigest, Event, EventBundle, EventKey, FieldKind, ImageSet, Report,
+        Content, ContentDigest, Event, EventBundle, EventKey, FieldKind, Image, Report,
         ReportCategory, VerificationSchema, content::ContentBody,
     },
 };
@@ -198,15 +198,20 @@ fn content_text(content: &Content) -> Option<String> {
     }
 }
 
-/// The image sets carried by the content (a post's or a claim's images, or a
-/// profile's avatar and banner).
-fn image_sets(content: &Content) -> Vec<&ImageSet> {
+/// The image variant lists carried by the content (images from a post's media, or a
+/// claim's images, or a profile's avatar and banner).
+fn image_sets(content: &Content) -> Vec<&[Image]> {
     match content.content_body.as_ref() {
-        Some(ContentBody::Post(post)) => post.images.iter().collect(),
-        Some(ContentBody::VerificationClaim(claim)) => claim.images.iter().collect(),
-        Some(ContentBody::ProfileUpdate(profile)) => {
-            profile.avatar.iter().chain(profile.banner.iter()).collect()
+        Some(ContentBody::Post(post)) => post.media.iter().map(|m| &m.images[..]).collect(),
+        Some(ContentBody::VerificationClaim(claim)) => {
+            claim.images.iter().map(|s| &s.images[..]).collect()
         }
+        Some(ContentBody::ProfileUpdate(profile)) => profile
+            .avatar
+            .iter()
+            .chain(profile.banner.iter())
+            .map(|s| &s.images[..])
+            .collect(),
         _ => Vec::new(),
     }
 }
@@ -218,7 +223,7 @@ fn image_blobs(content: &Content) -> Vec<(&ContentDigest, &str)> {
     image_sets(content)
         .into_iter()
         // One variant (size) per image is enough to moderate it.
-        .filter_map(|set| set.images.first())
+        .filter_map(|images| images.first())
         .filter_map(|image| image.blob.as_ref())
         .filter_map(|blob| Some((blob.digest.as_ref()?, blob.mime_type.as_str())))
         .collect()
@@ -832,7 +837,7 @@ async fn report_csam(ctx: &Context, key: &Option<EventKey>) {
 #[cfg(test)]
 mod tests {
     use polycentric_common::models::protos_v2::{
-        Blob, FieldDef, Image, SerializedVerificationSchema, VerificationClaim,
+        Blob, FieldDef, Image, PostMedia, SerializedVerificationSchema, VerificationClaim,
     };
 
     use super::*;
@@ -881,7 +886,7 @@ mod tests {
         let content = claim_content(
             vec![],
             &[],
-            vec![ImageSet {
+            vec![PostMedia {
                 images: vec![Image {
                     blob: Some(blob.clone()),
                     width: 1,
@@ -900,7 +905,7 @@ mod tests {
     fn claim_content(
         fields: Vec<FieldDef>,
         values: &[(&str, &[u8])],
-        images: Vec<ImageSet>,
+        images: Vec<PostMedia>,
     ) -> Content {
         let schema = VerificationSchema {
             name: "Schema name".to_string(),

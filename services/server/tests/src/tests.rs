@@ -402,7 +402,7 @@ impl TestClient {
         let post = Post {
             text: text.to_owned(),
             reply: None,
-            images: Vec::new(),
+            media: Vec::new(),
             quote: None,
             links: Vec::new(),
             labels: Vec::new(),
@@ -420,7 +420,7 @@ impl TestClient {
         let post = Post {
             text: text.to_owned(),
             reply: None,
-            images: Vec::new(),
+            media: Vec::new(),
             quote: Some(post),
             links: Vec::new(),
             labels: Vec::new(),
@@ -441,7 +441,7 @@ impl TestClient {
                 root: Some(post.clone()),
                 parent: Some(post),
             }),
-            images: Vec::new(),
+            media: Vec::new(),
             quote: None,
             links: Vec::new(),
             labels: Vec::new(),
@@ -1309,7 +1309,7 @@ pub fn make_post_bundle(
         content_body: Some(ContentBody::Post(Post {
             text: text.to_string(),
             reply: None,
-            images: vec![],
+            media: vec![],
             quote: None,
             links: vec![],
             labels: vec![],

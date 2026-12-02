@@ -82,7 +82,7 @@ pub(super) fn add_query(
             Status::internal("internal server error")
         })?;
 
-    let result =  Mutation::store_image_sets(images, content_id)
+    let result =  Mutation::store_media(images, content_id)
         .map_err(|error| {
             tracing::error!(%error, "failed to create query to store verification claim images");
             Status::internal("internal server error")

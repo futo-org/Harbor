@@ -28,8 +28,7 @@ enum OriginalMediaType {
   ORIGINAL_MEDIA_TYPE_ANIMATED_IMAGE = 1;
 }
 
-// Single video with blob reference. Note that dimensions are expected to be set by the `ImageSet`
-// thumbnail.
+// Single video with blob reference.
 message Video {
   Blob blob = 1;
   // Duration provided so clients can display it without loading the video.
@@ -39,8 +38,14 @@ message Video {
 
 // Collection of different variants of an image
 message ImageSet {
-  // Still image variants. When `video` is set these are interpreted as thumbnails.
   repeated Image images = 1;
-  // Optional video, which reinterprets the image set as thumbnails plus a video.
+}
+
+// For post-like events (posts, verification claims, etc.) which may have an image or video.
+message PostMedia {
+  // A single image with multiple size variants. When `video` is set these are interpreted as the
+  // video's thumbnail.
+  repeated Image images = 1;
+  // Optional video, which reinterprets the `images` field as a thumbnail.
   optional Video video = 2;
 }

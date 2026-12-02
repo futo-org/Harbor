@@ -4,7 +4,7 @@ use prost::Message;
 
 use crate::models::protos_v2::{VerificationClaim, VerificationSchema};
 use crate::models::validate::{self, SliceConfig, SliceError, StringConfig, StringError, Validate};
-use crate::models::{image_set, serialized_verification_schema, verification_schema};
+use crate::models::{post_media, serialized_verification_schema, verification_schema};
 
 impl Validate for VerificationClaim {
     type Error = ValidationError;
@@ -131,7 +131,7 @@ pub enum ValidationError {
     ImageSet(SliceError),
     ImageSetItem {
         index: u32,
-        error: image_set::ValidationError,
+        error: post_media::ValidationError,
     },
 }
 

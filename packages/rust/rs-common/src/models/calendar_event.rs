@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::models::image_set;
+use crate::models::post_media;
 use crate::models::protos_v2::{CalendarEvent, CalendarEventLocation, GeoPoint};
 use crate::models::validate::{
     self, IntConfig, IntError, SliceConfig, SliceError, StringConfig, StringError, Validate,
@@ -195,7 +195,7 @@ pub enum ValidationError {
     LocationUrl(StringError),
     Labels(SliceError),
     LabelsItem { index: u32, error: StringError },
-    Image(image_set::ValidationError),
+    Image(post_media::ValidationError),
     Timezone(StringError),
     Hosts(SliceError),
     HostsItem { index: u32, error: StringError },

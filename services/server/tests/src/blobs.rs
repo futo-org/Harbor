@@ -180,7 +180,6 @@ async fn profile_update_avatar() {
         name: Some(PROFILE_NAME.to_owned()),
         avatar: Some(ImageSet {
             images: vec![avatar_image],
-            video: None,
         }),
         banner: None,
         description: None,
@@ -203,7 +202,6 @@ async fn profile_update_banner() {
         avatar: None,
         banner: Some(ImageSet {
             images: vec![banner_image],
-            video: None,
         }),
         description: None,
         alias: None,
@@ -226,11 +224,9 @@ async fn profile_update_avatar_and_banner() {
         name: Some(PROFILE_NAME.to_owned()),
         avatar: Some(ImageSet {
             images: vec![avatar_image],
-            video: None,
         }),
         banner: Some(ImageSet {
             images: vec![banner_image],
-            video: None,
         }),
         description: None,
         alias: None,
@@ -250,7 +246,7 @@ async fn post_with_one_image() {
     let mut client = TestClient::new().await;
     let post = Post {
         text: "Hello, World!".to_owned(),
-        images: vec![ImageSet {
+        media: vec![PostMedia {
             images: vec![post_image],
             video: None,
         }],
@@ -274,12 +270,12 @@ async fn post_with_three_images() {
     let mut client = TestClient::new().await;
     let post = Post {
         text: "Hello, World!".to_owned(),
-        images: vec![
-            ImageSet {
+        media: vec![
+            PostMedia {
                 images: vec![post_image0, post_image1],
                 video: None,
             },
-            ImageSet {
+            PostMedia {
                 images: vec![post_image2],
                 video: None,
             },
@@ -301,7 +297,7 @@ async fn verification_claim_with_one_image() {
 
     let mut client = TestClient::new().await;
     let mut claim = github_verification_claim("test");
-    claim.images = vec![ImageSet {
+    claim.images = vec![PostMedia {
         images: vec![verification_image],
         video: None,
     }];
@@ -323,11 +319,11 @@ async fn verification_claim_with_three_images() {
     let mut client = TestClient::new().await;
     let mut claim = github_verification_claim("test");
     claim.images = vec![
-        ImageSet {
+        PostMedia {
             images: vec![verification_image0, verification_image1],
             video: None,
         },
-        ImageSet {
+        PostMedia {
             images: vec![verification_image2],
             video: None,
         },

@@ -4,10 +4,10 @@ use prost::Message;
 
 use crate::error::CoreError;
 use crate::models::content_body;
+use crate::models::protos_v2::Blob;
 use crate::models::protos_v2::content::ContentBody::{
     CalendarEvent, Post, ProfileUpdate, VerificationClaim,
 };
-use crate::models::protos_v2::{Blob, ImageSet};
 use crate::models::protos_v2::{Content, Identity, SerializedContent, content::ContentBody};
 use crate::models::validate::Validate;
 
@@ -19,14 +19,17 @@ impl Content {
         }
     }
 
-    /// All image sets in this content.
-    pub fn image_sets(&self) -> Vec<&ImageSet> {
+    /// Gather all of the blobs referenced by this content.
+    pub fn blobs(&self) -> Vec<&Blob> {
+        let mut blobs = vec![];
+
         let mut image_sets = vec![];
+        let mut media = vec![];
 
         if let Some(ref body) = self.content_body {
             match body {
                 Post(post) => {
-                    image_sets.extend(&post.images);
+                    media.extend(&post.media);
                 }
                 ProfileUpdate(update) => {
                     if let Some(ref avatar) = update.avatar {
@@ -38,29 +41,26 @@ impl Content {
                     }
                 }
                 VerificationClaim(claim) => {
-                    image_sets.extend(&claim.images);
+                    media.extend(&claim.images);
                 }
                 CalendarEvent(event) => {
-                    image_sets.extend(&event.image);
+                    media.extend(&event.image);
                 }
                 _ => {}
             }
         }
 
-        image_sets
-    }
-
-    /// Gather all of the blobs referenced by this content.
-    pub fn blobs(&self) -> Vec<&Blob> {
-        let mut blobs = vec![];
-
-        for set in self.image_sets() {
+        for set in image_sets {
             for image in &set.images {
                 if let Some(ref blob) = image.blob {
                     blobs.push(blob);
                 }
             }
-            if let Some(blob) = set.video.as_ref().and_then(|video| video.blob.as_ref()) {
+        }
+
+        for media in media {
+            blobs.extend(media.images.iter().filter_map(|image| image.blob.as_ref()));
+            if let Some(blob) = media.video.as_ref().and_then(|video| video.blob.as_ref()) {
                 blobs.push(blob);
             }
         }

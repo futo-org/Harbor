@@ -72,7 +72,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "SerializedContent",
             "SignedEvent",
         ]); // Manually implemented.
-    for ty in ["ImageSet", "Image", "Video", "Blob", "ContentDigest"] {
+    for ty in ["ImageSet", "Image", "Blob", "ContentDigest"] {
         conf = conf.type_attribute(
             ty,
             "#[derive(serde::Serialize)] #[serde(rename_all = \"snake_case\")]",

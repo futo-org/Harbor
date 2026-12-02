@@ -228,7 +228,7 @@ async fn search_posts_excludes_posts_from_deleted_identites() {
         vec![Post {
             text: post_text.to_owned(),
             reply: None,
-            images: vec![],
+            media: vec![],
             quote: None,
             links: vec![],
             labels: vec![],
