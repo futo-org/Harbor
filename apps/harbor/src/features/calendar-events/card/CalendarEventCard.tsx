@@ -1,4 +1,4 @@
-import { InlineLink, Text } from '@/src/common/components';
+import { InlineLink, Text } from '@/src/common/components/primitives';
 import Icon, { type IconName } from '@/src/common/components/Icon';
 import { Routes } from '@/src/common/constants';
 import { useUsername } from '@/src/common/lib/polycentric-hooks';
@@ -100,7 +100,7 @@ export function CalendarEventCard({
         </DetailLine>
         {location ? (
           <DetailLine icon="location">
-            {linkToEvent && point ? (
+            {embedded && linkToEvent && point ? (
               <InlineLink href={mapUrl(point)} target="_blank">
                 {location}
               </InlineLink>

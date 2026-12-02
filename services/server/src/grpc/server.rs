@@ -16,10 +16,11 @@ use tonic_web::GrpcWebLayer;
 use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_layer::Layer;
 
+use crate::service;
 use crate::service::content::content_filestore::ContentFilestore;
 use crate::service::context::ServiceContext;
+use crate::service::notifications::rpc::build_notifications_service;
 use crate::service::server::rpc::ServerConfig;
-use crate::service::{self, notifications::rpc::build_notifications_service};
 
 const HANDLER_TIMEOUT: Duration = Duration::from_secs(10);
 

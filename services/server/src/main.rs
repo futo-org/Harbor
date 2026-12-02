@@ -76,6 +76,7 @@ async fn main() {
         Some("prune-content") => admin::prune_content(rest).await,
         Some("sync-blob-index") => admin::sync_blob_index(rest).await,
         Some("prune-blobs") => admin::blob_prune(rest).await,
+        Some("prune-identities") => admin::identities_prune(rest).await,
         Some(other) => {
             // Startup CLI misuse — plain stderr, logging may not matter yet.
             eprintln!(
@@ -157,7 +158,7 @@ async fn run_server() {
         tracing::error!(error = %err, "error serving");
     }
 
-    cron.wait().await;
+    cron.cancel_and_wait().await;
     common_telemetry::trace::shutdown();
 }
 

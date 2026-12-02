@@ -1,5 +1,5 @@
 # Stage 1: Base, Node
-FROM node:26-trixie-slim@sha256:615a27817f7b9508f0de73eb1cc8fc8894ab122bee56c1a7a568b72cd1032067 AS base
+FROM node:26-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 
@@ -41,6 +41,10 @@ FROM base AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=8080
+# server.js renders pages with the server the bundle was built for, unless
+# the container sets another
+ARG EXPO_PUBLIC_HARBOR_SEED_SERVERS
+ENV EXPO_PUBLIC_HARBOR_SEED_SERVERS=${EXPO_PUBLIC_HARBOR_SEED_SERVERS}
 
 COPY --from=build /deploy .
 

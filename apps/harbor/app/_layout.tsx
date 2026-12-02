@@ -10,6 +10,10 @@ import { useExtensionNavigation } from '@/src/features/anywhere/hooks/useExtensi
 import { extensionScreenLayout } from '@/src/features/anywhere/browser-extension/lib/extension-screen-layout';
 import { EmojiPickerSheet } from '@/src/features/reaction/EmojiPickerSheet';
 import { ModerationWarningSheet } from '@/src/features/moderation/ModerationWarningSheet';
+import { ReportSheet } from '@/src/features/moderation/ReportSheet';
+import { EventInfoSheet } from '@/src/features/core/event-info/EventInfoSheet';
+import { ReactionDetailsSheet } from '@/src/features/reaction/ReactionDetailsSheet';
+import { ClaimLinkShareSheet } from '@/src/features/verifications/claims/link/ClaimLinkShareSheet';
 import { LoggedOutShareNotice } from '@/src/features/share-intake/LoggedOutShareNotice';
 import { LinkPreviewsProvider } from '@/src/common/link-previews';
 import {
@@ -22,6 +26,7 @@ import { Routes } from '@/src/common/constants';
 import ModerationStatusPrefetch from '@/src/features/moderation/ModerationStatusPrefetch';
 import { TelemetryIdentitySync } from '@/src/features/telemetry/TelemetryIdentitySync';
 import { Atoms, ThemeProvider, useTheme } from '@/src/common/theme';
+import { APP_VARIANT } from '@/src/common/util/application';
 import { isBrowserExtension, isWeb } from '@/src/common/util/platform';
 import '@/src/common/util/react-native-screens-feature-flags';
 import { TrueSheetProvider } from '@lodev09/react-native-true-sheet';
@@ -149,6 +154,12 @@ function RootStack() {
           <Stack.Screen name="events/index" />
         </Stack.Protected>
 
+        {/* Account-only, but logged out web keeps the link and prompts to
+            sign up. These routes wrap their screen in `AuthGateScreen`. */}
+        <Stack.Protected guard={isWeb || accountGuard}>
+          <Stack.Screen name="verifications/create" />
+        </Stack.Protected>
+
         <Stack.Screen
           name="explore"
           options={
@@ -182,6 +193,13 @@ function RootStack() {
           name="[identityId]/photo"
           options={imageViewerScreenOptions}
         />
+
+        <Stack.Protected guard={APP_VARIANT === 'dev'}>
+          <Stack.Screen
+            name="storybook"
+            options={isWeb ? undefined : { orientation: 'all' }}
+          />
+        </Stack.Protected>
       </Stack>
     </>
   );
@@ -219,6 +237,10 @@ export default function RootLayout() {
                   {isWeb ? <ExtensionLoginSheet /> : null}
                   <EmojiPickerSheet />
                   <ModerationWarningSheet />
+                  <ReportSheet />
+                  <EventInfoSheet />
+                  <ReactionDetailsSheet />
+                  <ClaimLinkShareSheet />
                   <AppUpdater />
                 </TrueSheetProvider>
               </PolycentricProvider>

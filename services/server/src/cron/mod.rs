@@ -14,34 +14,44 @@ use crate::service::content::content_filestore::ContentFilestore;
 pub(crate) mod blob_index;
 pub(crate) mod blob_prune;
 mod gravity;
+pub(crate) mod identity_prune;
 
 /// Start all cron jobs.
 pub(crate) fn start_jobs(
     db: DatabaseConnection,
     filestore: ContentFilestore,
 ) -> Cron {
-    let cron = Cron {
-        tasks: TaskTracker::new(),
-        cancel: CancellationToken::new(),
-    };
-
+    let cron = Cron::new();
     gravity::update(&cron, db.clone());
-    blob_prune::start(&cron, db, filestore);
-
+    blob_prune::start(&cron, db.clone(), filestore.clone());
+    identity_prune::start(&cron, db, filestore);
     cron
 }
 
 /// Cron jobs.
+#[derive(Clone)]
 pub(crate) struct Cron {
     tasks: TaskTracker,
     cancel: CancellationToken,
 }
 
 impl Cron {
+    pub(crate) fn new() -> Cron {
+        Cron {
+            tasks: TaskTracker::new(),
+            cancel: CancellationToken::new(),
+        }
+    }
+
     /// Cancel all jobs and wait for all jobs to stop.
-    pub(crate) async fn wait(self) {
-        self.tasks.close();
+    pub(crate) async fn cancel_and_wait(self) {
         self.cancel.cancel();
+        self.close_and_wait().await;
+    }
+
+    /// Close the cron job for new jobs and wait for all existing jobs to stop.
+    pub(crate) async fn close_and_wait(self) {
+        self.tasks.close();
         self.tasks.wait().await;
     }
 
@@ -53,16 +63,14 @@ impl Cron {
     {
         let mut interval = interval(period);
         interval.set_missed_tick_behavior(MissedTickBehavior::Skip);
-        let cancel = self.cancel.clone();
-        self.tasks
-            .spawn(cancel.run_until_cancelled_owned(async move {
-                loop {
-                    interval.tick().await;
-                    if let ControlFlow::Break(()) = f().await {
-                        break;
-                    }
+        self.spawn(async move {
+            loop {
+                interval.tick().await;
+                if let ControlFlow::Break(()) = f().await {
+                    break;
                 }
-            }));
+            }
+        });
     }
 
     /// Run `f` then sleep for the returned duration and call `f` again.
@@ -71,16 +79,25 @@ impl Cron {
         F: FnMut() -> Fut + Send + 'static,
         Fut: Future<Output = ControlFlow<(), Duration>> + Send + 'static,
     {
+        self.spawn(async move {
+            loop {
+                let duration = match f().await {
+                    ControlFlow::Continue(duration) => duration,
+                    ControlFlow::Break(()) => break,
+                };
+                sleep(duration).await;
+            }
+        });
+    }
+
+    /// Spawn a future.
+    ///
+    /// Uses the task tracer and supports cancelation.
+    fn spawn<Fut>(&self, fut: Fut)
+    where
+        Fut: Future<Output = ()> + Send + 'static,
+    {
         let cancel = self.cancel.clone();
-        self.tasks
-            .spawn(cancel.run_until_cancelled_owned(async move {
-                loop {
-                    let duration = match f().await {
-                        ControlFlow::Continue(duration) => duration,
-                        ControlFlow::Break(()) => break,
-                    };
-                    sleep(duration).await;
-                }
-            }));
+        self.tasks.spawn(cancel.run_until_cancelled_owned(fut));
     }
 }

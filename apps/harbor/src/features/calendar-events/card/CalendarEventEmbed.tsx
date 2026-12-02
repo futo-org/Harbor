@@ -1,4 +1,4 @@
-import { Text } from '@/src/common/components';
+import { Text } from '@/src/common/components/primitives';
 import { getKeyFingerprint } from '@/src/common/lib/polycentric-hooks/helpers';
 import { Atoms, useTheme } from '@/src/common/theme';
 import { FetchMode, type v2 } from '@polycentric/react-native-sdk';

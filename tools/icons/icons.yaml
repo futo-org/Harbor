@@ -94,6 +94,7 @@ icons:
   - files:
       - $APP_IMG/harbor-logo-256.png
       - $DOCS/logo.png
+      - services/verifier-bot/src/avatar.png
     <<: *ios-icon
     clip: circle
     size: 256
