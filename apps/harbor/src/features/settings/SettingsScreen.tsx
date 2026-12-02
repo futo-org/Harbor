@@ -12,11 +12,16 @@ import Topbar from '@/src/common/components/layout/Topbar';
 import { ScrollView } from '@/src/common/components/ScrollView';
 import { SegmentedButton } from '@/src/common/components/SegmentedButton';
 import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
-import { Routes, TAB_BAR_HEIGHT } from '@/src/common/constants';
+import {
+  CONTENT_POLICY_URL,
+  Routes,
+  SUPPORT_EMAIL,
+  TAB_BAR_HEIGHT,
+} from '@/src/common/constants';
 import { useLinkPreviews } from '@/src/common/link-previews';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
 import { Atoms, THEME_PREFERENCE_OPTIONS, useTheme } from '@/src/common/theme';
-import { APP_VARIANT } from '@/src/common/util/application';
+import { APP_VARIANT, IS_STORE_BUILD } from '@/src/common/util/application';
 import { isWeb } from '@/src/common/util/platform';
 import { canSelfUpdate, checkForUpdate } from '@/src/features/core/apk-update';
 import useModerationStatus from '@/src/features/moderation/hooks/useModerationStatus';
@@ -29,7 +34,7 @@ import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Switch, View } from 'react-native';
+import { ActivityIndicator, Linking, Switch, View } from 'react-native';
 import { useCurrentAuthorization } from '@/src/common/lib/polycentric-hooks/useCurrentAuthorization';
 
 function AppearanceSettingRow() {
@@ -219,6 +224,32 @@ export default function SettingsTabScreen() {
                   }
                 >
                   <Text variant="body">Blocked users</Text>
+                </ListItemWrapper>
+              </ListItemGroup>
+
+              <ListItemGroup label="Contact and Safety">
+                <ListItemWrapper
+                  onPress={() =>
+                    void Linking.openURL(
+                      `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Harbor: report inappropriate activity')}`,
+                    ).catch(() => {})
+                  }
+                >
+                  <View style={[Atoms.flex_1, Atoms.gap_2xs]}>
+                    <Text variant="body">Report inappropriate activity</Text>
+                    <Text variant="small" color="muted" selectable>
+                      {IS_STORE_BUILD
+                        ? `Email ${SUPPORT_EMAIL}. We act on reports within 24 hours.`
+                        : `Email ${SUPPORT_EMAIL}`}
+                    </Text>
+                  </View>
+                </ListItemWrapper>
+                <ListItemWrapper
+                  onPress={() =>
+                    void Linking.openURL(CONTENT_POLICY_URL).catch(() => {})
+                  }
+                >
+                  <Text variant="body">Content policy</Text>
                 </ListItemWrapper>
               </ListItemGroup>
 
