@@ -1,7 +1,4 @@
-import {
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
+import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
 import {
   eventKeyId,
   getKeyFingerprint,
@@ -23,8 +20,7 @@ export interface ClaimRef {
 }
 
 export default function useCreateClaim() {
-  const client = usePolycentric();
-  const { identityKey } = useCurrentIdentity();
+  const { client, actor } = usePolycentricSnapshot();
   // When set, the fresh claim is targeted at this identity for verification.
   const { requestFrom } = useClaimCreateOptions();
 
@@ -47,6 +43,7 @@ export default function useCreateClaim() {
       if (isPending) {
         throw 'Already pending';
       }
+      if (!actor) throw new Error('No active identity');
       setPending(true);
 
       try {
@@ -69,13 +66,13 @@ export default function useCreateClaim() {
           },
         });
 
-        const { eventKey, signer } = await client.createEvent({
+        const { eventKey, signer } = await actor.createEvent({
           collection: COLLECTION.VERIFICATIONS,
           content,
         });
 
         try {
-          await client.sync(SyncStrategy.PARTIAL_PUSH);
+          await actor.sync(SyncStrategy.PARTIAL_PUSH);
         } catch (err) {
           console.error(err);
         }
@@ -89,21 +86,19 @@ export default function useCreateClaim() {
         ];
 
         if (targets.length > 0) {
-          await publishVerificationTarget(client, eventKey, targets);
+          await publishVerificationTarget(actor, eventKey, targets);
         }
 
         // Delivery to servers is best-effort — the claim is already saved
         // locally and will be pushed on the next sync if this fails.
         try {
-          await client.sync(SyncStrategy.PARTIAL_PUSH);
+          await actor.sync(SyncStrategy.PARTIAL_PUSH);
         } catch (e) {
           console.warn('Failed to push claim to servers:', e);
         }
 
         // Refresh the creator's claim list so the new claim shows up.
-        if (identityKey) {
-          invalidateQuery(client, ['claims-list', identityKey]);
-        }
+        invalidateQuery(client, ['claims-list', actor.identity]);
 
         return {
           id: eventKeyId(eventKey),

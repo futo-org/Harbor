@@ -1,4 +1,4 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
 import { bytesToHex } from '@/src/common/lib/polycentric-hooks/helpers';
 import { v2 } from '@polycentric/react-native-sdk';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -59,7 +59,7 @@ export function decodeEvent(
 const found = new Map<string, v2.EventBundle>();
 
 export function useSignedEvent(source: EventSource | null): SignedEventResult {
-  const client = usePolycentric();
+  const { client } = usePolycentricSnapshot();
   const [fetched, setFetched] = useState<{
     key: string;
     bundle: v2.EventBundle | null;

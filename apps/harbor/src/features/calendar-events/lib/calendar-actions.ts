@@ -2,7 +2,7 @@ import { eventKeyId } from '@/src/common/lib/polycentric-hooks/helpers';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import {
   COLLECTION,
-  type PolycentricClient,
+  type PolycentricActor,
   v2,
 } from '@polycentric/react-native-sdk';
 import { calendarQueryKeys, eventKeyFromId } from './calendar-queries';
@@ -16,10 +16,10 @@ import { listOwnRsvps } from './own-events';
 type RsvpStatus = v2.CalendarEventRsvpStatus;
 
 export async function createCalendarEvent(
-  client: PolycentricClient,
+  actor: PolycentricActor,
   event: Omit<v2.CalendarEvent, 'id'>,
 ): Promise<CalendarEventData> {
-  const { signedEvent, contentBytes } = await client.createEvent({
+  const { signedEvent, contentBytes } = await actor.createEvent({
     collection: COLLECTION.CALENDAR,
     content: v2.Content.create({
       contentBody: {
@@ -38,39 +38,38 @@ export async function createCalendarEvent(
 
   if (!created) throw new Error("Couldn't read the new event.");
 
-  afterChange(client);
+  afterChange(actor);
 
   return created;
 }
 
 export async function deleteCalendarEvent(
-  client: PolycentricClient,
+  actor: PolycentricActor,
   eventId: string,
 ): Promise<void> {
-  await deleteByKey(client, eventKeyFromId(eventId));
+  await deleteByKey(actor, eventKeyFromId(eventId));
 
-  afterChange(client);
+  afterChange(actor);
 }
 
 /** RSVP to an event. null withdraws it */
 export async function setRsvp(
-  client: PolycentricClient,
+  actor: PolycentricActor,
   eventId: string,
   status: RsvpStatus | null,
 ): Promise<void> {
-  const self = client.activeIdentityKey;
-  if (!self) return;
+  const self = actor.identity;
 
   // RSVPs aren't edited. Delete the old ones, then create a new one
-  for (const { event, content } of listOwnRsvps(client, self)) {
+  for (const { event, content } of listOwnRsvps(actor.client, self)) {
     const isForEvent =
       !!content.eventKey && eventKeyId(content.eventKey) === eventId;
 
-    if (isForEvent && event.key) await deleteByKey(client, event.key);
+    if (isForEvent && event.key) await deleteByKey(actor, event.key);
   }
 
   if (status !== null) {
-    await client.createEvent({
+    await actor.createEvent({
       collection: COLLECTION.CALENDAR,
       content: v2.Content.create({
         contentBody: {
@@ -81,22 +80,22 @@ export async function setRsvp(
     });
   }
 
-  afterChange(client);
+  afterChange(actor);
 }
 
 /** Show the change now, then sync and refetch from the servers */
-function afterChange(client: PolycentricClient) {
-  useCalendarStore.getState().refreshOwn(client);
+function afterChange(actor: PolycentricActor) {
+  useCalendarStore.getState().refreshOwn(actor.client);
 
-  void client
+  void actor
     .sync()
     // Saved locally. The next sync will retry
     .catch((err) => console.warn('calendar sync failed:', err))
-    .finally(() => invalidateQuery(client, calendarQueryKeys.all));
+    .finally(() => invalidateQuery(actor.client, calendarQueryKeys.all));
 }
 
-function deleteByKey(client: PolycentricClient, eventKey: v2.EventKey) {
-  return client.createEvent({
+function deleteByKey(actor: PolycentricActor, eventKey: v2.EventKey) {
+  return actor.createEvent({
     collection: COLLECTION.CALENDAR,
     content: v2.Content.create({
       contentBody: { oneofKind: 'delete', delete: { eventKey } },

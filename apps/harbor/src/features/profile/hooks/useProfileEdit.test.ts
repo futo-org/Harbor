@@ -3,9 +3,12 @@ jest.mock('@polycentric/react-native-sdk', () => ({}));
 jest.mock('@/src/common/query/hooks/useQuery', () => ({
   invalidateQuery: jest.fn(),
 }));
-const mockClient = { sync: jest.fn().mockResolvedValue(0) };
+const mockActor = {
+  identity: 'me',
+  sync: jest.fn().mockResolvedValue(0),
+};
 jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
-  usePolycentric: () => mockClient,
+  usePolycentricSnapshot: () => ({ client: {}, actor: mockActor }),
 }));
 jest.mock('../lib/updateProfile', () => ({
   updateProfile: jest.fn().mockResolvedValue(undefined),
@@ -77,7 +80,7 @@ describe('useProfileEdit alias', () => {
     expect(ok).toBe(true);
     expect(mockResolve).not.toHaveBeenCalled();
     expect(mockUpdate).toHaveBeenCalled();
-    expect(mockClient.sync).toHaveBeenCalled();
+    expect(mockActor.sync).toHaveBeenCalled();
     expect(result.current.aliasError).toBeNull();
   });
 
@@ -98,7 +101,7 @@ describe('useProfileEdit alias', () => {
       expect.anything(),
       expect.objectContaining({ alias: 'new@domain.com' }),
     );
-    expect(mockClient.sync).toHaveBeenCalled();
+    expect(mockActor.sync).toHaveBeenCalled();
     expect(result.current.aliasError).toBeNull();
   });
 
@@ -113,7 +116,7 @@ describe('useProfileEdit alias', () => {
 
     expect(ok).toBe(false);
     expect(mockUpdate).not.toHaveBeenCalled();
-    expect(mockClient.sync).not.toHaveBeenCalled();
+    expect(mockActor.sync).not.toHaveBeenCalled();
     expect(result.current.aliasError).not.toBeNull();
   });
 
@@ -128,7 +131,7 @@ describe('useProfileEdit alias', () => {
 
     expect(ok).toBe(false);
     expect(mockUpdate).not.toHaveBeenCalled();
-    expect(mockClient.sync).not.toHaveBeenCalled();
+    expect(mockActor.sync).not.toHaveBeenCalled();
   });
 
   it('commits a cleared alias without verifying', async () => {
@@ -142,6 +145,6 @@ describe('useProfileEdit alias', () => {
     expect(ok).toBe(true);
     expect(mockResolve).not.toHaveBeenCalled();
     expect(mockUpdate).toHaveBeenCalled();
-    expect(mockClient.sync).toHaveBeenCalled();
+    expect(mockActor.sync).toHaveBeenCalled();
   });
 });

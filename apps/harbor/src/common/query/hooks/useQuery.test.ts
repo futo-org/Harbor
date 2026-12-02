@@ -34,6 +34,8 @@ const client = {
     fetchQuery,
     invalidateQuery: jest.fn(),
   },
+  currentActor: null,
+  seedServers: [],
 } as never;
 
 const KEY = 'profile\0abc';
@@ -163,7 +165,7 @@ describe('useQueryStore recovery', () => {
 
     useQueryStore.getState().subscribe(KEY, args(FetchMode.OfflineOnly));
     expect(fetchQuery).toHaveBeenCalledTimes(2);
-    expect(fetchQuery.mock.calls[1]?.[2]).toEqual({
+    expect(fetchQuery.mock.calls[1]?.[2]).toMatchObject({
       fetchMode: FetchMode.Default,
     });
     expect(useQueryStore.getState().queries.get(KEY)?.status).toBe(
@@ -196,7 +198,7 @@ describe('useQueryStore offline-only local miss', () => {
 
       useQueryStore.getState().subscribe(KEY, args(fetchMode));
       expect(fetchQuery).toHaveBeenCalledTimes(2);
-      expect(fetchQuery.mock.calls[1]?.[2]).toEqual({ fetchMode });
+      expect(fetchQuery.mock.calls[1]?.[2]).toMatchObject({ fetchMode });
       expect(useQueryStore.getState().queries.get(KEY)?.status).toBe(
         QueryStatus.Loading,
       );

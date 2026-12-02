@@ -13,6 +13,7 @@ import type { Reaction } from '@/src/features/feed/hooks/overlayTypes';
 import {
   COLLECTION,
   v2,
+  type PolycentricActor,
   type PolycentricClient,
 } from '@polycentric/react-native-sdk';
 import { create } from 'zustand';
@@ -32,22 +33,22 @@ type ReactionsState = {
   reactions: Map<string, ReactionEventDto>;
   // Add a reaction to `post`: commits a Reaction event and syncs.
   addReaction: (
-    client: PolycentricClient,
+    actor: PolycentricActor,
     post: PostData,
     reaction: ReactionChoice,
   ) => Promise<void>;
   // Remove the current identity's active reaction for `post` by committing a
   // delete event for the cached reaction event, and then syncing.
-  removeReaction: (client: PolycentricClient, post: PostData) => Promise<void>;
+  removeReaction: (actor: PolycentricActor, post: PostData) => Promise<void>;
   // Swap the current identity's reaction on `post` for a new one.
   changeReaction: (
-    client: PolycentricClient,
+    actor: PolycentricActor,
     post: PostData,
     reaction: ReactionChoice,
   ) => Promise<void>;
   // React to `post` with `emoji`; picking the active emoji again removes it.
   toggleReaction: (
-    client: PolycentricClient,
+    actor: PolycentricActor,
     post: PostData,
     emoji: string,
   ) => Promise<void>;
@@ -66,12 +67,12 @@ function toReaction(dto: ReactionEventDto | undefined): Reaction | undefined {
  * the post/reaction.
  */
 function injectReactionOverlays(
-  client: PolycentricClient,
+  actor: PolycentricActor,
   post: PostData,
   prev: Reaction | undefined,
   next: Reaction | undefined,
 ): void {
-  const activeIdentity = client.activeIdentityKey ?? '';
+  const activeIdentity = actor.identity;
 
   const feedKeys = [
     feedQueryKeys.following(activeIdentity),
@@ -101,7 +102,7 @@ const useReactions = create<ReactionsState>((set, get) => {
    * caller.
    */
   const commitReactionLocally = async (
-    client: PolycentricClient,
+    actor: PolycentricActor,
     targetId: string,
     emoji: string,
     positive: boolean,
@@ -117,7 +118,7 @@ const useReactions = create<ReactionsState>((set, get) => {
       },
     });
 
-    const { eventKey } = await client.createEvent({
+    const { eventKey } = await actor.createEvent({
       collection: COLLECTION.INTERACTIONS,
       content,
     });
@@ -131,7 +132,7 @@ const useReactions = create<ReactionsState>((set, get) => {
    * Tombstone `active` by committing a delete event for its reaction event.
    */
   const commitDeleteLocally = async (
-    client: PolycentricClient,
+    actor: PolycentricActor,
     active: ReactionEventDto,
   ): Promise<void> => {
     const reactionKey = v2.EventKey.fromBinary(hexToBytes(active.eventId));
@@ -142,7 +143,7 @@ const useReactions = create<ReactionsState>((set, get) => {
         delete: { eventKey: reactionKey },
       },
     });
-    await client.createEvent({
+    await actor.createEvent({
       collection: COLLECTION.INTERACTIONS,
       content: deleteContent,
     });
@@ -155,20 +156,18 @@ const useReactions = create<ReactionsState>((set, get) => {
      * Add a reaction to `post`.
      * Old reactions should be removed first.
      */
-    async addReaction(client, post, { emoji, positive }) {
-      if (!client.activeIdentityKey) return;
-
-      const dto = await commitReactionLocally(client, post.id, emoji, positive);
+    async addReaction(actor, post, { emoji, positive }) {
+      const dto = await commitReactionLocally(actor, post.id, emoji, positive);
       if (!dto) return;
 
       const reactions = new Map(get().reactions).set(post.id, dto);
       set({ reactions });
 
       // Optimistically overlay the change before the network sync.
-      injectReactionOverlays(client, post, undefined, toReaction(dto));
+      injectReactionOverlays(actor, post, undefined, toReaction(dto));
 
       try {
-        await client.sync();
+        await actor.sync();
       } catch (err) {
         console.warn('reaction sync failed:', err);
       }
@@ -177,22 +176,20 @@ const useReactions = create<ReactionsState>((set, get) => {
     /**
      * Remove the current identity's active reaction for `post`.
      */
-    async removeReaction(client, post) {
-      if (!client.activeIdentityKey) return;
-
+    async removeReaction(actor, post) {
       const active = get().reactions.get(post.id);
       if (!active) return;
 
-      await commitDeleteLocally(client, active);
+      await commitDeleteLocally(actor, active);
 
       const reactions = new Map(get().reactions);
       reactions.delete(post.id);
       set({ reactions });
 
-      injectReactionOverlays(client, post, toReaction(active), undefined);
+      injectReactionOverlays(actor, post, toReaction(active), undefined);
 
       try {
-        await client.sync();
+        await actor.sync();
       } catch (err) {
         console.warn('reaction sync failed:', err);
       }
@@ -201,35 +198,33 @@ const useReactions = create<ReactionsState>((set, get) => {
     /**
      * Swap the current identity's reaction on `post` for a new one.
      */
-    async changeReaction(client, post, { emoji, positive }) {
-      if (!client.activeIdentityKey) return;
-
+    async changeReaction(actor, post, { emoji, positive }) {
       const active = get().reactions.get(post.id);
-      if (active) await commitDeleteLocally(client, active);
+      if (active) await commitDeleteLocally(actor, active);
 
-      const dto = await commitReactionLocally(client, post.id, emoji, positive);
+      const dto = await commitReactionLocally(actor, post.id, emoji, positive);
       if (!dto) return;
 
       const reactions = new Map(get().reactions).set(post.id, dto);
       set({ reactions });
 
-      injectReactionOverlays(client, post, toReaction(active), toReaction(dto));
+      injectReactionOverlays(actor, post, toReaction(active), toReaction(dto));
 
       try {
-        await client.sync();
+        await actor.sync();
       } catch (err) {
         console.warn('reaction sync failed:', err);
       }
     },
 
-    async toggleReaction(client, post, emoji) {
+    async toggleReaction(actor, post, emoji) {
       const active = get().reactions.get(post.id);
       if (active?.emoji === emoji) {
-        await get().removeReaction(client, post);
+        await get().removeReaction(actor, post);
       } else if (active) {
-        await get().changeReaction(client, post, { emoji, positive: true });
+        await get().changeReaction(actor, post, { emoji, positive: true });
       } else {
-        await get().addReaction(client, post, { emoji, positive: true });
+        await get().addReaction(actor, post, { emoji, positive: true });
       }
     },
 
@@ -237,7 +232,7 @@ const useReactions = create<ReactionsState>((set, get) => {
      * Rebuilds `reactions` from the current identity's non-tombstoned Reaction events.
      */
     async refresh(client) {
-      const self = client.activeIdentityKey;
+      const self = client.currentActor?.identity;
       if (!self) return;
 
       const bundles = client.listValidEvents(self, COLLECTION.INTERACTIONS);

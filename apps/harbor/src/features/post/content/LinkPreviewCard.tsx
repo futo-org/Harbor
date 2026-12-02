@@ -1,6 +1,9 @@
 import { Text } from '@/src/common/components/primitives';
 import { memo, useMemo } from 'react';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import {
+  proxiedImageUrls,
+  usePolycentricSnapshot,
+} from '@/src/common/lib/polycentric-hooks';
 import { Atoms, useTheme } from '@/src/common/theme';
 import type { v2 } from '@polycentric/react-native-sdk';
 import { Image } from '@/src/common/components/Image';
@@ -32,13 +35,13 @@ export const LinkPreviewCard = memo(function LinkPreviewCard({
   compact?: boolean;
 }) {
   const { theme } = useTheme();
-  const client = usePolycentric();
+  const polycentric = usePolycentricSnapshot();
 
   // Load the thumbnail through the server image proxy rather
   // than hotlinking the third-party host directly.
   const imageUris = useMemo(
-    () => (link.image ? client.imageProxyUrls(link.image) : []),
-    [client, link.image],
+    () => (link.image ? proxiedImageUrls(polycentric, link.image) : []),
+    [polycentric, link.image],
   );
 
   const host = urlHost(link.url) ?? link.url;

@@ -19,7 +19,7 @@ export function loadOwnEventsAndRsvps(client: PolycentricClient): {
   ownEvents: CalendarEventData[];
   rsvps: Map<string, RsvpStatus>;
 } {
-  const self = client.activeIdentityKey;
+  const self = client.currentActor?.identity;
   if (!self) return { ownEvents: [], rsvps: new Map() };
 
   const ownEvents = client

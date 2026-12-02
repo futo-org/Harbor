@@ -10,7 +10,7 @@ const mockClient = {
   listEvents: mockListEvents,
 };
 jest.mock('@/src/common/lib/polycentric-hooks', () => ({
-  usePolycentric: () => mockClient,
+  usePolycentricSnapshot: () => ({ client: mockClient, actor: null }),
   useCurrentIdentity: () => ({ identity: mockSelf }),
 }));
 

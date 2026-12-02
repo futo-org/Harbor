@@ -1,6 +1,6 @@
 import { Button, Text } from '@/src/common/components';
 import { Sheet } from '@/src/common/components/sheet';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
 import { Atoms, useTheme } from '@/src/common/theme';
 import useBlocks from '@/src/features/block/hooks/useBlocks';
 import { ProfileRow } from '@/src/features/profile/ProfileRow';
@@ -8,7 +8,7 @@ import { router } from 'expo-router';
 
 export default function BlockedUsersSheet() {
   const { theme } = useTheme();
-  const client = usePolycentric();
+  const { actor } = usePolycentricSnapshot();
   const blocks = useBlocks((s) => s.blocks);
   const removeBlock = useBlocks((s) => s.removeBlock);
 
@@ -43,7 +43,9 @@ export default function BlockedUsersSheet() {
                   title="Unblock"
                   variant="secondary"
                   size="sm"
-                  onPress={() => void removeBlock(client, identity)}
+                  onPress={() => {
+                    if (actor) void removeBlock(actor, identity);
+                  }}
                 />
               }
             />

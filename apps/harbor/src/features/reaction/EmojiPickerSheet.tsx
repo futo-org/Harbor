@@ -2,7 +2,7 @@ import Icon from '@/src/common/components/Icon';
 import { ListEmpty } from '@/src/common/components/ListEmpty';
 import { TextInput } from '@/src/common/components/primitives';
 import { Sheet } from '@/src/common/components/sheet';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
 import { Atoms, Spacing, useTheme } from '@/src/common/theme';
 import { SearchField } from '@/src/features/search/SearchField';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
@@ -47,7 +47,7 @@ const CATEGORY_BUTTON_COUNT = emojiCategories.length + 0.5;
  */
 export function EmojiPickerSheet() {
   const { theme } = useTheme();
-  const client = usePolycentric();
+  const { actor } = usePolycentricSnapshot();
   const post = useEmojiPickerStore((state) => state.post);
   const open = useEmojiPickerStore((state) => state.open);
   const close = useEmojiPickerStore((state) => state.close);
@@ -114,9 +114,9 @@ export function EmojiPickerSheet() {
   const onSelect = useCallback(
     (emoji: string) => {
       close();
-      if (post) toggleReaction(client, post, emoji);
+      if (post && actor) toggleReaction(actor, post, emoji);
     },
-    [close, post, toggleReaction, client],
+    [close, post, toggleReaction, actor],
   );
 
   const renderItem = useCallback(

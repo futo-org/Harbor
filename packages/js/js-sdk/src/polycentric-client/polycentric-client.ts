@@ -107,6 +107,18 @@ export class PolycentricClient {
   }
 
   /**
+   * Resolve the preferred list of servers to use.
+   * This means the actor's servers when present, and our seed servers otherwise.
+   */
+  resolveServersFor(actor: PolycentricActor | null | undefined): string[] {
+    if (actor) {
+      return [...actor.servers];
+    } else {
+      return [...this.seedServers];
+    }
+  }
+
+  /**
    * Log out of `identity` if it is active, then delete its key pairs, events
    * and blobs from this device. Safe to call again after a failure.
    */

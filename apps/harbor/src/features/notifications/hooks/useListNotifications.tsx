@@ -1,4 +1,4 @@
-import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
 import { labelMapFromSets } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useOmitLabels } from '@/src/common/settings/useOmitLabels';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
@@ -22,8 +22,8 @@ export type UseListNotificationsResult = {
 export default function useListNotifications(
   enabled = true,
 ): UseListNotificationsResult {
-  const { client } = usePolycentricContext();
-  const identity = client.activeIdentityKey || '';
+  const { actor } = usePolycentricSnapshot();
+  const identity = actor?.identity ?? '';
   const omitLabels = useOmitLabels();
 
   const query = useQuery(

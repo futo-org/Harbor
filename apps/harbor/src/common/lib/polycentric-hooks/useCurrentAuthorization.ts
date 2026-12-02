@@ -1,7 +1,7 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
 import {
   IdentityManager,
-  type PolycentricClient,
+  type PolycentricActor,
 } from '@polycentric/react-native-sdk';
 import { useMemo, useState } from 'react';
 
@@ -18,12 +18,16 @@ export interface CurrentAuthorizationHookResult extends CurrentAuthorization {
   refresh: () => void;
 }
 
-function findAuthorization(client: PolycentricClient): CurrentAuthorization {
-  const myIdentity = client.activeIdentityKey;
-  const myKey = client.currentKeyPair?.publicKey;
-  if (!myIdentity || !myKey) return { canRotate: false, canSign: false };
+function findAuthorization(
+  actor: PolycentricActor | null,
+): CurrentAuthorization {
+  if (!actor) return { canRotate: false, canSign: false };
+  const myKey = actor.keyPair.publicKey;
 
-  const identityState = client.identityManager.resolveIdentity();
+  const identityState = actor.client.identityManager.resolveIdentity(
+    actor.identity,
+  );
+
   if (!identityState) return { canRotate: false, canSign: false };
 
   const canRotate = identityState.rotationKeys.some((k) =>
@@ -38,22 +42,22 @@ function findAuthorization(client: PolycentricClient): CurrentAuthorization {
 }
 
 export function useCurrentAuthorization(): CurrentAuthorizationHookResult {
-  const client = usePolycentric();
+  const { actor } = usePolycentricSnapshot();
 
   // TODO: this should be reactive instead of having a `refresh()` function.
   // However, `resolveIdentity()` goes through rs-core to get the
   // latest identity state.
   // It's not clear what the dependency list should be for it to refresh properly.
   const [authorization, setAuthorization] = useState(() =>
-    findAuthorization(client),
+    findAuthorization(actor),
   );
 
   return useMemo(() => {
     return {
       ...authorization,
       refresh: () => {
-        setAuthorization(findAuthorization(client));
+        setAuthorization(findAuthorization(actor));
       },
     };
-  }, [client, authorization]);
+  }, [actor, authorization]);
 }

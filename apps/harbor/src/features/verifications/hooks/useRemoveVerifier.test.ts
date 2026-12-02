@@ -12,8 +12,12 @@ jest.mock('@noble/hashes/sha2.js', () => ({
 }));
 
 const mockClient = {
-  activeIdentityKey: 'me' as string | null,
   listValidEvents: jest.fn((): unknown[] => []),
+};
+let mockSignedIn = true;
+const mockActor = {
+  identity: 'me',
+  client: mockClient,
   createEvent: jest.fn(
     async (_args: { collection: number; content: V2.Content }) => ({}),
   ),
@@ -25,7 +29,10 @@ jest.mock('@/src/common/lib/polycentric-hooks', () => {
     '@/src/common/lib/polycentric-hooks/helpers',
   );
   return {
-    usePolycentric: () => mockClient,
+    usePolycentricSnapshot: () => ({
+      client: mockClient,
+      actor: mockSignedIn ? mockActor : null,
+    }),
     decodeBundle: helpers.decodeBundle,
     eventKeyId: helpers.eventKeyId,
   };
@@ -110,7 +117,7 @@ function renderHook(claim: DecodedClaim = CLAIM): {
 
 /** The Delete event keys created, in order. */
 function deletedKeys(): V2.EventKey[] {
-  return mockClient.createEvent.mock.calls.map(([{ collection, content }]) => {
+  return mockActor.createEvent.mock.calls.map(([{ collection, content }]) => {
     expect(collection).toBe(8);
     const body = content.contentBody;
     if (body.oneofKind !== 'delete' || !body.delete.eventKey) {
@@ -122,7 +129,7 @@ function deletedKeys(): V2.EventKey[] {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockClient.activeIdentityKey = 'me';
+  mockSignedIn = true;
   mockClient.listValidEvents.mockReturnValue([
     targetBundle(eventKey(10), CLAIM_KEY, ['them']),
     targetBundle(eventKey(11), CLAIM_KEY, ['other']),
@@ -132,10 +139,10 @@ beforeEach(() => {
 
 describe('removeVerifier', () => {
   it('tombstones only the target naming the verifier on this claim', async () => {
-    await removeVerifier(mockClient as never, CLAIM_ID, 'them');
+    await removeVerifier(mockActor as never, CLAIM_ID, 'them');
 
     expect(deletedKeys()).toEqual([expect.objectContaining({ sequence: 10n })]);
-    expect(mockClient.sync).toHaveBeenCalledWith('partial-push');
+    expect(mockActor.sync).toHaveBeenCalledWith('partial-push');
   });
 
   it('tombstones every matching target', async () => {
@@ -144,42 +151,44 @@ describe('removeVerifier', () => {
       targetBundle(eventKey(13), CLAIM_KEY, ['them']),
     ]);
 
-    await removeVerifier(mockClient as never, CLAIM_ID, 'them');
+    await removeVerifier(mockActor as never, CLAIM_ID, 'them');
 
     expect(deletedKeys().map((k) => k.sequence)).toEqual([10n, 13n]);
   });
 
   it('is a no-op without a matching target', async () => {
-    await removeVerifier(mockClient as never, CLAIM_ID, 'nobody');
+    await removeVerifier(mockActor as never, CLAIM_ID, 'nobody');
 
-    expect(mockClient.createEvent).not.toHaveBeenCalled();
-    expect(mockClient.sync).not.toHaveBeenCalled();
-  });
-
-  it('is a no-op without an active identity', async () => {
-    mockClient.activeIdentityKey = null;
-
-    await removeVerifier(mockClient as never, CLAIM_ID, 'them');
-
-    expect(mockClient.listValidEvents).not.toHaveBeenCalled();
-    expect(mockClient.createEvent).not.toHaveBeenCalled();
+    expect(mockActor.createEvent).not.toHaveBeenCalled();
+    expect(mockActor.sync).not.toHaveBeenCalled();
   });
 
   it('does not throw when the push fails', async () => {
-    mockClient.sync.mockRejectedValueOnce(new Error('offline'));
+    mockActor.sync.mockRejectedValueOnce(new Error('offline'));
     // Suppress the console warning that we expect from cluttering the output
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
 
     await expect(
-      removeVerifier(mockClient as never, CLAIM_ID, 'them'),
+      removeVerifier(mockActor as never, CLAIM_ID, 'them'),
     ).resolves.toBeUndefined();
-    expect(mockClient.createEvent).toHaveBeenCalled();
+    expect(mockActor.createEvent).toHaveBeenCalled();
 
     warn.mockRestore();
   });
 });
 
 describe('useRemoveVerifier', () => {
+  it('rejects without an active identity', async () => {
+    mockSignedIn = false;
+    const hook = renderHook();
+
+    await expect(act(() => hook.current.submit('them'))).rejects.toThrow(
+      'No active identity',
+    );
+    expect(mockClient.listValidEvents).not.toHaveBeenCalled();
+    expect(mockActor.createEvent).not.toHaveBeenCalled();
+  });
+
   it('deletes the target and refreshes the affected queries', async () => {
     const hook = renderHook();
     await act(() => hook.current.submit('them'));
@@ -201,7 +210,7 @@ describe('useRemoveVerifier', () => {
 
   it('reports pending while the removal runs', async () => {
     let finish: () => void = () => {};
-    mockClient.sync.mockReturnValueOnce(
+    mockActor.sync.mockReturnValueOnce(
       new Promise<undefined>((resolve) => {
         finish = () => resolve(undefined);
       }),

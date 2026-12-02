@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from '@/src/common/components/toast/useToast';
 import type { v2 } from '@polycentric/react-native-sdk';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks/context';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { updateProfile } from '../lib/updateProfile';
 import { forceResolveAlias } from '../alias/useAliasResolutionStore';
@@ -39,7 +39,7 @@ export function useProfileEdit(
   profile: ProfileRef,
   identityKey: string,
 ): ProfileEditState {
-  const client = usePolycentric();
+  const { client, actor } = usePolycentricSnapshot();
 
   const [editing, setEditing] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
@@ -70,6 +70,8 @@ export function useProfileEdit(
   const handleSave = useCallback(async (): Promise<boolean> => {
     setSaving(true);
     try {
+      if (!actor) throw new Error('No active identity');
+
       // Verify a non-empty alias actually points back to this identity before
       // committing — otherwise the saved alias would never verify on view, and
       // we'd be publishing an unusable alias. An empty
@@ -85,7 +87,7 @@ export function useProfileEdit(
         }
       }
 
-      await updateProfile(client, {
+      await updateProfile(actor, {
         name: nameDraft,
         description: descriptionDraft,
         avatarUri,
@@ -93,8 +95,8 @@ export function useProfileEdit(
         banner: profile.banner,
         alias: aliasDraft,
       });
-      await client.sync();
-      invalidateQuery(client, profileQueryKey(client.activeIdentityKey));
+      await actor.sync();
+      invalidateQuery(client, profileQueryKey(actor.identity));
       setEditing(false);
       return true;
     } catch (err) {
@@ -108,6 +110,7 @@ export function useProfileEdit(
     }
   }, [
     client,
+    actor,
     identityKey,
     nameDraft,
     descriptionDraft,

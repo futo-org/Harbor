@@ -3,7 +3,7 @@ import { Sheet } from '@/src/common/components/sheet';
 import {
   publicKeyToString,
   useCurrentIdentity,
-  usePolycentric,
+  usePolycentricSnapshot,
 } from '@/src/common/lib/polycentric-hooks';
 import { Atoms, useTheme } from '@/src/common/theme';
 import { Username } from '@/src/features/profile/Username';
@@ -17,13 +17,11 @@ export function IdentitySettingsSheet({
   identityKey: string;
 }) {
   const { theme } = useTheme();
-  const client = usePolycentric();
+  const { actor } = usePolycentricSnapshot();
 
   const [nameExpanded, setNameExpanded] = useState(false);
 
-  const signingKey = client.currentKeyPair?.publicKey
-    ? publicKeyToString(client.currentKeyPair.publicKey)
-    : '';
+  const signingKey = actor ? publicKeyToString(actor.keyPair.publicKey) : '';
 
   return (
     <Sheet detents={[1]} dismissible>

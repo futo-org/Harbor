@@ -32,12 +32,12 @@ import { useNotificationNavigation } from '../notifications/useNotificationNavig
 import {
   PolycentricContext,
   usePolycentricContext,
+  usePolycentricSnapshot,
   type PolycentricContextValue,
 } from './context';
 import useReactions from '@/src/features/reaction/useReactions';
 
 export {
-  usePolycentric,
   usePolycentricContext,
   type PolycentricContextValue,
 } from './context';
@@ -47,7 +47,7 @@ const DEFAULT_HOST = Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
 
 /**
  * Comma-separated list of gRPC-web server URLs the client seeds
- * `client.servers` with. Read from `EXPO_PUBLIC_HARBOR_SEED_SERVERS`
+ * `client.seedServers` with. Read from `EXPO_PUBLIC_HARBOR_SEED_SERVERS`
  * (the runtime value from server.js wins over the build-time one); falls
  * back to `http://<host>:3000` for local dev.
  */
@@ -311,6 +311,7 @@ export function PolycentricProvider({
 
       if (!identity || identity !== client.currentActor?.identity) return;
 
+      client.currentActor?.refreshServers();
       setState((s) => ({
         ...s,
         currentIdentity: resolveCurrentIdentity(client),
@@ -326,6 +327,7 @@ export function PolycentricProvider({
       const { client } = ready;
       if (identityKey !== client.currentActor?.identity) return;
 
+      client.currentActor.refreshServers();
       clearRemovedServers(ready, identityKey);
 
       try {
@@ -458,6 +460,6 @@ export function useUsername(
  * signup/pairing should not be offered.
  */
 export function useIsStoragePersistent(): boolean {
-  const { client } = usePolycentricContext();
-  return client?.persistentStorage ?? true;
+  const { client } = usePolycentricSnapshot();
+  return client.persistentStorage;
 }

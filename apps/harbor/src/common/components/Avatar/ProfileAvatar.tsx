@@ -1,9 +1,10 @@
 import { type ComponentProps, useMemo } from 'react';
 import { Avatar, resolveAvatarSize, useAvatarSizeRequest } from './Avatar';
 import {
+  blobUrls,
   identiconUrl,
   pickImageVariant,
-  usePolycentric,
+  usePolycentricSnapshot,
 } from '../../lib/polycentric-hooks';
 import Icon from '@/src/common/components/Icon';
 import { useFallbackUri } from '@/src/common/components/Image';
@@ -43,13 +44,13 @@ export function ProfileAvatar({
 }: ProfileAvatarProps) {
   const profile = useProfile(identityKey);
   const { obscured } = useProfileModeration(identityKey);
-  const client = usePolycentric();
+  const polycentric = usePolycentricSnapshot();
   const { minPixels } = useAvatarSizeRequest(size, 0.1);
 
   const candidates = useMemo(() => {
     const variant = pickImageVariant(profile.avatar, minPixels);
     const blobUris = variant?.blob?.digest
-      ? client.blobUrls(variant.blob.digest)
+      ? blobUrls(polycentric, variant.blob.digest)
       : [];
     // Until the profile has resolved we don't know whether an avatar
     // exists, so render the empty circle
@@ -58,7 +59,7 @@ export function ProfileAvatar({
     // Leave size as default for identicons, so that we don't
     // spam requests as the user zooms in/out.
     return [...blobUris, identiconUrl(identityKey)];
-  }, [profile.avatar, profile.isLoading, client, identityKey, minPixels]);
+  }, [profile.avatar, profile.isLoading, polycentric, identityKey, minPixels]);
 
   const { uri, onError } = useFallbackUri(candidates);
 

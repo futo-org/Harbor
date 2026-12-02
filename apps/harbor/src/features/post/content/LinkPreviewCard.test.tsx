@@ -38,11 +38,13 @@ jest.mock('@/src/common/components/primitives', () => ({
 
 // The thumbnail is loaded through the server image proxy; capture the call by
 // returning a recognizable prefix.
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
-  usePolycentric: () => ({
-    imageProxyUrls: (url: string) => [`proxy://${url}`],
-  }),
-}));
+jest.mock('@/src/common/lib/polycentric-hooks', () => {
+  const snapshot = { client: {}, actor: null };
+  return {
+    usePolycentricSnapshot: () => snapshot,
+    proxiedImageUrls: (_source: unknown, url: string) => [`proxy://${url}`],
+  };
+});
 
 const makeLink = (overrides: Partial<v2.Link> = {}): v2.Link =>
   ({

@@ -100,6 +100,10 @@ const PUSH_SERVERS = ['https://push.example'];
 
 const calls: string[] = [];
 const mockClient = {
+  deleteLocalIdentity: jest.fn(async (_identity: string) => undefined),
+};
+const mockActor = {
+  identity: IDENTITY,
   identityServerHistory: jest.fn(() => SERVERS),
   deleteRemoteIdentity: jest.fn(
     async (): Promise<{ server: string; deleted: boolean }[]> => [],
@@ -107,12 +111,13 @@ const mockClient = {
   clearDevicePushSubscriptions: jest.fn(
     async (_servers: string[], _target: object) => undefined,
   ),
-  deleteLocalIdentity: jest.fn(async (_identity: string) => undefined),
 };
-let mockIdentityKey: string | null = IDENTITY;
+let mockSignedIn = true;
 jest.mock('@/src/common/lib/polycentric-hooks', () => ({
-  usePolycentric: () => mockClient,
-  useCurrentIdentity: () => ({ identityKey: mockIdentityKey }),
+  usePolycentricSnapshot: () => ({
+    client: mockClient,
+    actor: mockSignedIn ? mockActor : null,
+  }),
 }));
 jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
   DEFAULT_NOTIFICATION_SERVERS: ['https://push.example'],
@@ -142,14 +147,14 @@ async function pressDelete() {
 beforeEach(() => {
   jest.clearAllMocks();
   calls.length = 0;
-  mockIdentityKey = IDENTITY;
+  mockSignedIn = true;
   mockConfirm.mockResolvedValue(true);
   mockGetPushToken.mockResolvedValue('token');
-  mockClient.deleteRemoteIdentity.mockImplementation(async () => {
+  mockActor.deleteRemoteIdentity.mockImplementation(async () => {
     calls.push('remote');
     return allDeleted();
   });
-  mockClient.clearDevicePushSubscriptions.mockImplementation(async () => {
+  mockActor.clearDevicePushSubscriptions.mockImplementation(async () => {
     calls.push('push');
   });
   mockClient.deleteLocalIdentity.mockImplementation(async () => {
@@ -172,7 +177,7 @@ describe('DeleteIdentityScreen', () => {
   });
 
   it('renders nothing without an identity', async () => {
-    mockIdentityKey = null;
+    mockSignedIn = false;
     const screen = await render(<DeleteIdentityScreen />);
 
     expect(screen.queryByText('This cannot be undone.')).toBeNull();
@@ -192,7 +197,7 @@ describe('DeleteIdentityScreen', () => {
     await pressDelete();
 
     expect(calls).toEqual(['remote', 'push', 'local', 'restart']);
-    expect(mockClient.clearDevicePushSubscriptions).toHaveBeenCalledWith(
+    expect(mockActor.clearDevicePushSubscriptions).toHaveBeenCalledWith(
       PUSH_SERVERS,
       { service: 'expo', token: 'token' },
     );
@@ -208,7 +213,7 @@ describe('DeleteIdentityScreen', () => {
   });
 
   it('still wipes the device when push removal fails', async () => {
-    mockClient.clearDevicePushSubscriptions.mockRejectedValue(new Error('x'));
+    mockActor.clearDevicePushSubscriptions.mockRejectedValue(new Error('x'));
     // Suppress the console warning that we expect from cluttering the output
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
 
@@ -220,7 +225,7 @@ describe('DeleteIdentityScreen', () => {
   });
 
   it('keeps everything when a server fails and the user cancels', async () => {
-    mockClient.deleteRemoteIdentity.mockResolvedValue([
+    mockActor.deleteRemoteIdentity.mockResolvedValue([
       { server: SERVERS[0]!, deleted: true },
       { server: SERVERS[1]!, deleted: false },
     ]);
@@ -236,7 +241,7 @@ describe('DeleteIdentityScreen', () => {
   });
 
   it('wipes the device when a server fails and the user continues', async () => {
-    mockClient.deleteRemoteIdentity.mockResolvedValue([
+    mockActor.deleteRemoteIdentity.mockResolvedValue([
       { server: SERVERS[1]!, deleted: false },
     ]);
 
@@ -257,7 +262,7 @@ describe('DeleteIdentityScreen', () => {
 
     await pressDeleteButton(screen);
 
-    expect(mockClient.deleteRemoteIdentity).toHaveBeenCalledTimes(1);
+    expect(mockActor.deleteRemoteIdentity).toHaveBeenCalledTimes(1);
     expect(calls).toEqual(['remote', 'push', 'push', 'local', 'restart']);
 
     error.mockRestore();

@@ -13,25 +13,14 @@ export type MediaSource = {
 };
 
 /**
- * Obtain the list of servers to retrieve blobs or images from.
- */
-export function resolveMediaServers({ client, actor }: MediaSource): string[] {
-  if (actor) {
-    return [...actor.servers];
-  } else {
-    return [...client.seedServers];
-  }
-}
-
-/**
  * Obtain a list of URLs that can be fetched to retrieve a blob.
  */
 export function blobUrls(
-  source: MediaSource,
+  { client, actor }: MediaSource,
   digest: v2.ContentDigest,
 ): string[] {
-  const servers = resolveMediaServers(source);
-  return servers.map((s) => source.client.blobUrl(s, digest));
+  const servers = client.resolveServersFor(actor);
+  return servers.map((s) => client.blobUrl(s, digest));
 }
 
 /**
@@ -39,9 +28,9 @@ export function blobUrls(
  * polycentric server proxies.
  */
 export function proxiedImageUrls(
-  source: MediaSource,
+  { client, actor }: MediaSource,
   imageUrl: string,
 ): string[] {
-  const servers = resolveMediaServers(source);
-  return servers.map((s) => source.client.imageProxyUrl(s, imageUrl));
+  const servers = client.resolveServersFor(actor);
+  return servers.map((s) => client.imageProxyUrl(s, imageUrl));
 }

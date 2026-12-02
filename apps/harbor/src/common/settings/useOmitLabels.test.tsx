@@ -206,8 +206,9 @@ jest.mock('@polycentric/react-native-sdk', () => {
 jest.mock('@/src/common/lib/polycentric-hooks', () => ({
   shouldExtend: () => true,
   extractFeedToken: () => undefined,
-  usePolycentricContext: () => ({
-    client: { activeIdentityKey: 'test-identity' },
+  usePolycentricSnapshot: () => ({
+    client: {},
+    actor: { identity: 'test-identity' },
   }),
   decodeV2PostBundle: jest.fn(),
 }));

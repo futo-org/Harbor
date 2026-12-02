@@ -13,7 +13,7 @@ export async function redirectIfLoggedIn(
 ): Promise<boolean> {
   // If the current session already has identity information loaded, then we
   // can just navigate away.
-  if (client.activeIdentityKey) {
+  if (client.currentActor) {
     toast.info("You're already logged in");
     router.dismissTo(Routes.tabs.feed.index as Href);
     return true;

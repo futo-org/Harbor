@@ -1,4 +1,4 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
 import {
   decodeBundle,
   eventKeyId,
@@ -151,7 +151,7 @@ export function usePostReactions(
     enabled?: boolean;
   },
 ): PostReactionsResult {
-  const client = usePolycentric();
+  const { actor } = usePolycentricSnapshot();
 
   const eventKey: EventKey = useMemo(() => {
     if (!post) return DUMMY_EVENT_KEY;
@@ -185,7 +185,7 @@ export function usePostReactions(
     [query.data, post?.id],
   );
 
-  const myIdentity = client.activeIdentityKey ?? undefined;
+  const myIdentity = actor?.identity;
   const myEmoji =
     myIdentity !== undefined && myReaction?.positive && myReaction.emoji
       ? myReaction.emoji

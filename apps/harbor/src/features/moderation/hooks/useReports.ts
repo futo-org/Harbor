@@ -1,4 +1,4 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
 import { setQueryCache, useQuery } from '@/src/common/query/hooks/useQuery';
 import {
   COLLECTION,
@@ -33,7 +33,7 @@ export interface ReportsState {
  * Each action goes to the server the report came from.
  */
 export default function useReports(status: v2.ReportStatus): ReportsState {
-  const client = usePolycentric();
+  const { client, actor } = usePolycentricSnapshot();
   const { moderatedServers: servers, isLoading: serversLoading } =
     useModerationStatus();
 
@@ -87,7 +87,7 @@ export default function useReports(status: v2.ReportStatus): ReportsState {
                 ? {
                     ...row,
                     status: newStatus,
-                    resolvedBy: client.activeIdentityKey ?? '',
+                    resolvedBy: actor?.identity ?? '',
                     resolvedAt: BigInt(Date.now()),
                   }
                 : row,
@@ -110,7 +110,8 @@ export default function useReports(status: v2.ReportStatus): ReportsState {
       return;
     }
     const target = report.target;
-    await client.deleteContent(server, target);
+    if (!actor) throw new Error('No active identity');
+    await actor.deleteContent(server, target);
     patchCache(
       server,
       (row) =>
@@ -124,7 +125,8 @@ export default function useReports(status: v2.ReportStatus): ReportsState {
   const banAuthor = async ({ server, report }: ServerReport) => {
     if (!report.target) return;
     const author = report.target.identity;
-    await client.setBanStatus(server, author, true);
+    if (!actor) throw new Error('No active identity');
+    await actor.setBanStatus(server, author, true);
     patchCache(
       server,
       (row) => row.target?.identity === author,
@@ -136,7 +138,8 @@ export default function useReports(status: v2.ReportStatus): ReportsState {
     { server, report }: ServerReport,
     newStatus: v2.ReportStatus,
   ) => {
-    await client.resolveReport(server, report.reportId, newStatus);
+    if (!actor) throw new Error('No active identity');
+    await actor.resolveReport(server, report.reportId, newStatus);
     patchCache(server, (row) => row.reportId === report.reportId, newStatus);
   };
 

@@ -1,4 +1,4 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
 import { useLinkPreviews } from '@/src/common/link-previews';
 import { v2 } from '@polycentric/react-native-sdk';
 import { useEffect, useReducer } from 'react';
@@ -41,23 +41,23 @@ export function useAnywhereLink(
   url: string | undefined,
   given?: Partial<v2.Link>,
 ): { link: v2.Link | undefined; loading: boolean } {
-  const client = usePolycentric();
+  const { actor } = usePolycentricSnapshot();
   const { enabled } = useLinkPreviews();
   const [, rerender] = useReducer((count: number) => count + 1, 0);
 
   const givenImage = given?.image;
 
   useEffect(() => {
-    if (!url || !enabled || knownOf(url).unfurl) return;
+    if (!url || !enabled || !actor || knownOf(url).unfurl) return;
     let cancelled = false;
-    void client.urlInfo(url).then((info) => {
+    void actor.urlInfo(url).then((info) => {
       knownOf(url).unfurl = { info: info ? v2.Link.create(info) : undefined };
       if (!cancelled) rerender();
     });
     return () => {
       cancelled = true;
     };
-  }, [client, enabled, url]);
+  }, [actor, enabled, url]);
 
   useEffect(() => {
     if (!url || !enabled || givenImage || knownOf(url).fallback) return;

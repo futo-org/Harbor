@@ -1,6 +1,6 @@
 import {
   useCurrentIdentity,
-  usePolycentric,
+  usePolycentricSnapshot,
 } from '@/src/common/lib/polycentric-hooks';
 import { COLLECTION, type IdentityState } from '@polycentric/react-native-sdk';
 import { useEffect, useState } from 'react';
@@ -13,7 +13,7 @@ export interface IdentityStateHookResult {
 export function useIdentityState(
   identityKey: string | null | undefined,
 ): IdentityStateHookResult {
-  const client = usePolycentric();
+  const { client } = usePolycentricSnapshot();
   const { identity: self } = useCurrentIdentity();
 
   const [state, setState] = useState<IdentityState | null>(() =>

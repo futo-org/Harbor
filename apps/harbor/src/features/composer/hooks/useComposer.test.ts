@@ -38,6 +38,10 @@ const mockClient = {
       content: x,
     })),
   },
+};
+
+const mockActor = {
+  identity: 'me',
   createEvent: jest.fn(
     async (_args: { collection: number; content: unknown }) => ({
       signedEvent: { signed: true },
@@ -54,8 +58,7 @@ const mockClient = {
 };
 
 jest.mock('@/src/common/lib/polycentric-hooks', () => ({
-  usePolycentric: () => mockClient,
-  useCurrentIdentity: () => ({ identityKey: 'me' }),
+  usePolycentricSnapshot: () => ({ client: mockClient, actor: mockActor }),
   useUsername: () => 'Author',
   truncateName: (n: string) => n,
   hexToBytes: () => new Uint8Array(),
@@ -196,7 +199,7 @@ describe('useComposer attachments', () => {
       status: 'processing',
     });
     expect(processAndUploadImage).toHaveBeenCalledWith(
-      mockClient,
+      mockActor,
       'file://a.jpg',
       expect.objectContaining({ mode: 'fit' }),
     );
@@ -405,7 +408,7 @@ describe('useComposer pending share', () => {
       expect.objectContaining({ ...sharedImage, status: 'processing' }),
     ]);
     expect(processAndUploadImage).toHaveBeenCalledWith(
-      mockClient,
+      mockActor,
       sharedImage.uri,
       expect.objectContaining({ mode: 'fit' }),
     );
@@ -494,7 +497,7 @@ describe('useComposer handlePost', () => {
     await act(async () => {
       await result.current.handlePost();
     });
-    expect(mockClient.createEvent).not.toHaveBeenCalled();
+    expect(mockActor.createEvent).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -509,7 +512,7 @@ describe('useComposer handlePost', () => {
     expect(mockClient.contentManager.build).toHaveBeenCalledWith(
       expect.objectContaining({ oneofKind: 'post' }),
     );
-    expect(mockClient.createEvent).toHaveBeenCalledWith({
+    expect(mockActor.createEvent).toHaveBeenCalledWith({
       collection: 1,
       content: mockClient.contentManager.build.mock.results[0].value,
     });
@@ -570,7 +573,7 @@ describe('useComposer handlePost', () => {
     });
 
     // It should be waiting on the upload, not yet created.
-    expect(mockClient.createEvent).not.toHaveBeenCalled();
+    expect(mockActor.createEvent).not.toHaveBeenCalled();
     expect(result.current.submitting).toBe(true);
 
     // Resolve the upload; the post completes.
@@ -579,12 +582,12 @@ describe('useComposer handlePost', () => {
       await postPromise;
     });
 
-    expect(mockClient.createEvent).toHaveBeenCalled();
+    expect(mockActor.createEvent).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
   });
 
   it('shows a fixed message, not the raw error, when posting fails', async () => {
-    mockClient.createEvent.mockRejectedValueOnce(new Error('create boom'));
+    mockActor.createEvent.mockRejectedValueOnce(new Error('create boom'));
     // Suppress the console error that we expect from cluttering the output
     const error = jest.spyOn(console, 'error').mockImplementation(() => {});
     const { result } = await renderComposer();
@@ -613,7 +616,7 @@ describe('useComposer link previews', () => {
       await result.current.handlePost();
     });
 
-    expect(mockClient.urlInfo).toHaveBeenCalledWith('https://example.com');
+    expect(mockActor.urlInfo).toHaveBeenCalledWith('https://example.com');
     const built = mockClient.contentManager.build.mock.calls[0][0];
     expect(built.post.links).toHaveLength(1);
   });
@@ -653,8 +656,8 @@ describe('useComposer link previews', () => {
   it('disables posting until the preview finishes loading', async () => {
     jest.useFakeTimers();
     try {
-      const unfurl = deferred<Awaited<ReturnType<typeof mockClient.urlInfo>>>();
-      mockClient.urlInfo.mockReturnValueOnce(unfurl.promise);
+      const unfurl = deferred<Awaited<ReturnType<typeof mockActor.urlInfo>>>();
+      mockActor.urlInfo.mockReturnValueOnce(unfurl.promise);
       const { result } = await renderComposer();
       act(() => result.current.setText(draftWithUrl));
 
@@ -684,7 +687,7 @@ describe('useComposer link previews', () => {
     jest.useFakeTimers();
     try {
       // Never resolves: the user removes the preview instead of waiting.
-      mockClient.urlInfo.mockReturnValueOnce(new Promise(() => {}));
+      mockActor.urlInfo.mockReturnValueOnce(new Promise(() => {}));
       const { result } = await renderComposer();
       act(() => result.current.setText(draftWithUrl));
 
@@ -769,7 +772,7 @@ describe('useComposer link previews', () => {
       await result.current.handlePost();
     });
 
-    expect(mockClient.urlInfo).not.toHaveBeenCalled();
+    expect(mockActor.urlInfo).not.toHaveBeenCalled();
     const built = mockClient.contentManager.build.mock.calls[0][0];
     expect(built.post.links).toHaveLength(0);
   });
@@ -786,7 +789,7 @@ describe('useComposer link previews', () => {
       await result.current.handlePost();
     });
 
-    expect(mockClient.urlInfo).not.toHaveBeenCalled();
+    expect(mockActor.urlInfo).not.toHaveBeenCalled();
     const built = mockClient.contentManager.build.mock.calls[0][0];
     expect(built.post.links).toHaveLength(0);
   });

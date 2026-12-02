@@ -1,7 +1,7 @@
 import { Button, Text } from '@/src/common/components';
 import {
-  usePolycentric,
   usePolycentricContext,
+  usePolycentricSnapshot,
 } from '@/src/common/lib/polycentric-hooks';
 import { Atoms } from '@/src/common/theme';
 import {
@@ -29,7 +29,7 @@ type RecoverState =
  * Sign in to an identity using a backup file.
  */
 export default function RecoverIdentityScreen() {
-  const client = usePolycentric();
+  const { client } = usePolycentricSnapshot();
   const { refreshCurrentIdentity } = usePolycentricContext();
   const { to } = useOnboardingLinks();
 

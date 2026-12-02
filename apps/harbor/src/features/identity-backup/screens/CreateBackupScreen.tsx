@@ -1,6 +1,6 @@
 import { Button, Screen, ScreenHeader, Text } from '@/src/common/components';
 import { showAlert } from '@/src/common/lib/dialogs';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentricSnapshot } from '@/src/common/lib/polycentric-hooks';
 import { useCurrentAuthorization } from '@/src/common/lib/polycentric-hooks/useCurrentAuthorization';
 import { Atoms, Spacing, useTheme } from '@/src/common/theme';
 import {
@@ -12,7 +12,7 @@ import { BackupStatus } from '@/src/features/identity-backup/components/BackupSt
 import { saveBackupFile } from '@/src/features/identity-backup/saveBackupFile';
 import {
   SyncStrategy,
-  type PolycentricClient,
+  type PolycentricActor,
 } from '@polycentric/react-native-sdk';
 import { router } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -33,16 +33,13 @@ type NewBackupState =
 /**
  * Rotate the identity's recovery key and prepare a backup for export.
  */
-async function createNewBackup(client: PolycentricClient) {
-  const identity = client.activeIdentityKey;
-  const myPublicKey = client.currentKeyPair?.publicKey;
-  if (!identity || !myPublicKey)
-    throw new Error('Must be signed in to create a backup');
+async function createNewBackup(actor: PolycentricActor | null) {
+  if (!actor) throw new Error('Must be signed in to create a backup');
 
-  await client.sync(SyncStrategy.PARTIAL_PULL);
+  await actor.sync(SyncStrategy.PARTIAL_PULL);
 
-  const privateKey = await client.identityManager.rotateRecoveryKey();
-  const backup = assembleIdentityBackup(client, privateKey);
+  const privateKey = await actor.identityMutator.rotateRecoveryKey();
+  const backup = assembleIdentityBackup(actor, privateKey);
 
   return {
     backupData: encodeIdentityBackup(backup),
@@ -79,10 +76,14 @@ export default function CreateBackupScreen() {
     return () => clearTimeout(timeout);
   }, [state.stage]);
 
-  const client = usePolycentric();
-  const [hadExisting] = useState(
-    () => !!client.identityManager.resolveIdentity()?.recoveryKey,
-  );
+  const { client, actor } = usePolycentricSnapshot();
+  const [hadExisting] = useState(() => {
+    const identityKey = actor?.identity;
+    if (!identityKey) return false;
+
+    const identityState = client.identityManager.resolveIdentity(identityKey);
+    return !!identityState?.recoveryKey;
+  });
 
   const onContinue = () => {
     switch (state.stage) {
@@ -91,7 +92,7 @@ export default function CreateBackupScreen() {
 
         void (async () => {
           try {
-            const newBackup = await createNewBackup(client);
+            const newBackup = await createNewBackup(actor);
             setState({
               stage: 'ready',
               saveAttempted: false,

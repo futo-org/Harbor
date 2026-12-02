@@ -20,8 +20,7 @@ export {
 
 // Images and other media
 export {
-  MediaSource,
-  resolveMediaServers,
+  type MediaSource,
   blobUrls,
   proxiedImageUrls,
 } from './media';

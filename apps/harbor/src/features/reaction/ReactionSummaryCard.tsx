@@ -3,7 +3,7 @@ import { Text } from '@/src/common/components/primitives/Text';
 import { useIsTutorialHintShown } from '@/src/common/lib/useTutorialHintsStore';
 import {
   type PostData,
-  usePolycentric,
+  usePolycentricSnapshot,
   useUsername,
 } from '@/src/common/lib/polycentric-hooks';
 import { Atoms, createThemedStyles } from '@/src/common/theme';
@@ -29,9 +29,9 @@ export function ReactionSummaryCard({
   groups: Map<string, ReactionGroup>;
   maxLines: number;
 }) {
-  const client = usePolycentric();
+  const { actor } = usePolycentricSnapshot();
   const styles = useStyles();
-  const myIdentity = client.activeIdentityKey ?? undefined;
+  const myIdentity = actor?.identity;
 
   const { lines, morePeopleCount } = useMemo(
     () =>

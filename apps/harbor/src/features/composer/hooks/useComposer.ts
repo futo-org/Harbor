@@ -5,8 +5,7 @@ import {
   eventKeyId,
   hexToBytes,
   truncateName,
-  useCurrentIdentity,
-  usePolycentric,
+  usePolycentricSnapshot,
   useUsername,
   type PostData,
 } from '@/src/common/lib/polycentric-hooks';
@@ -78,8 +77,8 @@ export function useComposer({
   attachOnMount = false,
   onClose,
 }: UseComposerArgs) {
-  const client = usePolycentric();
-  const { identityKey: currentIdentityKey } = useCurrentIdentity();
+  const { client, actor } = usePolycentricSnapshot();
+  const currentIdentityKey = actor?.identity ?? null;
 
   const onPostCreatedRef = useRef(onPostCreated);
   onPostCreatedRef.current = onPostCreated;
@@ -203,6 +202,8 @@ export function useComposer({
     setError(null);
     setSubmitting(true);
     try {
+      if (!actor) throw new Error('No active identity');
+
       const imageSets = await resolveImageSets();
 
       // Embed the targeted url's preview in the signed post (best-effort —
@@ -238,7 +239,7 @@ export function useComposer({
         post,
       });
 
-      const { signedEvent, contentBytes } = await client.createEvent({
+      const { signedEvent, contentBytes } = await actor.createEvent({
         collection: COLLECTION.FEED,
         content,
       });
@@ -247,7 +248,7 @@ export function useComposer({
         signedEvent,
         serializedContent: { contentBytes },
       });
-      const identity = currentIdentityKey ?? '';
+      const identity = actor.identity;
 
       // Optimistically add the new event to feeds and threads
       injectLocally(
@@ -271,7 +272,7 @@ export function useComposer({
       // closes the composer. Its draft is cleared when the composer unmounts.
       setPosted(true);
 
-      void client
+      void actor
         .sync()
         .then(() => refreshAfterPosting(client, identity, post))
         .catch((err) => {
@@ -293,7 +294,7 @@ export function useComposer({
     attachments,
     submitting,
     client,
-    currentIdentityKey,
+    actor,
     isReply,
     quote,
     quotesPost,

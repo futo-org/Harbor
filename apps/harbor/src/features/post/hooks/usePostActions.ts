@@ -1,7 +1,7 @@
 import {
   hexToBytes,
   type PostData,
-  usePolycentric,
+  usePolycentricSnapshot,
 } from '@/src/common/lib/polycentric-hooks';
 import { getKeyFingerprint } from '@/src/common/lib/polycentric-hooks/helpers';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
@@ -31,7 +31,7 @@ type PostActions = {
  * reporting, etc.
  */
 export default function usePostActions(post: PostData): PostActions {
-  const client = usePolycentric();
+  const { client, actor } = usePolycentricSnapshot();
   const segments = useSegments();
 
   const { identityId, keyFingerprint, sequence } = useLocalSearchParams<{
@@ -43,6 +43,7 @@ export default function usePostActions(post: PostData): PostActions {
   // Tombstone the event identified by `hexEventKey` (a FEED-collection
   // Delete referencing it).
   const deleteEventAtKey = async (hexEventKey: string) => {
+    if (!actor) throw new Error('No active identity');
     const eventKey = v2.EventKey.fromBinary(hexToBytes(hexEventKey));
     const deleteContent = v2.Content.create({
       contentBody: {
@@ -50,13 +51,13 @@ export default function usePostActions(post: PostData): PostActions {
         delete: { eventKey },
       },
     });
-    await client.createEvent({
+    await actor.createEvent({
       collection: COLLECTION.FEED,
       content: deleteContent,
     });
 
     // TODO: do we care if push failed?
-    await client.sync(SyncStrategy.PARTIAL_PUSH);
+    await actor.sync(SyncStrategy.PARTIAL_PUSH);
   };
 
   const invalidateFeeds = (
