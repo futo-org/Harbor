@@ -63,9 +63,9 @@ export interface CalendarEvent {
     /**
      * Cover image or video.
      *
-     * @generated from protobuf field: optional polycentric.v2.PostMedia image = 9
+     * @generated from protobuf field: optional polycentric.v2.PostMedia media = 9
      */
-    image?: PostMedia;
+    media?: PostMedia;
     /**
      * Display hint only. IANA timezone of the venue, e.g. "Europe/Lisbon"
      *
@@ -173,7 +173,7 @@ class CalendarEvent$Type extends MessageType<CalendarEvent> {
             { no: 6, name: "location", kind: "message", T: () => CalendarEventLocation },
             { no: 7, name: "labels", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ },
             { no: 8, name: "all_day", kind: "scalar", T: 8 /*ScalarType.BOOL*/ },
-            { no: 9, name: "image", kind: "message", T: () => PostMedia },
+            { no: 9, name: "media", kind: "message", T: () => PostMedia },
             { no: 10, name: "timezone", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ },
             { no: 11, name: "hosts", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ }
         ]);
@@ -219,8 +219,8 @@ class CalendarEvent$Type extends MessageType<CalendarEvent> {
                 case /* bool all_day */ 8:
                     message.allDay = reader.bool();
                     break;
-                case /* optional polycentric.v2.PostMedia image */ 9:
-                    message.image = PostMedia.internalBinaryRead(reader, reader.uint32(), options, message.image);
+                case /* optional polycentric.v2.PostMedia media */ 9:
+                    message.media = PostMedia.internalBinaryRead(reader, reader.uint32(), options, message.media);
                     break;
                 case /* optional string timezone */ 10:
                     message.timezone = reader.string();
@@ -264,9 +264,9 @@ class CalendarEvent$Type extends MessageType<CalendarEvent> {
         /* bool all_day = 8; */
         if (message.allDay !== false)
             writer.tag(8, WireType.Varint).bool(message.allDay);
-        /* optional polycentric.v2.PostMedia image = 9; */
-        if (message.image)
-            PostMedia.internalBinaryWrite(message.image, writer.tag(9, WireType.LengthDelimited).fork(), options).join();
+        /* optional polycentric.v2.PostMedia media = 9; */
+        if (message.media)
+            PostMedia.internalBinaryWrite(message.media, writer.tag(9, WireType.LengthDelimited).fork(), options).join();
         /* optional string timezone = 10; */
         if (message.timezone !== undefined)
             writer.tag(10, WireType.LengthDelimited).string(message.timezone);

@@ -21,7 +21,7 @@ message CalendarEvent {
   // start_at / end_at are UTC midnights. Show the date only
   bool all_day = 8;
   // Cover image or video.
-  optional PostMedia image = 9;
+  optional PostMedia media = 9;
   // Display hint only. IANA timezone of the venue, e.g. "Europe/Lisbon"
   optional string timezone = 10;
   // Hosts. Can be empty. Anyone but the creator has to accept
