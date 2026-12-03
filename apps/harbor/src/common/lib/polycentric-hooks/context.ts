@@ -29,8 +29,8 @@ export function usePolycentricContext(): PolycentricContextValue {
 
 export type UsePolycentricOpts = {
   /**
-   * Whether to capture the result from the first render and continue returning
-   * it in future renders.
+   * Whether to capture the first result with a non-null actor and return that
+   * for all future renders.
    */
   snapshot?: boolean;
 };
@@ -77,10 +77,17 @@ export function usePolycentric({
 }: UsePolycentricOpts = {}): UsePolycentricHookResult {
   const context = usePolycentricContext();
 
-  const [snapshotted] = useState<UsePolycentricHookResult>(() =>
+  const [snapshotted, setSnapshotted] = useState<UsePolycentricHookResult>(() =>
     fromContext(context),
   );
 
   const latest = useMemo(() => fromContext(context), [context]);
+
+  // If we logged in since the last snapshot was taken,
+  // then apply that change immediately.
+  if (snapshot && snapshotted.actor === null && latest.actor !== null) {
+    setSnapshotted(latest);
+  }
+
   return snapshot ? snapshotted : latest;
 }

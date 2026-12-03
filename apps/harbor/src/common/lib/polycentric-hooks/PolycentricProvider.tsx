@@ -18,6 +18,7 @@ import {
 } from '@polycentric/react-native-sdk';
 import { HARBOR_APPLICATION } from '@/src/common/util/application';
 import {
+  Fragment,
   useCallback,
   useEffect,
   useMemo,
@@ -192,7 +193,30 @@ function resolveCurrentIdentity(
   client: PolycentricClient,
 ): IdentityState | null {
   const identity = client.currentActor?.identity;
-  return identity ? client.identityManager.resolveIdentity(identity) : null;
+  if (!identity) return null;
+
+  const state = client.identityManager.resolveIdentity(identity);
+  if (!state) {
+    console.error(`Active identity ${identity} could not be resolved`);
+  }
+
+  return state;
+}
+
+/**
+ * A counter that is incremented whenever the identity key changes, and the
+ * previous value was non-null.
+ */
+function useIdentityGeneration(identityKey: string | null): number {
+  const [generation, setGeneration] = useState(0);
+  const [prevIdentity, setPrevIdentity] = useState(identityKey);
+
+  if (prevIdentity !== identityKey) {
+    setPrevIdentity(identityKey);
+    if (prevIdentity) setGeneration((g) => g + 1);
+  }
+
+  return generation;
 }
 
 type ProviderState = {
@@ -215,6 +239,10 @@ export function PolycentricProvider({
   });
 
   const { client, currentIdentity, isLoading, error } = state;
+
+  const generation = useIdentityGeneration(
+    currentIdentity?.identityKey ?? null,
+  );
 
   // Route to the deep link carried by a tapped push notification, once the
   // router is mounted (provider initialized without error).
@@ -420,7 +448,8 @@ export function PolycentricProvider({
 
   return (
     <PolycentricContext.Provider value={value}>
-      {children}
+      {/* Remount everything when the generation changes. */}
+      <Fragment key={generation}>{children}</Fragment>
     </PolycentricContext.Provider>
   );
 }
