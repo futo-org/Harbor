@@ -81,14 +81,16 @@ jest.mock('../block/hooks/useBlocks', () => ({
 jest.mock('@/src/common/lib/navigation/useFocusedRefresh', () => ({
   useFocusedRefresh: () => undefined,
 }));
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/provider', () => ({
   useTheme: () => ({ theme: { colors: { accent: '#000' } } }),
+}));
+jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
   Spacing: new Proxy({}, { get: () => 8 }),
   typography: { lineHeight: new Proxy({}, { get: () => 20 }) },
   ZIndex: { raised: 10 },
 }));
-jest.mock('@/src/common/components', () => {
+jest.mock('@/src/common/components/primitives/Text', () => {
   const react = require('react');
   const { Text } = require('react-native');
   return {
@@ -96,13 +98,15 @@ jest.mock('@/src/common/components', () => {
       react.createElement(Text, null, children),
   };
 });
-jest.mock('@/src/common/components/layout', () => {
+jest.mock('@/src/common/components/layout/Layout', () => {
   const react = require('react');
   const Screen = ({ children }: { children: unknown }) =>
     react.createElement(react.Fragment, null, children);
   Screen.PrimaryColumn = ({ children }: { children: unknown }) =>
     react.createElement(react.Fragment, null, children);
-  return { Screen };
+  return {
+    Screen,
+  };
 });
 
 import ProfileScreen from './ProfileScreen';

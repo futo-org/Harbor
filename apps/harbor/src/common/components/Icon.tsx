@@ -1,4 +1,5 @@
-import { type TextColor, useTheme } from '@/src/common/theme';
+import type { TextColor } from '@/src/common/theme/colors';
+import { useTheme } from '@/src/common/theme/provider';
 // Per-set imports: the package index bundles every icon set and its fonts.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';

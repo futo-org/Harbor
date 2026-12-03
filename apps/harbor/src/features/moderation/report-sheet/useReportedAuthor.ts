@@ -1,7 +1,5 @@
-import {
-  hexToBytes,
-  useCurrentIdentity,
-} from '@/src/common/lib/polycentric-hooks';
+import { hexToBytes } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import useBlocks from '@/src/features/block/hooks/useBlocks';
 import { v2 } from '@polycentric/react-native-sdk';
 

@@ -1,6 +1,6 @@
 import { Button } from '@/src/common/components/primitives/Button';
 import { withIdentity } from '@/src/common/lib/authGate';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import useFollows from './hooks/useFollows';
 
 type FollowButtonProps = {

@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
-import { ContentImageViewerScreen } from '@/src/common/components/ImageViewer';
+import { ContentImageViewerScreen } from '@/src/common/components/ImageViewer/ContentImageViewerScreen';
 import { Routes } from '@/src/common/constants/routes';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { getKeyFingerprint } from '@/src/common/lib/polycentric-hooks/helpers';
 import { openWithReturn } from '@/src/common/lib/navigation/openWithReturn';
 import { usePostById } from './hooks/usePostById';

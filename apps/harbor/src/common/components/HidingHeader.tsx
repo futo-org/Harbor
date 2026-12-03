@@ -1,4 +1,4 @@
-import { Atoms, ZIndex } from '@/src/common/theme';
+import { Atoms, ZIndex } from '@/src/common/theme/tokens';
 import { isIOS } from '@/src/common/util/platform';
 import React, {
   isValidElement,

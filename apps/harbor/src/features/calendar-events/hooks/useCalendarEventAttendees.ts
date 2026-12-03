@@ -1,4 +1,4 @@
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { decodeBundle } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useQuery } from '@/src/common/query/hooks/useQuery';
 import { Query, v2 } from '@polycentric/react-native-sdk';

@@ -1,11 +1,7 @@
-import { IconButton } from '@/src/common/components';
-import {
-  Atoms,
-  Context,
-  Spacing,
-  themes,
-  type ThemeScheme,
-} from '@/src/common/theme';
+import { IconButton } from '@/src/common/components/primitives/IconButton';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { Context } from '@/src/common/theme/provider';
+import { themes, type ThemeScheme } from '@/src/common/theme/themes';
 import type { Preview } from '@storybook/react-native';
 import { type PropsWithChildren, useMemo } from 'react';
 import { ScrollView, View } from 'react-native';

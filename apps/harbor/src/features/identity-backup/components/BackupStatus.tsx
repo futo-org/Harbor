@@ -1,6 +1,6 @@
-import { Text } from '@/src/common/components';
+import { Text } from '@/src/common/components/primitives/Text';
 import Icon from '@/src/common/components/Icon';
-import { Atoms } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
 import { View } from 'react-native';
 
 export interface BackupStatusProps {

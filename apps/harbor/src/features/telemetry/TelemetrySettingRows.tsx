@@ -1,5 +1,6 @@
-import { ListItem, Text } from '@/src/common/components';
-import { Atoms } from '@/src/common/theme';
+import { ListItem } from '@/src/common/components/primitives/ListItem';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Atoms } from '@/src/common/theme/tokens';
 import { Switch, View } from 'react-native';
 import { useErrorQueue } from './hooks/useErrorQueue';
 import { useTelemetrySettings } from './hooks/useTelemetrySettings';

@@ -1,5 +1,5 @@
-import { Image } from '@/src/common/components/Image';
-import { Atoms } from '@/src/common/theme';
+import { Image } from '@/src/common/components/Image/Image';
+import { Atoms } from '@/src/common/theme/tokens';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,

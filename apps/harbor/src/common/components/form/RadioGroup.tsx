@@ -7,7 +7,8 @@ import {
   type MouseEvent,
   type PressableStateCallbackType,
 } from 'react-native';
-import { Atoms, Spacing, useTheme } from '../../theme';
+import { Atoms, Spacing } from '../../theme/tokens';
+import { useTheme } from '../../theme/provider';
 
 function RadioGroup({ style, ...props }: RadioGroupPrimitive.RootProps) {
   return (

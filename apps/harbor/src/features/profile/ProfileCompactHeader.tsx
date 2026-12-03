@@ -1,8 +1,10 @@
-import { BackButton } from '@/src/common/components/composites';
+import { BackButton } from '@/src/common/components/composites/BackButton';
 import { TABS_HEIGHT, TOPBAR_HEIGHT } from '@/src/common/components/metrics';
-import { Button, ProfileAvatar } from '@/src/common/components/primitives';
-import { Routes } from '@/src/common/constants';
-import { Atoms, useTheme, ZIndex } from '@/src/common/theme';
+import { Button } from '@/src/common/components/primitives/Button';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { Routes } from '@/src/common/constants/routes';
+import { Atoms, ZIndex } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { View } from 'react-native';

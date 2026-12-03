@@ -1,10 +1,7 @@
-import { usePressAnimation } from '@/src/common/lib/animation';
+import { usePressAnimation } from '@/src/common/lib/animation/usePressAnimation';
 import { useWebHover } from '@/src/common/lib/useWebHover';
-import {
-  Atoms,
-  type FontWeightToken,
-  type TextColor,
-} from '@/src/common/theme';
+import { Atoms, type FontWeightToken } from '@/src/common/theme/tokens';
+import type { TextColor } from '@/src/common/theme/colors';
 import { type Href, Link, router } from 'expo-router';
 import {
   Animated,

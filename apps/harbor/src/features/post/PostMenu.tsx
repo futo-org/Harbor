@@ -3,12 +3,11 @@ import DropdownMenu from '@/src/common/components/DropdownMenu';
 import Icon from '@/src/common/components/Icon';
 import { withIdentity } from '@/src/common/lib/authGate';
 import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
-import {
-  type PostData,
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { Alert } from '@/src/common/util/Alert';
 import { View } from 'react-native';
 import { useEventInfoSheetStore } from '@/src/features/core/event-info/EventInfoSheet';

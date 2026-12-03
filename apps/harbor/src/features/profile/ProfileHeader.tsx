@@ -1,15 +1,14 @@
-import { BackButton } from '@/src/common/components/composites';
+import { BackButton } from '@/src/common/components/composites/BackButton';
 import Icon from '@/src/common/components/Icon';
 import { openProfilePhoto } from '@/src/features/profile/ProfilePhotoScreen';
-import {
-  AVATAR_SIZE_MAP,
-  Button,
-  IconButton,
-  ProfileAvatar,
-  Text,
-} from '@/src/common/components/primitives';
-import { Routes } from '@/src/common/constants';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { AVATAR_SIZE_MAP } from '@/src/common/components/Avatar/Avatar';
+import { Button } from '@/src/common/components/primitives/Button';
+import { IconButton } from '@/src/common/components/primitives/IconButton';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Routes } from '@/src/common/constants/routes';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { isWeb } from '@/src/common/util/platform';
 import { useIdentityHandle } from '@/src/features/profile/hooks/useIdentityHandle';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';

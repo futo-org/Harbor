@@ -4,7 +4,7 @@ import {
   BootSkeleton,
 } from '@/src/common/components/layout/BootSkeleton';
 import { TWEMOJI_WEB_FONT_FILE } from '@/src/common/assets/twemojiFont';
-import { APP_NAME } from '@/src/common/constants';
+import { APP_NAME } from '@/src/common/constants/constants';
 import { useServerDocumentContext } from 'expo-router/html';
 import { Children, type PropsWithChildren, isValidElement } from 'react';
 

@@ -3,7 +3,7 @@ import {
   type ForwardedScrollable,
   ScrollForwarder,
 } from '@/src/common/components/ScrollForwarder';
-import { Atoms, ZIndex } from '@/src/common/theme';
+import { Atoms, ZIndex } from '@/src/common/theme/tokens';
 import {
   useCallback,
   useEffect,

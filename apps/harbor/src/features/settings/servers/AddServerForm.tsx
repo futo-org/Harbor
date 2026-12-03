@@ -1,6 +1,9 @@
-import { IconButton, Text, TextInput } from '@/src/common/components';
+import { IconButton } from '@/src/common/components/primitives/IconButton';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
 import Icon from '@/src/common/components/Icon';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 

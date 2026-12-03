@@ -1,4 +1,4 @@
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import type { PostLabel, v2 } from '@polycentric/react-native-sdk';
 
 // `labelsChanged` is an `rs-core` call, and jest can't load the native module.

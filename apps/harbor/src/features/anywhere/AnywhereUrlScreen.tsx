@@ -1,11 +1,12 @@
-import { Screen } from '@/src/common/components/layout';
-import { openCompose } from '@/src/common/constants';
+import { Screen } from '@/src/common/components/layout/Layout';
+import { openCompose } from '@/src/common/constants/routes';
 import { ListEmpty } from '@/src/common/components/ListEmpty';
 import { useHead } from '@/src/common/lib/head/useHead';
 import { usePathname } from 'expo-router';
 import { anywhereUrlHead } from '@/src/features/anywhere/head';
 import { isWeb } from '@/src/common/util/platform';
-import { ComposerInput, ComposeSheet } from '@/src/features/composer';
+import { ComposerInput } from '@/src/features/composer/ComposerInput';
+import { ComposeSheet } from '@/src/features/composer/ComposeSheet';
 import FeedList from '@/src/features/feed/FeedList';
 import { useAttributionFeed } from '@/src/features/feed/hooks/useAttributionFeed';
 import { AnywhereUrlContext } from '@/src/features/post/content/PostSubheader';

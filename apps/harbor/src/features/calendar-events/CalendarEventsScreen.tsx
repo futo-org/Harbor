@@ -1,11 +1,14 @@
-import { Button, Text, TextInput } from '@/src/common/components';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
 import Icon from '@/src/common/components/Icon';
-import { Screen } from '@/src/common/components/layout';
+import { Screen } from '@/src/common/components/layout/Layout';
 import Topbar from '@/src/common/components/layout/Topbar';
-import { List } from '@/src/common/components/List';
+import { List } from '@/src/common/components/List/List';
 import { ListEmpty } from '@/src/common/components/ListEmpty';
 import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { isWeb } from '@/src/common/util/platform';
 import { useState } from 'react';
 import {

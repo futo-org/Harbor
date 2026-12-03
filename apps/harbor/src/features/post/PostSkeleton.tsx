@@ -1,7 +1,8 @@
 import { AVATAR_SIZE, Block } from '@/src/common/components/skeletons/Block';
 import { SkeletonList } from '@/src/common/components/skeletons/SkeletonList';
 import { useShimmerOpacity } from '@/src/common/components/skeletons/useShimmerOpacity';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
 

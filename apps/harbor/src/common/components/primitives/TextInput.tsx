@@ -13,10 +13,10 @@ import {
   type BorderRadiusToken,
   type FontSizeToken,
   type LineHeightToken,
-  type TextColor,
   typography,
-  useTheme,
-} from '@/src/common/theme';
+} from '@/src/common/theme/tokens';
+import type { TextColor } from '@/src/common/theme/colors';
+import { useTheme } from '@/src/common/theme/provider';
 import { BlurView } from 'expo-blur';
 import {
   NATIVE_FONTS,

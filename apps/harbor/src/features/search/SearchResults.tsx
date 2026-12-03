@@ -1,16 +1,17 @@
 import Icon from '@/src/common/components/Icon';
-import { List } from '@/src/common/components/List';
+import { List } from '@/src/common/components/List/List';
 import { ListEmpty } from '@/src/common/components/ListEmpty';
-import { PagerView } from '@/src/common/components/PagerView';
+import { PagerView } from '@/src/common/components/PagerView/PagerView';
 import {
   TabFilterSheet,
   type TabFilterOption,
-} from '@/src/common/components/tabs';
-import { Tabs } from '@/src/common/components/tabs';
+} from '@/src/common/components/tabs/TabFilterSheet';
+import { Tabs } from '@/src/common/components/tabs/Tabs';
 import { TOPBAR_HEIGHT } from '@/src/common/components/metrics';
-import { Text } from '@/src/common/components/primitives';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { isIOS, isWeb } from '@/src/common/util/platform';
 import FollowButton from '@/src/features/follow/FollowButton';
 import { ProfileRow } from '@/src/features/profile/ProfileRow';

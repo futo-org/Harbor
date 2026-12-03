@@ -1,4 +1,4 @@
-import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
 import { redirectIfLoggedIn } from '@/src/features/onboarding/redirectIfLoggedIn';
 import { useEffect, useRef } from 'react';
 

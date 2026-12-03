@@ -1,4 +1,5 @@
-import { Atoms, createThemedStyles } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { useIdentityHandle } from '@/src/features/profile/hooks/useIdentityHandle';
 import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
 import { Username } from '@/src/features/profile/Username';

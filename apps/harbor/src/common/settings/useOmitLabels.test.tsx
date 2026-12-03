@@ -203,13 +203,16 @@ jest.mock('@polycentric/react-native-sdk', () => {
   };
 });
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => ({
+  ...jest.requireActual('@/src/common/lib/polycentric-hooks/helpers'),
   shouldExtend: () => true,
   extractFeedToken: () => undefined,
+  decodePostBundle: jest.fn(),
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentricContext: () => ({
     client: { activeIdentityKey: 'test-identity' },
   }),
-  decodeV2PostBundle: jest.fn(),
 }));
 
 describe('useExploreFeed — omitLabels wiring', () => {

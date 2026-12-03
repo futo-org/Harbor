@@ -1,6 +1,8 @@
 import { ProfileRow } from '@/src/features/profile/ProfileRow';
-import { Text, TextInput } from '@/src/common/components/primitives';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { FetchMode } from '@polycentric/react-native-sdk';
 import { Fragment, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';

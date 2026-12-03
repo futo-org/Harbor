@@ -1,5 +1,7 @@
-import { Button, Text, TextInput } from '@/src/common/components/primitives';
-import { Atoms } from '@/src/common/theme';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
+import { Atoms } from '@/src/common/theme/tokens';
 import { View } from 'react-native';
 import { PAIRING_SCAN_COPY, type ScanCopy } from './PairIdentityCamera.types';
 

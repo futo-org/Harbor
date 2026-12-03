@@ -13,10 +13,12 @@ const mockClient = {
 };
 let mockIdentity: { servers?: string[] } | null = null;
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
   DEFAULT_SEED_SERVERS: ['https://seed-a.example', 'https://seed-b.example'],
-  usePolycentric: () => mockClient,
   useCurrentIdentity: () => ({ identity: mockIdentity }),
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
+  usePolycentric: () => mockClient,
 }));
 
 jest.mock('@/src/common/query/hooks/useQuery', () => ({
@@ -24,7 +26,7 @@ jest.mock('@/src/common/query/hooks/useQuery', () => ({
 }));
 
 const mockToast = { success: jest.fn(), error: jest.fn(), info: jest.fn() };
-jest.mock('@/src/common/components/toast', () => ({
+jest.mock('@/src/common/components/toast/useToast', () => ({
   useToast: () => mockToast,
 }));
 

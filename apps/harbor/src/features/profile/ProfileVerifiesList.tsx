@@ -1,6 +1,6 @@
-import { List } from '@/src/common/components/List';
+import { List } from '@/src/common/components/List/List';
 import { ListEmpty } from '@/src/common/components/ListEmpty';
-import { Spacing } from '@/src/common/theme';
+import { Spacing } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import { ClaimListItem } from '@/src/features/verifications/claims/ClaimListItem';
 import { ClaimSkeletonList } from '@/src/features/verifications/claims/ClaimSkeleton';

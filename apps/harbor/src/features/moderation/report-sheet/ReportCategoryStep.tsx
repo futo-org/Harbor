@@ -1,6 +1,7 @@
 import RadioGroup from '@/src/common/components/form/RadioGroup';
 import { Text } from '@/src/common/components/primitives/Text';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { View } from 'react-native';
 import useReportOptions, {
   type ReportOptions,

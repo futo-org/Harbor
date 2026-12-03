@@ -1,7 +1,7 @@
-import { Screen } from '@/src/common/components/layout';
-import { PagerView } from '@/src/common/components/PagerView';
-import { Tabs } from '@/src/common/components/tabs';
-import { Routes } from '@/src/common/constants';
+import { Screen } from '@/src/common/components/layout/Layout';
+import { PagerView } from '@/src/common/components/PagerView/PagerView';
+import { Tabs } from '@/src/common/components/tabs/Tabs';
+import { Routes } from '@/src/common/constants/routes';
 import { replacePath } from '@/src/common/lib/navigation/replacePath';
 import { useHead } from '@/src/common/lib/head/useHead';
 import { isIdentityKey } from '@/src/common/util/isIdentityKey';

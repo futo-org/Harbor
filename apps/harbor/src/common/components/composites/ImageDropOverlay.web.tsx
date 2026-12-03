@@ -1,6 +1,7 @@
-import { toast } from '@/src/common/components/toast';
+import { toast } from '@/src/common/components/toast/useToast';
 import { readImageDimensions } from '@/src/common/lib/images/loadBoundedImage';
-import { Atoms, createThemedStyles } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { type FileWithPath, fromEvent } from 'file-selector';
 import { type RefObject, useCallback, useEffect } from 'react';
 import { useDropzone } from 'react-dropzone';

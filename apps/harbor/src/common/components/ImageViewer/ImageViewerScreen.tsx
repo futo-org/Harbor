@@ -2,7 +2,7 @@ import { router, type Href } from 'expo-router';
 import { useCallback, useRef } from 'react';
 import { View } from 'react-native';
 import { useCanReturn } from '@/src/common/lib/navigation/openWithReturn';
-import { Atoms, ZIndex } from '@/src/common/theme';
+import { Atoms, ZIndex } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import { ImageViewer } from './ImageViewer';
 import type { ImageViewerInput } from './resolveImageSources';

@@ -1,4 +1,8 @@
-import { RETURN_TO_PARAM, Routes, safeReturnTo } from '@/src/common/constants';
+import {
+  RETURN_TO_PARAM,
+  Routes,
+  safeReturnTo,
+} from '@/src/common/constants/routes';
 import { type Href, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 

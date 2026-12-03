@@ -1,12 +1,12 @@
-import { Text } from '@/src/common/components';
-import { ImageGrid } from '@/src/common/components/composites';
-import { Screen } from '@/src/common/components/layout';
+import { Text } from '@/src/common/components/primitives/Text';
+import { ImageGrid } from '@/src/common/components/composites/ImageGrid';
+import { Screen } from '@/src/common/components/layout/Layout';
 import { useHead } from '@/src/common/lib/head/useHead';
 import Topbar from '@/src/common/components/layout/Topbar';
 import { TOPBAR_HEIGHT } from '@/src/common/components/metrics';
 import { PullRefreshControl } from '@/src/common/components/PullRefreshControl';
 import { ScrollView } from '@/src/common/components/ScrollView';
-import { Atoms } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
 import { isIOS, isWeb } from '@/src/common/util/platform';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';

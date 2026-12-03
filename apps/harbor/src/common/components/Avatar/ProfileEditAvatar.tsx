@@ -4,8 +4,8 @@ import AvatarEdit from './AvatarEdit';
 import {
   identiconUrl,
   pickImageVariant,
-  usePolycentric,
-} from '../../lib/polycentric-hooks';
+} from '../../lib/polycentric-hooks/helpers';
+import { usePolycentric } from '../../lib/polycentric-hooks/context';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';
 
 type ProfileEditAvatarProps = {

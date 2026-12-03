@@ -1,9 +1,10 @@
-import { Text } from '@/src/common/components';
-import { Screen } from '@/src/common/components/layout';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Screen } from '@/src/common/components/layout/Layout';
 import Topbar from '@/src/common/components/layout/Topbar';
 import { ScrollView } from '@/src/common/components/ScrollView';
-import { Tabs } from '@/src/common/components/tabs';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Tabs } from '@/src/common/components/tabs/Tabs';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { v2 } from '@polycentric/react-native-sdk';
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';

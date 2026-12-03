@@ -1,12 +1,10 @@
 import { Text } from '@/src/common/components/primitives/Text';
 import DropdownMenu from '@/src/common/components/DropdownMenu';
 import Icon from '@/src/common/components/Icon';
-import { openCompose } from '@/src/common/constants';
-import {
-  type PostData,
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
+import { openCompose } from '@/src/common/constants/routes';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { canShareUrl, nativeShareUrl } from '@/src/common/util/nativeShareUrl';
 import { View } from 'react-native';
 import { buildPostLink } from '../buildPostLink';

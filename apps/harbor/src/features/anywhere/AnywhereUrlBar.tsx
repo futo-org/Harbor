@@ -1,7 +1,8 @@
 import Icon from '@/src/common/components/Icon';
-import { TextInput } from '@/src/common/components/primitives';
-import { Routes } from '@/src/common/constants';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
+import { Routes } from '@/src/common/constants/routes';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { parseAnywhereUrl } from '@/src/common/util/anywhere-url';
 import { isAndroid, isIOS, isWeb } from '@/src/common/util/platform';
 import { SearchField } from '@/src/features/search/SearchField';

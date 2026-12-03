@@ -1,5 +1,7 @@
-import { LinkButton, Text } from '@/src/common/components/primitives';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { LinkButton } from '@/src/common/components/primitives/LinkButton';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import {

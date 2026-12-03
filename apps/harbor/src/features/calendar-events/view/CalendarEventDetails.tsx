@@ -1,5 +1,5 @@
-import { Text } from '@/src/common/components';
-import { Atoms, BorderRadius } from '@/src/common/theme';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
 import { View } from 'react-native';
 import { CalendarEventAttendees } from './CalendarEventAttendees';
 import { CalendarEventCover } from '../card/CalendarEventCover';

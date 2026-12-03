@@ -5,7 +5,7 @@ import TestRenderer from 'react-test-renderer';
 import { Keyboard } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { processAndUploadImage } from '@/src/common/lib/images/processAndUploadImage';
-import { confirm } from '@/src/common/lib/dialogs';
+import { confirm } from '@/src/common/lib/dialogs/alert';
 import { usePendingShareStore } from '@/src/features/share-intake/usePendingShareStore';
 import { MAX_POST_LENGTH, useComposer } from './useComposer';
 import { useComposerStore } from './useComposerStore';
@@ -21,7 +21,7 @@ jest.mock('expo-router', () => ({
   usePreventRemove: jest.fn(),
 }));
 
-jest.mock('@/src/common/lib/dialogs', () => ({
+jest.mock('@/src/common/lib/dialogs/alert', () => ({
   confirm: jest.fn(),
 }));
 
@@ -53,18 +53,25 @@ const mockClient = {
   })),
 };
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentric: () => mockClient,
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
   useCurrentIdentity: () => ({ identityKey: 'me' }),
   useUsername: () => 'Author',
-  truncateName: (n: string) => n,
+}));
+jest.mock('@/src/common/util/truncateText', () => ({
+  truncateText: (n: string) => n,
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => ({
+  ...jest.requireActual('@/src/common/lib/polycentric-hooks/helpers'),
   hexToBytes: () => new Uint8Array(),
 }));
 
 // Controllable per test; reset to enabled in beforeEach (the pre-toggle default
 // most tests assume). `mock`-prefixed so jest's hoisted factory may close over it.
 let mockLinkPreviewsEnabled = true;
-jest.mock('@/src/common/link-previews', () => ({
+jest.mock('@/src/common/link-previews/provider', () => ({
   useLinkPreviews: () => ({
     enabled: mockLinkPreviewsEnabled,
     setEnabled: jest.fn(),

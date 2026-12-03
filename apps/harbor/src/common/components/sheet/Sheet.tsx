@@ -3,9 +3,9 @@ import {
   BorderRadius,
   Breakpoints,
   Spacing,
-  useTheme,
   ZIndex,
-} from '@/src/common/theme';
+} from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { isWeb } from '@/src/common/util/platform';
 import { TrueSheet, type SheetDetent } from '@lodev09/react-native-true-sheet';
 import { Portal, PortalHost } from '@rn-primitives/portal';

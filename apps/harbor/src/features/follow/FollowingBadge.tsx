@@ -1,6 +1,7 @@
 import Icon from '@/src/common/components/Icon';
 import { Tooltip } from '@/src/common/components/Tooltip';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { type StyleProp, View, type ViewStyle } from 'react-native';
 import useFollows from './hooks/useFollows';
 

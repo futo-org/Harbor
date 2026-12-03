@@ -1,4 +1,4 @@
-import { APP_NAME } from '@/src/common/constants';
+import { APP_NAME } from '@/src/common/constants/constants';
 import type { HeadImage } from '@/src/common/lib/head/content';
 import {
   type Head,

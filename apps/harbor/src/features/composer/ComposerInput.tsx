@@ -1,11 +1,11 @@
-import { ProfileAvatar, Text } from '@/src/common/components/primitives';
-import { openCompose } from '@/src/common/constants';
-import {
-  type PostData,
-  useCurrentIdentity,
-} from '@/src/common/lib/polycentric-hooks';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { Text } from '@/src/common/components/primitives/Text';
+import { openCompose } from '@/src/common/constants/routes';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { useWebHover } from '@/src/common/lib/useWebHover';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import Icon from '@/src/common/components/Icon';
 import { Pressable } from 'react-native';
 

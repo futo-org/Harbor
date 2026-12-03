@@ -1,7 +1,5 @@
-import {
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import {
   IdentityManager,
   bytesToHex,

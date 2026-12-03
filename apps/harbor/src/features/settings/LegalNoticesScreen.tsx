@@ -1,13 +1,12 @@
-import {
-  LinkButton,
-  ListItem,
-  ListItemGroup,
-  Screen,
-  ScreenHeader,
-  Text,
-} from '@/src/common/components';
+import { LinkButton } from '@/src/common/components/primitives/LinkButton';
+import { ListItem } from '@/src/common/components/primitives/ListItem';
+import { ListItemGroup } from '@/src/common/components/composites/ListItemGroup';
+import { Screen } from '@/src/common/components/layout/Layout';
+import { ScreenHeader } from '@/src/common/components/layout/ScreenHeader';
+import { Text } from '@/src/common/components/primitives/Text';
 import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

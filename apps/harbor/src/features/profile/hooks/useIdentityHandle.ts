@@ -1,4 +1,4 @@
-import { shortenIdentityId } from '@/src/common/lib/polycentric-hooks';
+import { shortenIdentityId } from '@/src/common/lib/polycentric-hooks/helpers';
 import { FetchMode } from '@polycentric/react-native-sdk';
 import { useEffect } from 'react';
 import { normalizeAlias } from '../alias/helpers';

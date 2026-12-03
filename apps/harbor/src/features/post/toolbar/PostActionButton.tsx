@@ -2,7 +2,8 @@ import { EmojiImage } from '@/src/common/components/EmojiImage';
 import { Text } from '@/src/common/components/primitives/Text';
 import Icon, { type IconName } from '@/src/common/components/Icon';
 import { withIdentity } from '@/src/common/lib/authGate';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { useCallback } from 'react';
 import {
   type GestureResponderEvent,

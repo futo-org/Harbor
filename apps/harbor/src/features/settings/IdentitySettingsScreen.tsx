@@ -1,11 +1,11 @@
-import { ProfileAvatar, Text } from '@/src/common/components';
-import { Sheet } from '@/src/common/components/sheet';
-import {
-  publicKeyToString,
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { publicKeyToString } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { Username } from '@/src/features/profile/Username';
 import { router } from 'expo-router';
 import { useState } from 'react';

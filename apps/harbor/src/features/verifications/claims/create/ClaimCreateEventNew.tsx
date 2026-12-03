@@ -1,5 +1,5 @@
-import { Text } from '@/src/common/components';
-import { Atoms } from '@/src/common/theme';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Atoms } from '@/src/common/theme/tokens';
 import { CalendarEventFormFields } from '@/src/features/calendar-events/create/CalendarEventFormFields';
 import { useCalendarEventCreateForm } from '@/src/features/calendar-events/hooks/useCalendarEventCreateForm';
 import type { CalendarEventData } from '@/src/features/calendar-events/lib/calendar-event';

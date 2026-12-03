@@ -1,4 +1,4 @@
-import { toast } from '@/src/common/components/toast';
+import { toast } from '@/src/common/components/toast/useToast';
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useRef, useState } from 'react';
 

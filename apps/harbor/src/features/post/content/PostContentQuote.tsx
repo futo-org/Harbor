@@ -1,11 +1,9 @@
-import { ImageGrid } from '@/src/common/components/composites';
-import {
-  InlineLink,
-  ProfileAvatar,
-  Text,
-} from '@/src/common/components/primitives';
+import { ImageGrid } from '@/src/common/components/composites/ImageGrid';
+import { InlineLink } from '@/src/common/components/primitives/InlineLink';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { Text } from '@/src/common/components/primitives/Text';
 import { TimeAgo } from '@/src/common/components/TimeAgo';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { mentionsToPlainText } from '@/src/common/util/parseTextLinks';
 import {
   getKeyFingerprint,
@@ -13,7 +11,8 @@ import {
 } from '@/src/common/lib/polycentric-hooks/helpers';
 import { Block } from '@/src/common/components/skeletons/Block';
 import { useShimmerOpacity } from '@/src/common/components/skeletons/useShimmerOpacity';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { COLLECTION, FetchMode, v2 } from '@polycentric/react-native-sdk';
 import { eventRoute } from '@/src/common/lib/navigation/eventRoute';
 import { useCardLinkPress } from '@/src/common/lib/navigation/useCardLinkPress';

@@ -1,5 +1,5 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { useLinkPreviews } from '@/src/common/link-previews';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { useLinkPreviews } from '@/src/common/link-previews/provider';
 import { v2 } from '@polycentric/react-native-sdk';
 import { useEffect, useReducer } from 'react';
 import { fallbackImage } from '../lib/fallback-image';

@@ -1,13 +1,13 @@
 import Icon from '@/src/common/components/Icon';
-import { TextInput } from '@/src/common/components/primitives';
-import { Routes } from '@/src/common/constants';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
+import { Routes } from '@/src/common/constants/routes';
 import {
   Atoms,
   BorderRadius,
   Spacing,
-  useTheme,
   ZIndex,
-} from '@/src/common/theme';
+} from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { ProfileRow } from '@/src/features/profile/ProfileRow';
 import { router, usePathname } from 'expo-router';
 import { useState } from 'react';

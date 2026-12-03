@@ -1,7 +1,7 @@
 import Icon from '@/src/common/components/Icon';
-import { Text } from '@/src/common/components/primitives';
-import { Routes } from '@/src/common/constants';
-import { Atoms } from '@/src/common/theme';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Routes } from '@/src/common/constants/routes';
+import { Atoms } from '@/src/common/theme/tokens';
 import { router } from 'expo-router';
 import { SearchField } from './SearchField';
 

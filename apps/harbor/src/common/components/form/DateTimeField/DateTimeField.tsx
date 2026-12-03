@@ -1,9 +1,10 @@
-import { Atoms, BorderRadius, useTheme } from '@/src/common/theme';
+import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { isAndroid } from '@/src/common/util/platform';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
 import { Keyboard, Pressable, View } from 'react-native';
-import { Text } from '../../primitives';
+import { Text } from '../../primitives/Text';
 import { CLEAR_BUTTON_SPACE, ClearButton } from './ClearButton';
 import { DateTimePickerSheet } from './DateTimePickerSheet';
 import {

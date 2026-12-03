@@ -13,9 +13,18 @@ const mockClient = {
   sync: jest.fn(async () => undefined),
 };
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
+  ...jest.requireActual('@/src/common/lib/polycentric-hooks/context'),
   usePolycentric: () => mockClient,
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
+  ...jest.requireActual(
+    '@/src/common/lib/polycentric-hooks/PolycentricProvider',
+  ),
   useCurrentIdentity: () => ({ identityKey: 'me' }),
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => ({
+  ...jest.requireActual('@/src/common/lib/polycentric-hooks/helpers'),
   hexToBytes: (hex: string) => Uint8Array.from(Buffer.from(hex, 'hex')),
 }));
 

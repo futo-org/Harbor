@@ -1,5 +1,5 @@
-import { toast } from '@/src/common/components/toast';
-import { HARBOR_STATIC_URL } from '@/src/common/constants';
+import { toast } from '@/src/common/components/toast/useToast';
+import { HARBOR_STATIC_URL } from '@/src/common/constants/constants';
 import { isAndroid } from '@/src/common/util/platform';
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';

@@ -1,15 +1,15 @@
-import { usePressAnimation } from '@/src/common/lib/animation';
+import { usePressAnimation } from '@/src/common/lib/animation/usePressAnimation';
 import { useWebHover } from '@/src/common/lib/useWebHover';
 import {
   Atoms,
   BorderRadius,
   Spacing,
-  useTheme,
   type BorderRadiusToken,
   type FontWeightToken,
-  type TextColor,
-  type Theme,
-} from '@/src/common/theme';
+} from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
+import type { TextColor } from '@/src/common/theme/colors';
+import type { Theme } from '@/src/common/theme/themes';
 import { type Href, Link, router } from 'expo-router';
 import {
   Animated,

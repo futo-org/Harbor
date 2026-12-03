@@ -1,9 +1,11 @@
 import Icon from '@/src/common/components/Icon';
-import { Screen } from '@/src/common/components/layout';
+import { Screen } from '@/src/common/components/layout/Layout';
 import { TOPBAR_HEIGHT } from '@/src/common/components/metrics';
-import { Text, TextInput } from '@/src/common/components/primitives';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
 import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { isWeb } from '@/src/common/util/platform';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';

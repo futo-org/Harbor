@@ -1,10 +1,10 @@
-import { Atoms } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
 import type { ComponentProps } from 'react';
 
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import Icon from '@/src/common/components/Icon';
-import { Routes } from '@/src/common/constants';
-import { useFeatureFlag } from '@/src/common/feature-flags';
+import { Routes } from '@/src/common/constants/routes';
+import { useFeatureFlag } from '@/src/common/feature-flags/hooks/useFeatureFlag';
 import { isWeb } from '@/src/common/util/platform';
 import useUnreadNotificationCount, {
   unreadNotificationsBadgeLabel,

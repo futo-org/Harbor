@@ -1,4 +1,4 @@
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/provider', () => ({
   useTheme: () => ({
     theme: {
       scheme: 'light',
@@ -13,18 +13,26 @@ jest.mock('@/src/common/theme', () => ({
       },
     },
   }),
+}));
+jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
 }));
 
 // Rendered Button props by title — `fireEvent.press` fires the composite's
 // `onPress` even when the mock drops it, so tests assert `disabled` directly.
 let mockButtonProps: Record<string, { disabled?: boolean }> = {};
-jest.mock('@/src/common/components', () => {
+jest.mock('@/src/common/components/primitives/Text', () => {
   const react = require('react');
   const { Text } = require('react-native');
   return {
     Text: ({ children }: { children?: unknown }) =>
       react.createElement(Text, null, children),
+  };
+});
+jest.mock('@/src/common/components/primitives/Button', () => {
+  const react = require('react');
+  const { Text } = require('react-native');
+  return {
     Button: ({
       title,
       onPress,
@@ -44,7 +52,7 @@ jest.mock('@/src/common/components', () => {
   };
 });
 
-jest.mock('@/src/common/components/composites', () => ({
+jest.mock('@/src/common/components/composites/ImageGrid', () => ({
   ImageGrid: () => null,
 }));
 jest.mock('@/src/common/components/Icon', () => ({
@@ -52,13 +60,15 @@ jest.mock('@/src/common/components/Icon', () => ({
   default: () => null,
 }));
 
-jest.mock('@/src/common/components/layout', () => {
+jest.mock('@/src/common/components/layout/Layout', () => {
   const react = require('react');
   const Screen = ({ children }: { children?: unknown }) =>
     react.createElement(react.Fragment, null, children);
   Screen.PrimaryColumn = ({ children }: { children?: unknown }) =>
     react.createElement(react.Fragment, null, children);
-  return { Screen };
+  return {
+    Screen,
+  };
 });
 
 jest.mock('@/src/common/components/layout/Topbar', () => ({
@@ -96,12 +106,12 @@ jest.mock('expo-router', () => ({
 }));
 
 let mockIdentityKey = 'me';
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
   useCurrentIdentity: () => ({ identityKey: mockIdentityKey }),
 }));
 
 const mockToast = { success: jest.fn(), error: jest.fn() };
-jest.mock('@/src/common/components/toast', () => ({
+jest.mock('@/src/common/components/toast/useToast', () => ({
   useToast: () => mockToast,
 }));
 

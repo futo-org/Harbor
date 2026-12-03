@@ -1,7 +1,8 @@
-import { Text } from '@/src/common/components';
-import { Routes } from '@/src/common/constants';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Routes } from '@/src/common/constants/routes';
 import { useCardLinkPress } from '@/src/common/lib/navigation/useCardLinkPress';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import type { DecodedClaim } from '../hooks/useClaimById';

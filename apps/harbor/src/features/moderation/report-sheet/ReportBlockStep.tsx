@@ -1,6 +1,7 @@
 import Icon from '@/src/common/components/Icon';
 import { Text } from '@/src/common/components/primitives/Text';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { Pressable, View } from 'react-native';
 
 /** Last step: whether to also block whoever posted the reported content. */

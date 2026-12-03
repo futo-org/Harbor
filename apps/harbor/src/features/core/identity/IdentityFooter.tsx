@@ -1,8 +1,9 @@
 import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
-import { ProfileAvatar } from '@/src/common/components/primitives';
-import { Routes } from '@/src/common/constants';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, BorderRadius, useTheme } from '@/src/common/theme';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { Routes } from '@/src/common/constants/routes';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { Username } from '@/src/features/profile/Username';
 import Icon from '@/src/common/components/Icon';
 import { router } from 'expo-router';

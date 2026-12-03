@@ -1,7 +1,8 @@
-import { Text } from '@/src/common/components';
+import { Text } from '@/src/common/components/primitives/Text';
 import Icon from '@/src/common/components/Icon';
 import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { Pressable } from 'react-native';
 
 export function CopyLinkComponent({ link }: { link: string }) {

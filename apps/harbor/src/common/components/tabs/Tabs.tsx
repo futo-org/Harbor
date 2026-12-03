@@ -1,4 +1,5 @@
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import {
   Children,
   createContext,
@@ -24,8 +25,8 @@ import { TABS_HEIGHT } from '../metrics';
 import {
   HorizontalScrollGroup,
   type HorizontalScrollGroupRef,
-  Text,
-} from '../primitives';
+} from '../primitives/HorizontalScrollGroup';
+import { Text } from '../primitives/Text';
 
 /** See `expand` in `TabsProps`. */
 const ExpandContext = createContext(true);

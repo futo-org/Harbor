@@ -1,7 +1,7 @@
-import { Routes } from '@/src/common/constants';
-import { useFeatureFlag } from '@/src/common/feature-flags';
-import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks';
-import { useTheme } from '@/src/common/theme';
+import { Routes } from '@/src/common/constants/routes';
+import { useFeatureFlag } from '@/src/common/feature-flags/hooks/useFeatureFlag';
+import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
+import { useTheme } from '@/src/common/theme/provider';
 import useUnreadNotificationCount, {
   unreadNotificationsBadgeLabel,
 } from '@/src/features/notifications/hooks/useUnreadNotificationCount';

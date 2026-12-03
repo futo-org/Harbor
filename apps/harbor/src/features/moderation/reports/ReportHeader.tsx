@@ -1,7 +1,7 @@
-import { Text } from '@/src/common/components';
+import { Text } from '@/src/common/components/primitives/Text';
 import Icon from '@/src/common/components/Icon';
 import { TimeAgo } from '@/src/common/components/TimeAgo';
-import { Atoms } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
 import { Username } from '@/src/features/profile/Username';
 import { v2 } from '@polycentric/react-native-sdk';
 import { View } from 'react-native';

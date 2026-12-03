@@ -1,4 +1,4 @@
-import { Routes } from '@/src/common/constants';
+import { Routes } from '@/src/common/constants/routes';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { joinSharedText } from './joinSharedText';

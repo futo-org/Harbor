@@ -1,4 +1,4 @@
-import { HARBOR_APP_URL } from '@/src/common/constants';
+import { HARBOR_APP_URL } from '@/src/common/constants/constants';
 import type { Href } from 'expo-router';
 import {
   ATTENDANCE_CLAIM_TYPE,

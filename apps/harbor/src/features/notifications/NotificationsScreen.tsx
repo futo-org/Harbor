@@ -1,12 +1,13 @@
-import { Text } from '@/src/common/components';
-import { List, type ListRef } from '@/src/common/components/List';
-import { Screen } from '@/src/common/components/layout';
+import { Text } from '@/src/common/components/primitives/Text';
+import { List } from '@/src/common/components/List/List';
+import type { ListRef } from '@/src/common/components/List/types';
+import { Screen } from '@/src/common/components/layout/Layout';
 import Topbar from '@/src/common/components/layout/Topbar';
 import { PullRefreshControl } from '@/src/common/components/PullRefreshControl';
 import { useEagerLoad } from '@/src/common/lib/navigation/useEagerLoad';
 import { useFocusedRefresh } from '@/src/common/lib/navigation/useFocusedRefresh';
 import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
-import { Atoms } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { View } from 'react-native';

@@ -1,5 +1,7 @@
-import { Atoms, useTheme, ZIndex } from '@/src/common/theme';
-import { ComposerInput, ComposeSheet } from '@/src/features/composer';
+import { Atoms, ZIndex } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
+import { ComposerInput } from '@/src/features/composer/ComposerInput';
+import { ComposeSheet } from '@/src/features/composer/ComposeSheet';
 import FeedList from '@/src/features/feed/FeedList';
 import { useAttributionFeed } from '@/src/features/feed/hooks/useAttributionFeed';
 import type { v2 } from '@polycentric/react-native-sdk';

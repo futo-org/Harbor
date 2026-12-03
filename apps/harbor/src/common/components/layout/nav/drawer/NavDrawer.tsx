@@ -1,5 +1,6 @@
 import { useIsTabRoot } from '@/src/common/lib/navigation/useIsTabRoot';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { isIOS } from '@/src/common/util/platform';
 import { usePathname } from 'expo-router';
 import { type ReactNode, useEffect } from 'react';

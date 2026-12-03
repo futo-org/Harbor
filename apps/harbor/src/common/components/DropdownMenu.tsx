@@ -3,7 +3,8 @@ import type { ReactNode, RefAttributes } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Atoms, useTheme } from '../theme';
+import { Atoms } from '../theme/tokens';
+import { useTheme } from '../theme/provider';
 
 function DropdownMenuContent({
   style,

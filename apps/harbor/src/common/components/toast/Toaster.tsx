@@ -1,4 +1,4 @@
-import { Atoms, Breakpoints, Spacing, ZIndex } from '@/src/common/theme';
+import { Atoms, Breakpoints, Spacing, ZIndex } from '@/src/common/theme/tokens';
 import { isIOS, isWeb } from '@/src/common/util/platform';
 import { Portal } from '@rn-primitives/portal';
 import type { ReactNode } from 'react';

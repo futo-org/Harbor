@@ -1,12 +1,12 @@
-import { Text } from '@/src/common/components/primitives';
-import { Routes } from '@/src/common/constants';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Routes } from '@/src/common/constants/routes';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import {
   hexToBytes,
   isGrayjay,
   thirdPartyApplication,
 } from '@/src/common/lib/polycentric-hooks/helpers';
-import { Atoms } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
 import { HARBOR_APPLICATION } from '@/src/common/util/application';
 import { urlHost } from '@/src/common/util/anywhere-url';
 import { isBrowserExtension } from '@/src/common/util/platform';

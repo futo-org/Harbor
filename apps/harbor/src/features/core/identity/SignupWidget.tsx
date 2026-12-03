@@ -1,7 +1,9 @@
-import { Button, Text } from '@/src/common/components/primitives';
-import { useIsStoragePersistent } from '@/src/common/lib/polycentric-hooks';
-import { Routes } from '@/src/common/constants';
-import { Atoms, Spacing, useTheme, ZIndex } from '@/src/common/theme';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useIsStoragePersistent } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Routes } from '@/src/common/constants/routes';
+import { Atoms, Spacing, ZIndex } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { useCurrentHref } from '@/src/features/onboarding/hooks/useCurrentHref';
 import { useOnboardingLinks } from '@/src/features/onboarding/hooks/useOnboardingLinks';
 import { Image } from 'expo-image';

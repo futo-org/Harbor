@@ -1,4 +1,4 @@
-import { shouldExtend } from '@/src/common/lib/polycentric-hooks';
+import { shouldExtend } from '@/src/common/lib/polycentric-hooks/helpers';
 import type { UseQueryResult } from '@/src/common/query/hooks/useQuery';
 import { QueryStatus } from '@polycentric/react-native-sdk';
 import { useEffect, useRef } from 'react';

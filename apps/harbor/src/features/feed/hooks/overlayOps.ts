@@ -1,4 +1,4 @@
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import {
   type CounterOverlay,
   EMPTY_POST_OVERLAY,

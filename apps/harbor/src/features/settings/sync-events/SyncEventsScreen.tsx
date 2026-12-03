@@ -1,11 +1,14 @@
-import { IconButton, Screen, Text } from '@/src/common/components';
+import { IconButton } from '@/src/common/components/primitives/IconButton';
+import { Screen } from '@/src/common/components/layout/Layout';
+import { Text } from '@/src/common/components/primitives/Text';
 import Icon from '@/src/common/components/Icon';
 import Topbar from '@/src/common/components/layout/Topbar';
 import { Routes } from '@/src/common/constants/routes';
 import { confirm } from '@/src/common/lib/dialogs/alert';
 import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { useEventPushIssuesStore } from '@/src/features/core/event-push-issues/useEventPushIssuesStore';
 import { useServerFailuresStore } from '@/src/features/core/server-failures/useServerFailuresStore';
 import { router } from 'expo-router';

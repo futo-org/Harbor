@@ -1,6 +1,6 @@
 import { homeMetadata } from '@/src/features/feed/head/metadata.server';
-import { Routes } from '@/src/common/constants';
-import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks';
+import { Routes } from '@/src/common/constants/routes';
+import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
 import { isWeb } from '@/src/common/util/platform';
 import ExploreScreen from '@/src/features/feed/ExploreScreen';
 import OnboardingWelcomeScreen from '@/src/features/onboarding/OnboardingWelcomeScreen';

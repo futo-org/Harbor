@@ -1,8 +1,8 @@
 import {
   publicKeyToString,
   stringToPublicKey,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
+} from '@/src/common/lib/polycentric-hooks/helpers';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import type { PairingSession, v2 } from '@polycentric/react-native-sdk';
 import { IdentityManager, SyncStrategy } from '@polycentric/react-native-sdk';
 import { useEffect, useRef, useState } from 'react';

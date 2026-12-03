@@ -3,7 +3,7 @@ import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
 import { useSettings } from '@/src/common/settings/useSettings';
-import { LinkPreviewsProvider, useLinkPreviews } from './';
+import { LinkPreviewsProvider, useLinkPreviews } from './provider';
 
 const SETTINGS_KEY = 'polycentric:settings';
 

@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
 import { useSettings } from '@/src/common/settings/useSettings';
-import { useFeatureFlag } from '../';
+import { useFeatureFlag } from './useFeatureFlag';
 
 const SETTINGS_KEY = 'polycentric:settings';
 

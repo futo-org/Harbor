@@ -1,4 +1,4 @@
-import { toast } from '@/src/common/components/toast';
+import { toast } from '@/src/common/components/toast/useToast';
 import { isWeb } from '@/src/common/util/platform';
 import * as Clipboard from 'expo-clipboard';
 import { Share } from 'react-native';

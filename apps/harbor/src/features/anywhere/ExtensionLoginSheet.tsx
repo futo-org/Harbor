@@ -1,12 +1,10 @@
-import {
-  Button,
-  ProfileAvatar,
-  Text,
-} from '@/src/common/components/primitives';
-import { Sheet } from '@/src/common/components/sheet';
-import { toast } from '@/src/common/components/toast';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
-import { Atoms } from '@/src/common/theme';
+import { Button } from '@/src/common/components/primitives/Button';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { toast } from '@/src/common/components/toast/useToast';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import { EmojiFingerprint } from '@/src/features/identity-pairing/components/EmojiFingerprint';
 import { usePairIdentityIssuer } from '@/src/features/identity-pairing/hooks/usePairIdentityIssuer';

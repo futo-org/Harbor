@@ -1,7 +1,7 @@
-import { Sheet } from '@/src/common/components/sheet';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
 import { useAuthGateStore } from '@/src/common/lib/authGate';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
-import { Atoms } from '@/src/common/theme';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { useEffect } from 'react';
 import { SignupWidget } from './SignupWidget';
 

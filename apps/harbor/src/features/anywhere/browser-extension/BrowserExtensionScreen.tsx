@@ -1,7 +1,8 @@
 import { ListEmpty } from '@/src/common/components/ListEmpty';
 import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { useMemo } from 'react';
 import { View } from 'react-native';
 import { ExtensionSignIn } from './ExtensionSignIn';

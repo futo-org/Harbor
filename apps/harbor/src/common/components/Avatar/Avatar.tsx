@@ -1,5 +1,6 @@
 import { useWebHover } from '@/src/common/lib/useWebHover';
-import { Atoms, createThemedStyles } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { Image, type ImageProps } from 'expo-image';
 import {
   Pressable,

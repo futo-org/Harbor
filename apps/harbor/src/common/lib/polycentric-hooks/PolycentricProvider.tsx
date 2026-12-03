@@ -1,4 +1,4 @@
-import { DEFAULT_IDENTITY_NAME } from '@/src/common/constants';
+import { DEFAULT_IDENTITY_NAME } from '@/src/common/constants/constants';
 import { publicEnv } from '@/src/common/util/env';
 import useBlocks from '@/src/features/block/hooks/useBlocks';
 import useFollows from '@/src/features/follow/hooks/useFollows';
@@ -26,7 +26,8 @@ import {
 } from 'react';
 import * as SplashScreen from 'expo-splash-screen';
 import { Platform, Text, View } from 'react-native';
-import { Atoms, useTheme } from '../../theme';
+import { Atoms } from '../../theme/tokens';
+import { useTheme } from '../../theme/provider';
 import { registerForPushNotifications } from '../notifications/registerPushToken';
 import { useNotificationNavigation } from '../notifications/useNotificationNavigation';
 import {

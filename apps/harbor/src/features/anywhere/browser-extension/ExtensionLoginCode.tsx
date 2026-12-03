@@ -1,9 +1,9 @@
-import { Button, Text } from '@/src/common/components';
-import {
-  publicKeyToString,
-  usePolycentricContext,
-} from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme, ZIndex } from '@/src/common/theme';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { publicKeyToString } from '@/src/common/lib/polycentric-hooks/helpers';
+import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
+import { Atoms, ZIndex } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { EmojiFingerprint } from '@/src/features/identity-pairing/components/EmojiFingerprint';
 import { usePairIdentityClaimer } from '@/src/features/identity-pairing/hooks/usePairIdentityClaimer';
 import type { v2 } from '@polycentric/react-native-sdk';

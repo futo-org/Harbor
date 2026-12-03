@@ -1,7 +1,5 @@
-import {
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 import { Query, v2 } from '@polycentric/react-native-sdk';
 import { useEffect, useMemo } from 'react';

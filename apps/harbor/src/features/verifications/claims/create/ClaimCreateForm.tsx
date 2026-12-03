@@ -1,15 +1,14 @@
-import { Text, TextInput } from '@/src/common/components';
-import {
-  AttachImageButtons,
-  AttachmentGrid,
-} from '@/src/common/components/composites';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
+import { AttachImageButtons } from '@/src/common/components/composites/AttachImageButtons';
+import { AttachmentGrid } from '@/src/common/components/composites/AttachmentGrid';
 import {
   type ImageAttachment,
   type ImageAttachmentStatus,
   MAX_ATTACHMENTS,
   useImageAttachments,
 } from '@/src/common/lib/images/useImageAttachments';
-import { Atoms } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import {
   type ReactNode,

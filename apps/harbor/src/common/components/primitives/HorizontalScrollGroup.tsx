@@ -4,9 +4,9 @@ import {
   Atoms,
   BorderRadius,
   Spacing,
-  useTheme,
   ZIndex,
-} from '@/src/common/theme';
+} from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { isWeb } from '@/src/common/util/platform';
 import {
   forwardRef,

@@ -1,4 +1,5 @@
-import { hexToBytes, usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import { hexToBytes } from '@/src/common/lib/polycentric-hooks/helpers';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { COLLECTION, v2, SyncStrategy } from '@polycentric/react-native-sdk';
 import { useState } from 'react';
 

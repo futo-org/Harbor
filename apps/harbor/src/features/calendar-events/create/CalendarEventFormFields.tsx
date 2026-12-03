@@ -1,11 +1,11 @@
-import { Text, TextInput } from '@/src/common/components';
-import {
-  AttachImageButtons,
-  AttachmentGrid,
-} from '@/src/common/components/composites';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
+import { AttachImageButtons } from '@/src/common/components/composites/AttachImageButtons';
+import { AttachmentGrid } from '@/src/common/components/composites/AttachmentGrid';
 import { DateTimeField } from '@/src/common/components/form/DateTimeField/DateTimeField';
 import Icon from '@/src/common/components/Icon';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { isWeb } from '@/src/common/util/platform';
 import { Pressable, Switch, type TextInputInstance, View } from 'react-native';
 import { HostField } from './HostField';

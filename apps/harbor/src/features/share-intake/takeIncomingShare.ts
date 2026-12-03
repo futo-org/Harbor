@@ -1,4 +1,4 @@
-import { toast } from '@/src/common/components/toast';
+import { toast } from '@/src/common/components/toast/useToast';
 import { isAndroid } from '@/src/common/util/platform';
 import { MAX_ATTACHMENTS } from '@/src/common/lib/images/useImageAttachments';
 import { Directory, File, Paths } from 'expo-file-system';

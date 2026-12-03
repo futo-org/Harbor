@@ -1,5 +1,5 @@
 import Topbar from '@/src/common/components/layout/Topbar';
-import { Atoms } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';
 import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
 import { Username } from '@/src/features/profile/Username';

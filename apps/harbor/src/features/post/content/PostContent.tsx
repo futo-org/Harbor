@@ -1,6 +1,6 @@
-import { ImageGrid } from '@/src/common/components/composites';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
-import { Atoms } from '@/src/common/theme';
+import { ImageGrid } from '@/src/common/components/composites/ImageGrid';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { Atoms } from '@/src/common/theme/tokens';
 import { memo, useCallback } from 'react';
 import { View } from 'react-native';
 import type { PostLabel } from '@polycentric/react-native-sdk';

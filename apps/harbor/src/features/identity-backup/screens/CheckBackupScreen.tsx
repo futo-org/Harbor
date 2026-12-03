@@ -1,6 +1,10 @@
-import { Button, Screen, ScreenHeader, Text } from '@/src/common/components';
-import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Screen } from '@/src/common/components/layout/Layout';
+import { ScreenHeader } from '@/src/common/components/layout/ScreenHeader';
+import { Text } from '@/src/common/components/primitives/Text';
+import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import {
   decodeIdentityBackup,
   isStaleBackup,

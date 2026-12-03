@@ -1,8 +1,9 @@
 import { Button } from '@/src/common/components/primitives/Button';
-import { Sheet } from '@/src/common/components/sheet';
-import { useToast } from '@/src/common/components/toast';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { useToast } from '@/src/common/components/toast/useToast';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import useBlocks from '@/src/features/block/hooks/useBlocks';
 import type { v2 } from '@polycentric/react-native-sdk';
 import { useEffect, useState } from 'react';

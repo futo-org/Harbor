@@ -1,4 +1,4 @@
-import { Routes } from '@/src/common/constants';
+import { Routes } from '@/src/common/constants/routes';
 import { COLLECTION, v2 } from '@polycentric/react-native-sdk';
 import { findByKey, hasModerationLabel } from '@/src/common/lib/head/content';
 import { unaryCall } from '@/src/common/lib/head/unary-call.server';

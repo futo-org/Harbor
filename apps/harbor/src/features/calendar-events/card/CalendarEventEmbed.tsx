@@ -1,6 +1,7 @@
-import { Text } from '@/src/common/components/primitives';
+import { Text } from '@/src/common/components/primitives/Text';
 import { getKeyFingerprint } from '@/src/common/lib/polycentric-hooks/helpers';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { FetchMode, type v2 } from '@polycentric/react-native-sdk';
 import { View } from 'react-native';
 import { CalendarEventCard } from './CalendarEventCard';

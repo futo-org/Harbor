@@ -1,4 +1,4 @@
-import { Routes } from '@/src/common/constants';
+import { Routes } from '@/src/common/constants/routes';
 import { type Href, router, useFocusEffect, usePathname } from 'expo-router';
 import { type ReactElement, useCallback } from 'react';
 import { OPEN_SITE_MESSAGE } from '../../lib/login-messages';

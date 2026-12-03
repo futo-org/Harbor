@@ -1,4 +1,4 @@
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/provider', () => ({
   useTheme: () => ({
     theme: {
       atoms: new Proxy(
@@ -10,6 +10,8 @@ jest.mock('@/src/common/theme', () => ({
       ),
     },
   }),
+}));
+jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
   Spacing: new Proxy({}, { get: () => 0 }),
 }));
@@ -22,15 +24,18 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
-jest.mock('@/src/common/components', () => {
+jest.mock('@/src/common/components/primitives/Text', () => {
   const react = require('react');
   const rn = require('react-native');
-  const Screen = ({ children }: { children?: unknown }) =>
-    react.createElement(rn.View, null, children);
-  Screen.PrimaryColumn = Screen;
   return {
     Text: ({ children, ...props }: { children?: unknown }) =>
       react.createElement(rn.Text, props, children),
+  };
+});
+jest.mock('@/src/common/components/primitives/IconButton', () => {
+  const react = require('react');
+  const rn = require('react-native');
+  return {
     IconButton: ({
       icon,
       onPress,
@@ -38,8 +43,29 @@ jest.mock('@/src/common/components', () => {
       icon?: () => unknown;
       onPress?: () => void;
     }) => react.createElement(rn.Pressable, { onPress }, icon?.()),
+  };
+});
+jest.mock('@/src/common/components/primitives/TextInput', () => {
+  const react = require('react');
+  const rn = require('react-native');
+  return {
     TextInput: (props: object) => react.createElement(rn.TextInput, props),
+  };
+});
+jest.mock('@/src/common/components/layout/Layout', () => {
+  const react = require('react');
+  const rn = require('react-native');
+  const Screen = ({ children }: { children?: unknown }) =>
+    react.createElement(rn.View, null, children);
+  Screen.PrimaryColumn = Screen;
+  return {
     Screen,
+  };
+});
+jest.mock('@/src/common/components/layout/ScreenHeader', () => {
+  const react = require('react');
+  const rn = require('react-native');
+  return {
     ScreenHeader: ({ title, onBack }: { title: string; onBack: () => void }) =>
       react.createElement(
         rn.Pressable,

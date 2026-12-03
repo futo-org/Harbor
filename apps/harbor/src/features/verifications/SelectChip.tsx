@@ -1,6 +1,7 @@
-import { Button } from '@/src/common/components';
+import { Button } from '@/src/common/components/primitives/Button';
 import Icon, { type IconName } from '@/src/common/components/Icon';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import type { Tint } from './utils/tint';

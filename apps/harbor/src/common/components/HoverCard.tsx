@@ -20,7 +20,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { ZIndex } from '../theme';
+import { ZIndex } from '../theme/tokens';
 import { isWeb } from '../util/platform';
 import { useSheetPortalHost } from './sheet/useSheetPortalHost';
 

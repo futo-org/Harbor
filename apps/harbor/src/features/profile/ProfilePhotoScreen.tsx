@@ -1,7 +1,7 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { ImageViewerScreen } from '@/src/common/components/ImageViewer';
+import { ImageViewerScreen } from '@/src/common/components/ImageViewer/ImageViewerScreen';
 import { Routes } from '@/src/common/constants/routes';
-import { identiconUrl } from '@/src/common/lib/polycentric-hooks';
+import { identiconUrl } from '@/src/common/lib/polycentric-hooks/helpers';
 import { openWithReturn } from '@/src/common/lib/navigation/openWithReturn';
 import { FetchMode } from '@polycentric/react-native-sdk';
 import { isIdentityKey } from '@/src/common/util/isIdentityKey';

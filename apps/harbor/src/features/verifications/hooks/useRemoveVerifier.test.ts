@@ -20,12 +20,15 @@ const mockClient = {
   sync: jest.fn(async () => undefined),
 };
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => {
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
+  usePolycentric: () => mockClient,
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => {
   const helpers = jest.requireActual(
     '@/src/common/lib/polycentric-hooks/helpers',
   );
   return {
-    usePolycentric: () => mockClient,
+    ...jest.requireActual('@/src/common/lib/polycentric-hooks/helpers'),
     decodeBundle: helpers.decodeBundle,
     eventKeyId: helpers.eventKeyId,
   };

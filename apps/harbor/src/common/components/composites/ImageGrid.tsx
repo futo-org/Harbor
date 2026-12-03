@@ -1,6 +1,7 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { resolveImageSources } from '@/src/common/components/ImageViewer';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { resolveImageSources } from '@/src/common/components/ImageViewer/resolveImageSources';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import {
   MAX_ASPECT_RATIO,
   MIN_ASPECT_RATIO,
@@ -8,7 +9,7 @@ import {
 import { MAX_ATTACHMENTS } from '@/src/common/lib/images/useImageAttachments';
 import type { v2 } from '@polycentric/react-native-sdk';
 import { memo, useMemo } from 'react';
-import { Image } from '@/src/common/components/Image';
+import { Image } from '@/src/common/components/Image/Image';
 import { Pressable, View } from 'react-native';
 
 /** Target pixel size we want for displayed attachments. */

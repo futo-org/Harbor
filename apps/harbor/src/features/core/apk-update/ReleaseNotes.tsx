@@ -1,5 +1,5 @@
 import { Text } from '@/src/common/components/primitives/Text';
-import { Atoms } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 

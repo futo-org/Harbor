@@ -1,4 +1,4 @@
-import { DEFAULT_SERVER } from '@/src/common/lib/polycentric-hooks';
+import { DEFAULT_SERVER } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import {
   type ContentKind,
   bytesToHex,

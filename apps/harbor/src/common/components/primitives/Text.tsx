@@ -6,10 +6,10 @@ import {
   type FontSizeToken,
   type FontWeightToken,
   type LineHeightToken,
-  type TextColor,
   typography,
-  useTheme,
-} from '@/src/common/theme';
+} from '@/src/common/theme/tokens';
+import type { TextColor } from '@/src/common/theme/colors';
+import { useTheme } from '@/src/common/theme/provider';
 import { splitEmoji } from '@/src/common/emoji/splitEmoji';
 import { isWeb } from '@/src/common/util/platform';
 

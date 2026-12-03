@@ -1,13 +1,14 @@
-import { Button, CharCount, Text, TextInput } from '@/src/common/components';
+import { Button } from '@/src/common/components/primitives/Button';
+import { CharCount } from '@/src/common/components/composites/CharCount';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
 import Icon from '@/src/common/components/Icon';
-import { Sheet } from '@/src/common/components/sheet';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
 import { Tooltip } from '@/src/common/components/Tooltip';
 import { ProfileEditAvatar } from '@/src/common/components/Avatar/ProfileEditAvatar';
-import {
-  useCurrentIdentity,
-  useProfileEdit,
-} from '@/src/common/lib/polycentric-hooks';
-import { Atoms } from '@/src/common/theme';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useProfileEdit } from '@/src/features/profile/hooks/useProfileEdit';
+import { Atoms } from '@/src/common/theme/tokens';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';
 import {
   MAX_BIO_LENGTH,

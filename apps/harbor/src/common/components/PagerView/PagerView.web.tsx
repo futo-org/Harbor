@@ -1,4 +1,4 @@
-import { Atoms, ZIndex } from '@/src/common/theme';
+import { Atoms, ZIndex } from '@/src/common/theme/tokens';
 import { Children, useEffect } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import { useSharedValue, withTiming } from 'react-native-reanimated';

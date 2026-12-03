@@ -1,5 +1,5 @@
 import { requireIdentity } from '@/src/common/lib/authGate';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import ExploreScreen from '@/src/features/feed/ExploreScreen';
 import { type ReactNode, useEffect } from 'react';
 

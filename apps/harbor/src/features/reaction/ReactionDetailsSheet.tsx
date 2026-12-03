@@ -1,8 +1,8 @@
 import { Text } from '@/src/common/components/primitives/Text';
-import { Sheet } from '@/src/common/components/sheet';
-import { Tabs } from '@/src/common/components/tabs';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, Spacing } from '@/src/common/theme';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { Tabs } from '@/src/common/components/tabs/Tabs';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import { ProfileRow } from '@/src/features/profile/ProfileRow';
 import { FetchMode } from '@polycentric/react-native-sdk';

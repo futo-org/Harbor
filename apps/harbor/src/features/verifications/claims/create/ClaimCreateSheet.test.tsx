@@ -1,4 +1,4 @@
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/provider', () => ({
   useTheme: () => ({
     theme: {
       scheme: 'light',
@@ -13,16 +13,24 @@ jest.mock('@/src/common/theme', () => ({
       },
     },
   }),
+}));
+jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
   Spacing: new Proxy({}, { get: () => 8 }),
 }));
 
-jest.mock('@/src/common/components', () => {
+jest.mock('@/src/common/components/primitives/Text', () => {
   const react = require('react');
   const { Text } = require('react-native');
   return {
     Text: ({ children }: { children?: unknown }) =>
       react.createElement(Text, null, children),
+  };
+});
+jest.mock('@/src/common/components/primitives/Button', () => {
+  const react = require('react');
+  const { Text } = require('react-native');
+  return {
     Button: ({
       title,
       onPress,
@@ -45,11 +53,11 @@ jest.mock('@/src/common/components/Icon', () => ({
   default: () => null,
 }));
 
-jest.mock('@/src/common/components/composites', () => ({
+jest.mock('@/src/common/components/composites/ImageDropOverlay', () => ({
   ImageDropOverlay: () => null,
 }));
 
-jest.mock('@/src/common/components/sheet', () => {
+jest.mock('@/src/common/components/sheet/Sheet', () => {
   const react = require('react');
   const { Text, View } = require('react-native');
   const Sheet = ({
@@ -85,7 +93,7 @@ jest.mock('@/src/common/components/sheet', () => {
 });
 
 const mockToast = { success: jest.fn(), error: jest.fn() };
-jest.mock('@/src/common/components/toast', () => ({
+jest.mock('@/src/common/components/toast/useToast', () => ({
   useToast: () => mockToast,
 }));
 
@@ -102,7 +110,7 @@ jest.mock('react-native-reanimated', () => {
   return { __esModule: true, default: { View }, FadeInDown: chain };
 });
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
   useCurrentIdentity: () => ({ identityKey: 'me' }),
 }));
 

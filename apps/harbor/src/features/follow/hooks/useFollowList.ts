@@ -1,4 +1,4 @@
-import { shouldExtend } from '@/src/common/lib/polycentric-hooks';
+import { shouldExtend } from '@/src/common/lib/polycentric-hooks/helpers';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 import {
   Query,

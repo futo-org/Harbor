@@ -1,9 +1,7 @@
 import { toast } from '@/src/common/components/toast/useToast';
 import { withIdentity } from '@/src/common/lib/authGate';
-import {
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import type { v2 } from '@polycentric/react-native-sdk';
 import { useCallback, useEffect, useState } from 'react';
 import { setRsvp } from '../lib/calendar-actions';

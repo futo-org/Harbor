@@ -1,5 +1,6 @@
 import Icon from '@/src/common/components/Icon';
-import { Atoms, createThemedStyles } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { Pressable, View } from 'react-native';
 
 /**

@@ -1,12 +1,15 @@
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useTutorialHintsStore } from '@/src/common/lib/useTutorialHintsStore';
-import { Context as ThemeContext, themes } from '@/src/common/theme';
+import { Context as ThemeContext } from '@/src/common/theme/provider';
+import { themes } from '@/src/common/theme/themes';
 import { render } from '@testing-library/react-native';
 import { ReactionSummaryCard } from './ReactionSummaryCard';
 import type { ReactionGroup } from './usePostReactions';
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentric: () => ({ activeIdentityKey: 'me' }),
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
   useUsername: (identity: string) =>
     identity.charAt(0).toUpperCase() + identity.slice(1),
 }));

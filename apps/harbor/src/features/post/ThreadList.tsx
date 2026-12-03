@@ -6,19 +6,17 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { Post } from './Post';
 import { useOrderedThread } from './hooks/useOrderedThread';
 import { useThread } from './hooks/useThread';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { ComposerInput } from '../composer';
-import {
-  List,
-  type ListProps,
-  type ListRef,
-} from '@/src/common/components/List';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
+import { ComposerInput } from '../composer/ComposerInput';
+import { List } from '@/src/common/components/List/List';
+import type { ListProps, ListRef } from '@/src/common/components/List/types';
 import { renderNode } from '@/src/common/components/HidingHeader';
-import { Button } from '@/src/common/components/primitives';
+import { Button } from '@/src/common/components/primitives/Button';
 import { isWeb } from '@/src/common/util/platform';
 import { useAnimatedReaction, useSharedValue } from 'react-native-reanimated';
 import { runOnJS } from 'react-native-worklets';

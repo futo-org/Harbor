@@ -1,10 +1,9 @@
-import { Text } from '@/src/common/components';
-import {
-  type PostData,
-  truncateName,
-  useUsername,
-} from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Text } from '@/src/common/components/primitives/Text';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { truncateText as truncateName } from '@/src/common/util/truncateText';
+import { useUsername } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { View } from 'react-native';
 import { mentionsToPlainText } from '@/src/common/util/parseTextLinks';
 

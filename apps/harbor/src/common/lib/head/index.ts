@@ -1,4 +1,8 @@
-import { APP_NAME, APP_TAGLINE, HARBOR_APP_URL } from '@/src/common/constants';
+import {
+  APP_NAME,
+  APP_TAGLINE,
+  HARBOR_APP_URL,
+} from '@/src/common/constants/constants';
 import { truncateText } from '@/src/common/util/truncateText';
 import type { Metadata } from 'expo-router/server';
 import type { HeadImage } from './content';

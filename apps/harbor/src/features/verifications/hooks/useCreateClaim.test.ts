@@ -29,10 +29,15 @@ const mockClient = {
   sync: jest.fn(async () => undefined),
 };
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
+  ...jest.requireActual('@/src/common/lib/polycentric-hooks/context'),
   usePolycentric: () => mockClient,
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
+  ...jest.requireActual(
+    '@/src/common/lib/polycentric-hooks/PolycentricProvider',
+  ),
   useCurrentIdentity: () => ({ identityKey: 'me' }),
-  hexToBytes: (hex: string) => Buffer.from(hex, 'hex'),
 }));
 
 jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => ({
@@ -41,6 +46,7 @@ jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => ({
     const { v2 } = jest.requireMock('@polycentric/react-native-sdk');
     return Buffer.from(v2.EventKey.toBinary(key)).toString('hex');
   },
+  hexToBytes: (hex: string) => Buffer.from(hex, 'hex'),
 }));
 
 jest.mock('@/src/common/query/hooks/useQuery', () => ({

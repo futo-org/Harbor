@@ -1,4 +1,5 @@
-import { Tabs, type TabFilterOption } from '@/src/common/components/tabs';
+import { Tabs } from '@/src/common/components/tabs/Tabs';
+import type { TabFilterOption } from '@/src/common/components/tabs/TabFilterSheet';
 import type { ComponentProps } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 import type { FeedSortOption, FeedTab } from './hooks/feedCache';

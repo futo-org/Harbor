@@ -1,6 +1,7 @@
-import { Button } from '@/src/common/components';
+import { Button } from '@/src/common/components/primitives/Button';
 import { confirm } from '@/src/common/lib/dialogs/alert';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { COLLECTION, v2 } from '@polycentric/react-native-sdk';
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';

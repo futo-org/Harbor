@@ -1,22 +1,19 @@
 import { AVATAR_SIZE_MAP } from '@/src/common/components/Avatar/Avatar';
-import {
-  Button,
-  ProfileAvatar,
-  Text,
-} from '@/src/common/components/primitives';
+import { Button } from '@/src/common/components/primitives/Button';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { Text } from '@/src/common/components/primitives/Text';
 import { Block } from '@/src/common/components/skeletons/Block';
 import { useShimmerOpacity } from '@/src/common/components/skeletons/useShimmerOpacity';
-import {
-  publicKeyToString,
-  usePolycentricContext,
-} from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { publicKeyToString } from '@/src/common/lib/polycentric-hooks/helpers';
+import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { isWeb } from '@/src/common/util/platform';
 import { PairIdentityCamera } from '@/src/features/identity-pairing/components/PairIdentityCamera';
 import { usePairIdentityClaimer } from '@/src/features/identity-pairing/hooks/usePairIdentityClaimer';
 import { EmojiFingerprint } from '@/src/features/identity-pairing/components/EmojiFingerprint';
 import { useOnboardingLinks } from '@/src/features/onboarding/hooks/useOnboardingLinks';
-import { PAIRING_CODE_PARAM, Routes } from '@/src/common/constants';
+import { PAIRING_CODE_PARAM, Routes } from '@/src/common/constants/routes';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   type ReactNode,

@@ -8,7 +8,7 @@ import {
   useFeedPageInfo,
   useFeedWithOverlays,
 } from './feedCache';
-import { extractFeedToken } from '@/src/common/lib/polycentric-hooks';
+import { extractFeedToken } from '@/src/common/lib/polycentric-hooks/helpers';
 
 export function useIdentityFeed(
   identityId: string | null | undefined,

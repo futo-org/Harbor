@@ -1,4 +1,4 @@
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { useFollowList } from '@/src/features/follow/hooks/useFollowList';
 import { useProfiles } from '@/src/features/profile/hooks/useProfiles';
 import { useDebouncedValue } from '@/src/features/search/hooks/useDebouncedValue';

@@ -1,6 +1,6 @@
-import { Text } from '@/src/common/components';
-import { Screen } from '@/src/common/components/layout';
-import { Atoms } from '@/src/common/theme';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Screen } from '@/src/common/components/layout/Layout';
+import { Atoms } from '@/src/common/theme/tokens';
 import { useHead } from '@/src/common/lib/head/useHead';
 import { ThreadList } from '@/src/features/post/ThreadList';
 import { usePostById } from '@/src/features/post/hooks/usePostById';

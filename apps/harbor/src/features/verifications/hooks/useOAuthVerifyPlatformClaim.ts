@@ -1,4 +1,4 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { isWeb } from '@/src/common/util/platform';
 import * as Linking from 'expo-linking';

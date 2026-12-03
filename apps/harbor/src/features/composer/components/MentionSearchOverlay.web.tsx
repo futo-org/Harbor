@@ -14,8 +14,10 @@ import {
 } from 'react-native';
 import { Portal } from '@rn-primitives/portal';
 import { RemoveScroll } from 'react-remove-scroll';
-import { Kbd, Text } from '@/src/common/components/primitives';
-import { Atoms, useTheme, ZIndex } from '@/src/common/theme';
+import { Kbd } from '@/src/common/components/primitives/Kbd';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Atoms, ZIndex } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { hasPointerHover, isApplePlatform } from '@/src/common/util/platform';
 import { ProfileRow } from '@/src/features/profile/ProfileRow';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';

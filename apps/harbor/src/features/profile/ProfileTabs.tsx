@@ -1,6 +1,7 @@
-import { Button } from '@/src/common/components';
-import { TabFilterSheet, Tabs } from '@/src/common/components/tabs';
-import { Atoms } from '@/src/common/theme';
+import { Button } from '@/src/common/components/primitives/Button';
+import { TabFilterSheet } from '@/src/common/components/tabs/TabFilterSheet';
+import { Tabs } from '@/src/common/components/tabs/Tabs';
+import { Atoms } from '@/src/common/theme/tokens';
 import { ClaimCreateSheet } from '@/src/features/verifications/claims/create/ClaimCreateSheet';
 import { useState } from 'react';
 import { View } from 'react-native';

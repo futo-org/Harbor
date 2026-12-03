@@ -1,5 +1,6 @@
 import Icon from '@/src/common/components/Icon';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { useCallback, useMemo } from 'react';
 import { View } from 'react-native';
 import { Emoji, EmojiLikeButton } from './Emoji';

@@ -1,4 +1,4 @@
-import { Routes } from '@/src/common/constants';
+import { Routes } from '@/src/common/constants/routes';
 import {
   MODERATION_LABELS,
   findByKey,

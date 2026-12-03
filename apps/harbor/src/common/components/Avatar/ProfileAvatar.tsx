@@ -3,12 +3,12 @@ import { Avatar, resolveAvatarSize, useAvatarSizeRequest } from './Avatar';
 import {
   identiconUrl,
   pickImageVariant,
-  usePolycentric,
-} from '../../lib/polycentric-hooks';
+} from '../../lib/polycentric-hooks/helpers';
+import { usePolycentric } from '../../lib/polycentric-hooks/context';
 import Icon from '@/src/common/components/Icon';
-import { useFallbackUri } from '@/src/common/components/Image';
-import { Routes } from '@/src/common/constants';
-import { Atoms } from '@/src/common/theme';
+import { useFallbackUri } from '@/src/common/components/Image/useFallbackUri';
+import { Routes } from '@/src/common/constants/routes';
+import { Atoms } from '@/src/common/theme/tokens';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';
 import { useProfileModeration } from '@/src/features/profile/hooks/useProfileModeration';
 import { FollowingBadge } from '@/src/features/follow/FollowingBadge';

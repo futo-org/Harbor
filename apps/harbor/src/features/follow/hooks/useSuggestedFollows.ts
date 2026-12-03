@@ -1,7 +1,5 @@
-import {
-  shouldExtend,
-  useCurrentIdentity,
-} from '@/src/common/lib/polycentric-hooks';
+import { shouldExtend } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 import {
   Query,

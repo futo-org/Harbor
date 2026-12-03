@@ -1,7 +1,7 @@
-import { Toaster } from '@/src/common/components/toast';
+import { Toaster } from '@/src/common/components/toast/Toaster';
 import { hideBootSkeleton } from '@/src/common/components/layout/BootSkeleton';
 import { NavDrawer } from '@/src/common/components/layout/nav/drawer/NavDrawer';
-import { AppUpdater } from '@/src/features/core/apk-update';
+import { AppUpdater } from '@/src/features/core/apk-update/AppUpdater';
 import { installErrorReporter } from '@/src/features/telemetry/lib/error-reporter';
 import { installConsoleCapture } from '@/src/features/telemetry/lib/console';
 import { AuthGateSheet } from '@/src/features/core/identity/AuthGateSheet';
@@ -15,17 +15,16 @@ import { EventInfoSheet } from '@/src/features/core/event-info/EventInfoSheet';
 import { ReactionDetailsSheet } from '@/src/features/reaction/ReactionDetailsSheet';
 import { ClaimLinkShareSheet } from '@/src/features/verifications/claims/link/ClaimLinkShareSheet';
 import { LoggedOutShareNotice } from '@/src/features/share-intake/LoggedOutShareNotice';
-import { LinkPreviewsProvider } from '@/src/common/link-previews';
-import {
-  PolycentricProvider,
-  usePolycentricContext,
-} from '@/src/common/lib/polycentric-hooks';
+import { LinkPreviewsProvider } from '@/src/common/link-previews/provider';
+import { PolycentricProvider } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
 import { renderScreenWithSplashHide } from '@/src/common/lib/renderScreenWithSplashHide';
 import { useResyncTitleOnPopstate } from '@/src/common/lib/navigation/useResyncTitleOnPopstate';
-import { Routes } from '@/src/common/constants';
+import { Routes } from '@/src/common/constants/routes';
 import ModerationStatusPrefetch from '@/src/features/moderation/ModerationStatusPrefetch';
 import { TelemetryIdentitySync } from '@/src/features/telemetry/TelemetryIdentitySync';
-import { Atoms, ThemeProvider, useTheme } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { ThemeProvider, useTheme } from '@/src/common/theme/provider';
 import { APP_VARIANT } from '@/src/common/util/application';
 import { isBrowserExtension, isWeb } from '@/src/common/util/platform';
 import '@/src/common/util/react-native-screens-feature-flags';

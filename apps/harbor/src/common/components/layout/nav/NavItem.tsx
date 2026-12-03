@@ -10,13 +10,10 @@ import {
 
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { Text } from '@/src/common/components/primitives';
-import {
-  Atoms,
-  Breakpoints,
-  type TextColor,
-  useTheme,
-} from '@/src/common/theme';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Atoms, Breakpoints } from '@/src/common/theme/tokens';
+import type { TextColor } from '@/src/common/theme/colors';
+import { useTheme } from '@/src/common/theme/provider';
 import { isWeb } from '@/src/common/util/platform';
 import { flattenHref } from '@/src/utils/router';
 import { useNavDrawerStore } from './drawer/hooks/useNavDrawerStore';

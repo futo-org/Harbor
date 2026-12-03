@@ -1,11 +1,11 @@
 import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
-import { Text } from '@/src/common/components';
+import { Text } from '@/src/common/components/primitives/Text';
 import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
-import type { AvatarSizePreset } from '@/src/common/components/primitives';
+import type { AvatarSizePreset } from '@/src/common/components/Avatar/Avatar';
 import { TimeAgo } from '@/src/common/components/TimeAgo';
-import { Routes } from '@/src/common/constants';
+import { Routes } from '@/src/common/constants/routes';
 import { useWebHover } from '@/src/common/lib/useWebHover';
-import { Atoms } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
 import { Username } from '@/src/features/profile/Username';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';

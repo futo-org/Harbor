@@ -1,4 +1,4 @@
-import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
 import { isWeb } from '@/src/common/util/platform';
 import { extractPairingInfo } from '@/src/features/identity-pairing/pairingCode';
 import type { v2 } from '@polycentric/react-native-sdk';

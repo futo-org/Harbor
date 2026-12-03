@@ -1,29 +1,32 @@
 import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
-import {
-  ListItem,
-  ListItemGroup,
-  ProfileAvatar,
-  Screen,
-  Text,
-} from '@/src/common/components';
+import { ListItem } from '@/src/common/components/primitives/ListItem';
+import { ListItemGroup } from '@/src/common/components/composites/ListItemGroup';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { Screen } from '@/src/common/components/layout/Layout';
+import { Text } from '@/src/common/components/primitives/Text';
 import Icon from '@/src/common/components/Icon';
-import { AppFooter } from '@/src/common/components/layout';
+import { AppFooter } from '@/src/common/components/layout/AppFooter';
 import Topbar from '@/src/common/components/layout/Topbar';
 import { ScrollView } from '@/src/common/components/ScrollView';
 import { SegmentedButton } from '@/src/common/components/SegmentedButton';
 import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
 import {
   CONTENT_POLICY_URL,
-  Routes,
   SUPPORT_EMAIL,
-  TAB_BAR_HEIGHT,
-} from '@/src/common/constants';
-import { useLinkPreviews } from '@/src/common/link-previews';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, THEME_PREFERENCE_OPTIONS, useTheme } from '@/src/common/theme';
+} from '@/src/common/constants/constants';
+import { Routes } from '@/src/common/constants/routes';
+import { TAB_BAR_HEIGHT } from '@/src/common/constants/layout';
+import { useLinkPreviews } from '@/src/common/link-previews/provider';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { THEME_PREFERENCE_OPTIONS } from '@/src/common/theme/themePreferenceOptions';
+import { useTheme } from '@/src/common/theme/provider';
 import { APP_VARIANT } from '@/src/common/util/application';
 import { isWeb } from '@/src/common/util/platform';
-import { canSelfUpdate, checkForUpdate } from '@/src/features/core/apk-update';
+import {
+  canSelfUpdate,
+  checkForUpdate,
+} from '@/src/features/core/apk-update/checkForUpdate';
 import useModerationStatus from '@/src/features/moderation/hooks/useModerationStatus';
 import { serverHost } from '@/src/features/moderation/serverHost';
 import { ErrorReportsSettingRow } from '@/src/features/telemetry/TelemetrySettingRows';

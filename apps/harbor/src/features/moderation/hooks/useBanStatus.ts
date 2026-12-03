@@ -1,4 +1,4 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { setQueryCache, useQuery } from '@/src/common/query/hooks/useQuery';
 import {
   decodeStatusByServer,

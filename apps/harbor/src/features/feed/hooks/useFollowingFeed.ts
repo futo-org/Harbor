@@ -1,8 +1,6 @@
 import { Query, QueryStatus, UpdateMode } from '@polycentric/react-native-sdk';
-import {
-  extractFeedToken,
-  useCurrentIdentity,
-} from '@/src/common/lib/polycentric-hooks';
+import { extractFeedToken } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { useChainedExtend } from './useChainedExtend';
 import { useFeedWindow } from './useFeedWindow';
 import type { FeedHookResult } from './types';

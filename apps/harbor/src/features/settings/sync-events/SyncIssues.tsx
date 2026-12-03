@@ -1,4 +1,5 @@
-import { IconButton, Text } from '@/src/common/components';
+import { IconButton } from '@/src/common/components/primitives/IconButton';
+import { Text } from '@/src/common/components/primitives/Text';
 import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
 import Icon from '@/src/common/components/Icon';
 import { eventRoute } from '@/src/common/lib/navigation/eventRoute';
@@ -7,12 +8,9 @@ import {
   getKeyFingerprint,
 } from '@/src/common/lib/polycentric-hooks/helpers';
 import { mentionsToPlainText } from '@/src/common/util/parseTextLinks';
-import {
-  Atoms,
-  type TextColor,
-  typography,
-  useTheme,
-} from '@/src/common/theme';
+import { Atoms, typography } from '@/src/common/theme/tokens';
+import type { TextColor } from '@/src/common/theme/colors';
+import { useTheme } from '@/src/common/theme/provider';
 import {
   type EventPushIssue,
   useEventPushIssuesStore,

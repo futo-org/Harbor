@@ -1,6 +1,9 @@
-import { Button, CopyButton, Text } from '@/src/common/components';
-import { Sheet } from '@/src/common/components/sheet';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Button } from '@/src/common/components/primitives/Button';
+import { CopyButton } from '@/src/common/components/composites/CopyButton';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { canShareUrl, nativeShareUrl } from '@/src/common/util/nativeShareUrl';
 import { View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';

@@ -5,7 +5,7 @@ import Animated, {
   useAnimatedStyle,
   type SharedValue,
 } from 'react-native-reanimated';
-import { useTheme } from '@/src/common/theme';
+import { useTheme } from '@/src/common/theme/provider';
 import { PINCH_CLOSE_SCALE } from '../constants';
 
 export function ImageViewerBackdrop({

@@ -1,4 +1,5 @@
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { ProfileRow } from '@/src/features/profile/ProfileRow';
 import { COLLECTION, FetchMode, type v2 } from '@polycentric/react-native-sdk';
 import { View } from 'react-native';

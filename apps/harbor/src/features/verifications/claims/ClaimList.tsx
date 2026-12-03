@@ -1,5 +1,5 @@
-import { List } from '@/src/common/components/List';
-import { Spacing } from '@/src/common/theme';
+import { List } from '@/src/common/components/List/List';
+import { Spacing } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import type { ReactElement } from 'react';
 import { RefreshControl } from 'react-native';

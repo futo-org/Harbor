@@ -1,6 +1,8 @@
-import { Button, Text } from '@/src/common/components/primitives';
-import { Sheet } from '@/src/common/components/sheet';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { cancelApkDownload, downloadAndInstallApk } from './downloadApk';

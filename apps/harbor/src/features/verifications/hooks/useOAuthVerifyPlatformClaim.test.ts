@@ -1,5 +1,5 @@
 const mockClient = { activeIdentityKey: 'me-key' };
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentric: () => mockClient,
 }));
 

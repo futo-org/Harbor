@@ -1,6 +1,7 @@
-import { Button, Text } from '@/src/common/components';
-import { useUsername } from '@/src/common/lib/polycentric-hooks';
-import { Atoms } from '@/src/common/theme';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useUsername } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { v2 } from '@polycentric/react-native-sdk';
 import { View } from 'react-native';
 import { useCalendarEventHosts } from '../hooks/useCalendarEventHosts';

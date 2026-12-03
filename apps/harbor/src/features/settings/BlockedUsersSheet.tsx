@@ -1,7 +1,9 @@
-import { Button, Text } from '@/src/common/components';
-import { Sheet } from '@/src/common/components/sheet';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import useBlocks from '@/src/features/block/hooks/useBlocks';
 import { ProfileRow } from '@/src/features/profile/ProfileRow';
 import { router } from 'expo-router';

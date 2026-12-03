@@ -1,9 +1,10 @@
-import { Text } from '@/src/common/components/primitives';
+import { Text } from '@/src/common/components/primitives/Text';
 import { memo, useMemo } from 'react';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import type { v2 } from '@polycentric/react-native-sdk';
-import { Image } from '@/src/common/components/Image';
+import { Image } from '@/src/common/components/Image/Image';
 import { urlHost } from '@/src/common/util/anywhere-url';
 import { isWeb } from '@/src/common/util/platform';
 import { Linking, Pressable, View } from 'react-native';

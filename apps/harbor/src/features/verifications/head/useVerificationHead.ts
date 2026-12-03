@@ -1,4 +1,4 @@
-import { Routes } from '@/src/common/constants';
+import { Routes } from '@/src/common/constants/routes';
 import type { Head } from '@/src/common/lib/head';
 import { useAuthoredHead } from '@/src/features/profile/head/useAuthoredHead';
 import { verificationHead } from './index';

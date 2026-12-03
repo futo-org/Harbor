@@ -1,4 +1,4 @@
-import { Routes } from '@/src/common/constants';
+import { Routes } from '@/src/common/constants/routes';
 import { decodeBundle } from '@/src/common/lib/polycentric-hooks/helpers';
 import { decodeClaimBundle } from '@/src/features/verifications/hooks/useClaimById';
 import { verificationHead } from './index';

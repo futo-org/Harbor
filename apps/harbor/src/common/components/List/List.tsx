@@ -15,7 +15,7 @@ import {
 } from 'react';
 import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { Atoms } from '../../theme';
+import { Atoms } from '../../theme/tokens';
 import {
   HidingHeaderStack,
   renderNode,

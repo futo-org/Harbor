@@ -47,7 +47,7 @@ const mockClient = {
   }),
 };
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentric: () => mockClient,
 }));
 
@@ -55,7 +55,7 @@ jest.mock('@/src/common/lib/polycentric-hooks', () => ({
 // default most tests assume). `mock`-prefixed so jest's hoisted factory may
 // close over it.
 let mockLinkPreviewsEnabled = true;
-jest.mock('@/src/common/link-previews', () => ({
+jest.mock('@/src/common/link-previews/provider', () => ({
   useLinkPreviews: () => ({
     enabled: mockLinkPreviewsEnabled,
     setEnabled: jest.fn(),

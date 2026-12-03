@@ -1,11 +1,10 @@
-import {
-  InlineLink,
-  ProfileAvatar,
-  Text,
-} from '@/src/common/components/primitives';
+import { InlineLink } from '@/src/common/components/primitives/InlineLink';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { Text } from '@/src/common/components/primitives/Text';
 import { TimeAgo } from '@/src/common/components/TimeAgo';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { eventRoute } from '@/src/common/lib/navigation/eventRoute';
 import { useCardLinkPress } from '@/src/common/lib/navigation/useCardLinkPress';
 import { isWeb } from '@/src/common/util/platform';

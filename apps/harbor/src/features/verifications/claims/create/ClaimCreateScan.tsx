@@ -1,5 +1,5 @@
-import { useToast } from '@/src/common/components/toast';
-import { Atoms } from '@/src/common/theme';
+import { useToast } from '@/src/common/components/toast/useToast';
+import { Atoms } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import { PairIdentityCamera } from '@/src/features/identity-pairing/components/PairIdentityCamera';
 import type { ScanCopy } from '@/src/features/identity-pairing/components/PairIdentityCamera.types';

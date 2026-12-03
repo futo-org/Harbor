@@ -1,12 +1,9 @@
 import Icon from '@/src/common/components/Icon';
 import { singleImageAspectRatio } from '@/src/common/lib/images/attachmentLayout';
 import type { ImageAttachment } from '@/src/common/lib/images/useImageAttachments';
-import {
-  Atoms,
-  createThemedStyles,
-  Spacing,
-  useTheme,
-} from '@/src/common/theme';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
+import { useTheme } from '@/src/common/theme/provider';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import {

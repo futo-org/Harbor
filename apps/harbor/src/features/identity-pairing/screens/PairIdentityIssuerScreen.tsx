@@ -1,15 +1,15 @@
-import {
-  Button,
-  CopyButton,
-  Screen,
-  ScreenHeader,
-  Text,
-} from '@/src/common/components';
+import { Button } from '@/src/common/components/primitives/Button';
+import { CopyButton } from '@/src/common/components/composites/CopyButton';
+import { Screen } from '@/src/common/components/layout/Layout';
+import { ScreenHeader } from '@/src/common/components/layout/ScreenHeader';
+import { Text } from '@/src/common/components/primitives/Text';
 import Icon from '@/src/common/components/Icon';
 import type { IconProps } from '@/src/common/components/Icon';
-import { Sheet } from '@/src/common/components/sheet';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
 import { Routes } from '@/src/common/constants/routes';
-import { Atoms, type TextColor, useTheme } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import type { TextColor } from '@/src/common/theme/colors';
+import { useTheme } from '@/src/common/theme/provider';
 import { usePairIdentityIssuer } from '@/src/features/identity-pairing/hooks/usePairIdentityIssuer';
 import { EmojiFingerprint } from '@/src/features/identity-pairing/components/EmojiFingerprint';
 import { router } from 'expo-router';

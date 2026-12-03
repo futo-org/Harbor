@@ -1,4 +1,4 @@
-import { APP_NAME } from '@/src/common/constants';
+import { APP_NAME } from '@/src/common/constants/constants';
 import type { Head } from '@/src/common/lib/head';
 import { truncateText } from '@/src/common/util/truncateText';
 

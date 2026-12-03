@@ -1,4 +1,4 @@
-import { Routes } from '@/src/common/constants';
+import { Routes } from '@/src/common/constants/routes';
 import { takeIncomingShare } from '@/src/features/share-intake/takeIncomingShare';
 import * as Linking from 'expo-linking';
 

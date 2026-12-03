@@ -1,9 +1,10 @@
 import Icon from '@/src/common/components/Icon';
 import { ListEmpty } from '@/src/common/components/ListEmpty';
-import { TextInput } from '@/src/common/components/primitives';
-import { Sheet } from '@/src/common/components/sheet';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { SearchField } from '@/src/features/search/SearchField';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';

@@ -1,10 +1,7 @@
 import { Base64 } from 'js-base64';
 import { bytesToHex, hexToBytes, v2 } from '@polycentric/react-native-sdk';
-import {
-  HARBOR_APP_URL,
-  PAIRING_CODE_PARAM,
-  Routes,
-} from '@/src/common/constants';
+import { HARBOR_APP_URL } from '@/src/common/constants/constants';
+import { PAIRING_CODE_PARAM, Routes } from '@/src/common/constants/routes';
 
 /**
  * -----------------------------------------------------------------------------

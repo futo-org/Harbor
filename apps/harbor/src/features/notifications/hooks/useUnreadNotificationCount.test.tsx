@@ -9,7 +9,7 @@ let mockQueryResult: { data: ArrayBuffer | undefined } = { data: undefined };
 const mockUseQuery = jest.fn((..._args: unknown[]) => mockQueryResult);
 const mockSetQueryCache = jest.fn();
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentric: () => ({
     activeIdentityKey: mockActiveIdentityKey,
     acknowledgeNotifications: mockAcknowledgeNotifications,

@@ -1,9 +1,11 @@
-import { InlineLink, Text } from '@/src/common/components/primitives';
+import { InlineLink } from '@/src/common/components/primitives/InlineLink';
+import { Text } from '@/src/common/components/primitives/Text';
 import Icon, { type IconName } from '@/src/common/components/Icon';
-import { Routes } from '@/src/common/constants';
-import { useUsername } from '@/src/common/lib/polycentric-hooks';
+import { Routes } from '@/src/common/constants/routes';
+import { useUsername } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { useCardLinkPress } from '@/src/common/lib/navigation/useCardLinkPress';
-import { Atoms, BorderRadius, useTheme } from '@/src/common/theme';
+import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { CalendarEventCover } from './CalendarEventCover';

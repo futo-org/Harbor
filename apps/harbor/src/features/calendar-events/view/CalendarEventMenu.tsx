@@ -1,14 +1,13 @@
-import { Text } from '@/src/common/components';
+import { Text } from '@/src/common/components/primitives/Text';
 import DropdownMenu from '@/src/common/components/DropdownMenu';
 import Icon from '@/src/common/components/Icon';
 import { toast } from '@/src/common/components/toast/useToast';
-import { Routes } from '@/src/common/constants';
+import { Routes } from '@/src/common/constants/routes';
 import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
-import {
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { Alert } from '@/src/common/util/Alert';
 import { useReportSheetStore } from '@/src/features/moderation/report-sheet/useReportSheetStore';
 import { useClaimLinkShareSheetStore } from '@/src/features/verifications/claims/link/ClaimLinkShareSheet';

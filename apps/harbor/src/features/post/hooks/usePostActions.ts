@@ -1,9 +1,9 @@
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import {
+  getKeyFingerprint,
   hexToBytes,
   type PostData,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
-import { getKeyFingerprint } from '@/src/common/lib/polycentric-hooks/helpers';
+} from '@/src/common/lib/polycentric-hooks/helpers';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { COLLECTION, v2, SyncStrategy } from '@polycentric/react-native-sdk';
 import { router, useLocalSearchParams, useSegments } from 'expo-router';

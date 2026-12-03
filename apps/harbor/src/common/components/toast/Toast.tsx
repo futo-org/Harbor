@@ -1,11 +1,8 @@
-import { Text } from '@/src/common/components/primitives';
+import { Text } from '@/src/common/components/primitives/Text';
 import Icon, { type IconName } from '@/src/common/components/Icon';
-import {
-  Atoms,
-  BorderRadius,
-  type TextColor,
-  useTheme,
-} from '@/src/common/theme';
+import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
+import type { TextColor } from '@/src/common/theme/colors';
+import { useTheme } from '@/src/common/theme/provider';
 import * as ToastPrimitive from '@rn-primitives/toast';
 import { useCallback, useEffect } from 'react';
 import { Pressable, View } from 'react-native';

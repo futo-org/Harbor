@@ -1,8 +1,8 @@
 import { View, StyleSheet } from 'react-native';
-import { Text } from '@/src/common/components/primitives';
+import { Text } from '@/src/common/components/primitives/Text';
 import { BackButton } from '../composites/BackButton';
 import { CloseButton } from '../composites/CloseButton';
-import { Atoms } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
 
 interface ScreenHeaderProps {
   title?: string;

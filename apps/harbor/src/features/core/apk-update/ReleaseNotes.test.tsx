@@ -1,4 +1,4 @@
-import { ThemeProvider } from '@/src/common/theme';
+import { ThemeProvider } from '@/src/common/theme/provider';
 import { render } from '@testing-library/react-native';
 import { ReleaseNotes } from './ReleaseNotes';
 

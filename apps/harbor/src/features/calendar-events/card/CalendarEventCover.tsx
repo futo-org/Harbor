@@ -1,8 +1,9 @@
 import Icon from '@/src/common/components/Icon';
-import { Image } from '@/src/common/components/Image';
-import { resolveImageSources } from '@/src/common/components/ImageViewer';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Image } from '@/src/common/components/Image/Image';
+import { resolveImageSources } from '@/src/common/components/ImageViewer/resolveImageSources';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import type { v2 } from '@polycentric/react-native-sdk';
 import { useMemo } from 'react';
 import { type StyleProp, View, type ViewStyle } from 'react-native';

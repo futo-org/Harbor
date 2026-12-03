@@ -15,10 +15,9 @@ import {
   BorderRadius,
   Breakpoints,
   Spacing,
-  type Theme,
-  themes,
   ZIndex,
-} from '@/src/common/theme';
+} from '@/src/common/theme/tokens';
+import { type Theme, themes } from '@/src/common/theme/themes';
 
 const BOOT_SKELETON_ID = 'boot-skeleton';
 const FADE_OUT_MS = 300;

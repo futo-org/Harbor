@@ -1,5 +1,6 @@
-import { Routes } from '@/src/common/constants';
-import { Atoms, createThemedStyles } from '@/src/common/theme';
+import { Routes } from '@/src/common/constants/routes';
+import { Atoms } from '@/src/common/theme/tokens';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { ClaimTypeChip } from '@/src/features/verifications/claims/toolbar/ClaimTypeChip';
 import type { ClaimWithStatus } from '@/src/features/verifications/utils/claim-status';
 import {

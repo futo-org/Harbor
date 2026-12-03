@@ -1,6 +1,6 @@
-import { Text } from '@/src/common/components';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, Spacing } from '@/src/common/theme';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { ProfileRow } from '@/src/features/profile/ProfileRow';
 import { View } from 'react-native';
 import type { DecodedClaim } from '../hooks/useClaimById';

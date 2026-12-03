@@ -1,5 +1,6 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme, Spacing } from '@/src/common/theme';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import Icon from '@/src/common/components/Icon';
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import {

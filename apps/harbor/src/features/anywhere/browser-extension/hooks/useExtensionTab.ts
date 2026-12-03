@@ -1,4 +1,4 @@
-import { Routes } from '@/src/common/constants';
+import { Routes } from '@/src/common/constants/routes';
 import { isWeb } from '@/src/common/util/platform';
 import { router, usePathname } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';

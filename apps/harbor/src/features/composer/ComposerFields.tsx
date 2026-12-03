@@ -1,18 +1,12 @@
 import Icon from '@/src/common/components/Icon';
 import { AttachmentGrid } from '@/src/common/components/composites/AttachmentGrid';
-import {
-  ProfileAvatar,
-  Text,
-  TextArea,
-} from '@/src/common/components/primitives';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
-import {
-  Atoms,
-  createThemedStyles,
-  Spacing,
-  typography,
-  useTheme,
-} from '@/src/common/theme';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TextArea } from '@/src/common/components/TextArea';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { Atoms, Spacing, typography } from '@/src/common/theme/tokens';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
+import { useTheme } from '@/src/common/theme/provider';
 import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,

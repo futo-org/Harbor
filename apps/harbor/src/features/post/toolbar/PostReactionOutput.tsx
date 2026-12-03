@@ -1,8 +1,8 @@
 import { EmojiImage } from '@/src/common/components/EmojiImage';
 import HoverCard from '@/src/common/components/HoverCard';
 import type { TriggerRef } from '@rn-primitives/hover-card';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
-import { Atoms } from '@/src/common/theme';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { Atoms } from '@/src/common/theme/tokens';
 import { useTutorialHintsStore } from '@/src/common/lib/useTutorialHintsStore';
 import { hasPointerHover } from '@/src/common/util/platform';
 import { useReactionDetailsSheetStore } from '@/src/features/reaction/ReactionDetailsSheet';

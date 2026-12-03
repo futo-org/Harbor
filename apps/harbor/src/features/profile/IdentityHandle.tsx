@@ -1,7 +1,8 @@
 import { InlineLink } from '@/src/common/components/primitives/InlineLink';
 import { Text } from '@/src/common/components/primitives/Text';
-import { Routes } from '@/src/common/constants';
-import { Atoms, createThemedStyles } from '@/src/common/theme';
+import { Routes } from '@/src/common/constants/routes';
+import { Atoms } from '@/src/common/theme/tokens';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import type { ComponentProps } from 'react';
 import Animated from 'react-native-reanimated';
 import { useIdentityHandle } from './hooks/useIdentityHandle';

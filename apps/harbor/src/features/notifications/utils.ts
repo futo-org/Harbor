@@ -1,9 +1,9 @@
 import {
+  decodeBundle,
   eventKeyId,
-  decodeV2PostBundle,
+  decodePostBundle as decodeV2PostBundle,
   type PostData,
-} from '@/src/common/lib/polycentric-hooks';
-import { decodeBundle } from '@/src/common/lib/polycentric-hooks/helpers';
+} from '@/src/common/lib/polycentric-hooks/helpers';
 import {
   decodeClaimBundle,
   type DecodedClaim,

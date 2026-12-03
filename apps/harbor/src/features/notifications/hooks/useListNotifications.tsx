@@ -1,4 +1,4 @@
-import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
 import { labelMapFromSets } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useOmitLabels } from '@/src/common/settings/useOmitLabels';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';

@@ -1,4 +1,4 @@
-import { safeReturnTo } from '@/src/common/constants';
+import { safeReturnTo } from '@/src/common/constants/routes';
 import { isWeb } from '@/src/common/util/platform';
 import { type Href, router } from 'expo-router';
 import { useEffect } from 'react';

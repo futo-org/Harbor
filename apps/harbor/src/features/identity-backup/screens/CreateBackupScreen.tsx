@@ -1,8 +1,12 @@
-import { Button, Screen, ScreenHeader, Text } from '@/src/common/components';
-import { showAlert } from '@/src/common/lib/dialogs';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Screen } from '@/src/common/components/layout/Layout';
+import { ScreenHeader } from '@/src/common/components/layout/ScreenHeader';
+import { Text } from '@/src/common/components/primitives/Text';
+import { showAlert } from '@/src/common/lib/dialogs/alert';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { useCurrentAuthorization } from '@/src/common/lib/polycentric-hooks/useCurrentAuthorization';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import {
   assembleIdentityBackup,
   backupFileName,

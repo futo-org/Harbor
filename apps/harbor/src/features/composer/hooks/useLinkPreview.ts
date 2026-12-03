@@ -1,5 +1,5 @@
-import { useLinkPreviews } from '@/src/common/link-previews';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import { useLinkPreviews } from '@/src/common/link-previews/provider';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { parseTextLinks } from '@/src/common/util/parseTextLinks';
 import { v2 } from '@polycentric/react-native-sdk';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';

@@ -5,10 +5,12 @@ jest.mock('@/src/common/util/platform', () => ({
   },
 }));
 
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/provider', () => ({
   useTheme: () => ({
     theme: { atoms: { box: { primary: { bg_hover: {} } } } },
   }),
+}));
+jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
 }));
 

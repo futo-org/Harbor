@@ -1,4 +1,5 @@
-import { Atoms, createThemedStyles } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import type { Meta, StoryObj } from '@storybook/react-native';
 import type { ComponentProps, PropsWithChildren } from 'react';
 import { View } from 'react-native';

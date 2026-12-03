@@ -1,5 +1,5 @@
-import { toast } from '@/src/common/components/toast';
-import { Routes } from '@/src/common/constants';
+import { toast } from '@/src/common/components/toast/useToast';
+import { Routes } from '@/src/common/constants/routes';
 import { isWeb } from '@/src/common/util/platform';
 import type { PolycentricClient } from '@polycentric/react-native-sdk';
 import { type Href, router } from 'expo-router';

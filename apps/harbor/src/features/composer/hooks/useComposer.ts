@@ -1,15 +1,12 @@
 import { toast } from '@/src/common/components/toast/useToast';
-import { confirm } from '@/src/common/lib/dialogs';
+import { confirm } from '@/src/common/lib/dialogs/alert';
 import { useImageAttachments } from '@/src/common/lib/images/useImageAttachments';
+import { truncateText as truncateName } from '@/src/common/util/truncateText';
 import {
-  eventKeyId,
-  hexToBytes,
-  truncateName,
   useCurrentIdentity,
-  usePolycentric,
   useUsername,
-  type PostData,
-} from '@/src/common/lib/polycentric-hooks';
+} from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import {
   type PendingShareImage,
@@ -41,6 +38,9 @@ import { formatImageImportErrorOrFallback } from '@/src/common/lib/images/ImageI
 import {
   decodePostBundle,
   getKeyFingerprint,
+  eventKeyId,
+  hexToBytes,
+  type PostData,
 } from '@/src/common/lib/polycentric-hooks/helpers';
 
 export const MAX_POST_LENGTH = 2000;

@@ -1,5 +1,6 @@
-import { Text } from '@/src/common/components';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { isWeb } from '@/src/common/util/platform';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

@@ -6,7 +6,7 @@ import {
   v2,
   labelsFromGetPostResponse,
 } from '@polycentric/react-native-sdk';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import {
   decodeFeedItems,
   labelMapFromSets,

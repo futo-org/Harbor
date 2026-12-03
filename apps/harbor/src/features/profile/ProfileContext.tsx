@@ -1,6 +1,6 @@
-import { Routes } from '@/src/common/constants';
+import { Routes } from '@/src/common/constants/routes';
 import { replacePath } from '@/src/common/lib/navigation/replacePath';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import {
   createContext,
   useCallback,

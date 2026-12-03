@@ -1,8 +1,10 @@
-import { Button, Text } from '@/src/common/components/primitives';
-import { AppFooter } from '@/src/common/components/layout';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { AppFooter } from '@/src/common/components/layout/AppFooter';
 import { Routes } from '@/src/common/constants/routes';
-import { useIsStoragePersistent } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, Spacing, useTheme, ZIndex } from '@/src/common/theme';
+import { useIsStoragePersistent } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Atoms, Spacing, ZIndex } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { PRIVATE_BROWSING_NOTICE } from '@/src/features/core/identity/SignupWidget';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

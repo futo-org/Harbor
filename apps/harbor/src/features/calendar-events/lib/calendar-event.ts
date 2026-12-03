@@ -10,7 +10,8 @@ import {
   TIME_FORMAT,
   TIME_PATTERN,
 } from '@/src/common/components/form/DateTimeField/lib/date-time-value';
-import { HARBOR_APP_URL, Routes } from '@/src/common/constants';
+import { HARBOR_APP_URL } from '@/src/common/constants/constants';
+import { Routes } from '@/src/common/constants/routes';
 import type { v2 } from '@polycentric/react-native-sdk';
 import type { Place } from './geocoder-api';
 

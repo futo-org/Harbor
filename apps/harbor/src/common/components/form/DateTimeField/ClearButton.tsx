@@ -1,4 +1,4 @@
-import { Atoms } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
 import { Pressable } from 'react-native';
 import Icon from '../../Icon';
 

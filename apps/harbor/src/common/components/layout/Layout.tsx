@@ -1,10 +1,5 @@
-import {
-  Atoms,
-  Breakpoints,
-  Spacing,
-  useTheme,
-  ZIndex,
-} from '@/src/common/theme';
+import { Atoms, Breakpoints, Spacing, ZIndex } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { isBrowserExtension, isWeb } from '@/src/common/util/platform';
 import { Image } from 'expo-image';
 import { Link, usePathname } from 'expo-router';
@@ -35,9 +30,9 @@ import {
 import { GetExtensionWidget } from '@/src/features/anywhere/GetExtensionWidget';
 import { SidebarSearch } from '@/src/features/search/SidebarSearch';
 import HARBOR_LOGO from '../../assets/images/harbor-logo-256.png';
-import { openCompose, Routes } from '../../constants';
-import { useCurrentIdentity } from '../../lib/polycentric-hooks';
-import { Button } from '../primitives';
+import { openCompose, Routes } from '../../constants/routes';
+import { useCurrentIdentity } from '../../lib/polycentric-hooks/PolycentricProvider';
+import { Button } from '../primitives/Button';
 import { AppFooter } from './AppFooter';
 import { VerticalNav } from './nav/VerticalNav';
 import Topbar from './Topbar';

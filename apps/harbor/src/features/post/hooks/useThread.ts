@@ -4,7 +4,7 @@ import {
   Query,
   type EventKey,
 } from '@polycentric/react-native-sdk';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useOmitLabels } from '@/src/common/settings/useOmitLabels';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 import { type FeedHookResult, NOOP } from '../../feed/hooks/types';

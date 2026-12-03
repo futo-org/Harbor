@@ -1,6 +1,7 @@
-import { Text } from '@/src/common/components/primitives';
+import { Text } from '@/src/common/components/primitives/Text';
 import Icon from '@/src/common/components/Icon';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import type { PostLabel } from '@polycentric/react-native-sdk';
 import { labelNames } from '@/src/features/moderation/LabelPill';
 import { useLabeler } from '@/src/features/moderation/useLabeler';

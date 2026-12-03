@@ -1,10 +1,11 @@
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import RadioGroup from '../form/RadioGroup';
 import Icon, { type IconName } from '../Icon';
-import { Text } from '../primitives';
-import { Sheet } from '../sheet';
+import { Text } from '../primitives/Text';
+import { Sheet } from '../sheet/Sheet';
 
 export type TabFilterOption<T extends string> = {
   value: T;

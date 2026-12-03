@@ -1,4 +1,5 @@
-import { Spacing, useTheme } from '@/src/common/theme';
+import { Spacing } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { StyleSheet, View } from 'react-native';
 
 export function NavDrawerDivider() {

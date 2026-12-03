@@ -1,14 +1,16 @@
-import { Text } from '@/src/common/components/primitives';
+import { Text } from '@/src/common/components/primitives/Text';
 import Icon from '@/src/common/components/Icon';
-import { Sheet } from '@/src/common/components/sheet';
-import { toast } from '@/src/common/components/toast';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { toast } from '@/src/common/components/toast/useToast';
 import {
   bytesToHex,
   publicKeyToString,
 } from '@/src/common/lib/polycentric-hooks/helpers';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
-import { Atoms, type Theme, useTheme } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import type { Theme } from '@/src/common/theme/themes';
+import { useTheme } from '@/src/common/theme/provider';
 import { isWeb } from '@/src/common/util/platform';
 import { useIdentityState } from '@/src/features/profile/hooks/useIdentityState';
 import { ed25519 } from '@noble/curves/ed25519.js';

@@ -1,5 +1,6 @@
-import { Text } from '@/src/common/components/primitives';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { Children, Fragment, isValidElement } from 'react';
 import { View } from 'react-native';
 

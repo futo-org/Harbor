@@ -1,12 +1,12 @@
-import { usePressAnimation } from '@/src/common/lib/animation';
+import { usePressAnimation } from '@/src/common/lib/animation/usePressAnimation';
 import { useWebHover } from '@/src/common/lib/useWebHover';
 import {
   Atoms,
   BorderRadius,
-  useTheme,
   type BorderRadiusToken,
-  type TextColor,
-} from '@/src/common/theme';
+} from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
+import type { TextColor } from '@/src/common/theme/colors';
 import { isWeb } from '@/src/common/util/platform';
 import { type IconName, type IconRenderFn, renderIcon } from '../Icon';
 import {

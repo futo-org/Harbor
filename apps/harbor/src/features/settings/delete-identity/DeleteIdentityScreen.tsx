@@ -1,14 +1,18 @@
-import { Button, Screen, ScreenHeader, Text } from '@/src/common/components';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Screen } from '@/src/common/components/layout/Layout';
+import { ScreenHeader } from '@/src/common/components/layout/ScreenHeader';
+import { Text } from '@/src/common/components/primitives/Text';
 import { Routes } from '@/src/common/constants/routes';
-import { confirm, showAlert } from '@/src/common/lib/dialogs';
+import { confirm, showAlert } from '@/src/common/lib/dialogs/alert';
 import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
 import { getPushToken } from '@/src/common/lib/notifications/registerPushToken';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import {
+  DEFAULT_NOTIFICATION_SERVERS,
   useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
-import { DEFAULT_NOTIFICATION_SERVERS } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
+} from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { isWeb } from '@/src/common/util/platform';
 import { serverHost } from '@/src/features/moderation/serverHost';
 import { reloadAppAsync } from 'expo';

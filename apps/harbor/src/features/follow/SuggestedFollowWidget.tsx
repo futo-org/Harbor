@@ -1,10 +1,12 @@
 import { View, ActivityIndicator } from 'react-native';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { Text, LinkButton } from '@/src/common/components/primitives';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
+import { Text } from '@/src/common/components/primitives/Text';
+import { LinkButton } from '@/src/common/components/primitives/LinkButton';
 import { ProfileRow } from '@/src/features/profile/ProfileRow';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { router, usePathname } from 'expo-router';
-import { Routes } from '@/src/common/constants';
+import { Routes } from '@/src/common/constants/routes';
 import FollowButton from '@/src/features/follow/FollowButton';
 import { useSuggestedFollows } from '@/src/features/follow/hooks/useSuggestedFollows';
 import { FetchMode } from '@polycentric/react-native-sdk';

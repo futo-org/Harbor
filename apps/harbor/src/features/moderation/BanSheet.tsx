@@ -1,7 +1,9 @@
-import { Button, Text } from '@/src/common/components';
-import { Sheet } from '@/src/common/components/sheet';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
 import { confirm } from '@/src/common/lib/dialogs/alert';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import useBanStatus from './hooks/useBanStatus';

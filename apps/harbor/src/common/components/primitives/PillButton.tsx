@@ -5,12 +5,10 @@ import {
   Animated,
 } from 'react-native';
 import { Text } from './Text';
-import {
-  useTheme,
-  type TextColor,
-  type FontWeightToken,
-} from '@/src/common/theme';
-import { usePressAnimation } from '@/src/common/lib/animation';
+import { useTheme } from '@/src/common/theme/provider';
+import type { TextColor } from '@/src/common/theme/colors';
+import type { FontWeightToken } from '@/src/common/theme/tokens';
+import { usePressAnimation } from '@/src/common/lib/animation/usePressAnimation';
 import { type IconName, type IconRenderFn, renderIcon } from '../Icon';
 
 type SmallButtonVariant = 'primary' | 'secondary' | 'destructive';

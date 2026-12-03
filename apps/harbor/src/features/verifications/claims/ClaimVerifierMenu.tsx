@@ -1,9 +1,10 @@
-import { Text } from '@/src/common/components';
+import { Text } from '@/src/common/components/primitives/Text';
 import DropdownMenu from '@/src/common/components/DropdownMenu';
 import Icon from '@/src/common/components/Icon';
-import { useToast } from '@/src/common/components/toast';
+import { useToast } from '@/src/common/components/toast/useToast';
 import { confirm } from '@/src/common/lib/dialogs/alert';
-import { Atoms, useTheme, Spacing } from '@/src/common/theme';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { View } from 'react-native';
 import type { DecodedClaim } from '../hooks/useClaimById';
 import useRemoveVerifier from '../hooks/useRemoveVerifier';

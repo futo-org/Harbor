@@ -1,4 +1,4 @@
-import { Button } from '@/src/common/components';
+import { Button } from '@/src/common/components/primitives/Button';
 import { withIdentity } from '@/src/common/lib/authGate';
 import { ClaimCreateSheet } from '@/src/features/verifications/claims/create/ClaimCreateSheet';
 import { useState } from 'react';

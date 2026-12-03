@@ -1,8 +1,9 @@
-import { Image } from '@/src/common/components/Image';
-import { Text } from '@/src/common/components/primitives';
-import { Routes } from '@/src/common/constants';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Image } from '@/src/common/components/Image/Image';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Routes } from '@/src/common/constants/routes';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { urlHost } from '@/src/common/util/anywhere-url';
 import { type Href, router } from 'expo-router';
 import { useMemo } from 'react';

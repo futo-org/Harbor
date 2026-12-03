@@ -1,4 +1,4 @@
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { v2 } from '@polycentric/react-native-sdk';
 import { useMemo } from 'react';
 import type { CalendarEventData } from '../lib/calendar-event';

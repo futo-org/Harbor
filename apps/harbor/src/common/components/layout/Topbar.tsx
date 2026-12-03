@@ -5,11 +5,13 @@ import { memo, useRef, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import HARBOR_LOGO from '../../assets/images/harbor-logo-256.png';
 import { useIsTabRoot } from '../../lib/navigation/useIsTabRoot';
-import { useCurrentIdentity } from '../../lib/polycentric-hooks';
-import { Atoms, Spacing, useTheme } from '../../theme';
+import { useCurrentIdentity } from '../../lib/polycentric-hooks/PolycentricProvider';
+import { Atoms, Spacing } from '../../theme/tokens';
+import { useTheme } from '../../theme/provider';
 import { isWeb } from '../../util/platform';
 import { TOPBAR_HEIGHT } from '../metrics';
-import { ProfileAvatar, Text } from '../primitives';
+import { ProfileAvatar } from '../Avatar/ProfileAvatar';
+import { Text } from '../primitives/Text';
 import { useNavDrawerStore } from './nav/drawer/hooks/useNavDrawerStore';
 
 const SIDE_WIDTH = 32;

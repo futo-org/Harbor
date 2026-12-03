@@ -1,7 +1,8 @@
-import { Text } from '@/src/common/components';
-import { Screen } from '@/src/common/components/layout';
-import { PagerViewWithHeader } from '@/src/common/components/PagerView';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Screen } from '@/src/common/components/layout/Layout';
+import { PagerViewWithHeader } from '@/src/common/components/PagerView/PagerViewWithHeader';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useTheme } from '@/src/common/theme/provider';
 import { isWeb } from '@/src/common/util/platform';
 import { FeedPage } from '@/src/features/feed/FeedPage';
 import { EMPTY_FEED } from '@/src/features/feed/hooks/types';
