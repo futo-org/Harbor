@@ -31,10 +31,6 @@ jest.mock('@/src/common/components/primitives', () => {
   };
 });
 
-jest.mock('@/src/common/components/layout/Topbar', () => ({
-  TOPBAR_HEIGHT: 60,
-}));
-
 // Renders rows, headers, and footers so list composition is observable.
 type ListProps = {
   HeaderComponent?: unknown;

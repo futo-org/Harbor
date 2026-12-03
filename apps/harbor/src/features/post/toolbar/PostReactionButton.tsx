@@ -1,4 +1,5 @@
-import HoverCard, { type TriggerRef } from '@/src/common/components/HoverCard';
+import HoverCard from '@/src/common/components/HoverCard';
+import type { TriggerRef } from '@rn-primitives/hover-card';
 import {
   type PostData,
   useCurrentIdentity,

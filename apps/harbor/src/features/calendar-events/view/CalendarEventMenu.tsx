@@ -10,7 +10,7 @@ import {
 } from '@/src/common/lib/polycentric-hooks';
 import { Atoms, useTheme } from '@/src/common/theme';
 import { Alert } from '@/src/common/util/Alert';
-import { useReportSheetStore } from '@/src/features/moderation/ReportSheet';
+import { useReportSheetStore } from '@/src/features/moderation/report-sheet/useReportSheetStore';
 import { useClaimLinkShareSheetStore } from '@/src/features/verifications/claims/link/ClaimLinkShareSheet';
 import { attendanceClaimLink } from '@/src/features/verifications/claims/link/lib/claim-link';
 import { router } from 'expo-router';

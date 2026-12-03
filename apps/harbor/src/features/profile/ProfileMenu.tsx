@@ -11,7 +11,7 @@ import { useEventInfoSheetStore } from '@/src/features/core/event-info/EventInfo
 import useBlocks from '../block/hooks/useBlocks';
 import BanSheet from '../moderation/BanSheet';
 import useModerationStatus from '../moderation/hooks/useModerationStatus';
-import { useReportSheetStore } from '../moderation/ReportSheet';
+import { useReportSheetStore } from '@/src/features/moderation/report-sheet/useReportSheetStore';
 import { useProfile } from './hooks/useProfile';
 import { useProfileContext } from './ProfileContext';
 

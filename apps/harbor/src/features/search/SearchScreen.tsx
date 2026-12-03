@@ -1,6 +1,6 @@
 import Icon from '@/src/common/components/Icon';
 import { Screen } from '@/src/common/components/layout';
-import { TOPBAR_HEIGHT } from '@/src/common/components/layout/Topbar';
+import { TOPBAR_HEIGHT } from '@/src/common/components/metrics';
 import { Text, TextInput } from '@/src/common/components/primitives';
 import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
 import { Atoms, Spacing, useTheme } from '@/src/common/theme';

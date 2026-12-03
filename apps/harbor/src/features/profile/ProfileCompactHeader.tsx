@@ -1,6 +1,5 @@
 import { BackButton } from '@/src/common/components/composites';
-import { TABS_HEIGHT } from '@/src/common/components/tabs';
-import { TOPBAR_HEIGHT } from '@/src/common/components/layout/Topbar';
+import { TABS_HEIGHT, TOPBAR_HEIGHT } from '@/src/common/components/metrics';
 import { Button, ProfileAvatar } from '@/src/common/components/primitives';
 import { Routes } from '@/src/common/constants';
 import { Atoms, useTheme, ZIndex } from '@/src/common/theme';

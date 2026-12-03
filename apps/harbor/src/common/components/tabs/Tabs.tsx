@@ -35,8 +35,6 @@ const RevealContext = createContext<(x: number, width: number) => void>(
   () => {},
 );
 
-export { TABS_HEIGHT };
-
 const INDICATOR_HEIGHT = 4;
 
 /** Where a tab sits in the bar, and how wide its label is. */

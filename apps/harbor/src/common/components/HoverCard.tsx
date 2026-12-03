@@ -192,6 +192,4 @@ function HoverCard({ children, ...props }: HoverCardPrimitive.RootProps) {
 HoverCard.Trigger = HoverCardPrimitive.Trigger;
 HoverCard.Content = HoverCardContent;
 
-export type { TriggerRef } from '@rn-primitives/hover-card';
-
 export default HoverCard;

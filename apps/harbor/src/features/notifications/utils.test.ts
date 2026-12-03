@@ -26,8 +26,8 @@ jest.mock('@noble/hashes/sha2.js', () => ({
   sha256: (bytes: Uint8Array) => bytes,
 }));
 
-import { v2 } from '@polycentric/react-native-sdk';
-import { eventKeyId, type PostLabel } from '@/src/common/lib/polycentric-hooks';
+import { type PostLabel, v2 } from '@polycentric/react-native-sdk';
+import { eventKeyId } from '@/src/common/lib/polycentric-hooks';
 import { decodeNotifications } from './utils';
 
 const ACTOR = 'actoridentity';

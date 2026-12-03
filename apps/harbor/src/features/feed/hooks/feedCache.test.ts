@@ -1,5 +1,5 @@
-import type { PostData, PostLabel } from '@/src/common/lib/polycentric-hooks';
-import type { v2 } from '@polycentric/react-native-sdk';
+import type { PostData } from '@/src/common/lib/polycentric-hooks';
+import type { PostLabel, v2 } from '@polycentric/react-native-sdk';
 
 // Stand in with the same semantics as `labels_changed`: order-insensitive,
 // comparing on (value, labeledBy).

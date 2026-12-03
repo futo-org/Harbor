@@ -65,6 +65,9 @@ jest.mock('@/src/common/components/layout/Topbar', () => ({
   __esModule: true,
   default: () => null,
 }));
+jest.mock('@/src/common/components/metrics', () => ({
+  TOPBAR_HEIGHT: 60,
+}));
 
 jest.mock('@/src/common/components/ScrollView', () => {
   const react = require('react');

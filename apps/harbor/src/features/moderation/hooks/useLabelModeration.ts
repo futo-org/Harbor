@@ -1,8 +1,6 @@
-import type { PostLabel } from '@/src/common/lib/polycentric-hooks/helpers';
-import {
-  type ModerationLabel,
-  useSettings,
-} from '@/src/common/settings/useSettings';
+import type { PostLabel } from '@polycentric/react-native-sdk';
+import type { ModerationLabel } from '@/src/common/settings/moderationLabels';
+import { useSettings } from '@/src/common/settings/useSettings';
 
 export function useLabelModeration(labels: PostLabel[] | undefined): {
   hasWarnContent: boolean;

@@ -1,5 +1,6 @@
 import { EmojiImage } from '@/src/common/components/EmojiImage';
-import HoverCard, { type TriggerRef } from '@/src/common/components/HoverCard';
+import HoverCard from '@/src/common/components/HoverCard';
+import type { TriggerRef } from '@rn-primitives/hover-card';
 import type { PostData } from '@/src/common/lib/polycentric-hooks';
 import { Atoms } from '@/src/common/theme';
 import { useTutorialHintsStore } from '@/src/common/lib/useTutorialHintsStore';

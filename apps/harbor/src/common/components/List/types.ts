@@ -1,8 +1,6 @@
-import type { FlashListProps, ListRenderItem } from '@shopify/flash-list';
+import type { FlashListProps } from '@shopify/flash-list';
 import type React from 'react';
 import type { SharedValue } from 'react-native-reanimated';
-
-export type { ListRenderItem };
 
 export type ListProps<T> = FlashListProps<T> & {
   HeaderComponent?:

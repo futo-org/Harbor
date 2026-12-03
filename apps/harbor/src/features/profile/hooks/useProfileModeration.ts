@@ -1,4 +1,4 @@
-import type { PostLabel } from '@/src/common/lib/polycentric-hooks/helpers';
+import type { PostLabel } from '@polycentric/react-native-sdk';
 import { useLabelModeration } from '@/src/features/moderation/hooks/useLabelModeration';
 import { create } from 'zustand';
 import { useProfile } from './useProfile';

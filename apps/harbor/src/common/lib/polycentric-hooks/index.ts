@@ -48,5 +48,4 @@ export type {
   ContentKind,
   ContentBodyOf,
   DecodedBundle,
-  PostLabel,
 } from './helpers';

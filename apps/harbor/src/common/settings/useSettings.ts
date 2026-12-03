@@ -9,8 +9,6 @@ import type { ThemePreference } from '@/src/common/theme/themes';
 import { IS_STORE_BUILD } from '@/src/common/util/application';
 import type { ModerationLabel } from './moderationLabels';
 
-export type { ModerationLabel } from './moderationLabels';
-
 export type ModerationLevel = 'hide' | 'warn' | 'show';
 
 export type ModerationPreferences = Partial<

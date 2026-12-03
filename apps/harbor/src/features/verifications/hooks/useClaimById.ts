@@ -2,11 +2,11 @@ import {
   eventKeyId,
   getKeyFingerprint,
   labelMapFromSets,
-  type PostLabel,
 } from '@/src/common/lib/polycentric-hooks/helpers';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 import {
   COLLECTION,
+  type PostLabel,
   Query,
   labelsFromGetVerificationClaimResponse,
   v2,

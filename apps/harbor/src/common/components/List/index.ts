@@ -1,2 +1,2 @@
 export { List } from './List';
-export type { ListProps, ListRef, ListRenderItem } from './types';
+export type { ListProps, ListRef } from './types';

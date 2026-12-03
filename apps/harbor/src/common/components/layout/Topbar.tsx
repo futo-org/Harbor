@@ -14,8 +14,6 @@ import { useNavDrawerStore } from './nav/drawer/hooks/useNavDrawerStore';
 
 const SIDE_WIDTH = 32;
 
-export { TOPBAR_HEIGHT };
-
 type TopbarProps = {
   title?: string;
   left?: ReactNode;

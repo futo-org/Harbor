@@ -7,7 +7,7 @@ import {
   type TabFilterOption,
 } from '@/src/common/components/tabs';
 import { Tabs } from '@/src/common/components/tabs';
-import { TOPBAR_HEIGHT } from '@/src/common/components/layout/Topbar';
+import { TOPBAR_HEIGHT } from '@/src/common/components/metrics';
 import { Text } from '@/src/common/components/primitives';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
 import { Atoms, useTheme } from '@/src/common/theme';

@@ -13,7 +13,7 @@ import { Alert } from '@/src/common/util/Alert';
 import { View } from 'react-native';
 import { useEventInfoSheetStore } from '@/src/features/core/event-info/EventInfoSheet';
 import useBlocks from '../block/hooks/useBlocks';
-import { useReportSheetStore } from '../moderation/ReportSheet';
+import { useReportSheetStore } from '@/src/features/moderation/report-sheet/useReportSheetStore';
 import { buildPostLink } from './buildPostLink';
 import usePostActions from './hooks/usePostActions';
 

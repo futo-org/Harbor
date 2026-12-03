@@ -7,7 +7,7 @@ import { Alert } from '@/src/common/util/Alert';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { View } from 'react-native';
-import { useReportSheetStore } from '../../moderation/ReportSheet';
+import { useReportSheetStore } from '@/src/features/moderation/report-sheet/useReportSheetStore';
 import type { DecodedClaim } from '../hooks/useClaimById';
 import useClaimActions from '../hooks/useClaimActions';
 import { useClaimLinkShareSheetStore } from './link/ClaimLinkShareSheet';

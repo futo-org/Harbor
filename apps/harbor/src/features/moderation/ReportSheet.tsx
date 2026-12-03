@@ -14,8 +14,6 @@ import { ReportDetailsStep } from './report-sheet/ReportDetailsStep';
 import { useReportedAuthor } from './report-sheet/useReportedAuthor';
 import { useReportSheetStore } from './report-sheet/useReportSheetStore';
 
-export { useReportSheetStore };
-
 type Stage = 'option' | 'additional' | 'block';
 
 export function ReportSheet() {
