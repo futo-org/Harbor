@@ -70,7 +70,7 @@ impl MigrationTrait for Migration {
                             }
                         }
                         ContentBody::VerificationClaim(claim) => claim
-                            .images
+                            .media
                             .into_iter()
                             .map(|PostMedia { images, .. }| ImageSet { images })
                             .collect(),

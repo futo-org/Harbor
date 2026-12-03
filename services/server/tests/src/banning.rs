@@ -185,7 +185,7 @@ async fn banning_removes_verification_claims_with_images() {
 
     let mut banned_client = TestClient::new().await;
     let mut claim = github_verification_claim("test");
-    claim.images = vec![PostMedia {
+    claim.media = vec![PostMedia {
         images: vec![banned_verification_image],
         video: None,
     }];

@@ -297,7 +297,7 @@ async fn verification_claim_with_one_image() {
 
     let mut client = TestClient::new().await;
     let mut claim = github_verification_claim("test");
-    claim.images = vec![PostMedia {
+    claim.media = vec![PostMedia {
         images: vec![verification_image],
         video: None,
     }];
@@ -318,7 +318,7 @@ async fn verification_claim_with_three_images() {
 
     let mut client = TestClient::new().await;
     let mut claim = github_verification_claim("test");
-    claim.images = vec![
+    claim.media = vec![
         PostMedia {
             images: vec![verification_image0, verification_image1],
             video: None,

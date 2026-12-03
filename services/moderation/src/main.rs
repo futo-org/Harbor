@@ -204,7 +204,7 @@ fn image_sets(content: &Content) -> Vec<&[Image]> {
     match content.content_body.as_ref() {
         Some(ContentBody::Post(post)) => post.media.iter().map(|m| &m.images[..]).collect(),
         Some(ContentBody::VerificationClaim(claim)) => {
-            claim.images.iter().map(|s| &s.images[..]).collect()
+            claim.media.iter().map(|s| &s.images[..]).collect()
         }
         Some(ContentBody::ProfileUpdate(profile)) => profile
             .avatar
@@ -905,7 +905,7 @@ mod tests {
     fn claim_content(
         fields: Vec<FieldDef>,
         values: &[(&str, &[u8])],
-        images: Vec<PostMedia>,
+        media: Vec<PostMedia>,
     ) -> Content {
         let schema = VerificationSchema {
             name: "Schema name".to_string(),
@@ -921,7 +921,7 @@ mod tests {
                 .iter()
                 .map(|(key, value)| (key.to_string(), value.to_vec()))
                 .collect(),
-            images,
+            media,
         };
         Content {
             content_body: Some(ContentBody::VerificationClaim(claim)),

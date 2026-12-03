@@ -41,10 +41,10 @@ impl Content {
                     }
                 }
                 VerificationClaim(claim) => {
-                    media.extend(&claim.images);
+                    media.extend(&claim.media);
                 }
                 CalendarEvent(event) => {
-                    media.extend(&event.image);
+                    media.extend(&event.media);
                 }
                 _ => {}
             }

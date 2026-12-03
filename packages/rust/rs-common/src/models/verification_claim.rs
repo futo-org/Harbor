@@ -16,7 +16,7 @@ impl Validate for VerificationClaim {
         let VerificationClaim {
             schema,
             fields,
-            images,
+            media,
         } = self;
         let start_errors_len = errors.len();
         if let Some(schema) = schema.as_ref() {
@@ -86,7 +86,7 @@ impl Validate for VerificationClaim {
             }
         }
         validate::slice2(
-            images,
+            media,
             errors,
             |err| map_err(ValidationError::ImageSet(err)),
             |index, error| map_err(ValidationError::ImageSetItem { index, error }),

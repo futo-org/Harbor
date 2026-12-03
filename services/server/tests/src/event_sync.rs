@@ -5295,7 +5295,7 @@ async fn validation_content_content_body_verification_claim_collection() {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5340,7 +5340,7 @@ async fn validation_content_content_body_verification_claim_schema_too_large() {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5385,7 +5385,7 @@ async fn validation_content_content_body_verification_claim_schema_invalid() {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5443,7 +5443,7 @@ async fn validation_content_content_body_verification_claim_digest_invalid() {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5501,7 +5501,7 @@ async fn validation_content_content_body_verification_claim_digest_mismatch() {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5555,7 +5555,7 @@ async fn validation_content_content_body_verification_claim_digest_missing() {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5614,7 +5614,7 @@ async fn validation_content_content_body_verification_claim_schema_name_too_long
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5673,7 +5673,7 @@ async fn validation_content_content_body_verification_claim_schema_description_t
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5735,7 +5735,7 @@ async fn validation_content_content_body_verification_claim_schema_too_many_fiel
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5794,7 +5794,7 @@ async fn validation_content_content_body_verification_claim_schema_fields_key_em
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5853,7 +5853,7 @@ async fn validation_content_content_body_verification_claim_schema_fields_key_to
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5912,7 +5912,7 @@ async fn validation_content_content_body_verification_claim_schema_fields_kind_v
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5971,7 +5971,7 @@ async fn validation_content_content_body_verification_claim_schema_fields_kind_u
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6030,7 +6030,7 @@ async fn validation_content_content_body_verification_claim_schema_fields_format
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6089,7 +6089,7 @@ async fn validation_content_content_body_verification_claim_schema_fields_descri
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6148,7 +6148,7 @@ async fn validation_content_content_body_verification_claim_schema_fields_regex_
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6218,7 +6218,7 @@ async fn validation_content_content_body_verification_claim_schema_fields_duplic
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6254,7 +6254,7 @@ async fn validation_content_content_body_verification_claim_schema_missing() {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: None,
             fields: HashMap::new(),
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6316,7 +6316,7 @@ async fn validation_content_content_body_verification_claim_fields_key_empty() {
                 f.insert("".to_owned(), Vec::new());
                 f
             },
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6379,7 +6379,7 @@ async fn validation_content_content_body_verification_claim_fields_key_too_long(
                 f.insert("k".repeat(201), Vec::new());
                 f
             },
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6442,7 +6442,7 @@ async fn validation_content_content_body_verification_claim_fields_value_too_lon
                 f.insert("key1".to_owned(), vec![255; 10001]);
                 f
             },
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6503,7 +6503,7 @@ async fn validation_content_content_body_verification_claim_fields_too_many() {
                 .into_iter()
                 .map(|n| (format!("key{n}"), Vec::new()))
                 .collect(),
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6566,7 +6566,7 @@ async fn validation_content_content_body_verification_claim_fields_key_unknown()
                 f.insert("unknown".to_owned(), vec![0x0]);
                 f
             },
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6629,7 +6629,7 @@ async fn validation_content_content_body_verification_claim_fields_value_not_val
                 f.insert("key1".to_owned(), vec![0x80, 0xBF]);
                 f
             },
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6692,7 +6692,7 @@ async fn validation_content_content_body_verification_claim_fields_value_string_
                 f.insert("key1".to_owned(), vec![b'A'; 2]);
                 f
             },
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6755,7 +6755,7 @@ async fn validation_content_content_body_verification_claim_fields_value_invalid
                 f.insert("key1".to_owned(), vec![b'A']);
                 f
             },
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6818,7 +6818,7 @@ async fn validation_content_content_body_verification_claim_fields_value_invalid
                 f.insert("key1".to_owned(), vec![12]);
                 f
             },
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6881,7 +6881,7 @@ async fn validation_content_content_body_verification_claim_fields_value_bytes_t
                 f.insert("key1".to_owned(), vec![1, 2, 3]);
                 f
             },
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6940,7 +6940,7 @@ async fn validation_content_content_body_verification_claim_fields_missing_requi
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            images: Vec::new(),
+            media: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -7495,7 +7495,7 @@ async fn validation_content_content_body_verification_claim_imageset_too_many()
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            images: {
+            media: {
                 let mut i = Vec::new();
                 i.resize(
                     5,
@@ -7554,7 +7554,7 @@ async fn validation_content_content_body_verification_claim_imageset_images_too_
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            images: vec![PostMedia {
+            media: vec![PostMedia {
                 images: {
                     let mut i = Vec::new();
                     i.resize(

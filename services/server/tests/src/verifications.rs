@@ -183,7 +183,7 @@ async fn verification_claim_images_are_requested_as_blobs() {
             schema_bytes,
         }),
         fields: HashMap::new(),
-        images: vec![PostMedia {
+        media: vec![PostMedia {
             images: vec![Image {
                 blob: Some(blob.clone()),
                 width: 100,
