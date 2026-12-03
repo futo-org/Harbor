@@ -101,7 +101,7 @@ pub async fn erase_identity(
         };
 
         if !dry_run {
-            delete_blobs(Some(filestore), &batch.blobs).await;
+            delete_blobs(filestore, &batch.blobs).await;
             tx.commit_and_chain().await?;
         }
 
@@ -211,7 +211,7 @@ pub async fn erase_event(
 /// operator command.
 pub async fn erase_signed_by(
     db: &mut DbConn,
-    filestore: Option<&ContentFilestore>,
+    filestore: &ContentFilestore,
     public_key: &[u8],
     identities: &[String],
 ) -> Result<Erased, DbErr> {
@@ -236,7 +236,7 @@ pub async fn erase_signed_by(
 /// Deletes content rows no event references, and their blob bodies.
 pub async fn prune_content(
     db: &mut DbConn,
-    filestore: Option<&ContentFilestore>,
+    filestore: &ContentFilestore,
 ) -> Result<Erased, DbErr> {
     let (content, blobs) = retry_deadlocks(async || {
         let mut tx = db.begin().await?;
@@ -320,11 +320,7 @@ fn is_deadlock(err: &DbErr) -> bool {
         .is_some_and(|code| code == "40P01" || code == "40001")
 }
 
-async fn delete_blobs(
-    filestore: Option<&ContentFilestore>,
-    blobs: &[ContentDigest],
-) {
-    let Some(filestore) = filestore else { return };
+async fn delete_blobs(filestore: &ContentFilestore, blobs: &[ContentDigest]) {
     for digest in blobs {
         if let Err(error) = filestore.delete_blob(digest).await {
             tracing::warn!(

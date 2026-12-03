@@ -64,7 +64,7 @@ pub async fn delete_events(args: Vec<String>) {
     let total = match public_key {
         Some(key) => identity_service::erase_signed_by(
             &mut db,
-            filestore.as_ref(),
+            &filestore,
             &key,
             &identities,
         )
@@ -72,7 +72,7 @@ pub async fn delete_events(args: Vec<String>) {
         .expect("failed to delete events"),
         None => identity_service::erase_identity(
             &mut db,
-            filestore.as_ref().unwrap(),
+            &filestore,
             &identities[0],
             identity_service::PerformedBy::AdminCli,
             !yes, /* Dry run. */
@@ -110,7 +110,7 @@ pub async fn prune_content(args: Vec<String>) {
     }
 
     let filestore = filestore().await;
-    let pruned = identity_service::prune_content(&mut db, filestore.as_ref())
+    let pruned = identity_service::prune_content(&mut db, &filestore)
         .await
         .expect("failed to prune content");
     println!(
@@ -121,10 +121,7 @@ pub async fn prune_content(args: Vec<String>) {
 
 pub async fn sync_blob_index(_: Vec<String>) {
     let mut db = connect().await;
-    let Some(filestore) = filestore().await else {
-        return;
-    };
-
+    let filestore = filestore().await;
     if let Err(err) = blob_index::sync(&mut db, &filestore).await {
         eprintln!("failed to sync blob index: {err}");
     }
@@ -161,10 +158,7 @@ pub async fn blob_prune(args: Vec<String>) {
     }
 
     let mut db = connect().await;
-    let Some(filestore) = filestore().await else {
-        return;
-    };
-
+    let filestore = filestore().await;
     if let Err(()) =
         blob_prune::run(&mut db, &filestore, grace_period, dry_run).await
     {
@@ -204,9 +198,7 @@ pub async fn identities_prune(args: Vec<String>) {
 
     let cron = Cron::new();
     let pool = db_pool().await;
-    let Some(filestore) = filestore().await else {
-        return;
-    };
+    let filestore = filestore().await;
     identity_prune::run(
         &cron,
         pool,
@@ -234,12 +226,11 @@ async fn connect() -> DbConn {
         .expect("failed to connect to database")
 }
 
-async fn filestore() -> Option<ContentFilestore> {
+async fn filestore() -> ContentFilestore {
     match ContentFilestoreConfig::from_env() {
-        Ok(cfg) => Some(ContentFilestore::new(cfg).await),
+        Ok(cfg) => ContentFilestore::new(cfg).await,
         Err(error) => {
-            eprintln!("object store not configured, leaving blobs: {error}");
-            None
+            panic!("object store not (correctly) configured: {error}")
         }
     }
 }
