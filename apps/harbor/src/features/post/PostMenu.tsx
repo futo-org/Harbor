@@ -7,14 +7,12 @@ import {
   type PostData,
   useCurrentIdentity,
   usePolycentric,
-  useUsername,
 } from '@/src/common/lib/polycentric-hooks';
 import { Atoms, useTheme } from '@/src/common/theme';
 import { Alert } from '@/src/common/util/Alert';
 import { View } from 'react-native';
 import { useEventInfoSheetStore } from '@/src/features/core/event-info/EventInfoSheet';
 import useBlocks from '../block/hooks/useBlocks';
-import { useProfileModeration } from '../profile/hooks/useProfileModeration';
 import { useReportSheetStore } from '../moderation/ReportSheet';
 import { buildPostLink } from './buildPostLink';
 import usePostActions from './hooks/usePostActions';
@@ -36,15 +34,11 @@ export default function PostMenu({ post }: PostMenuProps) {
   const openEventInfoSheet = useEventInfoSheetStore((s) => s.openFor);
   const client = usePolycentric();
   const addBlock = useBlocks((s) => s.addBlock);
-  const { obscured } = useProfileModeration(post.identity);
-  const username = useUsername(post.identity);
-  // A name hidden behind a moderation label stays hidden here too.
-  const authorName = obscured ? 'user' : username;
 
   const onBlockPress = () =>
     withIdentity(() => {
       Alert.alert(
-        `Block ${authorName}?`,
+        'Block user?',
         'Their posts and interactions are removed from your feeds. You can unblock them in Settings.',
         [
           {
@@ -128,7 +122,7 @@ export default function PostMenu({ post }: PostMenuProps) {
           <DropdownMenu.Item onPress={onBlockPress}>
             <Icon name="personRemove" color="muted" size={16} />
             <Text variant="secondary" fontWeight="bold">
-              {`Block ${authorName}`}
+              Block user
             </Text>
           </DropdownMenu.Item>
         )}

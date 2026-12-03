@@ -27,7 +27,7 @@ export function ReportSheet() {
   const toast = useToast();
   const client = usePolycentric();
   const addBlock = useBlocks((s) => s.addBlock);
-  const { author, name: authorName, canBlock } = useReportedAuthor(eventId);
+  const { author, canBlock } = useReportedAuthor(eventId);
 
   // Use empty string to mean "no value" so that the radio group is consistently
   // controlled, since `value=undefined` would leave it uncontrolled.
@@ -56,7 +56,7 @@ export function ReportSheet() {
   const titles: Record<Stage, string> = {
     option: 'What are you reporting?',
     additional: 'Additional information',
-    block: `Block ${authorName}?`,
+    block: 'Block user?',
   };
 
   /** Go to previous stage or close the sheet. */
@@ -76,9 +76,7 @@ export function ReportSheet() {
 
     const block = canBlock && blockAuthor && author;
     if (block) void addBlock(client, author);
-    toast.success(
-      block ? `Report sent and ${authorName} blocked` : 'Report sent',
-    );
+    toast.success(block ? 'Report sent and user blocked' : 'Report sent');
     onClose();
   };
 
@@ -138,7 +136,6 @@ export function ReportSheet() {
         ) : null}
         {stage === 'block' ? (
           <ReportBlockStep
-            name={authorName}
             checked={blockAuthor}
             onChange={setBlockAuthor}
             disabled={isPending}

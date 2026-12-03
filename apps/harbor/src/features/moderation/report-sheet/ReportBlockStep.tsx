@@ -5,13 +5,10 @@ import { Pressable, View } from 'react-native';
 
 /** Last step: whether to also block whoever posted the reported content. */
 export function ReportBlockStep({
-  name,
   checked,
   onChange,
   disabled,
 }: {
-  /** Display name of the user the block would apply to. */
-  name: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled: boolean;
@@ -39,7 +36,7 @@ export function ReportBlockStep({
       ]}
     >
       <View style={[Atoms.flex_1, Atoms.gap_2xs]}>
-        <Text fontWeight="bold">{`Block ${name}`}</Text>
+        <Text fontWeight="bold">Block user</Text>
         <Text variant="small" color="muted">
           Their posts and interactions are removed from your feeds. You can
           unblock them in Settings.

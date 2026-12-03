@@ -30,7 +30,7 @@ test('store installs see the terms and the policy links', async () => {
   const screen = await render(<TermsAgreement action="Pair" />);
 
   expect(screen.getByTestId('terms-agreement')).toHaveTextContent(
-    /By tapping "Pair", you agree to the Content Policy and Privacy Policy\. Harbor has no tolerance for objectionable content or abusive users\./,
+    /By tapping "Pair", you agree to the Content Policy and Privacy Policy\. The App Store requires zero tolerance for objectionable content and abusive users, so content that breaks the policy is removed from this app\./,
   );
   expect(screen.getByText('Content Policy').props.href).toBe(
     'https://example.test/content-policy',

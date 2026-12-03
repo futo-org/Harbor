@@ -17,9 +17,9 @@ An identity is required to use the app. It is created on the device, with no ema
 
 USER-GENERATED CONTENT (GUIDELINE 1.2)
 - Age rating: 18+.
-- Terms: the signup, login and pairing screens show the terms above the button that accepts them, stating no tolerance for objectionable content or abusive users.
+- Terms: the signup, login and pairing screens show the terms above the button that accepts them, stating that the App Store requires zero tolerance for objectionable content and abusive users.
 - Filtering: posts labelled Hate, Self-Harm, Sexually Explicit or Violence are hidden by default, and Sexually Suggestive posts are covered by a warning.
-- Removing posts: "Block <name>" in a post's "..." menu removes that user's posts from the feed at once. "Report" offers the same block as its last step.
+- Removing posts: "Block user" in a post's "..." menu removes that user's posts from the feed at once. "Report" offers the same block as its last step.
 - Reports: FUTO's moderators act within 24 hours, removing the content from the app.
 - Contact: Settings > Contact and Safety shows support@futo.org.
 Content policy: https://join.harbor.social/docs/content-policy-app-stores
