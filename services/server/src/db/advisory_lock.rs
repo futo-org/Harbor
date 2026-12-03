@@ -4,7 +4,6 @@ use std::ops::{Deref, DerefMut};
 
 use sea_orm::DbErr;
 use sea_orm::sea_query::{Expr, PgFunc, SelectStatement};
-use sha2::{Digest, Sha256};
 use tokio_util::either::Either;
 
 use crate::db::{Connection, DbConn, DbTx};
@@ -16,37 +15,27 @@ use crate::db::{Connection, DbConn, DbTx};
 /// identity in the high 32 bits.
 pub(crate) struct AdvisoryLock(i64);
 
-const GRAVITY: i64 = 1;
-const BLOB_PRUNE: i64 = 2;
-const IDENTITY_PRUNE: i64 = 3;
-const IDENTITY_DOCUMENT: i64 = 4;
+const GRAVITY: i8 = 1;
+const BLOB_PRUNE: i8 = 2;
+const IDENTITY_PRUNE: i8 = 3;
+const IDENTITY_DOCUMENT: i8 = 4;
 
 impl AdvisoryLock {
     pub(crate) const fn gravity() -> AdvisoryLock {
-        AdvisoryLock(GRAVITY)
+        AdvisoryLock(GRAVITY as i64)
     }
 
     pub(crate) fn blob_prune() -> AdvisoryLock {
-        AdvisoryLock(BLOB_PRUNE)
+        AdvisoryLock(BLOB_PRUNE as i64)
     }
 
     pub(crate) fn identity_prune(identity: &str) -> AdvisoryLock {
-        let mut key_bytes = IDENTITY_PRUNE.to_be_bytes();
-        let mut indices = (0..4).into_iter().cycle();
-        for b in identity.as_bytes() {
-            let idx = indices.next().unwrap_or(0);
-            key_bytes[idx] ^= b;
-        }
-        AdvisoryLock(i64::from_be_bytes(key_bytes))
+        AdvisoryLock(identity_lock_key(IDENTITY_PRUNE, identity))
     }
 
     /// Lock for writes to `identity`'s document and event proofs.
     pub(crate) fn identity_document(identity: &str) -> AdvisoryLock {
-        // Hashed here, not in Postgres, so every instance agrees on the key.
-        let hash = Sha256::digest(identity.as_bytes());
-        let mut key_bytes = IDENTITY_DOCUMENT.to_be_bytes();
-        key_bytes[..4].copy_from_slice(&hash[..4]);
-        AdvisoryLock(i64::from_be_bytes(key_bytes))
+        AdvisoryLock(identity_lock_key(IDENTITY_DOCUMENT, identity))
     }
 
     /// Try to lock the key until the transaction ends, without waiting.
@@ -122,6 +111,16 @@ impl AdvisoryLock {
             Ok(Either::Right(db))
         }
     }
+}
+
+fn identity_lock_key(main_key: i8, identity: &str) -> i64 {
+    let mut key_bytes = (main_key as i64).to_be_bytes();
+    let mut indices = (0..7).into_iter().cycle();
+    for b in identity.as_bytes() {
+        let idx = indices.next().unwrap_or(0);
+        key_bytes[idx] ^= b;
+    }
+    i64::from_be_bytes(key_bytes)
 }
 
 /// Connection that guards a session lock.
@@ -203,13 +202,17 @@ mod tests {
 
     #[test]
     fn identity_document_keys_stay_in_their_kind() {
-        for identity in ["", "a", "did:example:alice"] {
+        for identity in [
+            "00b5270bbe49adc8d2ea2eaaae0ffb1ea1d4f008fdb4ea6090fa1754af7cde5a",
+            "10b5270bbe49adc8d2ea2eaaae0ffb1ea1d4f008fdb4ea6090fa1754af7cde5a",
+            "43a130420cf204db3a32a27f1af757f66056d2d98122f6ce213c08984dbea9d8",
+        ] {
             let key = AdvisoryLock::identity_document(identity).0;
-            assert_eq!(key & 0xffff_ffff, IDENTITY_DOCUMENT);
+            assert_eq!(key.to_be_bytes()[7], IDENTITY_DOCUMENT as u8);
         }
         assert_ne!(
-            AdvisoryLock::identity_document("a").0,
-            AdvisoryLock::identity_document("b").0,
+            AdvisoryLock::identity_document("00b5270bbe49adc8d2ea2eaaae0ffb1ea1d4f008fdb4ea6090fa1754af7cde5a").0,
+            AdvisoryLock::identity_document("10b5270bbe49adc8d2ea2eaaae0ffb1ea1d4f008fdb4ea6090fa1754af7cde5a").0,
         );
     }
 }
