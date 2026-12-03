@@ -26,11 +26,11 @@ pub(crate) use crate::service::identity::repository::PerformedBy;
 /// with the tally cron or a worker only costs one batch.
 const ERASE_BATCH: u64 = 100;
 
-/// Erases an identity's events, deletes blobs nothing references any more,
-/// and deletes its identity document. Used by bans and the operator command.
+/// Erases an identity's events, derived data (e.g. cache tables), its identity
+/// document and deletes blobs that are no longer referenced.
 ///
-/// The `by_identity` and `by_public_key` fields are stored in the identity
-/// audit log. One of them must be `Some`.
+/// Returns `None` if the identity erase lock is being held and `force_lock` is
+/// false.
 pub async fn erase_identity(
     db: &mut DbConn,
     filestore: &ContentFilestore,
