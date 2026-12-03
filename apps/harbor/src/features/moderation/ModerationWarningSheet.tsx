@@ -1,7 +1,7 @@
 import Icon from '@/src/common/components/Icon';
 import { Button, LinkButton, Text } from '@/src/common/components/primitives';
 import { Sheet } from '@/src/common/components/sheet';
-import { useSettings } from '@/src/common/settings';
+import { useSettings } from '@/src/common/settings/useSettings';
 import {
   isModerationLabel,
   moderationLabelDescription,

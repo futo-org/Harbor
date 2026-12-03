@@ -6,7 +6,7 @@ import {
   useFeatureFlag,
   type FeatureFlag,
 } from '@/src/common/feature-flags';
-import { useSettings } from '@/src/common/settings';
+import { useSettings } from '@/src/common/settings/useSettings';
 import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
 import { Atoms, Spacing, useTheme } from '@/src/common/theme';
 import { Fragment } from 'react';

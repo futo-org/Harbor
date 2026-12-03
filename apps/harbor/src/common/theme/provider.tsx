@@ -14,7 +14,7 @@ import {
 } from 'react';
 import { Appearance, useColorScheme } from 'react-native';
 import * as SystemUI from 'expo-system-ui';
-import { useSettings } from '@/src/common/settings';
+import { useSettings } from '@/src/common/settings/useSettings';
 import { themes, type Theme, type ThemePreference } from './themes';
 
 export type ThemeContextValue = {

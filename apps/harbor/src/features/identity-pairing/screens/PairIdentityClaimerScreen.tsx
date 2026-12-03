@@ -4,7 +4,8 @@ import {
   ProfileAvatar,
   Text,
 } from '@/src/common/components/primitives';
-import { Block, useShimmerOpacity } from '@/src/common/components/skeletons';
+import { Block } from '@/src/common/components/skeletons/Block';
+import { useShimmerOpacity } from '@/src/common/components/skeletons/useShimmerOpacity';
 import {
   publicKeyToString,
   usePolycentricContext,

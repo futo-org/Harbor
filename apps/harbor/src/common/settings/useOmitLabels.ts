@@ -1,4 +1,4 @@
-import { useSettings } from './index';
+import { useSettings } from './useSettings';
 import { getModerationLabels } from './moderationLabels';
 
 /**

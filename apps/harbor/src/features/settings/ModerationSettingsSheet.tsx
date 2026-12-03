@@ -1,7 +1,10 @@
 import { Text } from '@/src/common/components';
 import { SegmentedButton } from '@/src/common/components/SegmentedButton';
 import { Sheet } from '@/src/common/components/sheet';
-import { type ModerationLevel, useSettings } from '@/src/common/settings';
+import {
+  type ModerationLevel,
+  useSettings,
+} from '@/src/common/settings/useSettings';
 import {
   getModerationLabelEntries,
   type ModerationLabelEntry,

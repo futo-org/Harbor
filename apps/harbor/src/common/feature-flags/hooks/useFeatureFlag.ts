@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { useSettings } from '@/src/common/settings';
+import { useSettings } from '@/src/common/settings/useSettings';
 import { resolveFeatureFlag } from '../lib/resolve-feature-flag';
 import type { FeatureFlag } from '../lib/flags';
 

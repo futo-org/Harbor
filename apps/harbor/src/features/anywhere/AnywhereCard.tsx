@@ -1,4 +1,5 @@
-import { Block, useShimmerOpacity } from '@/src/common/components/skeletons';
+import { Block } from '@/src/common/components/skeletons/Block';
+import { useShimmerOpacity } from '@/src/common/components/skeletons/useShimmerOpacity';
 import { Atoms, useTheme } from '@/src/common/theme';
 import {
   COMPACT_IMAGE_WIDTH,

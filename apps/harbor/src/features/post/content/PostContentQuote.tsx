@@ -11,7 +11,8 @@ import {
   getKeyFingerprint,
   hexToBytes,
 } from '@/src/common/lib/polycentric-hooks/helpers';
-import { Block, useShimmerOpacity } from '@/src/common/components/skeletons';
+import { Block } from '@/src/common/components/skeletons/Block';
+import { useShimmerOpacity } from '@/src/common/components/skeletons/useShimmerOpacity';
 import { Atoms, Spacing, useTheme } from '@/src/common/theme';
 import { COLLECTION, FetchMode, v2 } from '@polycentric/react-native-sdk';
 import { eventRoute } from '@/src/common/lib/navigation/eventRoute';

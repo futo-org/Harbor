@@ -1,8 +1,8 @@
 import {
   AVATAR_SIZE,
   BAR_HEIGHT,
-  PULSE_MS,
-} from '@/src/common/components/skeletons';
+} from '@/src/common/components/skeletons/Block';
+import { PULSE_MS } from '@/src/common/components/skeletons/useShimmerOpacity';
 import {
   LAYOUT_SIZES,
   TABS_HEIGHT,
