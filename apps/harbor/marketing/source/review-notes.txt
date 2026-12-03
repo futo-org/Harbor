@@ -21,7 +21,7 @@ USER-GENERATED CONTENT (GUIDELINE 1.2)
 - Filtering: posts labelled Hate, Self-Harm, Sexually Explicit or Violence are hidden by default, and Sexually Suggestive posts are covered by a warning.
 - Removing posts: "Block user" in a post's "..." menu removes that user's posts from the feed at once. "Report" offers the same block as its last step.
 - Reports: FUTO's moderators act within 24 hours, removing the content from the app.
-- Contact: Settings > Contact and Safety shows support@futo.org.
+- Contact: Settings > About shows support@futo.org.
 Content policy: https://join.harbor.social/docs/content-policy-app-stores
 
 EXTERNAL SERVICES

@@ -70,7 +70,7 @@ removed from what store installs show.
 Questions, appeals, and anything a report form does not cover:
 [support@futo.org](mailto:support@futo.org), or
 [chat.futo.org](https://chat.futo.org). The same address is in the app under
-Settings, Contact and Safety.
+Settings, About.
 
 ## Changes
 

@@ -21,7 +21,7 @@ import {
 import { useLinkPreviews } from '@/src/common/link-previews';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
 import { Atoms, THEME_PREFERENCE_OPTIONS, useTheme } from '@/src/common/theme';
-import { APP_VARIANT, IS_STORE_BUILD } from '@/src/common/util/application';
+import { APP_VARIANT } from '@/src/common/util/application';
 import { isWeb } from '@/src/common/util/platform';
 import { canSelfUpdate, checkForUpdate } from '@/src/features/core/apk-update';
 import useModerationStatus from '@/src/features/moderation/hooks/useModerationStatus';
@@ -227,32 +227,6 @@ export default function SettingsTabScreen() {
                 </ListItemWrapper>
               </ListItemGroup>
 
-              <ListItemGroup label="Contact and Safety">
-                <ListItemWrapper
-                  onPress={() =>
-                    void Linking.openURL(
-                      `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Harbor: report inappropriate activity')}`,
-                    ).catch(() => {})
-                  }
-                >
-                  <View style={[Atoms.flex_1, Atoms.gap_2xs]}>
-                    <Text variant="body">Report inappropriate activity</Text>
-                    <Text variant="small" color="muted" selectable>
-                      {IS_STORE_BUILD
-                        ? `Email ${SUPPORT_EMAIL}. We act on reports within 24 hours.`
-                        : `Email ${SUPPORT_EMAIL}`}
-                    </Text>
-                  </View>
-                </ListItemWrapper>
-                <ListItemWrapper
-                  onPress={() =>
-                    void Linking.openURL(CONTENT_POLICY_URL).catch(() => {})
-                  }
-                >
-                  <Text variant="body">Content policy</Text>
-                </ListItemWrapper>
-              </ListItemGroup>
-
               <ListItemGroup label="Troubleshooting">
                 <ListItemWrapper
                   onPress={() => router.navigate(Routes.tabs.settings.feedback)}
@@ -287,6 +261,27 @@ export default function SettingsTabScreen() {
               <ListItemGroup label="About">
                 <VersionRow />
                 {canSelfUpdate() ? <CheckForUpdatesRow /> : null}
+                <ListItemWrapper
+                  onPress={() =>
+                    void Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(
+                      () => {},
+                    )
+                  }
+                >
+                  <View style={[Atoms.flex_1, Atoms.gap_2xs]}>
+                    <Text variant="body">Contact support</Text>
+                    <Text variant="small" color="muted" selectable>
+                      {SUPPORT_EMAIL}
+                    </Text>
+                  </View>
+                </ListItemWrapper>
+                <ListItemWrapper
+                  onPress={() =>
+                    void Linking.openURL(CONTENT_POLICY_URL).catch(() => {})
+                  }
+                >
+                  <Text variant="body">Content policy</Text>
+                </ListItemWrapper>
                 <ListItemWrapper
                   onPress={() =>
                     router.navigate(Routes.tabs.settings.legalNotices)
