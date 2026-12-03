@@ -8,8 +8,8 @@ use polycentric_common::models::protos_v2::{
     AttributedTo, AttributedToFeedItem, EventBundle, EventHint, GetAttributedToFeedRequest,
     GetAttributedToFeedResponse, GetAttributedToStatsRequest, GetAttributedToStatsResponse,
     GetAttributionFeedRequest, GetExploreFeedRequest, GetFeedResponse, GetFollowingFeedRequest,
-    GetIdentityFeedRequest, GetPostThreadRequest, GetPostThreadResponse, PageParams, SortPostsBy,
-    attributed_to::To, feeds_service_client::FeedsServiceClient,
+    GetIdentityFeedRequest, GetPostThreadRequest, GetPostThreadResponse, PageParams,
+    SortAttributedToBy, SortPostsBy, attributed_to::To, feeds_service_client::FeedsServiceClient,
 };
 use prost::Message;
 
@@ -117,9 +117,29 @@ pub struct GetAttributedToStatsArgs {
     pub attributed_to: Vec<u8>,
 }
 
+/// Order of the attributed-to feed.
+#[derive(Clone, Copy, Debug, uniffi::Enum)]
+pub enum AttributedToSort {
+    Default,
+    TopComments,
+    Latest,
+    TopVotes,
+}
+
+impl From<AttributedToSort> for SortAttributedToBy {
+    fn from(sort: AttributedToSort) -> Self {
+        match sort {
+            AttributedToSort::Default => SortAttributedToBy::Default,
+            AttributedToSort::TopComments => SortAttributedToBy::TopComments,
+            AttributedToSort::Latest => SortAttributedToBy::Latest,
+            AttributedToSort::TopVotes => SortAttributedToBy::TopVotes,
+        }
+    }
+}
+
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct GetAttributedToFeedArgs {
-    pub sort_by: Option<FeedSort>,
+    pub sort_by: Option<AttributedToSort>,
     pub limit: Option<i32>,
     pub backward_token: Option<String>,
     pub forward_token: Option<String>,
@@ -386,12 +406,26 @@ fn attributed_url(item: &AttributedToFeedItem) -> Option<&str> {
     }
 }
 
-/// Keep one item per target with its highest count, most posts first. Rows
-/// already emitted keep their place.
+#[allow(clippy::type_complexity)] // It is `MergeFn`'s shape, unboxed.
+fn attributed_to_feed_merge(
+    sort_by: Option<AttributedToSort>,
+) -> impl Fn(&[Vec<u8>], Option<&Vec<u8>>, &Arc<Mutex<PolycentricClient>>) -> Vec<u8>
++ Send
++ Sync
++ 'static {
+    // Items don't carry votes, so keep the server's order for `TopVotes`.
+    let by_post_count = !matches!(sort_by, Some(AttributedToSort::TopVotes));
+    move |values, previous, _client| {
+        merge_attributed_to_feed_responses(values, previous, by_post_count)
+    }
+}
+
+/// Keep one item per target with its highest count, most posts first if
+/// `by_post_count`. Rows already emitted keep their place.
 fn merge_attributed_to_feed_responses(
     values: &[Vec<u8>],
     previous: Option<&Vec<u8>>,
-    _client: &Arc<Mutex<PolycentricClient>>,
+    by_post_count: bool,
 ) -> Vec<u8> {
     let mut merged = GetAttributedToFeedResponse::default();
     let mut index: HashMap<String, usize> = HashMap::new();
@@ -432,12 +466,13 @@ fn merge_attributed_to_feed_responses(
 
     merged.items.sort_by_cached_key(|item| {
         let url = attributed_url(item).map(str::to_owned);
+        let position = url
+            .as_ref()
+            .and_then(|url| anchor.get(url).copied())
+            .unwrap_or(usize::MAX);
         (
-            url.as_ref()
-                .and_then(|url| anchor.get(url).copied())
-                .unwrap_or(usize::MAX),
-            Reverse(item.post_count),
-            url,
+            position,
+            by_post_count.then_some((Reverse(item.post_count), url)),
         )
     });
 
@@ -479,7 +514,7 @@ pub fn get_attributed_to_feed(
                         backward_token,
                         forward_token,
                     }),
-                    sort_by: sort_by.map(|s| SortPostsBy::from(s) as i32),
+                    sort_by: sort_by.map(|s| SortAttributedToBy::from(s) as i32),
                     only_applications,
                     omit_applications,
                 })
@@ -497,12 +532,7 @@ pub fn get_attributed_to_feed(
         }
     };
 
-    Arc::new(query_client.fetch(
-        query_key,
-        query_fn,
-        merge_attributed_to_feed_responses,
-        opts,
-    ))
+    Arc::new(query_client.fetch(query_key, query_fn, attributed_to_feed_merge(sort_by), opts))
 }
 
 /// Servers each hold their own count, so keep the highest of each.
@@ -1504,7 +1534,7 @@ mod tests {
         let a = attributed_page(&[("a", 5), ("b", 2)]);
         let b = attributed_page(&[("c", 9), ("b", 4), ("d", 1)]);
 
-        let merged = merge_attributed_to_feed_responses(&[a, b], None, &test_client());
+        let merged = merge_attributed_to_feed_responses(&[a, b], None, true);
         assert_eq!(
             attributed_rows(&merged),
             [
@@ -1517,13 +1547,29 @@ mod tests {
     }
 
     #[test]
+    fn attributed_to_votes_keep_the_order_servers_sent() {
+        let page1 = attributed_page(&[("a", 1), ("b", 9)]);
+        let page2 = attributed_page(&[("c", 2), ("d", 5)]);
+
+        let merged = merge_attributed_to_feed_responses(&[page1, page2], None, false);
+        assert_eq!(
+            attributed_rows(&merged),
+            [
+                ("a".to_string(), 1),
+                ("b".to_string(), 9),
+                ("c".to_string(), 2),
+                ("d".to_string(), 5),
+            ]
+        );
+    }
+
+    #[test]
     fn attributed_to_paging_does_not_move_emitted_rows() {
         let page1 = attributed_page(&[("a", 5), ("b", 2)]);
-        let client = test_client();
-        let first = merge_attributed_to_feed_responses(std::slice::from_ref(&page1), None, &client);
+        let first = merge_attributed_to_feed_responses(std::slice::from_ref(&page1), None, true);
 
         let page2 = attributed_page(&[("c", 9), ("b", 7)]);
-        let second = merge_attributed_to_feed_responses(&[page1, page2], Some(&first), &client);
+        let second = merge_attributed_to_feed_responses(&[page1, page2], Some(&first), true);
         assert_eq!(
             attributed_rows(&second),
             [

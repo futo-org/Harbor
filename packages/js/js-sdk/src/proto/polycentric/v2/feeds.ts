@@ -212,11 +212,9 @@ export interface GetAttributedToFeedRequest {
      */
     pageParams?: PageParams;
     /**
-     * Top: most posts first, decayed by age. Otherwise: latest post first.
-     *
-     * @generated from protobuf field: optional polycentric.v2.SortPostsBy sort_by = 3
+     * @generated from protobuf field: optional polycentric.v2.SortAttributedToBy sort_by = 3
      */
-    sortBy?: SortPostsBy;
+    sortBy?: SortAttributedToBy;
     /**
      * Only count posts made with these `Application.id`s. Empty allows all.
      *
@@ -308,6 +306,35 @@ export enum FeedAlgorithm {
      * @generated from protobuf enum value: FEED_ALGORITHM_SUGGESTED = 2;
      */
     SUGGESTED = 2
+}
+/**
+ * @generated from protobuf enum polycentric.v2.SortAttributedToBy
+ */
+export enum SortAttributedToBy {
+    /**
+     * Latest post first.
+     *
+     * @generated from protobuf enum value: SORT_ATTRIBUTED_TO_BY_DEFAULT = 0;
+     */
+    DEFAULT = 0,
+    /**
+     * Most commenters first, decayed by age.
+     *
+     * @generated from protobuf enum value: SORT_ATTRIBUTED_TO_BY_TOP_COMMENTS = 1;
+     */
+    TOP_COMMENTS = 1,
+    /**
+     * Latest post first.
+     *
+     * @generated from protobuf enum value: SORT_ATTRIBUTED_TO_BY_LATEST = 2;
+     */
+    LATEST = 2,
+    /**
+     * Most upvotes minus downvotes first, decayed by age.
+     *
+     * @generated from protobuf enum value: SORT_ATTRIBUTED_TO_BY_TOP_VOTES = 3;
+     */
+    TOP_VOTES = 3
 }
 // @generated message type with reflection information, may provide speed optimized methods
 class GetIdentityFeedRequest$Type extends MessageType<GetIdentityFeedRequest> {
@@ -872,7 +899,7 @@ class GetAttributedToFeedRequest$Type extends MessageType<GetAttributedToFeedReq
         super("polycentric.v2.GetAttributedToFeedRequest", [
             { no: 1, name: "identity", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ },
             { no: 2, name: "page_params", kind: "message", T: () => PageParams },
-            { no: 3, name: "sort_by", kind: "enum", opt: true, T: () => ["polycentric.v2.SortPostsBy", SortPostsBy, "SORT_POSTS_BY_"] },
+            { no: 3, name: "sort_by", kind: "enum", opt: true, T: () => ["polycentric.v2.SortAttributedToBy", SortAttributedToBy, "SORT_ATTRIBUTED_TO_BY_"] },
             { no: 4, name: "only_applications", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ },
             { no: 5, name: "omit_applications", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ }
         ]);
@@ -896,7 +923,7 @@ class GetAttributedToFeedRequest$Type extends MessageType<GetAttributedToFeedReq
                 case /* optional polycentric.v2.PageParams page_params */ 2:
                     message.pageParams = PageParams.internalBinaryRead(reader, reader.uint32(), options, message.pageParams);
                     break;
-                case /* optional polycentric.v2.SortPostsBy sort_by */ 3:
+                case /* optional polycentric.v2.SortAttributedToBy sort_by */ 3:
                     message.sortBy = reader.int32();
                     break;
                 case /* repeated string only_applications */ 4:
@@ -923,7 +950,7 @@ class GetAttributedToFeedRequest$Type extends MessageType<GetAttributedToFeedReq
         /* optional polycentric.v2.PageParams page_params = 2; */
         if (message.pageParams)
             PageParams.internalBinaryWrite(message.pageParams, writer.tag(2, WireType.LengthDelimited).fork(), options).join();
-        /* optional polycentric.v2.SortPostsBy sort_by = 3; */
+        /* optional polycentric.v2.SortAttributedToBy sort_by = 3; */
         if (message.sortBy !== undefined)
             writer.tag(3, WireType.Varint).int32(message.sortBy);
         /* repeated string only_applications = 4; */

@@ -81,12 +81,22 @@ message GetAttributionFeedRequest {
   repeated string omit_labels = 3;
 }
 
+enum SortAttributedToBy {
+  // Latest post first.
+  SORT_ATTRIBUTED_TO_BY_DEFAULT = 0;
+  // Most commenters first, decayed by age.
+  SORT_ATTRIBUTED_TO_BY_TOP_COMMENTS = 1;
+  // Latest post first.
+  SORT_ATTRIBUTED_TO_BY_LATEST = 2;
+  // Most upvotes minus downvotes first, decayed by age.
+  SORT_ATTRIBUTED_TO_BY_TOP_VOTES = 3;
+}
+
 message GetAttributedToFeedRequest {
   // Identity of the caller to return relevant targets for
   optional string identity = 1;
   optional PageParams page_params = 2;
-  // Top: most posts first, decayed by age. Otherwise: latest post first.
-  optional SortPostsBy sort_by = 3;
+  optional SortAttributedToBy sort_by = 3;
   // Only count posts made with these `Application.id`s. Empty allows all.
   repeated string only_applications = 4;
   // Do not count posts made with these `Application.id`s
