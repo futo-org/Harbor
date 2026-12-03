@@ -44,6 +44,17 @@ pnpm build:chrome  # only one browser, from the existing web export
 pnpm zip           # store upload zips for Chrome and Firefox
 ```
 
+## Test a prod build locally
+
+A build signs in through a Harbor tab on `https://harbor.social`, unless
+`EXPO_PUBLIC_HARBOR_APP_URL` names another site. To try one against the servers
+in `apps/harbor/.env.local`:
+
+```sh
+pnpm build:web && pnpm serve:web   # in apps/harbor: the Harbor site on http://localhost:8081
+EXPO_PUBLIC_HARBOR_APP_URL=http://localhost:8081 pnpm build:all
+```
+
 ## Reproduce a store build
 
 For store reviewers: the extension packages the Harbor web app
