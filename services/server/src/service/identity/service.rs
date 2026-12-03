@@ -49,7 +49,7 @@ pub async fn erase_identity(
         }
     };
 
-    let lock = AdvisoryLock::identity_erase(&identity);
+    let lock = AdvisoryLock::identity_erase(identity);
     match lock.try_lock(&mut tx).await {
         Ok(true) => {}
         Ok(false) if force_lock => match lock.lock(&mut tx).await {

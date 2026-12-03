@@ -103,6 +103,5 @@ async fn prune_identity(
     .await;
     if let Err(error) = result {
         tracing::warn!(%error, %identity, "failed to prune identity");
-        return;
     }
 }
