@@ -115,6 +115,8 @@ impl PolycentricClient {
             self.merkle_tree_store.insert(&event_key, &signed_event);
         }
 
+        self.invalidate_blocks_for(&identity);
+
         // Do the insertion
         let inserted = self.event_store.insert_at(signed_event, event_key);
         if !inserted {
@@ -125,8 +127,6 @@ impl PolycentricClient {
         if is_identity_event {
             self.identity_store.invalidate(&identity);
         }
-
-        self.invalidate_blocks_for(&identity);
 
         Ok(())
     }
