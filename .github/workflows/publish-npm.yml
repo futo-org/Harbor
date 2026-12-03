@@ -181,6 +181,9 @@ jobs:
           wasm=packages/js/drivers/js-wasm/src/generated/wasm/polycentric_core.wasm
           wasm-opt -Oz -g "$wasm" -o "$wasm"
 
+      - name: Generate js-sdk protos
+        run: pnpm -C packages/js/js-sdk generate
+
       - name: Build JS packages
         run: |
           pnpm --filter @polycentric/js-sdk \
