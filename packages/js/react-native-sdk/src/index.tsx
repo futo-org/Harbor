@@ -7,6 +7,7 @@ export * from '@polycentric/js-sdk';
 export * as types from '@polycentric/js-sdk';
 
 export {
+  AttributedToSort,
   EmitMode,
   FeedSort,
   FetchMode,
