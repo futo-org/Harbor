@@ -1,6 +1,7 @@
 import { Button, Text } from '@/src/common/components/primitives';
 import { Atoms } from '@/src/common/theme';
 import { useOnboardingLinks } from '@/src/features/onboarding/hooks/useOnboardingLinks';
+import { TermsAgreement } from '@/src/features/onboarding/TermsAgreement';
 import { View } from 'react-native';
 
 export default function LoginScreen() {
@@ -23,6 +24,12 @@ export default function LoginScreen() {
         fullWidth
         href={links.recover}
       />
+      <View style={Atoms.mt_md}>
+        <TermsAgreement
+          action="Pair with existing device"
+          altAction="Recover using backup"
+        />
+      </View>
     </View>
   );
 }

@@ -12,7 +12,12 @@ import Topbar from '@/src/common/components/layout/Topbar';
 import { ScrollView } from '@/src/common/components/ScrollView';
 import { SegmentedButton } from '@/src/common/components/SegmentedButton';
 import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
-import { Routes, TAB_BAR_HEIGHT } from '@/src/common/constants';
+import {
+  CONTENT_POLICY_URL,
+  Routes,
+  SUPPORT_EMAIL,
+  TAB_BAR_HEIGHT,
+} from '@/src/common/constants';
 import { useLinkPreviews } from '@/src/common/link-previews';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
 import { Atoms, THEME_PREFERENCE_OPTIONS, useTheme } from '@/src/common/theme';
@@ -29,7 +34,7 @@ import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Switch, View } from 'react-native';
+import { ActivityIndicator, Linking, Switch, View } from 'react-native';
 import { useCurrentAuthorization } from '@/src/common/lib/polycentric-hooks/useCurrentAuthorization';
 
 function AppearanceSettingRow() {
@@ -256,6 +261,27 @@ export default function SettingsTabScreen() {
               <ListItemGroup label="About">
                 <VersionRow />
                 {canSelfUpdate() ? <CheckForUpdatesRow /> : null}
+                <ListItemWrapper
+                  onPress={() =>
+                    void Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(
+                      () => {},
+                    )
+                  }
+                >
+                  <View style={[Atoms.flex_1, Atoms.gap_2xs]}>
+                    <Text variant="body">Contact support</Text>
+                    <Text variant="small" color="muted" selectable>
+                      {SUPPORT_EMAIL}
+                    </Text>
+                  </View>
+                </ListItemWrapper>
+                <ListItemWrapper
+                  onPress={() =>
+                    void Linking.openURL(CONTENT_POLICY_URL).catch(() => {})
+                  }
+                >
+                  <Text variant="body">Content policy</Text>
+                </ListItemWrapper>
                 <ListItemWrapper
                   onPress={() =>
                     router.navigate(Routes.tabs.settings.legalNotices)
