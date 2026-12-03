@@ -314,7 +314,7 @@ async fn calendar_event_hosts() {
             location: None,
             labels: Vec::new(),
             all_day: false,
-            image: None,
+            media: None,
             timezone: None,
             hosts: vec![
                 named.identity().to_owned(),
@@ -398,7 +398,7 @@ async fn calendar_event_creator_host() {
         location: None,
         labels: Vec::new(),
         all_day: false,
-        image: None,
+        media: None,
         timezone: None,
         hosts,
     };
@@ -509,12 +509,13 @@ async fn calendar_event_cover_is_requested_as_blob() {
         location: None,
         labels: Vec::new(),
         all_day: false,
-        image: Some(ImageSet {
+        media: Some(PostMedia {
             images: vec![Image {
                 blob: Some(blob.clone()),
                 width: 100,
                 height: 100,
             }],
+            video: None,
         }),
         timezone: None,
         hosts: Vec::new(),

@@ -123,7 +123,7 @@ them; `uploadBlob` sends them to your servers.
 ```ts file=docs/examples/src/publishing.ts#image
 ```
 
-An `ImageSet` can hold several sizes of the same image; readers pick the one
+Each `PostMedia` entry can hold several sizes of the same image; readers pick the one
 that fits. Calling `client.blobUrl(server, blob.digest)` will return a URL to load
 the image from.
 

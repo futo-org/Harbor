@@ -31,7 +31,10 @@ class ContentManager(
             fun pushSet(set: ImageSet?) {
                 set?.images?.forEach { img -> img.blob?.let { out.add(it) } }
             }
-            content.post?.images?.forEach { pushSet(it) }
+            content.post?.media?.forEach { media ->
+                media.images.forEach { img -> img.blob?.let { out.add(it) } }
+                media.video?.blob?.let { out.add(it) }
+            }
             content.profile_update?.let {
                 pushSet(it.avatar)
                 pushSet(it.banner)

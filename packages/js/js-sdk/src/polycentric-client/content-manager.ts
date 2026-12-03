@@ -62,7 +62,10 @@ export class ContentManager {
     };
     const body = content.contentBody;
     if (body.oneofKind === 'post') {
-      for (const set of body.post.images) pushSet(set);
+      for (const media of body.post.media) {
+        pushSet(media);
+        if (media.video?.blob) out.push(media.video.blob);
+      }
     } else if (body.oneofKind === 'profileUpdate') {
       pushSet(body.profileUpdate.avatar);
       pushSet(body.profileUpdate.banner);

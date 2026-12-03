@@ -119,16 +119,16 @@ function makeBlob(bytes: Uint8Array, mimeType = 'image/png'): Proto.Blob {
   });
 }
 
-/** A post Content, optionally referencing blobs via a single ImageSet. */
+/** A post Content, optionally referencing blobs via a single PostMedia. */
 function makeContent(text: string, blobs: Proto.Blob[] = []): Proto.Content {
-  const images =
+  const media =
     blobs.length > 0
-      ? [Proto.ImageSet.create({ images: blobs.map((blob) => ({ blob })) })]
+      ? [Proto.PostMedia.create({ images: blobs.map((blob) => ({ blob })) })]
       : [];
   return Proto.Content.create({
     contentBody: {
       oneofKind: 'post',
-      post: Proto.Post.create({ text, images }),
+      post: Proto.Post.create({ text, media }),
     },
   });
 }

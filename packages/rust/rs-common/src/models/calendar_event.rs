@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::models::image_set;
+use crate::models::post_media;
 use crate::models::protos_v2::{CalendarEvent, CalendarEventLocation, GeoPoint};
 use crate::models::validate::{
     self, IntConfig, IntError, SliceConfig, SliceError, StringConfig, StringError, Validate,
@@ -25,7 +25,7 @@ impl Validate for CalendarEvent {
             location,
             labels,
             all_day: _,
-            image,
+            media,
             timezone,
             hosts,
         } = self;
@@ -103,8 +103,8 @@ impl Validate for CalendarEvent {
                 )
             },
         );
-        if let Some(image) = image {
-            image.validate_check(errors, |err| map_err(ValidationError::Image(err)));
+        if let Some(media) = media {
+            media.validate_check(errors, |err| map_err(ValidationError::Media(err)));
         }
         validate::slice2(
             hosts,
@@ -195,7 +195,7 @@ pub enum ValidationError {
     LocationUrl(StringError),
     Labels(SliceError),
     LabelsItem { index: u32, error: StringError },
-    Image(image_set::ValidationError),
+    Media(post_media::ValidationError),
     Timezone(StringError),
     Hosts(SliceError),
     HostsItem { index: u32, error: StringError },
@@ -216,7 +216,7 @@ impl fmt::Display for ValidationError {
             ValidationError::LocationUrl(err) => write!(f, "location url {err}"),
             ValidationError::Labels(err) => write!(f, "labels {err}"),
             ValidationError::LabelsItem { index, error } => write!(f, "labels {index}-th {error}"),
-            ValidationError::Image(err) => write!(f, "image {err}"),
+            ValidationError::Media(err) => write!(f, "media {err}"),
             ValidationError::Timezone(err) => write!(f, "timezone {err}"),
             ValidationError::Hosts(err) => write!(f, "hosts {err}"),
             ValidationError::HostsItem { index, error } => write!(f, "hosts {index}-th {error}"),

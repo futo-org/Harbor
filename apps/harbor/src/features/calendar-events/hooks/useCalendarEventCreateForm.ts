@@ -46,7 +46,10 @@ export function useCalendarEventCreateForm() {
       const actor = requireActor();
       const [image] = await coverPhoto.resolveImageSets();
 
-      return await createCalendarEvent(actor, { ...result.event, image });
+      return await createCalendarEvent(actor, {
+        ...result.event,
+        media: image,
+      });
     } catch (err) {
       console.error(err);
       setError("Couldn't create the event. Try again.");

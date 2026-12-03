@@ -86,7 +86,7 @@ export async function postImage(actor: PolycentricActor) {
     oneofKind: 'post',
     post: v2.Post.create({
       text: 'Look at this',
-      images: [{ images: [{ blob, width: 1024, height: 768 }] }],
+      media: [{ images: [{ blob, width: 1024, height: 768 }] }],
     }),
   });
   await actor.createEvent({ collection: COLLECTION.FEED, content });

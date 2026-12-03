@@ -65,7 +65,7 @@ async function loadFeed(): Promise<PostRow[]> {
       if (content.contentBody.oneofKind !== 'post') continue;
       const post = content.contentBody.post;
       const imageBlobUrls: string[] = [];
-      for (const set of post.images) {
+      for (const set of post.media) {
         const first = set.images[0];
         if (blobServer && first?.blob?.digest) {
           imageBlobUrls.push(client.blobUrl(blobServer, first.blob.digest));
