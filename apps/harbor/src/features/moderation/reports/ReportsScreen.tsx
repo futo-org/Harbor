@@ -61,7 +61,7 @@ export default function ReportsScreen() {
                 />
               </View>
             ) : reports.length === 0 ? (
-              <Text variant="secondary" color="muted" style={Atoms.p_lg}>
+              <Text color="muted" style={Atoms.p_lg}>
                 No reports here.
               </Text>
             ) : (

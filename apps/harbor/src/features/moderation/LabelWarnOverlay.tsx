@@ -55,7 +55,7 @@ export function LabelWarnOverlay({
       >
         <Icon name="infoOutline" color="secondary" />
         <View style={[Atoms.flex_1]}>
-          <Text variant="secondary" fontWeight="bold" color="secondary">
+          <Text fontWeight="bold" color="secondary">
             Hidden for {labelNames(labels).toLowerCase()}
           </Text>
           {attribution ? (
@@ -84,7 +84,7 @@ export function LabelWarnOverlay({
           pressed && Atoms.faded,
         ]}
       >
-        <Text variant="secondary" fontWeight="bold" color="secondary">
+        <Text fontWeight="bold" color="secondary">
           Show
         </Text>
       </Pressable>

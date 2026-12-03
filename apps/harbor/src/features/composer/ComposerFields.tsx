@@ -188,9 +188,7 @@ export function ComposerFields({
             { marginBottom: 10 },
           ]}
         >
-          <Text variant="secondary" color="danger">
-            {error}
-          </Text>
+          <Text color="danger">{error}</Text>
         </View>
       )}
 
@@ -392,9 +390,7 @@ function ComposerLinkPreview({
           ]}
         >
           <ActivityIndicator size="small" color={theme.colors.muted} />
-          <Text variant="secondary" color="muted">
-            Loading preview…
-          </Text>
+          <Text color="muted">Loading preview…</Text>
         </View>
       )}
       <Pressable

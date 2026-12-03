@@ -75,24 +75,20 @@ export default function PostMenu({ post }: PostMenuProps) {
         {/* Copy Link */}
         <DropdownMenu.Item onPress={() => copyToClipboard(buildPostLink(post))}>
           <Icon name="copy" color="muted" size={16} />
-          <Text variant="secondary" fontWeight="bold">
-            Copy Link
-          </Text>
+          <Text fontWeight="bold">Copy Link</Text>
         </DropdownMenu.Item>
         {/* Info */}
         <DropdownMenu.Item
           onPress={() => openEventInfoSheet({ signedEvent: post.signedEvent })}
         >
           <Icon name="infoOutline" color="muted" size={16} />
-          <Text variant="secondary" fontWeight="bold">
-            Post info
-          </Text>
+          <Text fontWeight="bold">Post info</Text>
         </DropdownMenu.Item>
         {/* Delete  */}
         {isPostAuthor && (
           <DropdownMenu.Item onPress={onDeletePress}>
             <Icon name="trashBin" color="danger" size={16} />
-            <Text variant="secondary" fontWeight="bold" color="danger">
+            <Text fontWeight="bold" color="danger">
               Delete
             </Text>
           </DropdownMenu.Item>
@@ -103,9 +99,7 @@ export default function PostMenu({ post }: PostMenuProps) {
             onPress={() => withIdentity(() => openReportSheet(post.id))}
           >
             <Icon name="flag" color="muted" size={16} />
-            <Text variant="secondary" fontWeight="bold">
-              Report
-            </Text>
+            <Text fontWeight="bold">Report</Text>
           </DropdownMenu.Item>
         )}
       </DropdownMenu.Content>

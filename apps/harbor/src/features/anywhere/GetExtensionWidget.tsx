@@ -44,7 +44,7 @@ export function GetExtensionWidget() {
         <Text fontSize="lg" fontWeight="bold">
           Browser extension
         </Text>
-        <Text variant="secondary" color="muted">
+        <Text color="muted">
           Comment on any page on the web, right beside it.
         </Text>
       </View>

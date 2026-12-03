@@ -185,7 +185,7 @@ function CoverPhotoField({ coverPhoto, disabled }: CoverPhotoFieldProps) {
         ]}
       >
         <Icon name="image" size={24} color="muted" />
-        <Text variant="secondary" color="muted" selectable={false}>
+        <Text color="muted" selectable={false}>
           Add a cover photo
         </Text>
       </Pressable>

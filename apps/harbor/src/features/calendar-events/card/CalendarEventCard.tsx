@@ -151,12 +151,7 @@ function DetailLine({ icon, children }: DetailLineProps) {
       <View style={[Atoms.items_center, { width: ICON_SIZE }]}>
         <Icon name={icon} size={ICON_SIZE} color="muted" />
       </View>
-      <Text
-        variant="secondary"
-        color="secondary"
-        numberOfLines={1}
-        style={Atoms.flex_shrink_1}
-      >
+      <Text color="secondary" numberOfLines={1} style={Atoms.flex_shrink_1}>
         {children}
       </Text>
     </View>

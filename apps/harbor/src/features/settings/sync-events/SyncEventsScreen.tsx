@@ -84,18 +84,14 @@ export default function SyncEventsScreen() {
             }}
           >
             {issues.servers.length === 0 || !identityKey ? (
-              <Text
-                variant="secondary"
-                color="muted"
-                style={[Atoms.px_lg, Atoms.pt_lg]}
-              >
+              <Text color="muted" style={[Atoms.px_lg, Atoms.pt_lg]}>
                 No servers have reported problems with your events.
               </Text>
             ) : (
               <SyncIssuesList identityKey={identityKey} issues={issues} />
             )}
 
-            <Text variant="secondary" color="muted" style={Atoms.p_md}>
+            <Text color="muted" style={Atoms.p_md}>
               {lastSynced}
             </Text>
           </ScrollView>

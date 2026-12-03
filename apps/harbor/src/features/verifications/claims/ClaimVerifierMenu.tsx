@@ -91,14 +91,14 @@ export function ClaimVerifierMenu({
           {verifier.verified ? (
             <>
               <Icon name="personRemove" color="danger" size={16} />
-              <Text variant="secondary" fontWeight="bold" color="danger">
+              <Text fontWeight="bold" color="danger">
                 Remove verifier
               </Text>
             </>
           ) : (
             <>
               <Icon name="close" color="muted" size={16} />
-              <Text variant="secondary" fontWeight="bold" color="muted">
+              <Text fontWeight="bold" color="muted">
                 Cancel request
               </Text>
             </>

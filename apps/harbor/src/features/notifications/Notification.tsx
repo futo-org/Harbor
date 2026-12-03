@@ -184,7 +184,7 @@ function ClaimSummary({ claim }: { claim: DecodedClaim }) {
         logo={platform?.logo}
         tint={platform?.tint ?? claimType?.tint}
       />
-      <Text variant="secondary" color="muted" numberOfLines={1}>
+      <Text color="muted" numberOfLines={1}>
         {title}
       </Text>
     </View>

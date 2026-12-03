@@ -199,7 +199,7 @@ function Calendar({ value, onChoose }: CalendarProps) {
           label="Previous month"
           onPress={() => step(-1)}
         />
-        <Text variant="secondary" fontWeight="bold" selectable={false}>
+        <Text fontWeight="bold" selectable={false}>
           {new Date(shown.year, shown.month, 1).toLocaleDateString(undefined, {
             month: 'long',
             year: 'numeric',
@@ -259,7 +259,6 @@ function Calendar({ value, onChoose }: CalendarProps) {
               ]}
             >
               <Text
-                variant="secondary"
                 color={selected ? 'light' : 'primary'}
                 fontWeight={selected || date === today ? 'bold' : 'regular'}
                 selectable={false}
@@ -345,7 +344,6 @@ function TimeList({ value, onChoose }: TimeListProps) {
             ]}
           >
             <Text
-              variant="secondary"
               color={selected ? 'light' : 'primary'}
               fontWeight={selected ? 'bold' : 'regular'}
               selectable={false}
