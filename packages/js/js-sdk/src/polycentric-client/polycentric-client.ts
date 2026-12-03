@@ -375,6 +375,27 @@ export class PolycentricClient {
   }
 
   /**
+   * Fetch link-preview metadata for `url` from the unfurl endpoint
+   * (`ContentService.UrlInfo`) of `servers`, unauthenticated so it works
+   * while logged out. Tries each server in turn and returns the first
+   * successful response; returns `null` if every server fails.
+   */
+  async urlInfo(
+    url: string,
+    servers: string[],
+  ): Promise<Proto.UrlInfoResponse | null> {
+    for (const server of servers) {
+      try {
+        const bytes = await this.core.urlInfo(server, url, undefined);
+        return Proto.UrlInfoResponse.fromBinary(new Uint8Array(bytes));
+      } catch {
+        // Swallow error and try the next server.
+      }
+    }
+    return null;
+  }
+
+  /**
    * Pull the active identity's events as its other devices publish them.
    * Follows identity switches. Returns a function that stops it.
    */

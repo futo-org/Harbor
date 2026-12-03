@@ -110,24 +110,6 @@ export class PolycentricActor {
   }
 
   /**
-   * Fetch link-preview metadata for `url` from this identity's servers'
-   * unfurl endpoint (`ContentService.UrlInfo`). Tries each server in turn
-   * and returns the first successful `Link`; returns `null` if every server
-   * fails.
-   */
-  async urlInfo(url: string): Promise<Proto.UrlInfoResponse | null> {
-    for (const server of this.servers) {
-      try {
-        const bytes = await this.client.core.urlInfo(server, url, this.login);
-        return Proto.UrlInfoResponse.fromBinary(new Uint8Array(bytes));
-      } catch {
-        // Swallow error and try the next server.
-      }
-    }
-    return null;
-  }
-
-  /**
    * Upload a blob body to `servers` (defaults to this identity's servers).
    * The server verifies that `body` hashes to `blob.digest` before
    * persisting. Rejections from individual servers are logged but do not

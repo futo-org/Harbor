@@ -41,23 +41,23 @@ export function useAnywhereLink(
   url: string | undefined,
   given?: Partial<v2.Link>,
 ): { link: v2.Link | undefined; loading: boolean } {
-  const { actor } = usePolycentric();
+  const { client, actor } = usePolycentric();
   const { enabled } = useLinkPreviews();
   const [, rerender] = useReducer((count: number) => count + 1, 0);
 
   const givenImage = given?.image;
 
   useEffect(() => {
-    if (!url || !enabled || !actor || knownOf(url).unfurl) return;
+    if (!url || !enabled || knownOf(url).unfurl) return;
     let cancelled = false;
-    void actor.urlInfo(url).then((info) => {
+    void client.urlInfo(url, client.resolveServersFor(actor)).then((info) => {
       knownOf(url).unfurl = { info: info ? v2.Link.create(info) : undefined };
       if (!cancelled) rerender();
     });
     return () => {
       cancelled = true;
     };
-  }, [actor, enabled, url]);
+  }, [client, actor, enabled, url]);
 
   useEffect(() => {
     if (!url || !enabled || givenImage || knownOf(url).fallback) return;

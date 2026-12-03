@@ -33,6 +33,13 @@ jest.mock('expo-image-picker', () => ({
 }));
 
 const mockClient = {
+  resolveServersFor: () => ['https://server.test'],
+  urlInfo: jest.fn(async () => ({
+    url: 'https://example.com',
+    title: 't',
+    description: 'd',
+    image: 'i',
+  })),
   contentManager: {
     build: jest.fn((x: { oneofKind: 'post'; post: types.v2.Post }) => ({
       content: x,
@@ -49,12 +56,6 @@ const mockActor = {
     }),
   ),
   sync: jest.fn(async () => undefined),
-  urlInfo: jest.fn(async () => ({
-    url: 'https://example.com',
-    title: 't',
-    description: 'd',
-    image: 'i',
-  })),
 };
 
 jest.mock('@/src/common/lib/polycentric-hooks', () => ({
@@ -620,7 +621,9 @@ describe('useComposer link previews', () => {
       await result.current.handlePost();
     });
 
-    expect(mockActor.urlInfo).toHaveBeenCalledWith('https://example.com');
+    expect(mockClient.urlInfo).toHaveBeenCalledWith('https://example.com', [
+      'https://server.test',
+    ]);
     const built = mockClient.contentManager.build.mock.calls[0][0];
     expect(built.post.links).toHaveLength(1);
   });
@@ -660,8 +663,8 @@ describe('useComposer link previews', () => {
   it('disables posting until the preview finishes loading', async () => {
     jest.useFakeTimers();
     try {
-      const unfurl = deferred<Awaited<ReturnType<typeof mockActor.urlInfo>>>();
-      mockActor.urlInfo.mockReturnValueOnce(unfurl.promise);
+      const unfurl = deferred<Awaited<ReturnType<typeof mockClient.urlInfo>>>();
+      mockClient.urlInfo.mockReturnValueOnce(unfurl.promise);
       const { result } = await renderComposer();
       act(() => result.current.setText(draftWithUrl));
 
@@ -691,7 +694,7 @@ describe('useComposer link previews', () => {
     jest.useFakeTimers();
     try {
       // Never resolves: the user removes the preview instead of waiting.
-      mockActor.urlInfo.mockReturnValueOnce(new Promise(() => {}));
+      mockClient.urlInfo.mockReturnValueOnce(new Promise(() => {}));
       const { result } = await renderComposer();
       act(() => result.current.setText(draftWithUrl));
 
@@ -776,7 +779,7 @@ describe('useComposer link previews', () => {
       await result.current.handlePost();
     });
 
-    expect(mockActor.urlInfo).not.toHaveBeenCalled();
+    expect(mockClient.urlInfo).not.toHaveBeenCalled();
     const built = mockClient.contentManager.build.mock.calls[0][0];
     expect(built.post.links).toHaveLength(0);
   });
@@ -793,7 +796,7 @@ describe('useComposer link previews', () => {
       await result.current.handlePost();
     });
 
-    expect(mockActor.urlInfo).not.toHaveBeenCalled();
+    expect(mockClient.urlInfo).not.toHaveBeenCalled();
     const built = mockClient.contentManager.build.mock.calls[0][0];
     expect(built.post.links).toHaveLength(0);
   });

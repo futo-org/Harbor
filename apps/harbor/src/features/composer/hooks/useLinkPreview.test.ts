@@ -5,7 +5,8 @@ import { useLinkPreview, type UseLinkPreviewResult } from './useLinkPreview';
 
 // --- Mocks ----------------------------------------------------------------
 
-const mockActor = {
+const mockClient = {
+  resolveServersFor: () => ['https://server.test'],
   urlInfo: jest.fn(async (url) => {
     switch (url) {
       case 'https://undefined.com':
@@ -48,7 +49,7 @@ const mockActor = {
 };
 
 jest.mock('@/src/common/lib/polycentric-hooks', () => ({
-  usePolycentric: () => ({ client: {}, actor: mockActor }),
+  usePolycentric: () => ({ client: mockClient, actor: null }),
 }));
 
 // Controllable per test; reset to enabled in beforeEach (previews on is the
@@ -141,7 +142,9 @@ describe('useLinkPreview', () => {
       link = await result.current.resolveLinkForPost();
     });
 
-    expect(mockActor.urlInfo).toHaveBeenCalledWith('https://example.com');
+    expect(mockClient.urlInfo).toHaveBeenCalledWith('https://example.com', [
+      'https://server.test',
+    ]);
     expect(link).toMatchObject({ url: 'https://example.com' });
   });
 
@@ -173,14 +176,14 @@ describe('useLinkPreview', () => {
       await act(async () => {
         jest.advanceTimersByTime(1000);
       });
-      expect(mockActor.urlInfo).toHaveBeenCalledTimes(1);
+      expect(mockClient.urlInfo).toHaveBeenCalledTimes(1);
 
       let link: unknown;
       await act(async () => {
         link = await result.current.resolveLinkForPost();
       });
       // Same url already resolved — no second fetch.
-      expect(mockActor.urlInfo).toHaveBeenCalledTimes(1);
+      expect(mockClient.urlInfo).toHaveBeenCalledTimes(1);
       expect(link).toMatchObject({ url: 'https://example.com' });
     } finally {
       jest.useRealTimers();
@@ -218,8 +221,8 @@ describe('useLinkPreview', () => {
   it('sets loading while the unfurl is in flight and clears it on resolve', async () => {
     jest.useFakeTimers();
     try {
-      const unfurl = deferred<Awaited<ReturnType<typeof mockActor.urlInfo>>>();
-      mockActor.urlInfo.mockReturnValueOnce(unfurl.promise);
+      const unfurl = deferred<Awaited<ReturnType<typeof mockClient.urlInfo>>>();
+      mockClient.urlInfo.mockReturnValueOnce(unfurl.promise);
       const { result, setText } = renderHook();
       setText(draftWithUrl);
 
@@ -251,7 +254,7 @@ describe('useLinkPreview', () => {
     jest.useFakeTimers();
     try {
       // Never resolves: the caller removes the preview instead of waiting.
-      mockActor.urlInfo.mockReturnValueOnce(new Promise(() => {}));
+      mockClient.urlInfo.mockReturnValueOnce(new Promise(() => {}));
       const { result, setText } = renderHook();
       setText(draftWithUrl);
 
@@ -337,7 +340,7 @@ describe('useLinkPreview', () => {
       link = await result.current.resolveLinkForPost();
     });
 
-    expect(mockActor.urlInfo).not.toHaveBeenCalled();
+    expect(mockClient.urlInfo).not.toHaveBeenCalled();
     expect(link).toBeNull();
   });
 
@@ -354,7 +357,7 @@ describe('useLinkPreview', () => {
       link = await result.current.resolveLinkForPost();
     });
 
-    expect(mockActor.urlInfo).not.toHaveBeenCalled();
+    expect(mockClient.urlInfo).not.toHaveBeenCalled();
     expect(link).toBeNull();
   });
 
@@ -389,7 +392,9 @@ describe('useLinkPreview', () => {
           jest.advanceTimersByTime(1000);
         });
 
-        expect(mockActor.urlInfo).toHaveBeenCalledWith(test.url);
+        expect(mockClient.urlInfo).toHaveBeenCalledWith(test.url, [
+          'https://server.test',
+        ]);
         if (test.preview) {
           expect(result.current.linkPreview).not.toBeNull();
           expect(result.current.linkPreview?.title).toBe(test.title);
