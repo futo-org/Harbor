@@ -119,9 +119,9 @@ export interface VerificationClaim {
     /**
      * Images and videos attached to the claim, outside the schema.
      *
-     * @generated from protobuf field: repeated polycentric.v2.PostMedia images = 3
+     * @generated from protobuf field: repeated polycentric.v2.PostMedia media = 3
      */
-    images: PostMedia[];
+    media: PostMedia[];
 }
 /**
  * Targets a claim at one or more identities. Separate from the claim so
@@ -400,13 +400,13 @@ class VerificationClaim$Type extends MessageType<VerificationClaim> {
         super("polycentric.v2.VerificationClaim", [
             { no: 1, name: "schema", kind: "message", T: () => SerializedVerificationSchema },
             { no: 2, name: "fields", kind: "map", K: 9 /*ScalarType.STRING*/, V: { kind: "scalar", T: 12 /*ScalarType.BYTES*/ } },
-            { no: 3, name: "images", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => PostMedia }
+            { no: 3, name: "media", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => PostMedia }
         ]);
     }
     create(value?: PartialMessage<VerificationClaim>): VerificationClaim {
         const message = globalThis.Object.create((this.messagePrototype!));
         message.fields = {};
-        message.images = [];
+        message.media = [];
         if (value !== undefined)
             reflectionMergePartial<VerificationClaim>(this, message, value);
         return message;
@@ -422,8 +422,8 @@ class VerificationClaim$Type extends MessageType<VerificationClaim> {
                 case /* map<string, bytes> fields */ 2:
                     this.binaryReadMap2(message.fields, reader, options);
                     break;
-                case /* repeated polycentric.v2.PostMedia images */ 3:
-                    message.images.push(PostMedia.internalBinaryRead(reader, reader.uint32(), options));
+                case /* repeated polycentric.v2.PostMedia media */ 3:
+                    message.media.push(PostMedia.internalBinaryRead(reader, reader.uint32(), options));
                     break;
                 default:
                     let u = options.readUnknownField;
@@ -459,9 +459,9 @@ class VerificationClaim$Type extends MessageType<VerificationClaim> {
         /* map<string, bytes> fields = 2; */
         for (let k of globalThis.Object.keys(message.fields))
             writer.tag(2, WireType.LengthDelimited).fork().tag(1, WireType.LengthDelimited).string(k).tag(2, WireType.LengthDelimited).bytes(message.fields[k]).join();
-        /* repeated polycentric.v2.PostMedia images = 3; */
-        for (let i = 0; i < message.images.length; i++)
-            PostMedia.internalBinaryWrite(message.images[i], writer.tag(3, WireType.LengthDelimited).fork(), options).join();
+        /* repeated polycentric.v2.PostMedia media = 3; */
+        for (let i = 0; i < message.media.length; i++)
+            PostMedia.internalBinaryWrite(message.media[i], writer.tag(3, WireType.LengthDelimited).fork(), options).join();
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
