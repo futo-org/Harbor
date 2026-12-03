@@ -139,7 +139,6 @@ jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
 }));
 
 import { act, fireEvent, render } from '@testing-library/react-native';
-import * as React from 'react';
 import DeleteIdentityScreen from './DeleteIdentityScreen';
 
 const allDeleted = () => SERVERS.map((server) => ({ server, deleted: true }));

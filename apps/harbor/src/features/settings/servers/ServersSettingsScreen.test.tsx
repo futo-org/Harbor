@@ -132,7 +132,6 @@ jest.mock('./useServerSettings', () => ({
 }));
 
 import { fireEvent, render } from '@testing-library/react-native';
-import * as React from 'react';
 import ServersSettingsScreen from './ServersSettingsScreen';
 
 async function renderScreen() {

@@ -16,7 +16,6 @@ import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 import { isIdentityKey } from '@/src/common/util/isIdentityKey';
 import { isWeb } from '@/src/common/util/platform';
-import { truncateText } from '@/src/common/util/truncateText';
 import { FeedPage } from '@/src/features/feed/FeedPage';
 import { EMPTY_FEED } from '@/src/features/feed/hooks/types';
 import { useIdentityFeed } from '@/src/features/feed/hooks/useIdentityFeed';

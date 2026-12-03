@@ -1,5 +1,4 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
 import { useSettings } from '@/src/common/settings/useSettings';

@@ -212,7 +212,6 @@ jest.mock('../ClaimListItem', () => {
 });
 
 import { act, fireEvent, render } from '@testing-library/react-native';
-import * as React from 'react';
 import { ClaimCreateSheet } from './ClaimCreateSheet';
 
 const onClose = jest.fn();

@@ -61,7 +61,10 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
-      "correctness": { "noReactNativeRawText": "off" }
+      "correctness": {
+        "noReactNativeRawText": "off",
+        "noUnusedImports": "error"
+      }
     }
   },
   "overrides": [

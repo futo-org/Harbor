@@ -76,7 +76,6 @@ jest.mock('./hooks/useRequestVerification', () => ({
 }));
 
 import { act, render } from '@testing-library/react-native';
-import * as React from 'react';
 import { RequestVerificationSheet } from './RequestVerificationSheet';
 
 const onClose = jest.fn();

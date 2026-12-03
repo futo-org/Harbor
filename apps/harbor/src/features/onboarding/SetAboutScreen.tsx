@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { View } from 'react-native';
 import { CharCount } from '@/src/common/components/composites/CharCount';
 import { Button } from '@/src/common/components/primitives/Button';

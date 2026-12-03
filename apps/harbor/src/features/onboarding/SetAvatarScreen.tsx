@@ -1,5 +1,4 @@
 import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
 import { View } from 'react-native';
 import { Avatar } from '@/src/common/components/Avatar/Avatar';
 import { Button } from '@/src/common/components/primitives/Button';

@@ -1,5 +1,4 @@
 import type { ReactElement } from 'react';
-import { useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -15,10 +14,6 @@ import { ListEmpty } from '@/src/common/components/ListEmpty';
 import { TOPBAR_HEIGHT } from '@/src/common/components/metrics';
 import { PagerView } from '@/src/common/components/PagerView/PagerView';
 import { Text } from '@/src/common/components/primitives/Text';
-import {
-  type TabFilterOption,
-  TabFilterSheet,
-} from '@/src/common/components/tabs/TabFilterSheet';
 import { Tabs } from '@/src/common/components/tabs/Tabs';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { useTheme } from '@/src/common/theme/provider';

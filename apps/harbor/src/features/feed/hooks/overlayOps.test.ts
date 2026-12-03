@@ -16,7 +16,7 @@ jest.mock('@polycentric/react-native-sdk', () => ({
     ),
 }));
 
-import { labelsetChanged, postChanged, updatePostEntry } from './overlayOps';
+import { postChanged, updatePostEntry } from './overlayOps';
 
 const MODERATOR = 'moderatoridentity';
 const OTHER_MODERATOR = 'othermoderatoridentity';

@@ -204,7 +204,6 @@ jest.mock('./hooks/useFollowList', () => ({
 }));
 
 import { fireEvent, render } from '@testing-library/react-native';
-import * as React from 'react';
 import { useAliasResolutionStore } from '@/src/features/profile/alias/useAliasResolutionStore';
 import FollowListScreen from './FollowListScreen';
 

@@ -64,7 +64,6 @@ jest.mock('../RequestVerificationSheet', () => ({
 }));
 
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import * as React from 'react';
 import type { DecodedClaim } from '../hooks/useClaimById';
 import { ClaimVerifyActions } from './ClaimVerifyActions';
 

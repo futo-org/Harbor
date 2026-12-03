@@ -150,7 +150,6 @@ jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
 
 import type { EventKey, ServerPushResult } from '@polycentric/react-native-sdk';
 import { act, fireEvent, render } from '@testing-library/react-native';
-import * as React from 'react';
 import { useEventPushIssuesStore } from '@/src/features/core/event-push-issues/useEventPushIssuesStore';
 import { useServerFailuresStore } from '@/src/features/core/server-failures/useServerFailuresStore';
 import { useLastSyncStore } from '@/src/features/core/sync-status/useLastSyncStore';
