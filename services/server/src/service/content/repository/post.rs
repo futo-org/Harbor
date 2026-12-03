@@ -16,7 +16,7 @@ pub(super) fn add_query(
     let Post {
         text,
         reply,
-        media,
+        images,
         quote,
         links: _,
         labels: _,
@@ -137,7 +137,7 @@ pub(super) fn add_query(
         with.cte(cte);
     }
 
-    if let Some(query) = Mutation::store_media(media, content_id)? {
+    if let Some(query) = Mutation::store_image_sets(images, content_id)? {
         let mut cte = CommonTableExpression::new();
         cte.table_name("post_images").query(query);
         with.cte(cte);

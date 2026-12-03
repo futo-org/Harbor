@@ -155,7 +155,7 @@ mod tests {
                     root: None,
                     parent: Some(key("them")),
                 }),
-                media: vec![],
+                images: vec![],
                 links: vec![],
                 quote: None,
                 labels: vec![],

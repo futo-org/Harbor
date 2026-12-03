@@ -14,7 +14,7 @@ use polycentric_common::models::{
     collections,
     protos_v2::{
         Blob, Content, ContentDigest, ContentDigestType, Event, EventBundle, EventKey, Identity,
-        Image, KeyType, ListEventsFilters, ListEventsRequest, Post, PostMedia, PublicKey,
+        Image, ImageSet, KeyType, ListEventsFilters, ListEventsRequest, Post, PublicKey,
         PutEventsRequest, Report, ReportCategory, SerializedContent, SignedEvent,
         UploadBlobRequest, VectorClock, content::ContentBody,
         content_service_client::ContentServiceClient,
@@ -376,13 +376,12 @@ fn make_image_post(key: &SigningKey, identity: &str, blob: &Blob) -> (EventKey, 
     let post = Post {
         text: "moderation e2e post with image".to_string(),
         reply: None,
-        media: vec![PostMedia {
+        images: vec![ImageSet {
             images: vec![Image {
                 blob: Some(blob.clone()),
                 width: 1,
                 height: 1,
             }],
-            video: None,
         }],
         quote: None,
         links: vec![],

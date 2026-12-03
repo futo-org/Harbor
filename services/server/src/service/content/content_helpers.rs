@@ -1,7 +1,6 @@
 use polycentric_common::models::validate::Validate;
 use tonic::Status;
 
-use crate::service::content::video_codec::check_mp4_h264;
 use crate::service::proto::{Blob, ContentDigest, UploadBlobRequest};
 
 /// Pull the blob, digest, and body out of an `UploadBlobRequest`,
@@ -42,21 +41,6 @@ pub fn parse_upload_blob_request(
     digest
         .verify_against(&body)
         .map_err(|e| Status::invalid_argument(e.to_string()))?;
-
-    // Videos are required to be H.264 MP4 for the widest platform support
-    if blob.mime_type.starts_with("video/") {
-        if blob.mime_type != "video/mp4" {
-            return Err(Status::invalid_argument(format!(
-                "upload_blob: unsupported video mime type {:?}, only video/mp4 is supported",
-                blob.mime_type
-            )));
-        }
-        check_mp4_h264(&body).map_err(|err| {
-            Status::invalid_argument(format!(
-                "upload_blob: video is invalid: {err}"
-            ))
-        })?;
-    }
 
     Ok((blob, digest, body))
 }

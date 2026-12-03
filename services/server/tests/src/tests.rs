@@ -402,7 +402,7 @@ impl TestClient {
         let post = Post {
             text: text.to_owned(),
             reply: None,
-            media: Vec::new(),
+            images: Vec::new(),
             quote: None,
             links: Vec::new(),
             labels: Vec::new(),
@@ -420,7 +420,7 @@ impl TestClient {
         let post = Post {
             text: text.to_owned(),
             reply: None,
-            media: Vec::new(),
+            images: Vec::new(),
             quote: Some(post),
             links: Vec::new(),
             labels: Vec::new(),
@@ -441,7 +441,7 @@ impl TestClient {
                 root: Some(post.clone()),
                 parent: Some(post),
             }),
-            media: Vec::new(),
+            images: Vec::new(),
             quote: None,
             links: Vec::new(),
             labels: Vec::new(),
@@ -632,7 +632,7 @@ impl TestClient {
             location: None,
             labels: Vec::new(),
             all_day: false,
-            media: None,
+            image: None,
             timezone: None,
             hosts: Vec::new(),
         };
@@ -883,7 +883,7 @@ fn github_verification_claim(login: &str) -> VerificationClaim {
     VerificationClaim {
         schema: Some(schema),
         fields,
-        media: Vec::new(),
+        images: Vec::new(),
     }
 }
 
@@ -1309,7 +1309,7 @@ pub fn make_post_bundle(
         content_body: Some(ContentBody::Post(Post {
             text: text.to_string(),
             reply: None,
-            media: vec![],
+            images: vec![],
             quote: None,
             links: vec![],
             labels: vec![],
@@ -1371,7 +1371,7 @@ pub fn make_verification_claim_bundle(
                 digest: Some(schema_digest),
             }),
             fields,
-            media: Vec::new(),
+            images: Vec::new(),
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);

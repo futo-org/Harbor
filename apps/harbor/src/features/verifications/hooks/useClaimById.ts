@@ -66,7 +66,7 @@ export function decodeClaimBundle(bundle: v2.EventBundle): DecodedClaim | null {
       id: eventKeyId(ev.key),
       schemaName: schema.name,
       fields,
-      images: verificationClaim.media,
+      images: verificationClaim.images,
       identity: ev.key.identity,
       keyFingerprint: getKeyFingerprint(ev.key.signedBy) ?? '',
       sequence: ev.key.sequence,

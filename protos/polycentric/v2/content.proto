@@ -41,8 +41,8 @@ message Post {
   // Main text content of the post
   string text = 1;
   optional PostReply reply = 2;
-  // Attached images and/or videos.
-  repeated PostMedia media = 3;
+  // Multiple images
+  repeated ImageSet images = 3;
   optional EventKey quote = 4;
   // Link previews for URLs in the post text
   repeated Link links = 5;

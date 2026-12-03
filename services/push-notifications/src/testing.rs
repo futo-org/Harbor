@@ -197,7 +197,7 @@ pub fn reply_post_bundle(author: &str) -> EventBundle {
                         sequence: 1,
                     }),
                 }),
-                media: vec![],
+                images: vec![],
                 links: vec![],
                 quote: None,
                 labels: vec![],

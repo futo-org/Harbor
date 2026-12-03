@@ -24,12 +24,11 @@ impl Content {
         let mut blobs = vec![];
 
         let mut image_sets = vec![];
-        let mut media = vec![];
 
         if let Some(ref body) = self.content_body {
             match body {
                 Post(post) => {
-                    media.extend(&post.media);
+                    image_sets.extend(&post.images);
                 }
                 ProfileUpdate(update) => {
                     if let Some(ref avatar) = update.avatar {
@@ -41,10 +40,10 @@ impl Content {
                     }
                 }
                 VerificationClaim(claim) => {
-                    media.extend(&claim.media);
+                    image_sets.extend(&claim.images);
                 }
                 CalendarEvent(event) => {
-                    media.extend(&event.media);
+                    image_sets.extend(&event.image);
                 }
                 _ => {}
             }
@@ -55,13 +54,6 @@ impl Content {
                 if let Some(ref blob) = image.blob {
                     blobs.push(blob);
                 }
-            }
-        }
-
-        for media in media {
-            blobs.extend(media.images.iter().filter_map(|image| image.blob.as_ref()));
-            if let Some(blob) = media.video.as_ref().and_then(|video| video.blob.as_ref()) {
-                blobs.push(blob);
             }
         }
 
