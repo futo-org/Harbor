@@ -234,42 +234,4 @@ mod tests {
             vec!["aaa".to_string(), "bbb".to_string()]
         );
     }
-
-    /* TODO: move to integration tests, no longer possible as unit test.
-    #[tokio::test]
-    async fn set_ban_status_rejects_unauthenticated() {
-        let ctx = ctx_empty().await;
-        let request = Request::new(SetBanStatusRequest {
-            target_identity: "target".to_string(),
-            banned: true,
-        });
-        let err = set_ban_status::handle(ctx, request).await.unwrap_err();
-        assert_eq!(err.code(), Code::Unauthenticated);
-    }
-    */
-
-    #[tokio::test]
-    async fn set_ban_status_rejects_non_moderator() {
-        let ctx = ctx_moderator(false).await.test_auth(OTHER).await;
-        let RequestContext {
-            db,
-            kafka_producer,
-            auth,
-        } = ctx;
-        let ctx = RequestContext {
-            db,
-            kafka_producer,
-            auth: auth.with_public_key(PublicKey::default()),
-        };
-        let cfg = ContentFilestoreConfig::from_env().unwrap();
-        let filestore = ContentFilestore::new(cfg).await;
-        let request = SetBanStatusRequest {
-            target_identity: "target".to_string(),
-            banned: true,
-        };
-        let err = set_ban_status::handle(ctx, &filestore, request)
-            .await
-            .unwrap_err();
-        assert_eq!(err.code(), Code::PermissionDenied);
-    }
 }

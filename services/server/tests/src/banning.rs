@@ -3,9 +3,11 @@
 use std::time::Duration;
 
 use tokio::time::sleep;
+use tonic::Code;
 
 use crate::blobs::{get_blob, random_image, test_blob_upload};
 use crate::calendar::{counts, get_event, list_attendees};
+use crate::feeds::post_thread;
 use crate::search_users::expect_searched_users;
 use crate::*;
 
@@ -336,6 +338,93 @@ async fn banning_removes_calendar_events_and_rsvps() {
 // attributed_to_reaction
 // pairing session ?
 // pairing session claimer?
+
+#[tokio::test]
+async fn banning_by_non_moderator_fails() {
+    let mut client = TestClient::new().await;
+    client.submit_events().await;
+
+    let mut not_moderator = TestClient::new().await;
+    not_moderator.submit_events().await;
+
+    // Banning should fail.
+    let mut request = tonic::Request::new(SetBanStatusRequest {
+        target_identity: client.identity().to_owned(),
+        banned: true,
+    });
+    request.metadata_mut().insert(
+        "authorization",
+        not_moderator.create_auth_token().try_into().unwrap(),
+    );
+
+    let status = identity_service()
+        .await
+        .set_ban_status(request)
+        .await
+        .unwrap_err();
+    assert_eq!(status.code(), Code::PermissionDenied);
+    assert_eq!(status.message(), "not a moderator");
+
+    // Client should not be banned.
+    let text = "Am I banned?";
+    client.post_text(text, current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+    post_thread(
+        post_key.clone(),
+        &[ExpectEvent {
+            key: post_key,
+            kind: ExpectEventKind::Post { text },
+        }],
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+        ],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn banning_without_auth_fails() {
+    let mut client = TestClient::new().await;
+    client.submit_events().await;
+
+    let mut not_moderator = TestClient::new().await;
+    not_moderator.submit_events().await;
+
+    // Banning should fail.
+    let request = tonic::Request::new(SetBanStatusRequest {
+        target_identity: client.identity().to_owned(),
+        banned: true,
+    });
+    // NOTE: missing auth.
+
+    let status = identity_service()
+        .await
+        .set_ban_status(request)
+        .await
+        .unwrap_err();
+    assert_eq!(status.code(), Code::Unauthenticated);
+    assert_eq!(status.message(), "authentication required");
+
+    // Client should not be banned.
+    let text = "Am I banned?";
+    client.post_text(text, current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+    post_thread(
+        post_key.clone(),
+        &[ExpectEvent {
+            key: post_key,
+            kind: ExpectEventKind::Post { text },
+        }],
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+        ],
+    )
+    .await;
+}
 
 async fn set_ban_status(identity: &str, banned: bool) {
     let (mut moderator, guard) = TestClient::trusted_moderator().await;
