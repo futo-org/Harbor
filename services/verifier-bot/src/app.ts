@@ -29,7 +29,7 @@ import {
 } from './utility.js';
 import { OAuthVerifier, TextVerifier } from './verifier.js';
 
-import type { PolycentricClient } from '@polycentric/js-sdk';
+import type { PolycentricActor } from '@polycentric/js-sdk';
 import { createPolycentricNodeClient } from '@polycentric/node-sdk';
 
 const oauthSecrets = new Map<
@@ -100,7 +100,7 @@ function retrieveOAuthRedirect(key: string | undefined): string | undefined {
   return undefined;
 }
 
-async function loadClient(): Promise<PolycentricClient> {
+async function loadActor(): Promise<PolycentricActor> {
   // Comma-delimited list of servers.
   const servers = (
     process.env.HARBOR_VERIFIER_BOT_SERVERS || 'https://east.polycentric.dev'
@@ -123,32 +123,34 @@ async function loadClient(): Promise<PolycentricClient> {
     seedServers: servers,
   });
 
-  // First run: no identity yet — create and sync one.
-  if (!client.activeIdentityKey) {
+  let actor: PolycentricActor;
+
+  if (client.currentActor) {
+    actor = client.currentActor;
+  } else {
+    // First run: no identity yet — create and sync one.
     console.log('Creating new bot identity');
-    await createIdentity(client);
+    actor = await createIdentity(client);
   }
 
   try {
-    await client.sync();
+    await actor.sync();
   } catch (e) {
     console.warn('Initial sync failed:', e);
   }
 
-  return client;
+  return actor;
 }
 
 (async () => {
-  const client = await loadClient();
+  const actor = await loadActor();
   console.log(
-    `Identity loaded (identityKey: ${
-      client.activeIdentityKey
-    }, key: ${Buffer.from(
-      client.currentKeyPair?.publicKey.key ?? new Uint8Array(),
+    `Identity loaded (identityKey: ${actor.identity}, key: ${Buffer.from(
+      actor.keyPair.publicKey.key,
     ).toString('base64')})`,
   );
 
-  await ensureProfile(client);
+  await ensureProfile(actor);
 
   const app = express();
   app.use(express.json());
@@ -205,7 +207,7 @@ async function loadClient(): Promise<PolycentricClient> {
   // need this to recognise (and trust) verifications produced by this bot.
   app.get('/identity', (_req, res) => {
     try {
-      res.status(200).json({ identity: client.activeIdentityKey });
+      res.status(200).json({ identity: actor.identity });
     } catch (e: unknown) {
       const requestId: string = new ObjectId().toString();
       console.error(`[500 ERROR] (${requestId}) GET /identity \n${String(e)}`);
@@ -356,7 +358,7 @@ async function loadClient(): Promise<PolycentricClient> {
         handleBinaryOrJson,
         async (req, res) => {
           try {
-            const verifyResult = await verifier.requestVerify(client, req);
+            const verifyResult = await verifier.requestVerify(actor, req);
 
             const contentType = req.headers['content-type'];
             if (verifyResult.success) {
