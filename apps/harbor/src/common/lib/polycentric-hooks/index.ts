@@ -48,6 +48,5 @@ export type {
   ContentKind,
   ContentBodyOf,
   DecodedBundle,
-  LabelSet,
   PostLabel,
 } from './helpers';

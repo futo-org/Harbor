@@ -102,7 +102,7 @@ export type PostData = {
   labels?: PostLabel[];
 };
 
-export type { LabelSet, PostLabel } from '@polycentric/react-native-sdk';
+export type { PostLabel } from '@polycentric/react-native-sdk';
 
 const OWN_APP_ID_PREFIX = 'org.futo.polycentric';
 const GRAYJAY_APP_ID_PREFIX = 'com.futo.platformplayer';

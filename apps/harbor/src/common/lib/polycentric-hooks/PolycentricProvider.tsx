@@ -36,12 +36,6 @@ import {
 } from './context';
 import useReactions from '@/src/features/reaction/useReactions';
 
-export {
-  usePolycentric,
-  usePolycentricContext,
-  type PolycentricContextValue,
-} from './context';
-
 // Defaults for local development
 const DEFAULT_HOST = Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
 

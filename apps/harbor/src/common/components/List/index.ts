@@ -1,8 +1,2 @@
 export { List } from './List';
-export type {
-  FlashListProps,
-  ListProps,
-  ListRef,
-  ListRenderItem,
-  ListRenderItemInfo,
-} from './types';
+export type { ListProps, ListRef, ListRenderItem } from './types';
