@@ -97,6 +97,7 @@ mod m20261124_000001_relax_identity_fixing_checks;
 mod m20261124_000002_add_calendar_tables;
 mod m20261125_000001_add_calendar_event_columns;
 mod m20261127_000001_identity_audit_log_by_column;
+mod m20261203_000001_profile_identity_index;
 
 mod old_entity;
 
@@ -203,6 +204,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261124_000002_add_calendar_tables::Migration),
             Box::new(m20261125_000001_add_calendar_event_columns::Migration),
             Box::new(m20261127_000001_identity_audit_log_by_column::Migration),
+            Box::new(m20261203_000001_profile_identity_index::Migration),
         ]
     }
 }
