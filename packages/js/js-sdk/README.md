@@ -12,11 +12,6 @@ packages under the `@polycentric` namespace:
 - `@polycentric/js-datastore-sqlite`
 - `@polycentric/js-datastore-postgres`
 
-## Protobuf types
-
-`src/proto/` is generated. Do not edit it. Note that the current definitions are under `v2`
-namespace; the legacy `polycentric.proto` types are under `v1`.
-
 ## Docs
 See our docs for more info:
 
