@@ -240,7 +240,7 @@ async function publishClaim(
           },
         },
         fields: fieldBytes,
-        images: [],
+        media: [],
       },
     },
   });
