@@ -82,7 +82,7 @@ export async function createIdentity(
   });
 
   await client.loginManager.finishSignup(login);
-  await client.loginAs(login);
+  await client.loginAs(actor);
 
   // Push errors are currently swallowed
   await actor.sync(SyncStrategy.PARTIAL_PUSH);
