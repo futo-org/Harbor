@@ -8,6 +8,7 @@
 use std::sync::Arc;
 use tonic::{Request, Response, Status};
 
+use crate::service::content::content_filestore::ContentFilestore;
 use crate::service::context::ServiceContext;
 use crate::service::proto::identity_service_server::{
     IdentityService, IdentityServiceServer,
@@ -27,6 +28,7 @@ pub mod set_ban_status;
 
 pub struct IdentityServiceImpl {
     ctx: Arc<ServiceContext>,
+    filestore: ContentFilestore,
 }
 
 #[tonic::async_trait]
@@ -47,7 +49,8 @@ impl IdentityService for IdentityServiceImpl {
     ) -> Result<Response<SetBanStatusResponse>, Status> {
         let ctx = self.ctx.authenticted_rw2(&request).await?;
         Ok(Response::new(
-            set_ban_status::handle(ctx, request.into_inner()).await?,
+            set_ban_status::handle(ctx, &self.filestore, request.into_inner())
+                .await?,
         ))
     }
 
@@ -85,8 +88,9 @@ impl IdentityService for IdentityServiceImpl {
 /// Creates the identity gRPC service.
 pub fn build_identity_service(
     ctx: Arc<ServiceContext>,
+    filestore: ContentFilestore,
 ) -> IdentityServiceServer<IdentityServiceImpl> {
-    IdentityServiceServer::new(IdentityServiceImpl { ctx })
+    IdentityServiceServer::new(IdentityServiceImpl { ctx, filestore })
 }
 
 #[cfg(test)]
@@ -97,6 +101,7 @@ mod tests {
     use sea_orm::{DbBackend, MockDatabase};
     use tonic::Code;
 
+    use crate::service::content::content_filestore::ContentFilestoreConfig;
     use crate::service::context::RequestContext;
     use crate::service::verifications::rpc::common::tests::ctx;
 
@@ -256,11 +261,15 @@ mod tests {
             kafka_producer,
             auth: auth.with_public_key(PublicKey::default()),
         };
+        let cfg = ContentFilestoreConfig::from_env().unwrap();
+        let filestore = ContentFilestore::new(cfg).await;
         let request = SetBanStatusRequest {
             target_identity: "target".to_string(),
             banned: true,
         };
-        let err = set_ban_status::handle(ctx, request).await.unwrap_err();
+        let err = set_ban_status::handle(ctx, &filestore, request)
+            .await
+            .unwrap_err();
         assert_eq!(err.code(), Code::PermissionDenied);
     }
 }

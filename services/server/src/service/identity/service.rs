@@ -10,7 +10,7 @@ use sea_orm::{DbErr, RuntimeErr};
 use tonic::Status;
 
 use crate::data::EventWithContentRow;
-use crate::db::{Connection, DbConn};
+use crate::db::{AdvisoryLock, Connection, DbConn};
 use crate::service::content::content_filestore::ContentFilestore;
 use crate::service::context::RequestContext;
 use crate::service::events::TargetEventKey;
@@ -33,30 +33,78 @@ const ERASE_BATCH: u64 = 100;
 /// audit log. One of them must be `Some`.
 pub async fn erase_identity(
     db: &mut DbConn,
-    filestore: Option<&ContentFilestore>,
+    filestore: &ContentFilestore,
     identity: &str,
     by: PerformedBy,
     dry_run: bool,
-) -> Result<Erased, DbErr> {
+    force_lock: bool,
+) -> Result<Option<Erased>, DbErr> {
+    let start = Instant::now();
+
+    let mut tx = match db.begin().await {
+        Ok(tx) => tx,
+        Err(error) => {
+            tracing::warn!(%error, "failed to start transaction");
+            return Err(error);
+        }
+    };
+
+    let lock = AdvisoryLock::identity_erase(&identity);
+    match lock.try_lock(&mut tx).await {
+        Ok(true) => {}
+        Ok(false) if force_lock => match lock.lock(&mut tx).await {
+            Ok(()) => {}
+            Err(error) => {
+                tracing::warn!(%error, identity, "failed to acquire identity erase lock");
+                if let Err(error) = tx.rollback().await {
+                    tracing::warn!(%error, "failed to abort transaction");
+                }
+                return Err(error);
+            }
+        },
+        Ok(false) => {
+            tracing::debug!(
+                identity,
+                "identity erase lock is locked for identity, skipping"
+            );
+            if let Err(error) = tx.rollback().await {
+                tracing::warn!(%error, "failed to abort transaction");
+            }
+            return Ok(None);
+        }
+        Err(error) => {
+            tracing::warn!(%error, identity, "failed to acquire identity erase lock");
+            if let Err(error) = tx.rollback().await {
+                tracing::warn!(%error, "failed to abort transaction");
+            }
+            return Err(error);
+        }
+    };
+
+    // Main events and blobs.
     let mut total = Erased::default();
-    let mut tx = db.begin().await?;
     loop {
         let started = Instant::now();
         let mut run = async || {
-            let batch = IdentityMutation::erase_events_batch(
-                &mut tx,
-                identity,
-                ERASE_BATCH,
-            )
-            .await?;
-            if !dry_run {
-                tx.commit_and_chain().await?;
-            }
-            Ok(batch)
+            IdentityMutation::erase_events_batch(&mut tx, identity, ERASE_BATCH)
+                .await
         };
-        let batch = retry_deadlocks_inline!(run);
+        let batch = match retry_deadlocks_inline!(run) {
+            Ok(batch) => batch,
+            Err(error) => {
+                tracing::warn!(%error, identity, "failed erase batch of events");
+                if let Err(error) = tx.rollback().await {
+                    tracing::warn!(%error, "failed to abort transaction");
+                }
+                return Err(error);
+            }
+        };
 
-        delete_blobs(filestore, &batch.blobs).await;
+        if !dry_run {
+            delete_blobs(Some(filestore), &batch.blobs).await;
+            tx.commit_and_chain().await?;
+        }
+
         total.events += batch.erased.events;
         total.content += batch.erased.content;
         total.blobs += batch.erased.blobs;
@@ -76,31 +124,66 @@ pub async fn erase_identity(
 
     if dry_run {
         tx.rollback().await?;
-        return Ok(total);
-    } else {
-        tx.commit().await?;
+        return Ok(Some(total));
     }
 
+    // Derived data (such as the cache tables).
     let mut run = async || {
-        let mut tx = db.begin().await?;
-        IdentityMutation::erase_derived(&mut tx, &[identity.to_string()])
-            .await?;
-        IdentityMutation::delete_identity_document(&mut tx, identity).await?;
-        tx.commit().await
+        IdentityMutation::erase_derived(&mut tx, &[identity.to_string()]).await
     };
-    retry_deadlocks_inline!(run);
+    match retry_deadlocks_inline!(run) {
+        Ok(()) => {}
+        Err(error) => {
+            tracing::warn!(%error, identity, "failed erase derived data for identity");
+            if let Err(error) = tx.rollback().await {
+                tracing::warn!(%error, "failed to abort transaction");
+            }
+            return Err(error);
+        }
+    }
+    if let Err(error) = tx.commit_and_chain().await {
+        tracing::warn!(%error, %identity, "failed to commit erasing of derived data for identity");
+        return Err(error);
+    }
 
+    // Identity document.
+    let mut run = async || {
+        IdentityMutation::delete_identity_document(&mut tx, identity).await
+    };
+    match retry_deadlocks_inline!(run) {
+        Ok(()) => {}
+        Err(error) => {
+            tracing::warn!(%error, identity, "failed erase identity document");
+            if let Err(error) = tx.rollback().await {
+                tracing::warn!(%error, "failed to abort transaction");
+            }
+            return Err(error);
+        }
+    }
+    if let Err(error) = tx.commit_and_chain().await {
+        tracing::warn!(%error, %identity, "failed to commit erasing of identity document");
+        return Err(error);
+    }
+
+    // Update audit log.
     if total.events + total.content + total.blobs != 0 {
         IdentityMutation::audit_action(
-            db,
+            &mut tx,
             identity.to_owned(),
             identity_audit_log::Action::DataRemoved,
             by,
         )
         .await?;
     }
+    if let Err(error) = tx.commit().await {
+        tracing::warn!(%error, %identity, "failed to commit identity audito log");
+        return Err(error);
+    }
 
-    Ok(total)
+    let elapsed = start.elapsed();
+    tracing::info!(%identity, num_events = %total.events, num_content = %total.content, num_blobs = %total.blobs, ?elapsed, "erased identity");
+
+    Ok(Some(total))
 }
 
 /// Erases one event and the content only it used. Blobs are left, as with
@@ -119,7 +202,7 @@ pub async fn erase_event(
         tx.commit().await?;
         Ok(batch)
     };
-    let batch = retry_deadlocks_inline!(run);
+    let batch = retry_deadlocks_inline!(run)?;
     Ok(batch.erased)
 }
 
@@ -211,14 +294,14 @@ macro_rules! retry_deadlocks_inline {
         let mut attempt = 0;
         loop {
             match $run().await {
-                Ok(ok) => break ok,
+                Ok(ok) => break Ok(ok),
                 Err(err) if attempt < DEADLOCK_RETRIES && is_deadlock(&err) => {
                     attempt += 1;
                     tracing::warn!(attempt, "deadlock detected, retrying");
                     tokio::time::sleep(Duration::from_secs(u64::from(attempt)))
                         .await;
                 }
-                Err(err) => return Err(err),
+                Err(err) => break Err(err),
             }
         }
     }};

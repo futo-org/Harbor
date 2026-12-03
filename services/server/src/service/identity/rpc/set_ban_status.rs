@@ -5,6 +5,7 @@
 
 use tonic::Status;
 
+use crate::service::content::content_filestore::ContentFilestore;
 use crate::service::context::{AuthenticatedIdentity, RequestContext};
 use crate::service::identity::repository;
 use crate::service::identity::rpc::common::require_moderator;
@@ -41,13 +42,14 @@ pub async fn handle(
     if req.banned {
         erase_identity(
             &mut ctx.db,
-            None,
+            filestore,
             &req.target_identity,
             PerformedBy::Identity {
                 identity: moderator.identity.clone(),
                 public_key: moderator.public_key.to_string(),
             },
             false, /* Dry run. */
+            true,  /* Force locking. */
         )
         .await
         .map_err(|e| {

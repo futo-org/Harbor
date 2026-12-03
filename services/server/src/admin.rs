@@ -72,13 +72,15 @@ pub async fn delete_events(args: Vec<String>) {
         .expect("failed to delete events"),
         None => identity_service::erase_identity(
             &mut db,
-            filestore.as_ref(),
+            filestore.as_ref().unwrap(),
             &identities[0],
             identity_service::PerformedBy::AdminCli,
             !yes, /* Dry run. */
+            true, /* Force lock. */
         )
         .await
-        .expect("failed to delete events"),
+        .expect("failed to delete events")
+        .unwrap(),
     };
     println!(
         "deleted {} events, {} orphaned content rows and {} blobs across {} identities",

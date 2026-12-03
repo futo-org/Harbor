@@ -6,12 +6,11 @@ use std::time::{Duration, Instant};
 
 use sea_orm::DatabaseConnection;
 use tokio::sync::Semaphore;
-use tokio_util::either::Either;
 
 use crate::ContentFilestore;
 use crate::config;
 use crate::cron::Cron;
-use crate::db::{AdvisoryLock, DbConn};
+use crate::db::DbConn;
 use crate::service::identity::repository;
 use crate::service::identity::service::{PerformedBy, erase_identity};
 
@@ -83,10 +82,9 @@ async fn prune_identity(
     // Get a permit before we start to limit the amount of database connections
     // used.
     let _permit = concurrency.acquire().await.unwrap();
-
     tracing::debug!(%identity, permit_acquire_duration = ?start.elapsed(), "pruning identity");
-    let start = Instant::now();
-    let db = match DbConn::from_pool(&db).await {
+
+    let mut db = match DbConn::from_pool(&db).await {
         Ok(db) => db,
         Err(error) => {
             tracing::warn!(%error, %identity, "failed acquire database connection for pruning identity");
@@ -94,46 +92,17 @@ async fn prune_identity(
         }
     };
 
-    let mut db = match AdvisoryLock::identity_prune(&identity)
-        .try_session_lock(db)
-        .await
-    {
-        Ok(Either::Left(db)) => db,
-        Ok(Either::Right(db)) => {
-            drop(db);
-            tracing::debug!(
-                identity,
-                "identity prune lock is locked for identity, skipping"
-            );
-            return;
-        }
-        Err((db, error)) => {
-            drop(db);
-            tracing::debug!(%error, identity, "failed to acquire identity prune lock");
-            return;
-        }
-    };
-
     let result = erase_identity(
         &mut db,
-        Some(&filestore),
+        &filestore,
         &identity,
         PerformedBy::System,
         dry_run,
+        false, /* Force lock. */
     )
     .await;
-    let erased = match result {
-        Ok(erased) => erased,
-        Err(error) => {
-            tracing::warn!(%error, %identity, "failed prune identity");
-            return;
-        }
-    };
-
-    if let Err(error) = db.unlock().await {
-        tracing::warn!(%error, %identity, "failed to unlock prune identity lock");
-        // NOTE: continue to log below.
+    if let Err(error) = result {
+        tracing::warn!(%error, %identity, "failed to prune identity");
+        return;
     }
-    let elapsed = start.elapsed();
-    tracing::info!(%identity, num_events = %erased.events, num_content = %erased.content, num_blobs = %erased.blobs, ?elapsed, "pruned identity");
 }

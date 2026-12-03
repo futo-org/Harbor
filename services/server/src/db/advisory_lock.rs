@@ -13,11 +13,12 @@ use crate::db::{Connection, DbConn, DbTx};
 /// All advisory locks share one key space, so every key is created here: the
 /// kind in the low 32 bits and, for per-identity locks, a hash of the
 /// identity in the high 32 bits.
+#[derive(Copy, Clone)]
 pub(crate) struct AdvisoryLock(i64);
 
 const GRAVITY: i8 = 1;
 const BLOB_PRUNE: i8 = 2;
-const IDENTITY_PRUNE: i8 = 3;
+const IDENTITY_ERASE: i8 = 3;
 const IDENTITY_DOCUMENT: i8 = 4;
 
 impl AdvisoryLock {
@@ -29,8 +30,9 @@ impl AdvisoryLock {
         AdvisoryLock(BLOB_PRUNE as i64)
     }
 
-    pub(crate) fn identity_prune(identity: &str) -> AdvisoryLock {
-        AdvisoryLock(identity_lock_key(IDENTITY_PRUNE, identity))
+    /// Lock for erasing `identity`.
+    pub(crate) fn identity_erase(identity: &str) -> AdvisoryLock {
+        AdvisoryLock(identity_lock_key(IDENTITY_ERASE, identity))
     }
 
     /// Lock for writes to `identity`'s document and event proofs.
