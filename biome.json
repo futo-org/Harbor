@@ -70,6 +70,11 @@
       "linter": {
         "rules": { "correctness": { "noComponentHookFactories": "off" } }
       }
+    },
+    {
+      "includes": ["apps/harbor/**", "!apps/harbor/app/**"],
+      "linter": { "rules": { "performance": { "noBarrelFile": "error" } } },
+      "plugins": ["./apps/harbor/biome-plugins/no-reexport-imports.grit"]
     }
   ],
   "plugins": [
