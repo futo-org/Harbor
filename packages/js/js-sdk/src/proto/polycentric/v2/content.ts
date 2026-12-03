@@ -13,9 +13,8 @@ import { reflectionMergePartial } from "@protobuf-ts/runtime";
 import { MessageType } from "@protobuf-ts/runtime";
 import { Blob } from "./media";
 import { ContentDigest } from "./common";
-import { ImageSet } from "./media";
 import { EventKey } from "./event_key";
-import { PostMedia } from "./media";
+import { ImageSet } from "./media";
 import { CalendarEventRsvp } from "./calendar";
 import { CalendarEvent } from "./calendar";
 import { VerificationTarget } from "./verifications";
@@ -161,11 +160,11 @@ export interface Post {
      */
     reply?: PostReply;
     /**
-     * Attached images and/or videos.
+     * Multiple images
      *
-     * @generated from protobuf field: repeated polycentric.v2.PostMedia media = 3
+     * @generated from protobuf field: repeated polycentric.v2.ImageSet images = 3
      */
-    media: PostMedia[];
+    images: ImageSet[];
     /**
      * @generated from protobuf field: optional polycentric.v2.EventKey quote = 4
      */
@@ -789,7 +788,7 @@ class Post$Type extends MessageType<Post> {
         super("polycentric.v2.Post", [
             { no: 1, name: "text", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
             { no: 2, name: "reply", kind: "message", T: () => PostReply },
-            { no: 3, name: "media", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => PostMedia },
+            { no: 3, name: "images", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => ImageSet },
             { no: 4, name: "quote", kind: "message", T: () => EventKey },
             { no: 5, name: "links", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => Link },
             { no: 6, name: "labels", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ },
@@ -799,7 +798,7 @@ class Post$Type extends MessageType<Post> {
     create(value?: PartialMessage<Post>): Post {
         const message = globalThis.Object.create((this.messagePrototype!));
         message.text = "";
-        message.media = [];
+        message.images = [];
         message.links = [];
         message.labels = [];
         message.attributedTo = [];
@@ -818,8 +817,8 @@ class Post$Type extends MessageType<Post> {
                 case /* optional polycentric.v2.PostReply reply */ 2:
                     message.reply = PostReply.internalBinaryRead(reader, reader.uint32(), options, message.reply);
                     break;
-                case /* repeated polycentric.v2.PostMedia media */ 3:
-                    message.media.push(PostMedia.internalBinaryRead(reader, reader.uint32(), options));
+                case /* repeated polycentric.v2.ImageSet images */ 3:
+                    message.images.push(ImageSet.internalBinaryRead(reader, reader.uint32(), options));
                     break;
                 case /* optional polycentric.v2.EventKey quote */ 4:
                     message.quote = EventKey.internalBinaryRead(reader, reader.uint32(), options, message.quote);
@@ -851,9 +850,9 @@ class Post$Type extends MessageType<Post> {
         /* optional polycentric.v2.PostReply reply = 2; */
         if (message.reply)
             PostReply.internalBinaryWrite(message.reply, writer.tag(2, WireType.LengthDelimited).fork(), options).join();
-        /* repeated polycentric.v2.PostMedia media = 3; */
-        for (let i = 0; i < message.media.length; i++)
-            PostMedia.internalBinaryWrite(message.media[i], writer.tag(3, WireType.LengthDelimited).fork(), options).join();
+        /* repeated polycentric.v2.ImageSet images = 3; */
+        for (let i = 0; i < message.images.length; i++)
+            ImageSet.internalBinaryWrite(message.images[i], writer.tag(3, WireType.LengthDelimited).fork(), options).join();
         /* optional polycentric.v2.EventKey quote = 4; */
         if (message.quote)
             EventKey.internalBinaryWrite(message.quote, writer.tag(4, WireType.LengthDelimited).fork(), options).join();

@@ -215,7 +215,7 @@ export function useComposer({
           text,
           useComposerStore.getState().mentionRanges,
         ).trim(),
-        media: imageSets,
+        images: imageSets,
         links: link ? [link] : [],
         // Tag posts authored in Harbor with the client label (Post.labels).
         labels: ['harbor'],

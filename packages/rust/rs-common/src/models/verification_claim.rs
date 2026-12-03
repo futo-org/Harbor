@@ -4,7 +4,7 @@ use prost::Message;
 
 use crate::models::protos_v2::{VerificationClaim, VerificationSchema};
 use crate::models::validate::{self, SliceConfig, SliceError, StringConfig, StringError, Validate};
-use crate::models::{post_media, serialized_verification_schema, verification_schema};
+use crate::models::{image_set, serialized_verification_schema, verification_schema};
 
 impl Validate for VerificationClaim {
     type Error = ValidationError;
@@ -16,7 +16,7 @@ impl Validate for VerificationClaim {
         let VerificationClaim {
             schema,
             fields,
-            media,
+            images,
         } = self;
         let start_errors_len = errors.len();
         if let Some(schema) = schema.as_ref() {
@@ -86,7 +86,7 @@ impl Validate for VerificationClaim {
             }
         }
         validate::slice2(
-            media,
+            images,
             errors,
             |err| map_err(ValidationError::ImageSet(err)),
             |index, error| map_err(ValidationError::ImageSetItem { index, error }),
@@ -131,7 +131,7 @@ pub enum ValidationError {
     ImageSet(SliceError),
     ImageSetItem {
         index: u32,
-        error: post_media::ValidationError,
+        error: image_set::ValidationError,
     },
 }
 

@@ -63,7 +63,7 @@ async function loadFeed(): Promise<PostRow[]> {
       const post = content.contentBody.post;
       // Basic functionality for images in posts.
       const imageBlobUrls: string[] = [];
-      for (const set of post.media) {
+      for (const set of post.images) {
         const first = set.images[0];
         if (first?.blob?.digest) {
           const url = client.blobUrl(first.blob.digest);

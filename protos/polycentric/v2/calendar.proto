@@ -20,8 +20,8 @@ message CalendarEvent {
   repeated string labels = 7;
   // start_at / end_at are UTC midnights. Show the date only
   bool all_day = 8;
-  // Cover image or video.
-  optional PostMedia media = 9;
+  // Cover image
+  optional ImageSet image = 9;
   // Display hint only. IANA timezone of the venue, e.g. "Europe/Lisbon"
   optional string timezone = 10;
   // Hosts. Can be empty. Anyone but the creator has to accept

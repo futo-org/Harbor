@@ -109,7 +109,7 @@ impl Client {
         let post = Post {
             text: text.to_owned(),
             reply: None,
-            media: Vec::new(),
+            images: Vec::new(),
             quote: None,
             links: Vec::new(),
             labels: Vec::new(),
@@ -127,7 +127,7 @@ impl Client {
         let post = Post {
             text: text.to_owned(),
             reply: None,
-            media: Vec::new(),
+            images: Vec::new(),
             quote: Some(post),
             links: Vec::new(),
             labels: Vec::new(),
@@ -148,7 +148,7 @@ impl Client {
                 root: None,
                 parent: Some(post),
             }),
-            media: Vec::new(),
+            images: Vec::new(),
             quote: None,
             links: Vec::new(),
             labels: Vec::new(),
@@ -309,7 +309,7 @@ impl Client {
         let claim = VerificationClaim {
             schema: Some(schema),
             fields,
-            media: Vec::new(),
+            images: Vec::new(),
         };
         self.verification_claim(claim, created_at)
     }

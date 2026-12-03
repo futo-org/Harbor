@@ -22,9 +22,7 @@ import polycentric.v2.ContentDigestType
 import polycentric.v2.Image
 import polycentric.v2.ImageSet
 import polycentric.v2.Post
-import polycentric.v2.PostMedia
 import polycentric.v2.ProfileUpdate
-import polycentric.v2.Video
 
 /**
  * Client-local content logic: digest construction, blob collection, and the
@@ -45,17 +43,14 @@ class ContentManagerTest {
                 post =
                     Post(
                         text = "with images",
-                        media =
+                        images =
                             listOf(
-                                PostMedia(images = listOf(Image(blob = blob1), Image())), // image without blob
-                                PostMedia(
-                                    images = listOf(Image(blob = blob2)),
-                                    video = Video(blob = blob3),
-                                ),
+                                ImageSet(images = listOf(Image(blob = blob1), Image())), // image without blob
+                                ImageSet(images = listOf(Image(blob = blob2))),
                             ),
                     ),
             )
-        assertEquals(listOf(blob1, blob2, blob3), ContentManager.collectBlobs(post))
+        assertEquals(listOf(blob1, blob2), ContentManager.collectBlobs(post))
 
         val profile =
             Content(

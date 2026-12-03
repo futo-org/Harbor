@@ -55,8 +55,8 @@ message VerificationClaim {
   SerializedVerificationSchema schema = 1;
   // Values keyed by FieldDef.key, decoded per the schema's FieldKind.
   map<string, bytes> fields = 2;
-  // Images and videos attached to the claim, outside the schema.
-  repeated PostMedia media = 3;
+  // Images attached to the claim, outside the schema.
+  repeated ImageSet images = 3;
 }
 
 // Targets a claim at one or more identities. Separate from the claim so
