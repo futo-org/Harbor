@@ -64,7 +64,7 @@ export default function useCreateClaim() {
             verificationClaim: {
               schema: serializeSchema(schema),
               fields,
-              images,
+              media: images,
             },
           },
         });

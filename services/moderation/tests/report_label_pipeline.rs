@@ -321,7 +321,7 @@ fn make_post(key: &SigningKey, identity: &str, sequence: u64) -> (EventKey, Even
     let post = Post {
         text: format!("moderator report e2e post {sequence}"),
         reply: None,
-        images: vec![],
+        media: vec![],
         quote: None,
         links: vec![],
         labels: vec![],

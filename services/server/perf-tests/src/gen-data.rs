@@ -290,7 +290,7 @@ async fn gen_post(mut client: Client, amount: usize, reply: GenReply) {
                         parent: last.clone(),
                     }),
                 },
-                images: Vec::new(), // Vec<ImageSet>,
+                media: Vec::new(), // Vec<PostMedia>,
                 quote: if let Some(last) = last.as_ref()
                     && rand::random()
                 {
@@ -331,7 +331,7 @@ async fn gen_delete(mut client: Client, amount: usize) {
             Post {
                 text: random_string(10, 1000),
                 reply: None,
-                images: Vec::new(),
+                media: Vec::new(),
                 quote: None,
                 links: Vec::new(),
                 labels: Vec::new(),
