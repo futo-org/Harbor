@@ -300,7 +300,10 @@ pub async fn list_identity_events<A>(
         identities,
     )
     .await
-    .map_err(map_db_err)?;
+    .map_err(|error| {
+        tracing::error!(%error, "error listing identity events");
+        Status::internal("internal server error")
+    })?;
     warm_identity_cache(ctx, &rows).await;
     Ok(rows)
 }
@@ -316,7 +319,10 @@ pub async fn list_profile_events<A>(
         identities,
     )
     .await
-    .map_err(map_db_err)
+    .map_err(|error| {
+        tracing::error!(%error, "error listing profile events");
+        Status::internal("internal server error")
+    })
 }
 
 /// Pass our the identity events through to the proof cache
@@ -349,11 +355,6 @@ async fn warm_identity_cache<A>(
                 .await;
         }
     }
-}
-
-fn map_db_err(e: sea_orm::DbErr) -> Status {
-    tracing::error!(error = %e, "identity hints db error");
-    Status::internal("internal server error")
 }
 
 /// The latest valid identity document for `identity`, via the proof cache.
