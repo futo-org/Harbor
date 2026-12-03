@@ -188,18 +188,15 @@ impl From<FeedSort> for FeedOrder {
     }
 }
 
+type FeedMergeFn = Box<
+    dyn Fn(&[Vec<u8>], Option<&Vec<u8>>, &Arc<Mutex<PolycentricClient>>) -> Vec<u8> + Send + Sync,
+>;
+
 /// Merge function for every feed-RPC observable
-#[allow(clippy::type_complexity)] // It is `MergeFn`'s shape, unboxed.
-fn validated_feed_merge(
-    order: FeedOrder,
-    window_size: Option<i32>,
-) -> impl Fn(&[Vec<u8>], Option<&Vec<u8>>, &Arc<Mutex<PolycentricClient>>) -> Vec<u8>
-+ Send
-+ Sync
-+ 'static {
-    move |values, previous, client| {
+fn validated_feed_merge(order: FeedOrder, window_size: Option<i32>) -> FeedMergeFn {
+    Box::new(move |values, previous, client| {
         do_feed_merge(values, previous, client, true, order, window_size)
-    }
+    })
 }
 
 /// TODO: remove.
@@ -406,18 +403,12 @@ fn attributed_url(item: &AttributedToFeedItem) -> Option<&str> {
     }
 }
 
-#[allow(clippy::type_complexity)] // It is `MergeFn`'s shape, unboxed.
-fn attributed_to_feed_merge(
-    sort_by: Option<AttributedToSort>,
-) -> impl Fn(&[Vec<u8>], Option<&Vec<u8>>, &Arc<Mutex<PolycentricClient>>) -> Vec<u8>
-+ Send
-+ Sync
-+ 'static {
+fn attributed_to_feed_merge(sort_by: Option<AttributedToSort>) -> FeedMergeFn {
     // Items don't carry votes, so keep the server's order for `TopVotes`.
     let by_post_count = !matches!(sort_by, Some(AttributedToSort::TopVotes));
-    move |values, previous, _client| {
+    Box::new(move |values, previous, _client| {
         merge_attributed_to_feed_responses(values, previous, by_post_count)
-    }
+    })
 }
 
 /// Keep one item per target with its highest count, most posts first if

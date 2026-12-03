@@ -846,6 +846,65 @@ async fn top_attributions_by_votes_orders_urls_by_net_votes() {
 }
 
 #[tokio::test]
+async fn top_attributions_by_votes_pages_in_order() {
+    let urls: Vec<String> = (0..3)
+        .map(|_| format!("https://example.com/{}", random_string()))
+        .collect();
+
+    let now = current_timestamp();
+    let mut author = TestClient::new().await;
+    for (n, url) in urls.iter().enumerate() {
+        author.post(post_about(url, "Title", "text"), now + 1 + n as u64);
+    }
+    author.submit_events().await;
+    // `urls[0]` gets 3 upvotes, `urls[1]` 2 and `urls[2]` 1.
+    for voters in 0..3 {
+        let mut voter = TestClient::new().await;
+        for url in &urls[..urls.len() - voters] {
+            voter.thumbs_up_to(url, now + 4);
+        }
+        voter.submit_events().await;
+    }
+
+    // Wait for the stats worker to count the votes.
+    for _ in 0..100 {
+        let mut counts = Vec::new();
+        for url in &urls {
+            counts.push(attributed_to_stats(url).await.upvote_count);
+        }
+        if counts == [3, 2, 1] {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+
+    // One target per page, until ours have all been seen.
+    let mut seen = Vec::new();
+    let mut page_params = PageParams {
+        limit: Some(1),
+        ..Default::default()
+    };
+    for _ in 0..500 {
+        let (items, page_info) = attributed_to_feed(
+            SortAttributedToBy::TopVotes,
+            page_params.clone(),
+        )
+        .await;
+        assert!(items.len() <= 1, "pages hold at most `limit` targets");
+        seen.extend(items.into_iter().map(|(link, _)| link.url));
+        if urls.iter().all(|url| seen.contains(url)) || !page_info.has_next_page
+        {
+            break;
+        }
+        page_params.forward_token = Some(page_info.end_cursor);
+    }
+
+    let ours: Vec<&String> =
+        seen.iter().filter(|url| urls.contains(url)).collect();
+    assert_eq!(ours, urls.iter().collect::<Vec<_>>());
+}
+
+#[tokio::test]
 async fn top_attributions_skips_deleted_posts() {
     let url = format!("https://example.com/{}", random_string());
 
