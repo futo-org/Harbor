@@ -90,15 +90,10 @@ export const Post = memo(function Post({
 
         {shownAt ? (
           <>
-            <Text
-              variant="secondary"
-              color="muted"
-              fontWeight="bold"
-              style={Atoms.flex_shrink_0}
-            >
+            <Text color="muted" fontWeight="bold" style={Atoms.flex_shrink_0}>
               ·
             </Text>
-            <Text variant="secondary" color="muted" style={Atoms.flex_shrink_0}>
+            <Text color="muted" style={Atoms.flex_shrink_0}>
               {/* Same target as the card: on native it would only take the
                   card's press feedback. */}
               {isWeb && postRoute ? (
@@ -165,11 +160,7 @@ export const Post = memo(function Post({
             <PostMenu post={post} />
           </View>
           <View style={Atoms.gap_2xs}>{body}</View>
-          {fullTimestamp ? (
-            <Text variant="secondary" color="muted">
-              {fullTimestamp}
-            </Text>
-          ) : null}
+          {fullTimestamp ? <Text color="muted">{fullTimestamp}</Text> : null}
           <PostToolbar post={post} />
         </View>
       ) : (

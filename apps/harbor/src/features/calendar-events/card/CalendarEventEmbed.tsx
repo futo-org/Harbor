@@ -41,7 +41,7 @@ export function CalendarEventEmbed({
         theme.atoms.outline,
       ]}
     >
-      <Text variant="secondary" color="muted">
+      <Text color="muted">
         {isLoading ? 'Loading event…' : 'This event is unavailable.'}
       </Text>
     </View>

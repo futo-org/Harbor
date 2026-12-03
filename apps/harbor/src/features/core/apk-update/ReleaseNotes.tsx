@@ -50,10 +50,8 @@ export function ReleaseNotes({ notes }: { notes: string }) {
         if (bullet) {
           return (
             <View key={key} style={[Atoms.flex_row, Atoms.gap_sm, Atoms.pl_xs]}>
-              <Text variant="secondary" color="secondary">
-                {'•'}
-              </Text>
-              <Text variant="secondary" color="secondary" style={Atoms.flex_1}>
+              <Text color="secondary">{'•'}</Text>
+              <Text color="secondary" style={Atoms.flex_1}>
                 {renderInline(bullet[1])}
               </Text>
             </View>
@@ -61,7 +59,7 @@ export function ReleaseNotes({ notes }: { notes: string }) {
         }
 
         return (
-          <Text key={key} variant="secondary" color="secondary">
+          <Text key={key} color="secondary">
             {renderInline(trimmed)}
           </Text>
         );

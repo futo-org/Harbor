@@ -6,11 +6,13 @@ import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
 import {
   type PostData,
   useCurrentIdentity,
+  usePolycentric,
 } from '@/src/common/lib/polycentric-hooks';
 import { Atoms, useTheme } from '@/src/common/theme';
 import { Alert } from '@/src/common/util/Alert';
 import { View } from 'react-native';
 import { useEventInfoSheetStore } from '@/src/features/core/event-info/EventInfoSheet';
+import useBlocks from '../block/hooks/useBlocks';
 import { useReportSheetStore } from '../moderation/ReportSheet';
 import { buildPostLink } from './buildPostLink';
 import usePostActions from './hooks/usePostActions';
@@ -30,6 +32,24 @@ export default function PostMenu({ post }: PostMenuProps) {
 
   const openReportSheet = useReportSheetStore((s) => s.openFor);
   const openEventInfoSheet = useEventInfoSheetStore((s) => s.openFor);
+  const client = usePolycentric();
+  const addBlock = useBlocks((s) => s.addBlock);
+
+  const onBlockPress = () =>
+    withIdentity(() => {
+      Alert.alert(
+        'Block user?',
+        'Their posts and interactions are removed from your feeds. You can unblock them in Settings.',
+        [
+          {
+            text: 'Block',
+            onPress: () => void addBlock(client, post.identity),
+            style: 'destructive',
+          },
+          { text: 'Cancel', style: 'cancel' },
+        ],
+      );
+    });
 
   const onDeletePress = async () => {
     // Wait for confirm
@@ -75,25 +95,30 @@ export default function PostMenu({ post }: PostMenuProps) {
         {/* Copy Link */}
         <DropdownMenu.Item onPress={() => copyToClipboard(buildPostLink(post))}>
           <Icon name="copy" color="muted" size={16} />
-          <Text variant="secondary" fontWeight="bold">
-            Copy Link
-          </Text>
+          <Text fontWeight="bold">Copy Link</Text>
         </DropdownMenu.Item>
         {/* Info */}
         <DropdownMenu.Item
           onPress={() => openEventInfoSheet({ signedEvent: post.signedEvent })}
         >
           <Icon name="infoOutline" color="muted" size={16} />
-          <Text variant="secondary" fontWeight="bold">
-            Post info
-          </Text>
+          <Text fontWeight="bold">Post info</Text>
         </DropdownMenu.Item>
         {/* Delete  */}
         {isPostAuthor && (
           <DropdownMenu.Item onPress={onDeletePress}>
             <Icon name="trashBin" color="danger" size={16} />
-            <Text variant="secondary" fontWeight="bold" color="danger">
+            <Text fontWeight="bold" color="danger">
               Delete
+            </Text>
+          </DropdownMenu.Item>
+        )}
+        {/* Block */}
+        {!isPostAuthor && (
+          <DropdownMenu.Item onPress={onBlockPress}>
+            <Icon name="personRemove" color="muted" size={16} />
+            <Text variant="secondary" fontWeight="bold">
+              Block user
             </Text>
           </DropdownMenu.Item>
         )}
@@ -103,9 +128,7 @@ export default function PostMenu({ post }: PostMenuProps) {
             onPress={() => withIdentity(() => openReportSheet(post.id))}
           >
             <Icon name="flag" color="muted" size={16} />
-            <Text variant="secondary" fontWeight="bold">
-              Report
-            </Text>
+            <Text fontWeight="bold">Report</Text>
           </DropdownMenu.Item>
         )}
       </DropdownMenu.Content>

@@ -231,7 +231,7 @@ overrides:
   websocket-driver@<0.8.0: '>=0.8.0'
 
 patchedDependencies:
-  '@bsky.app/react-native-uitextview@2.7.1': 3018f282816ac3aa23987aae0ec8d9d485a9ee960e89daaa17be5ac0cfa44ffb
+  '@bsky.app/react-native-uitextview@2.7.1': 9b9fdd11d78a49d7f786a4bb31cd42c5227e6b6307c19b174c2a0541ee2adf53
   '@rn-primitives/hooks@1.5.2': d7f36dfa2e61a973ee612194f6624f4e0f3f55db652e629f1ed5e5dddd8b1b78
   expo-image-manipulator@58.0.16: 80da2ab843092e2625b0d2015c6338105b3e6c14d0e0e97bf7fbc038adc5afe2
   react-native-safe-area-context@5.10.1: 086263d8fa3b01fc14378c0bece3a7cdfbd5f937e9337b0c18863d96294ea038
@@ -264,7 +264,7 @@ importers:
     dependencies:
       '@bsky.app/react-native-uitextview':
         specifier: ^2.7.1
-        version: 2.7.1(patch_hash=3018f282816ac3aa23987aae0ec8d9d485a9ee960e89daaa17be5ac0cfa44ffb)(react-native@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
+        version: 2.7.1(patch_hash=9b9fdd11d78a49d7f786a4bb31cd42c5227e6b6307c19b174c2a0541ee2adf53)(react-native@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
       '@codeherence/react-native-header':
         specifier: ^1.0.1
         version: 1.0.1(d2946fc4321d4aca9c199cbf769df1f7)
@@ -364,6 +364,9 @@ importers:
       '@storybook/react-native':
         specifier: ^10.7.3
         version: 10.7.3(0a55d37f15f63c25b094890e195785f5)
+      '@storybook/react-native-ui':
+        specifier: ^10.7.3
+        version: 10.7.3(510c63149b3925c2e0c2a849149bff02)
       '@tanstack/react-virtual':
         specifier: ^3.14.9
         version: 3.14.28(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -15614,7 +15617,7 @@ snapshots:
       - puppeteer
       - supports-color
 
-  '@bsky.app/react-native-uitextview@2.7.1(patch_hash=3018f282816ac3aa23987aae0ec8d9d485a9ee960e89daaa17be5ac0cfa44ffb)(react-native@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)':
+  '@bsky.app/react-native-uitextview@2.7.1(patch_hash=9b9fdd11d78a49d7f786a4bb31cd42c5227e6b6307c19b174c2a0541ee2adf53)(react-native@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)':
     dependencies:
       react: 19.3.0
       react-native: 0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1)

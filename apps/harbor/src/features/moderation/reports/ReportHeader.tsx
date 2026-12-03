@@ -36,9 +36,7 @@ export function ReportHeader({
           <TimeAgo since={report.latestReportedAt} />
         </Text>
       </View>
-      {report.additionalInfo ? (
-        <Text variant="secondary">{report.additionalInfo}</Text>
-      ) : null}
+      {report.additionalInfo ? <Text>{report.additionalInfo}</Text> : null}
       <View style={[Atoms.flex_row, Atoms.items_center, Atoms.gap_xs]}>
         <Icon name="shieldAccount" size={14} color="muted" />
         <Text variant="small" color="muted">

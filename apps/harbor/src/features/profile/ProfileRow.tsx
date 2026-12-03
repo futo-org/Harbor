@@ -88,7 +88,6 @@ export function ProfileRow({
           <Username
             identity={identity}
             fallbackName={fallbackName}
-            variant="secondary"
             fontWeight="semibold"
             selectable={false}
             linkToProfile={linksPartsToProfile}

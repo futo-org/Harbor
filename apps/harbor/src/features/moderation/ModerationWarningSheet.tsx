@@ -91,7 +91,7 @@ export function ModerationWarningSheet() {
               Hidden for {names}
             </Text>
             {descriptions.map((description) => (
-              <Text key={description} variant="secondary" color="muted">
+              <Text key={description} color="muted">
                 {description}
               </Text>
             ))}
@@ -117,9 +117,9 @@ export function ModerationWarningSheet() {
                 Atoms.gap_md,
               ]}
             >
-              <Text variant="secondary" color="muted">
+              <Text color="muted">
                 Always show{' '}
-                <Text variant="secondary" color="muted" fontWeight="bold">
+                <Text color="muted" fontWeight="bold">
                   {names}
                 </Text>
               </Text>
@@ -132,7 +132,6 @@ export function ModerationWarningSheet() {
           )}
           <LinkButton
             title="Change your moderation settings"
-            variant="secondary"
             color="muted"
             fontWeight="regular"
             underlineOnHover

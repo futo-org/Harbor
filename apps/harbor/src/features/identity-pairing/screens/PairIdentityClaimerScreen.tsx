@@ -27,6 +27,7 @@ import {
 import { ActivityIndicator, View } from 'react-native';
 import { extractPairingInfo } from '@/src/features/identity-pairing/pairingCode';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';
+import { TermsAgreement } from '@/src/features/onboarding/TermsAgreement';
 import { Username } from '@/src/features/profile/Username';
 import { FetchMode, type v2 } from '@polycentric/react-native-sdk';
 import Animated from 'react-native-reanimated';
@@ -111,9 +112,7 @@ export default function PairIdentityClaimerScreen() {
         ) : (
           <>
             <PairingEmojiCard publicKey={myPublicKey} />
-            <Text variant="secondary" style={{ textAlign: 'center' }}>
-              Check your other device
-            </Text>
+            <Text style={{ textAlign: 'center' }}>Check your other device</Text>
           </>
         )}
       </View>
@@ -250,6 +249,8 @@ function ConfirmationBody({
             />
           </View>
         </View>
+        {/* A pairing link lands here without passing the login screen. */}
+        <TermsAgreement action="Pair" />
       </View>
     </View>
   );
@@ -266,7 +267,6 @@ function IssuerProfile({ identityKey }: { identityKey: string }) {
         style={{ textAlign: 'center' }}
       />
       <Text
-        variant="secondary"
         color="muted"
         selectable
         monospace

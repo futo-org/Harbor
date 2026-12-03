@@ -64,7 +64,6 @@ export const PostText = memo(function PostText({
   return (
     <>
       <Text
-        variant="secondary"
         selectable={selectable}
         accessibilityLabel={accessibilityLabel}
         {...size}
@@ -143,7 +142,6 @@ function Segment({
 
   return (
     <Text
-      variant="secondary"
       color="accent"
       fontWeight="regular"
       {...size}
