@@ -20,8 +20,7 @@ export function ExtensionSiteConsent({ canPost }: { canPost: boolean }) {
 
   return (
     <View style={styles.container}>
-      {/* skeletons */}
-      <AnywhereCard compact />
+      <AnywhereCard compact skeleton />
       <PostSkeletonList />
       {canPost ? (
         <View style={styles.composer}>
