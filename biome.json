@@ -74,7 +74,10 @@
     {
       "includes": ["apps/harbor/**", "!apps/harbor/app/**"],
       "linter": { "rules": { "performance": { "noBarrelFile": "error" } } },
-      "plugins": ["./apps/harbor/biome-plugins/no-reexport-imports.grit"]
+      "plugins": [
+        "./apps/harbor/biome-plugins/no-reexport-imports.grit",
+        "./apps/harbor/biome-plugins/no-type-reexports.grit"
+      ]
     }
   ],
   "plugins": [
