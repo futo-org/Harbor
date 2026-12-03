@@ -117,9 +117,7 @@ export default function PostMenu({ post }: PostMenuProps) {
         {!isPostAuthor && (
           <DropdownMenu.Item onPress={onBlockPress}>
             <Icon name="personRemove" color="muted" size={16} />
-            <Text variant="secondary" fontWeight="bold">
-              Block user
-            </Text>
+            <Text fontWeight="bold">Block user</Text>
           </DropdownMenu.Item>
         )}
         {/* Report */}
