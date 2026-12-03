@@ -1,17 +1,17 @@
 import {
+  COLLECTION,
+  labelsFromGetVerificationClaimResponse,
+  type PostLabel,
+  Query,
+  v2,
+} from '@polycentric/react-native-sdk';
+import { useMemo } from 'react';
+import {
   eventKeyId,
   getKeyFingerprint,
   labelMapFromSets,
 } from '@/src/common/lib/polycentric-hooks/helpers';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
-import {
-  COLLECTION,
-  type PostLabel,
-  Query,
-  labelsFromGetVerificationClaimResponse,
-  v2,
-} from '@polycentric/react-native-sdk';
-import { useMemo } from 'react';
 import { decodeFieldValue } from '../utils/schemas';
 
 export interface ClaimField {

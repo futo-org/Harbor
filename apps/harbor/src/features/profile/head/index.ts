@@ -1,6 +1,6 @@
 import { APP_NAME } from '@/src/common/constants/constants';
-import type { HeadImage } from '@/src/common/lib/head/content';
 import { type Head, plural, toDescription } from '@/src/common/lib/head';
+import type { HeadImage } from '@/src/common/lib/head/content';
 import { truncateText } from '@/src/common/util/truncateText';
 
 /** A profile, as document heads name it: on its own screens and on its content's */

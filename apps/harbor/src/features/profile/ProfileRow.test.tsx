@@ -56,7 +56,7 @@ jest.mock('./IdentityHandle', () => {
   };
 });
 
-import { render, type RenderResult } from '@testing-library/react-native';
+import { type RenderResult, render } from '@testing-library/react-native';
 import { ProfileRow } from './ProfileRow';
 
 beforeEach(() => {

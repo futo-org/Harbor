@@ -1,5 +1,3 @@
-import { shouldExtend } from '@/src/common/lib/polycentric-hooks/helpers';
-import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 import {
   Query,
   QueryStatus,
@@ -7,6 +5,8 @@ import {
   v2,
 } from '@polycentric/react-native-sdk';
 import { useMemo } from 'react';
+import { shouldExtend } from '@/src/common/lib/polycentric-hooks/helpers';
+import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 
 export type FollowListMode = 'following' | 'followers';
 

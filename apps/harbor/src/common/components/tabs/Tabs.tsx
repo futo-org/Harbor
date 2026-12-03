@@ -1,18 +1,16 @@
-import { Atoms } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
 import {
   Children,
+  type ComponentProps,
+  type ComponentPropsWithoutRef,
   createContext,
   isValidElement,
+  type ReactElement,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
   useRef,
   useState,
-  type ComponentProps,
-  type ComponentPropsWithoutRef,
-  type ReactElement,
-  type ReactNode,
 } from 'react';
 import { type LayoutChangeEvent, Pressable, View } from 'react-native';
 import Animated, {
@@ -20,6 +18,8 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import Icon from '../Icon';
 import { TABS_HEIGHT } from '../metrics';
 import {

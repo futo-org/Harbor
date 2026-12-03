@@ -1,7 +1,7 @@
 import {
   FlashList,
-  type FlashListRef,
   type FlashListProps,
+  type FlashListRef,
 } from '@shopify/flash-list';
 import type React from 'react';
 import {

@@ -1,8 +1,8 @@
-import { Atoms, Spacing } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
-import Icon from '@/src/common/components/Icon';
 import { router } from 'expo-router';
 import { Pressable } from 'react-native';
+import Icon from '@/src/common/components/Icon';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 
 export function TopbarSettingsButton() {
   const { theme } = useTheme();

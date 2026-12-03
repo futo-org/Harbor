@@ -1,6 +1,3 @@
-import { Atoms, Breakpoints, Spacing, ZIndex } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
-import { isBrowserExtension, isWeb } from '@/src/common/util/platform';
 import { Image } from 'expo-image';
 import { Link, usePathname } from 'expo-router';
 import {
@@ -20,24 +17,26 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import Icon from '@/src/common/components/Icon';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Breakpoints, Spacing, ZIndex } from '@/src/common/theme/tokens';
+import { isBrowserExtension, isWeb } from '@/src/common/util/platform';
+import { GetExtensionWidget } from '@/src/features/anywhere/GetExtensionWidget';
 import { IdentityFooter } from '@/src/features/core/identity/IdentityFooter';
 import {
   SignupBar,
   SignupWidget,
 } from '@/src/features/core/identity/SignupWidget';
-import { GetExtensionWidget } from '@/src/features/anywhere/GetExtensionWidget';
+import { SuggestedFollowWidget } from '@/src/features/follow/SuggestedFollowWidget';
 import { SidebarSearch } from '@/src/features/search/SidebarSearch';
 import HARBOR_LOGO from '../../assets/images/harbor-logo-256.png';
 import { openCompose, Routes } from '../../constants/routes';
 import { useCurrentIdentity } from '../../lib/polycentric-hooks/PolycentricProvider';
+import { LAYOUT_SIZES } from '../metrics';
 import { Button } from '../primitives/Button';
 import { AppFooter } from './AppFooter';
 import { VerticalNav } from './nav/VerticalNav';
 import Topbar from './Topbar';
-import { SuggestedFollowWidget } from '@/src/features/follow/SuggestedFollowWidget';
-import { LAYOUT_SIZES } from '../metrics';
 
 type MainProps = {
   children: ReactElement | ReactElement[];

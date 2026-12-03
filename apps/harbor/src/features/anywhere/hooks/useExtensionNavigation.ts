@@ -1,7 +1,7 @@
-import { safeReturnTo } from '@/src/common/constants/routes';
-import { isWeb } from '@/src/common/util/platform';
 import { type Href, router } from 'expo-router';
 import { useEffect } from 'react';
+import { safeReturnTo } from '@/src/common/constants/routes';
+import { isWeb } from '@/src/common/util/platform';
 import { NAVIGATE_MESSAGE } from '../lib/login-messages';
 
 /**

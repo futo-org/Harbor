@@ -1,12 +1,12 @@
+import type { v2 } from '@polycentric/react-native-sdk';
+import { ActivityIndicator, View } from 'react-native';
 import { Text } from '@/src/common/components/primitives/Text';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { getKeyFingerprint } from '@/src/common/lib/polycentric-hooks/helpers';
-import { Atoms } from '@/src/common/theme/tokens';
 import { useTheme } from '@/src/common/theme/provider';
-import { Post } from '@/src/features/post/Post';
+import { Atoms } from '@/src/common/theme/tokens';
 import { usePostById } from '@/src/features/post/hooks/usePostById';
-import type { v2 } from '@polycentric/react-native-sdk';
-import { ActivityIndicator, View } from 'react-native';
+import { Post } from '@/src/features/post/Post';
 
 export function useModeratedPost(target: v2.EventKey | undefined) {
   return usePostById(

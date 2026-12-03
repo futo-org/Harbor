@@ -1,13 +1,13 @@
+import { Stack } from 'expo-router';
+import { NativeTabs } from 'expo-router/native-tabs';
 import { Routes } from '@/src/common/constants/routes';
 import { useFeatureFlag } from '@/src/common/feature-flags/hooks/useFeatureFlag';
 import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
 import { useTheme } from '@/src/common/theme/provider';
+import { isWeb } from '@/src/common/util/platform';
 import useUnreadNotificationCount, {
   unreadNotificationsBadgeLabel,
 } from '@/src/features/notifications/hooks/useUnreadNotificationCount';
-import { isWeb } from '@/src/common/util/platform';
-import { Stack } from 'expo-router';
-import { NativeTabs } from 'expo-router/native-tabs';
 
 export default function TabsLayout() {
   const { theme } = useTheme();

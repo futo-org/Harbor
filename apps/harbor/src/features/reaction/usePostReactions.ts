@@ -1,3 +1,12 @@
+import {
+  COLLECTION,
+  type EventKey,
+  FetchMode,
+  Query,
+  QueryStatus,
+  v2,
+} from '@polycentric/react-native-sdk';
+import { useMemo } from 'react';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import {
   decodeBundle,
@@ -5,19 +14,10 @@ import {
   type PostData,
 } from '@/src/common/lib/polycentric-hooks/helpers';
 import {
+  type QueryKey,
   RefreshStrategy,
   useQuery,
-  type QueryKey,
 } from '@/src/common/query/hooks/useQuery';
-import {
-  COLLECTION,
-  FetchMode,
-  Query,
-  QueryStatus,
-  v2,
-  type EventKey,
-} from '@polycentric/react-native-sdk';
-import { useMemo } from 'react';
 import useReactions from './useReactions';
 
 /** Info for a single reaction event */

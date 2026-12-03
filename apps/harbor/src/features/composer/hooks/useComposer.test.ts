@@ -1,15 +1,15 @@
 import type { types } from '@polycentric/react-native-sdk';
+import * as ImagePicker from 'expo-image-picker';
 import * as React from 'react';
 import { act } from 'react';
-import TestRenderer from 'react-test-renderer';
 import { Keyboard } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
-import { processAndUploadImage } from '@/src/common/lib/images/processAndUploadImage';
+import TestRenderer from 'react-test-renderer';
 import { confirm } from '@/src/common/lib/dialogs/alert';
+import { ImageImportError } from '@/src/common/lib/images/ImageImportError';
+import { processAndUploadImage } from '@/src/common/lib/images/processAndUploadImage';
 import { usePendingShareStore } from '@/src/features/share-intake/usePendingShareStore';
 import { MAX_POST_LENGTH, useComposer } from './useComposer';
 import { useComposerStore } from './useComposerStore';
-import { ImageImportError } from '@/src/common/lib/images/ImageImportError';
 
 // --- Mocks ----------------------------------------------------------------
 

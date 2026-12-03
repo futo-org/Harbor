@@ -2,8 +2,8 @@ import { StyleSheet, useWindowDimensions } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
-  useAnimatedStyle,
   type SharedValue,
+  useAnimatedStyle,
 } from 'react-native-reanimated';
 import { useTheme } from '@/src/common/theme/provider';
 import { PINCH_CLOSE_SCALE } from '../constants';

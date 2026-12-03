@@ -1,11 +1,11 @@
-import { toast } from '@/src/common/components/toast/useToast';
-import { readImageDimensions } from '@/src/common/lib/images/loadBoundedImage';
-import { Atoms } from '@/src/common/theme/tokens';
-import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { type FileWithPath, fromEvent } from 'file-selector';
 import { type RefObject, useCallback, useEffect } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { StyleSheet, View } from 'react-native';
+import { toast } from '@/src/common/components/toast/useToast';
+import { readImageDimensions } from '@/src/common/lib/images/loadBoundedImage';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
+import { Atoms } from '@/src/common/theme/tokens';
 
 type DroppedImage = { uri: string; width: number; height: number };
 

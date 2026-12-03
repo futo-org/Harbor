@@ -1,9 +1,9 @@
+import type { PostLabel } from '@polycentric/react-native-sdk';
+import { memo, useCallback } from 'react';
+import { View } from 'react-native';
 import { ImageGrid } from '@/src/common/components/composites/ImageGrid';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { Atoms } from '@/src/common/theme/tokens';
-import { memo, useCallback } from 'react';
-import { View } from 'react-native';
-import type { PostLabel } from '@polycentric/react-native-sdk';
 import { LabelPill } from '@/src/features/moderation/LabelPill';
 import { openPostImage } from '../PostImageViewerScreen';
 import { PostText } from '../PostText';

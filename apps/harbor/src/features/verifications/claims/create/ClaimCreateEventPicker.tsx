@@ -1,8 +1,10 @@
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import Icon from '@/src/common/components/Icon';
 import { Text } from '@/src/common/components/primitives/Text';
 import { TextInput } from '@/src/common/components/primitives/TextInput';
-import Icon from '@/src/common/components/Icon';
-import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { useCalendarEvents } from '@/src/features/calendar-events/hooks/useCalendarEvents';
 import { useSearchCalendarEvents } from '@/src/features/calendar-events/hooks/useSearchCalendarEvents';
 import {
@@ -10,8 +12,6 @@ import {
   calendarEventLocationLine,
   formatCalendarEventTime,
 } from '@/src/features/calendar-events/lib/calendar-event';
-import { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
 
 type ClaimCreateEventPickerProps = {
   onSelect: (event: CalendarEventData) => void;

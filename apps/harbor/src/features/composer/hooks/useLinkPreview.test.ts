@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
-import { useLinkPreview, type UseLinkPreviewResult } from './useLinkPreview';
+import { type UseLinkPreviewResult, useLinkPreview } from './useLinkPreview';
 
 // --- Mocks ----------------------------------------------------------------
 

@@ -1,7 +1,7 @@
-import { Atoms } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
 import type { ReactNode } from 'react';
 import { type StyleProp, View, type ViewStyle } from 'react-native';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 
 // Shared pill container for toolbar chips (non-interactive). Plain content
 // gets a roomier left pad; chips with a round leading element pass `pl_xs`.

@@ -4,9 +4,9 @@
 // (bounded by the platform list; anything else is 'other').
 import {
   Counter,
+  collectDefaultMetrics,
   Gauge,
   Histogram,
-  collectDefaultMetrics,
   register,
 } from 'prom-client';
 

@@ -1,13 +1,13 @@
-import { EmojiImage } from '@/src/common/components/EmojiImage';
-import { Text } from '@/src/common/components/primitives/Text';
-import { useIsTutorialHintShown } from '@/src/common/lib/useTutorialHintsStore';
-import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
-import { useUsername } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
-import { Atoms } from '@/src/common/theme/tokens';
-import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { useMemo } from 'react';
 import { View } from 'react-native';
+import { EmojiImage } from '@/src/common/components/EmojiImage';
+import { Text } from '@/src/common/components/primitives/Text';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useUsername } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useIsTutorialHintShown } from '@/src/common/lib/useTutorialHintsStore';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
+import { Atoms } from '@/src/common/theme/tokens';
 import type { ReactionGroup } from './usePostReactions';
 import {
   countReactionsFrom,

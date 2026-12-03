@@ -1,17 +1,17 @@
-import { useMemo } from 'react';
 import {
   COLLECTION,
-  Query,
   type EventKey,
+  Query,
 } from '@polycentric/react-native-sdk';
+import { useMemo } from 'react';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
-import { useOmitLabels } from '@/src/common/settings/useOmitLabels';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
-import { type FeedHookResult, NOOP } from '../../feed/hooks/types';
+import { useOmitLabels } from '@/src/common/settings/useOmitLabels';
 import {
   threadQueryKey,
   useThreadWithOverlays,
 } from '@/src/features/feed/hooks/feedCache';
+import { type FeedHookResult, NOOP } from '../../feed/hooks/types';
 
 const DUMMY_EVENT_KEY: EventKey = {
   collection: COLLECTION.FEED,

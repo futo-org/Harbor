@@ -1,26 +1,26 @@
-import { Atoms } from '@/src/common/theme/tokens';
 import ExpoPagerView, {
-  type PageScrollStateChangedEvent,
   type PagerViewOnPageScrollEvent,
   type PagerViewOnPageSelectedEvent,
   type PagerViewRef,
+  type PageScrollStateChangedEvent,
 } from '@expo/ui/community/pager-view';
 import { useIsFocused } from 'expo-router';
 import {
   Children,
+  type ReactNode,
   useContext,
   useEffect,
   useId,
   useRef,
-  type ReactNode,
 } from 'react';
 import {
   GestureDetector,
   useNativeGesture,
 } from 'react-native-gesture-handler';
 import type { SharedValue } from 'react-native-reanimated';
-import { NavDrawerGestureContext } from '../layout/nav/drawer/lib/nav-drawer-gesture-context';
+import { Atoms } from '@/src/common/theme/tokens';
 import { useNavDrawerStore } from '../layout/nav/drawer/hooks/useNavDrawerStore';
+import { NavDrawerGestureContext } from '../layout/nav/drawer/lib/nav-drawer-gesture-context';
 import { PageActiveContext } from './PageActiveContext';
 
 export type PagerViewCoreProps<T extends string> = {

@@ -1,3 +1,5 @@
+import { router } from 'expo-router';
+import { View } from 'react-native';
 import { CharCount } from '@/src/common/components/composites/CharCount';
 import { Button } from '@/src/common/components/primitives/Button';
 import { Text } from '@/src/common/components/primitives/Text';
@@ -5,8 +7,6 @@ import { TextInput } from '@/src/common/components/primitives/TextInput';
 import { Atoms } from '@/src/common/theme/tokens';
 import { useSignup } from '@/src/features/onboarding/signup/SignupContext';
 import { MAX_BIO_LENGTH } from '@/src/features/profile/lib/decodeProfile';
-import { router } from 'expo-router';
-import { View } from 'react-native';
 
 export default function SetAboutScreen() {
   const { data, setAbout, goToNextStep } = useSignup();

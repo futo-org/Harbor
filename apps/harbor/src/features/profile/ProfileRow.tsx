@@ -1,15 +1,15 @@
-import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
-import { useCardLinkPress } from '@/src/common/lib/navigation/useCardLinkPress';
-import { Routes } from '@/src/common/constants/routes';
-import { Atoms } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
-import { isWeb } from '@/src/common/util/platform';
-import { useProfile, type ProfileHookResult } from './hooks/useProfile';
-import { IdentityHandle } from './IdentityHandle';
-import { Username } from './Username';
 import type { FetchMode } from '@polycentric/react-native-sdk';
 import type { ReactNode } from 'react';
 import { Pressable, type StyleProp, View, type ViewStyle } from 'react-native';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { Routes } from '@/src/common/constants/routes';
+import { useCardLinkPress } from '@/src/common/lib/navigation/useCardLinkPress';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
+import { type ProfileHookResult, useProfile } from './hooks/useProfile';
+import { IdentityHandle } from './IdentityHandle';
+import { Username } from './Username';
 
 /**
  * A pressable identity row: avatar, name, and alias/shortened-id subtitle,

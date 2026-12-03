@@ -1,10 +1,14 @@
+import { useCallback, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import Icon from '@/src/common/components/Icon';
 import { Text } from '@/src/common/components/primitives/Text';
 import { Routes } from '@/src/common/constants/routes';
 import { useCardLinkPress } from '@/src/common/lib/navigation/useCardLinkPress';
-import { Atoms } from '@/src/common/theme/tokens';
 import { useTheme } from '@/src/common/theme/provider';
-import { useCallback, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useLabelModeration } from '@/src/features/moderation/hooks/useLabelModeration';
+import { LabelPill } from '@/src/features/moderation/LabelPill';
+import { LabelWarnOverlay } from '@/src/features/moderation/LabelWarnOverlay';
 import type { DecodedClaim } from '../hooks/useClaimById';
 import type { ClaimVerificationStatus } from '../utils/claim-status';
 import { CLAIM_TYPES } from '../utils/forms';
@@ -13,11 +17,7 @@ import { resolveClaimTitle } from '../utils/render';
 import { ClaimAuthorLine } from './ClaimAuthorLine';
 import { ClaimMenu } from './ClaimMenu';
 import { ClaimTypeChip } from './toolbar/ClaimTypeChip';
-import { LabelPill } from '@/src/features/moderation/LabelPill';
-import { useLabelModeration } from '@/src/features/moderation/hooks/useLabelModeration';
-import { LabelWarnOverlay } from '@/src/features/moderation/LabelWarnOverlay';
 import { StatusChip } from './toolbar/StatusChip';
-import Icon from '@/src/common/components/Icon';
 
 export function ClaimListItem({
   claim,

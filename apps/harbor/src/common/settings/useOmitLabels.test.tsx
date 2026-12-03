@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
-import { useSettings } from './useSettings';
 import { useOmitLabels } from './useOmitLabels';
+import { useSettings } from './useSettings';
 
 // Test 1: useOmitLabels reads moderation preferences from the zustand store
 

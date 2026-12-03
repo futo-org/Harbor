@@ -1,10 +1,10 @@
+import { useMemo } from 'react';
+import { View } from 'react-native';
 import { ListEmpty } from '@/src/common/components/ListEmpty';
 import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
-import { Atoms } from '@/src/common/theme/tokens';
 import { useTheme } from '@/src/common/theme/provider';
-import { useMemo } from 'react';
-import { View } from 'react-native';
+import { Atoms } from '@/src/common/theme/tokens';
 import { ExtensionSignIn } from './ExtensionSignIn';
 import { ExtensionThread } from './ExtensionThread';
 import { ExtensionTopbar } from './ExtensionTopbar';

@@ -1,6 +1,6 @@
+import type { SharePayload } from 'expo-sharing';
 import { toast } from '@/src/common/components/toast/useToast';
 import { MAX_ATTACHMENTS } from '@/src/common/lib/images/useImageAttachments';
-import type { SharePayload } from 'expo-sharing';
 import { takeIncomingShare } from './takeIncomingShare';
 import { usePendingShareStore } from './usePendingShareStore';
 

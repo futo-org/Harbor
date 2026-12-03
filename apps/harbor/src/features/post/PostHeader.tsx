@@ -1,14 +1,14 @@
+import { Link } from 'expo-router';
+import { memo } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Icon from '@/src/common/components/Icon';
 import { Text } from '@/src/common/components/primitives/Text';
 import { TimeAgo } from '@/src/common/components/TimeAgo';
 import { Routes } from '@/src/common/constants/routes';
 import { useWebHover } from '@/src/common/lib/useWebHover';
-import { Atoms } from '@/src/common/theme/tokens';
 import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { Username } from '@/src/features/profile/Username';
-import Icon from '@/src/common/components/Icon';
-import { Link } from 'expo-router';
-import { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
 
 const LEFT_COL_FLEX_BASIS = 40;
 

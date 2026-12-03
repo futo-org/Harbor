@@ -1,13 +1,13 @@
-import { homeMetadata } from '@/src/features/feed/head/metadata.server';
-import { Routes } from '@/src/common/constants/routes';
-import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
-import { isWeb } from '@/src/common/util/platform';
-import ExploreScreen from '@/src/features/feed/ExploreScreen';
-import OnboardingWelcomeScreen from '@/src/features/onboarding/OnboardingWelcomeScreen';
 import type { Href } from 'expo-router';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import { Routes } from '@/src/common/constants/routes';
+import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
+import { isWeb } from '@/src/common/util/platform';
+import ExploreScreen from '@/src/features/feed/ExploreScreen';
+import { homeMetadata } from '@/src/features/feed/head/metadata.server';
+import OnboardingWelcomeScreen from '@/src/features/onboarding/OnboardingWelcomeScreen';
 
 function DismissRedirect({ href }: { href: Href }) {
   const router = useRouter();

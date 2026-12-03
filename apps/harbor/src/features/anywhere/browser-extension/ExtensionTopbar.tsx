@@ -1,12 +1,12 @@
-import HARBOR_LOGO from '@/src/common/assets/images/harbor-logo-256.png';
-import { Text } from '@/src/common/components/primitives/Text';
-import { TOPBAR_HEIGHT } from '@/src/common/components/metrics';
-import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
-import { Atoms } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
 import { Image } from 'expo-image';
 import { View } from 'react-native';
+import HARBOR_LOGO from '@/src/common/assets/images/harbor-logo-256.png';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { TOPBAR_HEIGHT } from '@/src/common/components/metrics';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 
 /** The extension's top bar: its name, and who it is signed in as. */
 export function ExtensionTopbar() {

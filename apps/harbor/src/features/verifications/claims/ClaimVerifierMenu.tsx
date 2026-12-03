@@ -1,15 +1,15 @@
-import { Text } from '@/src/common/components/primitives/Text';
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
 import DropdownMenu from '@/src/common/components/DropdownMenu';
 import Icon from '@/src/common/components/Icon';
+import { Text } from '@/src/common/components/primitives/Text';
 import { useToast } from '@/src/common/components/toast/useToast';
 import { confirm } from '@/src/common/lib/dialogs/alert';
-import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { useTheme } from '@/src/common/theme/provider';
-import { View } from 'react-native';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import type { DecodedClaim } from '../hooks/useClaimById';
 import useRemoveVerifier from '../hooks/useRemoveVerifier';
 import type { ClaimVerifier } from '../utils/claim-status';
-import type { ReactNode } from 'react';
 
 export function ClaimVerifierMenu({
   statusText,

@@ -1,8 +1,8 @@
+import { View } from 'react-native';
 import { Button } from '@/src/common/components/primitives/Button';
 import { Text } from '@/src/common/components/primitives/Text';
 import { useToast } from '@/src/common/components/toast/useToast';
 import { Atoms } from '@/src/common/theme/tokens';
-import { View } from 'react-native';
 import type { ClaimRef } from '../../hooks/useCreateClaim';
 import useOAuthVerifyPlatformClaim from '../../hooks/useOAuthVerifyPlatformClaim';
 import type { Platform } from '../../utils/platforms';

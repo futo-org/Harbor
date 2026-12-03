@@ -1,13 +1,13 @@
-import { Button } from '@/src/common/components/primitives/Button';
-import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
-import { Text } from '@/src/common/components/primitives/Text';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
-import { Atoms } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
-import { useOnboardingLinks } from '@/src/features/onboarding/hooks/useOnboardingLinks';
-import { Username } from '@/src/features/profile/Username';
 import { router } from 'expo-router';
 import { View } from 'react-native';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useOnboardingLinks } from '@/src/features/onboarding/hooks/useOnboardingLinks';
+import { Username } from '@/src/features/profile/Username';
 
 export default function LoginSuccessScreen({
   title,

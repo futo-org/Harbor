@@ -1,7 +1,7 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
-import { useQuery } from '@/src/common/query/hooks/useQuery';
 import { decodeStatusByServer, Query } from '@polycentric/react-native-sdk';
 import { useMemo } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { useQuery } from '@/src/common/query/hooks/useQuery';
 
 export type ModerationStatus = {
   // True while the IsModerator fan-out is in flight (including the first

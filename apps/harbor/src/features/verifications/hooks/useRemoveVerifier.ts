@@ -1,12 +1,12 @@
+import { COLLECTION, SyncStrategy, v2 } from '@polycentric/react-native-sdk';
+import { useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import {
   type DecodedBundle,
   decodeBundle,
   eventKeyId,
 } from '@/src/common/lib/polycentric-hooks/helpers';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
-import { COLLECTION, SyncStrategy, v2 } from '@polycentric/react-native-sdk';
-import { useState } from 'react';
 import type { DecodedClaim } from './useClaimById';
 
 type Client = ReturnType<typeof usePolycentric>;

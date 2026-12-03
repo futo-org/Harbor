@@ -1,41 +1,41 @@
-import { DEFAULT_IDENTITY_NAME } from '@/src/common/constants/constants';
-import { publicEnv } from '@/src/common/util/env';
-import useBlocks from '@/src/features/block/hooks/useBlocks';
-import useFollows from '@/src/features/follow/hooks/useFollows';
-import useReposts from '@/src/features/post/hooks/useReposts';
-import { useProfile } from '@/src/features/profile/hooks/useProfile';
-import { showPushIssueToasts } from '@/src/features/core/event-push-issues/pushIssueToasts';
-import { useEventPushIssuesStore } from '@/src/features/core/event-push-issues/useEventPushIssuesStore';
-import { useServerFailuresStore } from '@/src/features/core/server-failures/useServerFailuresStore';
-import { useLastSyncStore } from '@/src/features/core/sync-status/useLastSyncStore';
 import {
-  type PolycentricClient,
   createPolycentricClient,
+  FetchMode,
   type IdentityState,
+  type PolycentricClient,
   type ServerPushResult,
   v2,
-  FetchMode,
 } from '@polycentric/react-native-sdk';
-import { HARBOR_APPLICATION } from '@/src/common/util/application';
+import * as SplashScreen from 'expo-splash-screen';
 import {
+  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
   useState,
-  type ReactNode,
 } from 'react';
-import * as SplashScreen from 'expo-splash-screen';
 import { Platform, Text, View } from 'react-native';
-import { Atoms } from '../../theme/tokens';
+import { DEFAULT_IDENTITY_NAME } from '@/src/common/constants/constants';
+import { HARBOR_APPLICATION } from '@/src/common/util/application';
+import { publicEnv } from '@/src/common/util/env';
+import useBlocks from '@/src/features/block/hooks/useBlocks';
+import { showPushIssueToasts } from '@/src/features/core/event-push-issues/pushIssueToasts';
+import { useEventPushIssuesStore } from '@/src/features/core/event-push-issues/useEventPushIssuesStore';
+import { useServerFailuresStore } from '@/src/features/core/server-failures/useServerFailuresStore';
+import { useLastSyncStore } from '@/src/features/core/sync-status/useLastSyncStore';
+import useFollows from '@/src/features/follow/hooks/useFollows';
+import useReposts from '@/src/features/post/hooks/useReposts';
+import { useProfile } from '@/src/features/profile/hooks/useProfile';
+import useReactions from '@/src/features/reaction/useReactions';
 import { useTheme } from '../../theme/provider';
+import { Atoms } from '../../theme/tokens';
 import { registerForPushNotifications } from '../notifications/registerPushToken';
 import { useNotificationNavigation } from '../notifications/useNotificationNavigation';
 import {
   PolycentricContext,
-  usePolycentricContext,
   type PolycentricContextValue,
+  usePolycentricContext,
 } from './context';
-import useReactions from '@/src/features/reaction/useReactions';
 
 // Defaults for local development
 const DEFAULT_HOST = Platform.OS === 'android' ? '10.0.2.2' : 'localhost';

@@ -6,11 +6,11 @@ import {
 } from '@tanstack/react-virtual';
 import { useIsFocused } from 'expo-router';
 import {
+  type RefObject,
   useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
-  type RefObject,
 } from 'react';
 
 const ESTIMATED_ITEM_HEIGHT = 150;

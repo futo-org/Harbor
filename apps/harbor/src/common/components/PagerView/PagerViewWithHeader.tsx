@@ -1,15 +1,9 @@
-import { TABS_HEIGHT } from '@/src/common/components/metrics';
 import {
-  type ForwardedScrollable,
-  ScrollForwarder,
-} from '@/src/common/components/ScrollForwarder';
-import { Atoms, ZIndex } from '@/src/common/theme/tokens';
-import {
+  type ReactNode,
   useCallback,
   useEffect,
   useRef,
   useState,
-  type ReactNode,
 } from 'react';
 import { type LayoutChangeEvent, View } from 'react-native';
 import Animated, {
@@ -18,6 +12,12 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { TABS_HEIGHT } from '@/src/common/components/metrics';
+import {
+  type ForwardedScrollable,
+  ScrollForwarder,
+} from '@/src/common/components/ScrollForwarder';
+import { Atoms, ZIndex } from '@/src/common/theme/tokens';
 import { PagerViewCore } from './PagerViewCore';
 import type { PagerViewWithHeaderProps } from './types';
 

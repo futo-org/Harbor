@@ -1,18 +1,3 @@
-import { Text } from '@/src/common/components/primitives/Text';
-import Icon from '@/src/common/components/Icon';
-import { Sheet } from '@/src/common/components/sheet/Sheet';
-import { toast } from '@/src/common/components/toast/useToast';
-import {
-  bytesToHex,
-  publicKeyToString,
-} from '@/src/common/lib/polycentric-hooks/helpers';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
-import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
-import { Atoms } from '@/src/common/theme/tokens';
-import type { Theme } from '@/src/common/theme/themes';
-import { useTheme } from '@/src/common/theme/provider';
-import { isWeb } from '@/src/common/util/platform';
-import { useIdentityState } from '@/src/features/profile/hooks/useIdentityState';
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { bytesEqual, COLLECTION, v2 } from '@polycentric/react-native-sdk';
 import { type ComponentProps, useEffect, useMemo, useState } from 'react';
@@ -23,6 +8,22 @@ import {
   type TextStyle,
   View,
 } from 'react-native';
+import { create } from 'zustand';
+import Icon from '@/src/common/components/Icon';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { toast } from '@/src/common/components/toast/useToast';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import {
+  bytesToHex,
+  publicKeyToString,
+} from '@/src/common/lib/polycentric-hooks/helpers';
+import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
+import { useTheme } from '@/src/common/theme/provider';
+import type { Theme } from '@/src/common/theme/themes';
+import { Atoms } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
+import { useIdentityState } from '@/src/features/profile/hooks/useIdentityState';
 import {
   decodeEvent,
   type EventLookup,
@@ -33,7 +34,6 @@ import {
   tryOrNull,
   useSignedEvent,
 } from './useSignedEvent';
-import { create } from 'zustand';
 
 const MONO: TextStyle = { fontFamily: 'monospace' };
 

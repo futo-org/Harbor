@@ -1,8 +1,8 @@
-import { Text } from '@/src/common/components/primitives/Text';
-import { Atoms } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
 import { Children, Fragment, isValidElement } from 'react';
 import { View } from 'react-native';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 
 interface ListItemGroupProps {
   label?: string;

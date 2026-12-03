@@ -1,11 +1,11 @@
-import Icon from '@/src/common/components/Icon';
-import { Atoms, Spacing, typography } from '@/src/common/theme/tokens';
-import { THEME_PREFERENCE_OPTIONS } from '@/src/common/theme/themePreferenceOptions';
-import { useTheme } from '@/src/common/theme/provider';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { type ExternalPathString, type Href, Link } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { Pressable, View } from 'react-native';
+import Icon from '@/src/common/components/Icon';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
+import { THEME_PREFERENCE_OPTIONS } from '@/src/common/theme/themePreferenceOptions';
+import { Atoms, Spacing, typography } from '@/src/common/theme/tokens';
 import {
   CONTENT_POLICY_URL,
   DOCS_URL,

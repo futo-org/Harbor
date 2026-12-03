@@ -1,10 +1,10 @@
+import { type Href, useLocalSearchParams } from 'expo-router';
+import { useCallback } from 'react';
 import {
   RETURN_TO_PARAM,
   Routes,
   safeReturnTo,
 } from '@/src/common/constants/routes';
-import { type Href, useLocalSearchParams } from 'expo-router';
-import { useCallback } from 'react';
 
 /**
  * Transparently handles onboarding routes and the `returnTo` param.

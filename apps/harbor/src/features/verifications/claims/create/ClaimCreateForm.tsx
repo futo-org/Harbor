@@ -1,15 +1,3 @@
-import { Text } from '@/src/common/components/primitives/Text';
-import { TextInput } from '@/src/common/components/primitives/TextInput';
-import { AttachImageButtons } from '@/src/common/components/composites/AttachImageButtons';
-import { AttachmentGrid } from '@/src/common/components/composites/AttachmentGrid';
-import {
-  type ImageAttachment,
-  type ImageAttachmentStatus,
-  MAX_ATTACHMENTS,
-  useImageAttachments,
-} from '@/src/common/lib/images/useImageAttachments';
-import { Atoms } from '@/src/common/theme/tokens';
-import { isWeb } from '@/src/common/util/platform';
 import {
   type ReactNode,
   useCallback,
@@ -19,8 +7,20 @@ import {
   useState,
 } from 'react';
 import { View } from 'react-native';
-import type { ClaimType, FormField } from '../../utils/forms';
+import { AttachImageButtons } from '@/src/common/components/composites/AttachImageButtons';
+import { AttachmentGrid } from '@/src/common/components/composites/AttachmentGrid';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
+import {
+  type ImageAttachment,
+  type ImageAttachmentStatus,
+  MAX_ATTACHMENTS,
+  useImageAttachments,
+} from '@/src/common/lib/images/useImageAttachments';
+import { Atoms } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
 import useCreateClaim, { type ClaimRef } from '../../hooks/useCreateClaim';
+import type { ClaimType, FormField } from '../../utils/forms';
 import { formToSchema } from '../../utils/schemas';
 
 // The sheet renders the Create button in its header and the image drop

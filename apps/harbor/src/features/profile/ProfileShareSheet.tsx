@@ -1,14 +1,14 @@
-import { Button } from '@/src/common/components/primitives/Button';
-import { CopyButton } from '@/src/common/components/composites/CopyButton';
-import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
-import { Sheet } from '@/src/common/components/sheet/Sheet';
-import { Atoms } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
-import { canShareUrl, nativeShareUrl } from '@/src/common/util/nativeShareUrl';
 import { StyleSheet, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { CopyButton } from '@/src/common/components/composites/CopyButton';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
 import { HARBOR_APP_URL } from '@/src/common/constants/constants';
 import { Routes } from '@/src/common/constants/routes';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { canShareUrl, nativeShareUrl } from '@/src/common/util/nativeShareUrl';
 import { Username } from '@/src/features/profile/Username';
 
 const QR_CARD_WIDTH = 300;

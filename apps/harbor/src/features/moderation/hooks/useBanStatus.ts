@@ -1,5 +1,3 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
-import { setQueryCache, useQuery } from '@/src/common/query/hooks/useQuery';
 import {
   decodeStatusByServer,
   encodeStatusByServer,
@@ -7,6 +5,8 @@ import {
   Query,
 } from '@polycentric/react-native-sdk';
 import { useMemo } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { setQueryCache, useQuery } from '@/src/common/query/hooks/useQuery';
 import useModerationStatus from './useModerationStatus';
 
 export interface BanStatusState {

@@ -35,11 +35,11 @@ jest.mock('@/src/common/lib/dialogs/alert', () => ({
   confirm: (...args: unknown[]) => mockConfirm(...(args as [])),
 }));
 
-import { invalidateAllQueries } from '@/src/common/query/hooks/useQuery';
 import { ServerAlreadyAddedError } from '@polycentric/react-native-sdk';
 import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
+import { invalidateAllQueries } from '@/src/common/query/hooks/useQuery';
 import { useServerSettings } from './useServerSettings';
 
 function renderHook(): { current: ReturnType<typeof useServerSettings> } {

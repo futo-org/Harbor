@@ -1,13 +1,13 @@
-import { type ViewStyle, View } from 'react-native';
 import { forwardRef } from 'react';
+import type { TextInputInstance } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 import { Text } from '@/src/common/components/primitives/Text';
 import {
   TextInput,
   type TextInputProps,
 } from '@/src/common/components/primitives/TextInput';
-import { Spacing, type SpacingToken } from '@/src/common/theme/tokens';
 import type { TextColor } from '@/src/common/theme/colors';
-import type { TextInputInstance } from 'react-native';
+import { Spacing, type SpacingToken } from '@/src/common/theme/tokens';
 
 interface FormFieldProps extends TextInputProps {
   label?: string;

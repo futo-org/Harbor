@@ -1,11 +1,11 @@
-import { Button } from '@/src/common/components/primitives/Button';
-import { Text } from '@/src/common/components/primitives/Text';
-import { Routes } from '@/src/common/constants/routes';
-import { Atoms } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
 import { usePathname } from 'expo-router';
 import { useSyncExternalStore } from 'react';
 import { View } from 'react-native';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Routes } from '@/src/common/constants/routes';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 
 /** The extension marks Harbor tabs (see its harbor.content.ts). */
 const hasExtensionMark = () =>

@@ -1,11 +1,11 @@
+import { FetchMode, Query, v2 } from '@polycentric/react-native-sdk';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import {
   RefreshStrategy,
   setQueryCache,
   useQuery,
 } from '@/src/common/query/hooks/useQuery';
-import { FetchMode, Query, v2 } from '@polycentric/react-native-sdk';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export interface BanListState {
   // True while a page (for the current query) is loading.

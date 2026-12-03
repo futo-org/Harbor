@@ -1,17 +1,17 @@
+import { router } from 'expo-router';
+import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '@/src/common/components/layout/Layout';
 import { ScreenHeader } from '@/src/common/components/layout/ScreenHeader';
 import { Text } from '@/src/common/components/primitives/Text';
 import { Routes } from '@/src/common/constants/routes';
 import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
-import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { useCurrentAuthorization } from '@/src/common/lib/polycentric-hooks/useCurrentAuthorization';
 import { useTheme } from '@/src/common/theme/provider';
-import { router } from 'expo-router';
-import { ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { AddServerForm } from './AddServerForm';
 import { ServerRow } from './ServerRow';
 import { useServerSettings } from './useServerSettings';
-import { useCurrentAuthorization } from '@/src/common/lib/polycentric-hooks/useCurrentAuthorization';
 
 export default function ServersSettingsScreen() {
   usePageTitle('Servers');

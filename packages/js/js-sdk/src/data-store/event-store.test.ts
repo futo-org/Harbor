@@ -6,9 +6,9 @@ import { MemoryStorageDriver } from '../memory-storage';
 import {
   type ContentStatus,
   type EventKey,
-  type EventRow,
   EventRepositoryError,
   type EventRepositoryErrorCode,
+  type EventRow,
   type IEventRepository,
 } from '../platform-interfaces/event-repository';
 import * as Proto from '../proto/v2';

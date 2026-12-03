@@ -1,6 +1,6 @@
-import { Routes } from '@/src/common/constants/routes';
 import { type Href, router, useFocusEffect, usePathname } from 'expo-router';
 import { type ReactElement, useCallback } from 'react';
+import { Routes } from '@/src/common/constants/routes';
 import { OPEN_SITE_MESSAGE } from '../../lib/login-messages';
 
 /** Root stack screens the extension shows: its own, threads and replying. */

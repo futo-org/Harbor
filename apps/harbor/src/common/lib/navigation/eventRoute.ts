@@ -1,7 +1,7 @@
-import { Routes } from '@/src/common/constants/routes';
-import { getKeyFingerprint } from '@/src/common/lib/polycentric-hooks/helpers';
 import { COLLECTION, type v2 } from '@polycentric/react-native-sdk';
 import type { Href } from 'expo-router';
+import { Routes } from '@/src/common/constants/routes';
+import { getKeyFingerprint } from '@/src/common/lib/polycentric-hooks/helpers';
 
 /** The parts of an event key that locate an event, for routing. */
 export type EventLocation = Pick<

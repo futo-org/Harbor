@@ -1,7 +1,7 @@
-import { shouldExtend } from '@/src/common/lib/polycentric-hooks/helpers';
-import type { UseQueryResult } from '@/src/common/query/hooks/useQuery';
 import { QueryStatus } from '@polycentric/react-native-sdk';
 import { useEffect, useRef } from 'react';
+import { shouldExtend } from '@/src/common/lib/polycentric-hooks/helpers';
+import type { UseQueryResult } from '@/src/common/query/hooks/useQuery';
 
 const MIN_REVEAL = 8;
 const MAX_ROUNDS = 3;

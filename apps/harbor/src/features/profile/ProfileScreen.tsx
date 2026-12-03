@@ -1,12 +1,3 @@
-import { Text } from '@/src/common/components/primitives/Text';
-import { Screen } from '@/src/common/components/layout/Layout';
-import { PagerViewWithHeader } from '@/src/common/components/PagerView/PagerViewWithHeader';
-import { Atoms } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
-import { isWeb } from '@/src/common/util/platform';
-import { FeedPage } from '@/src/features/feed/FeedPage';
-import { EMPTY_FEED } from '@/src/features/feed/hooks/types';
-import { useIdentityFeed } from '@/src/features/feed/hooks/useIdentityFeed';
 import { FetchMode } from '@polycentric/react-native-sdk';
 import {
   router,
@@ -17,30 +8,39 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { type SharedValue, useSharedValue } from 'react-native-reanimated';
-import useBlocks from '../block/hooks/useBlocks';
-import { ProfileCompactHeader } from './ProfileCompactHeader';
-import { ProfileHeader } from './ProfileHeader';
-import { ProfileTabs } from './ProfileTabs';
-import { useAuthor } from '@/src/features/profile/head/useAuthor';
+import { Screen } from '@/src/common/components/layout/Layout';
+import { PagerViewWithHeader } from '@/src/common/components/PagerView/PagerViewWithHeader';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useHead } from '@/src/common/lib/head/useHead';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { isIdentityKey } from '@/src/common/util/isIdentityKey';
+import { isWeb } from '@/src/common/util/platform';
+import { truncateText } from '@/src/common/util/truncateText';
+import { FeedPage } from '@/src/features/feed/FeedPage';
+import { EMPTY_FEED } from '@/src/features/feed/hooks/types';
+import { useIdentityFeed } from '@/src/features/feed/hooks/useIdentityFeed';
 import {
   PROFILE_VIEWS,
   type ProfileView,
   profileHead,
 } from '@/src/features/profile/head';
+import { useAuthor } from '@/src/features/profile/head/useAuthor';
+import useBlocks from '../block/hooks/useBlocks';
 import { normalizeAlias } from './alias/helpers';
 import { useAliasResolutionStore } from './alias/useAliasResolutionStore';
 import { useIdentityHandle } from './hooks/useIdentityHandle';
 import { useProfile } from './hooks/useProfile';
+import { ProfileCompactHeader } from './ProfileCompactHeader';
 import {
   type ActiveFeed,
   ProfileProvider,
   useProfileContext,
 } from './ProfileContext';
+import { ProfileHeader } from './ProfileHeader';
+import { ProfileTabs } from './ProfileTabs';
 import { ProfileVerificationsList } from './ProfileVerificationsList';
 import { ProfileVerifiesList } from './ProfileVerifiesList';
-import { useHead } from '@/src/common/lib/head/useHead';
-import { truncateText } from '@/src/common/util/truncateText';
-import { isIdentityKey } from '@/src/common/util/isIdentityKey';
 
 const PROFILE_VIEW_BY_FEED: Record<ActiveFeed, ProfileView> = {
   posts: PROFILE_VIEWS.profile,

@@ -1,11 +1,11 @@
+import type { PairingSession, v2 } from '@polycentric/react-native-sdk';
+import { IdentityManager, SyncStrategy } from '@polycentric/react-native-sdk';
+import { useEffect, useRef, useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import {
   publicKeyToString,
   stringToPublicKey,
 } from '@/src/common/lib/polycentric-hooks/helpers';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
-import type { PairingSession, v2 } from '@polycentric/react-native-sdk';
-import { IdentityManager, SyncStrategy } from '@polycentric/react-native-sdk';
-import { useEffect, useRef, useState } from 'react';
 
 /** Pairing session state that we expose to the caller. */
 export type IssuerView = {

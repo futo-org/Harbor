@@ -1,15 +1,3 @@
-import { Button } from '@/src/common/components/primitives/Button';
-import { Text } from '@/src/common/components/primitives/Text';
-import { TextInput } from '@/src/common/components/primitives/TextInput';
-import Icon from '@/src/common/components/Icon';
-import { Screen } from '@/src/common/components/layout/Layout';
-import Topbar from '@/src/common/components/layout/Topbar';
-import { List } from '@/src/common/components/List/List';
-import { ListEmpty } from '@/src/common/components/ListEmpty';
-import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
-import { Atoms, Spacing } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
-import { isWeb } from '@/src/common/util/platform';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -18,6 +6,18 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Icon from '@/src/common/components/Icon';
+import { List } from '@/src/common/components/List/List';
+import { ListEmpty } from '@/src/common/components/ListEmpty';
+import { Screen } from '@/src/common/components/layout/Layout';
+import Topbar from '@/src/common/components/layout/Topbar';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
+import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
 import { CalendarEventCard } from './card/CalendarEventCard';
 import { CalendarEventCreateSheet } from './create/CalendarEventCreateSheet';
 import { useCalendarEvents, useHostRequests } from './hooks/useCalendarEvents';

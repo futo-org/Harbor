@@ -1,14 +1,14 @@
 import * as RadioGroupPrimitive from '@rn-primitives/radio-group';
 import { useState } from 'react';
 import {
-  StyleSheet,
-  View,
   type GestureResponderEvent,
   type MouseEvent,
   type PressableStateCallbackType,
+  StyleSheet,
+  View,
 } from 'react-native';
-import { Atoms, Spacing } from '../../theme/tokens';
 import { useTheme } from '../../theme/provider';
+import { Atoms, Spacing } from '../../theme/tokens';
 
 function RadioGroup({ style, ...props }: RadioGroupPrimitive.RootProps) {
   return (

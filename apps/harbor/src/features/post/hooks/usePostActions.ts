@@ -1,3 +1,5 @@
+import { COLLECTION, SyncStrategy, v2 } from '@polycentric/react-native-sdk';
+import { router, useLocalSearchParams, useSegments } from 'expo-router';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import {
   getKeyFingerprint,
@@ -5,11 +7,9 @@ import {
   type PostData,
 } from '@/src/common/lib/polycentric-hooks/helpers';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
-import { COLLECTION, v2, SyncStrategy } from '@polycentric/react-native-sdk';
-import { router, useLocalSearchParams, useSegments } from 'expo-router';
 import {
-  alterPostReplyCount,
   alterPostQuoteCount,
+  alterPostReplyCount,
   feedQueryKeys,
   threadQueryKey,
 } from '@/src/features/feed/hooks/feedCache';

@@ -1,5 +1,4 @@
 import { Link, type LinkProps, router, usePathname } from 'expo-router';
-import { emitFocusedRefresh } from '@/src/common/lib/navigation/useFocusedRefresh';
 import {
   cloneElement,
   isValidElement,
@@ -7,13 +6,12 @@ import {
   useEffect,
   useState,
 } from 'react';
-
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-
 import { Text } from '@/src/common/components/primitives/Text';
-import { Atoms, Breakpoints } from '@/src/common/theme/tokens';
+import { emitFocusedRefresh } from '@/src/common/lib/navigation/useFocusedRefresh';
 import type { TextColor } from '@/src/common/theme/colors';
 import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Breakpoints } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import { flattenHref } from '@/src/utils/router';
 import { useNavDrawerStore } from './drawer/hooks/useNavDrawerStore';

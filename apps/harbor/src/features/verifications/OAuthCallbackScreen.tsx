@@ -1,9 +1,9 @@
-import { Atoms } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 
 // The OAuth pop-up lands here on web; this hands the callback URL back to
 // `openAuthSessionAsync` and closes the pop-up. Module scope on purpose — it

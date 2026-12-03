@@ -1,11 +1,11 @@
 import { View } from 'react-native';
 import Animated, {
+  interpolate,
   type SharedValue,
   useAnimatedStyle,
-  interpolate,
 } from 'react-native-reanimated';
-import { Atoms } from '@/src/common/theme/tokens';
 import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 
 // Animated dots for carousel-like UIs
 export function NavDots({

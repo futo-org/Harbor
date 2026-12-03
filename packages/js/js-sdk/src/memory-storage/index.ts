@@ -1,1 +1,1 @@
-export { MemoryStorageDriver, MemoryFileStoreDriver } from './memory-storage';
+export { MemoryFileStoreDriver, MemoryStorageDriver } from './memory-storage';

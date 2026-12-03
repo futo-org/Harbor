@@ -1,7 +1,7 @@
 import { COLLECTION } from '../constants';
 import type {
-  IEventRepository,
   FileStoreEntry,
+  IEventRepository,
   IFileStoreDriver,
   ILoginRepository,
   IStorageDriver,
@@ -12,7 +12,6 @@ import type {
 } from '../platform-interfaces/event-repository';
 import { EventRepositoryError } from '../platform-interfaces/event-repository';
 import { FileStoreError } from '../platform-interfaces/file-store-driver';
-import { segmentsFromPath } from '../utils/path';
 import type {
   LoginDetails,
   LoginId,
@@ -22,6 +21,7 @@ import type {
 import { LoginRepositoryError } from '../platform-interfaces/login-repository';
 import * as Proto from '../proto/v2';
 import { bytesToHex } from '../utils/hex';
+import { segmentsFromPath } from '../utils/path';
 
 /** Canonical string identity of an EventKey, used as the store's map key. */
 function eventKeyString(key: EventKey): string {

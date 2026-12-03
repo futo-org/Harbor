@@ -1,8 +1,8 @@
+import * as Application from 'expo-application';
+import Constants from 'expo-constants';
 import { toast } from '@/src/common/components/toast/useToast';
 import { HARBOR_STATIC_URL } from '@/src/common/constants/constants';
 import { isAndroid } from '@/src/common/util/platform';
-import * as Application from 'expo-application';
-import Constants from 'expo-constants';
 import { type UpdateInfo, useUpdateStore } from './hooks/useUpdateStore';
 
 const FETCH_TIMEOUT_MS = 10_000;

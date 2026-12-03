@@ -1,7 +1,7 @@
-import { Routes } from '@/src/common/constants/routes';
-import { isWeb } from '@/src/common/util/platform';
 import { router, usePathname } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
+import { Routes } from '@/src/common/constants/routes';
+import { isWeb } from '@/src/common/util/platform';
 import { isFromExtension } from '../lib/extension-origin';
 
 /** Posted to the browser extension once the app can receive the tab. */

@@ -1,15 +1,15 @@
-import { Button } from '@/src/common/components/primitives/Button';
-import { ListItem } from '@/src/common/components/primitives/ListItem';
+import { router } from 'expo-router';
+import { ScrollView, View } from 'react-native';
 import { ListItemGroup } from '@/src/common/components/composites/ListItemGroup';
 import { Screen } from '@/src/common/components/layout/Layout';
 import { ScreenHeader } from '@/src/common/components/layout/ScreenHeader';
+import { Button } from '@/src/common/components/primitives/Button';
+import { ListItem } from '@/src/common/components/primitives/ListItem';
 import { Text } from '@/src/common/components/primitives/Text';
 import { useHead } from '@/src/common/lib/head/useHead';
-import { anywhereBrowserExtensionHead } from '@/src/features/anywhere/head';
-import { Atoms } from '@/src/common/theme/tokens';
 import { useTheme } from '@/src/common/theme/provider';
-import { router } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { Atoms } from '@/src/common/theme/tokens';
+import { anywhereBrowserExtensionHead } from '@/src/features/anywhere/head';
 import { useAnywhereHomeRoute } from './hooks/useAnywhereHomeRoute';
 
 /** Each browser's store, with the extension's listing once it has one. */

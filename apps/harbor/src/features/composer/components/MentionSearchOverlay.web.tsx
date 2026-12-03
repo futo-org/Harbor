@@ -1,10 +1,11 @@
+import { Portal } from '@rn-primitives/portal';
 import {
+  type RefObject,
   useEffect,
   useId,
   useLayoutEffect,
   useRef,
   useState,
-  type RefObject,
 } from 'react';
 import {
   ScrollView,
@@ -12,30 +13,29 @@ import {
   View,
   type ViewInstance,
 } from 'react-native';
-import { Portal } from '@rn-primitives/portal';
 import { RemoveScroll } from 'react-remove-scroll';
 import { Kbd } from '@/src/common/components/primitives/Kbd';
 import { Text } from '@/src/common/components/primitives/Text';
-import { Atoms, ZIndex } from '@/src/common/theme/tokens';
+import {
+  useIsTutorialHintShown,
+  useTutorialHintsStore,
+} from '@/src/common/lib/useTutorialHintsStore';
 import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, ZIndex } from '@/src/common/theme/tokens';
 import { hasPointerHover, isApplePlatform } from '@/src/common/util/platform';
-import { ProfileRow } from '@/src/features/profile/ProfileRow';
+import {
+  type MentionAnchor,
+  measureWebMentionAnchor,
+} from '@/src/features/composer/utils/measureWebMentionAnchor';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';
+import { ProfileRow } from '@/src/features/profile/ProfileRow';
+import { useMentionSearch } from '../hooks/useMentionSearch';
 import {
   findMentionContext,
   type MentionStore,
   useMentionStore,
 } from '../hooks/useMentionStore';
-import { useMentionSearch } from '../hooks/useMentionSearch';
-import {
-  useIsTutorialHintShown,
-  useTutorialHintsStore,
-} from '@/src/common/lib/useTutorialHintsStore';
 import { placeMentionOverlay } from '../utils/placeMentionOverlay';
-import {
-  measureWebMentionAnchor,
-  type MentionAnchor,
-} from '@/src/features/composer/utils/measureWebMentionAnchor';
 
 /**
  * Web mention autocomplete: a fixed popover portaled above everything,

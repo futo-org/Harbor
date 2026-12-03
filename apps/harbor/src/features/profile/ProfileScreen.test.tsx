@@ -109,7 +109,6 @@ jest.mock('@/src/common/components/layout/Layout', () => {
   };
 });
 
-import ProfileScreen from './ProfileScreen';
 import { useLocalSearchParams } from 'expo-router';
 import { useAliasResolutionStore } from './alias/useAliasResolutionStore';
 import {
@@ -117,6 +116,7 @@ import {
   useIdentityHandle,
 } from './hooks/useIdentityHandle';
 import { useProfile } from './hooks/useProfile';
+import ProfileScreen from './ProfileScreen';
 
 const mockResolve = jest.fn();
 const mockParams = useLocalSearchParams as jest.Mock;

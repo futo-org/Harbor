@@ -1,7 +1,7 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
-import { bytesToHex } from '@/src/common/lib/polycentric-hooks/helpers';
 import { v2 } from '@polycentric/react-native-sdk';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { bytesToHex } from '@/src/common/lib/polycentric-hooks/helpers';
 
 /** No sequence means the latest event. */
 export type EventLookup = {

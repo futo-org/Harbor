@@ -1,7 +1,7 @@
-import { Text } from '@/src/common/components/primitives/Text';
-import { Atoms } from '@/src/common/theme/tokens';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Atoms } from '@/src/common/theme/tokens';
 
 // Links collapse to their label; **bold** becomes semibold.
 function renderInline(text: string): ReactNode {

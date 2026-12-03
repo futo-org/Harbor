@@ -1,14 +1,13 @@
-import { InlineLink } from '@/src/common/components/primitives/InlineLink';
-import { Text } from '@/src/common/components/primitives/Text';
-import Icon, { type IconName } from '@/src/common/components/Icon';
-import { Routes } from '@/src/common/constants/routes';
-import { useUsername } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
-import { useCardLinkPress } from '@/src/common/lib/navigation/useCardLinkPress';
-import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { CalendarEventCover } from './CalendarEventCover';
+import Icon, { type IconName } from '@/src/common/components/Icon';
+import { InlineLink } from '@/src/common/components/primitives/InlineLink';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Routes } from '@/src/common/constants/routes';
+import { useCardLinkPress } from '@/src/common/lib/navigation/useCardLinkPress';
+import { useUsername } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
 import { useCalendarEventHosts } from '../hooks/useCalendarEventHosts';
 import {
   type CalendarEventData,
@@ -16,6 +15,7 @@ import {
   formatCalendarEventTime,
   mapUrl,
 } from '../lib/calendar-event';
+import { CalendarEventCover } from './CalendarEventCover';
 
 /** Icons share a size so the text lines up */
 const ICON_SIZE = 16;

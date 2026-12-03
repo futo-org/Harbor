@@ -1,17 +1,3 @@
-import HARBOR_LOGO from '@/src/common/assets/images/harbor-logo-256.png';
-import SCENE_SPLASH from '@/src/common/assets/images/harbor-scene-splash.svg';
-import { BackButton } from '@/src/common/components/composites/BackButton';
-import { CloseButton } from '@/src/common/components/composites/CloseButton';
-import {
-  RETURN_TO_PARAM,
-  Routes,
-  safeReturnTo,
-} from '@/src/common/constants/routes';
-import { useVirtualKeyboardOverlap } from '@/src/common/lib/useVirtualKeyboardOverlap';
-import { Atoms, Breakpoints } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
-import { isIOS, isWeb } from '@/src/common/util/platform';
-import { useRedirectWhenLoggedIn } from '@/src/features/onboarding/hooks/useRedirectWhenLoggedIn';
 import { Image } from 'expo-image';
 import {
   type Href,
@@ -22,6 +8,20 @@ import {
 } from 'expo-router';
 import { KeyboardAvoidingView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import HARBOR_LOGO from '@/src/common/assets/images/harbor-logo-256.png';
+import SCENE_SPLASH from '@/src/common/assets/images/harbor-scene-splash.svg';
+import { BackButton } from '@/src/common/components/composites/BackButton';
+import { CloseButton } from '@/src/common/components/composites/CloseButton';
+import {
+  RETURN_TO_PARAM,
+  Routes,
+  safeReturnTo,
+} from '@/src/common/constants/routes';
+import { useVirtualKeyboardOverlap } from '@/src/common/lib/useVirtualKeyboardOverlap';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Breakpoints } from '@/src/common/theme/tokens';
+import { isIOS, isWeb } from '@/src/common/util/platform';
+import { useRedirectWhenLoggedIn } from '@/src/features/onboarding/hooks/useRedirectWhenLoggedIn';
 
 /** Content column width, matching the feed's. */
 const CONTENT_WIDTH = 600;

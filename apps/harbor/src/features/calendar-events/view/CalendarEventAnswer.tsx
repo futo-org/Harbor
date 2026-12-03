@@ -1,9 +1,9 @@
+import { v2 } from '@polycentric/react-native-sdk';
+import { View } from 'react-native';
 import { Button } from '@/src/common/components/primitives/Button';
 import { Text } from '@/src/common/components/primitives/Text';
 import { useUsername } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { Atoms } from '@/src/common/theme/tokens';
-import { v2 } from '@polycentric/react-native-sdk';
-import { View } from 'react-native';
 import { useCalendarEventHosts } from '../hooks/useCalendarEventHosts';
 import { useRsvp } from '../hooks/useRsvp';
 import { type CalendarEventData, isUpcoming } from '../lib/calendar-event';

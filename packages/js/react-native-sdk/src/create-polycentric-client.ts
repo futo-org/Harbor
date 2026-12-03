@@ -1,14 +1,14 @@
 import 'react-native-get-random-values';
 import { PolycentricClient } from '@polycentric/js-sdk';
-import { PolycentricCore, setLogger } from './generated/rn/polycentric_core';
-import { createReactNativeStorageDriver } from './datastore/expo-sqlite';
-import { createReactNativeFileStoreDriver } from './filestore/expo-file-system';
 import {
+  type CreatePolycentricClientConfig,
   createBatchingLogSink,
   createIdentity,
   normalizeDatabaseName,
-  type CreatePolycentricClientConfig,
 } from './create-polycentric-client.shared';
+import { createReactNativeStorageDriver } from './datastore/expo-sqlite';
+import { createReactNativeFileStoreDriver } from './filestore/expo-file-system';
+import { PolycentricCore, setLogger } from './generated/rn/polycentric_core';
 
 let loggerInstalled = false;
 function installConsoleLogger() {
@@ -34,5 +34,5 @@ export async function createPolycentricClient(
   });
 }
 
-export { createIdentity };
 export type { CreatePolycentricClientConfig };
+export { createIdentity };

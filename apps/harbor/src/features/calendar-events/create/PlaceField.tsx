@@ -1,10 +1,10 @@
-import { Text } from '@/src/common/components/primitives/Text';
-import { TextInput } from '@/src/common/components/primitives/TextInput';
-import Icon from '@/src/common/components/Icon';
-import { Atoms } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import Icon from '@/src/common/components/Icon';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { usePlaceSearch } from '../hooks/usePlaceSearch';
 import type { Place } from '../lib/geocoder-api';
 import { SuggestionList } from './SuggestionList';

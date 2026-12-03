@@ -1,14 +1,14 @@
-import { Routes } from '@/src/common/constants/routes';
-import { replacePath } from '@/src/common/lib/navigation/replacePath';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import {
   createContext,
+  type ReactNode,
   useCallback,
   useContext,
   useMemo,
   useState,
-  type ReactNode,
 } from 'react';
+import { Routes } from '@/src/common/constants/routes';
+import { replacePath } from '@/src/common/lib/navigation/replacePath';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 
 export type ActiveFeed =
   | 'posts'

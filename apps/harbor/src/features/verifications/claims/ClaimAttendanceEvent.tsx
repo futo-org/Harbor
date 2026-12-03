@@ -1,3 +1,5 @@
+import { v2 } from '@polycentric/react-native-sdk';
+import { useMemo } from 'react';
 import { Text } from '@/src/common/components/primitives/Text';
 import {
   getKeyFingerprint,
@@ -5,8 +7,6 @@ import {
 } from '@/src/common/lib/polycentric-hooks/helpers';
 import { CalendarEventCard } from '@/src/features/calendar-events/card/CalendarEventCard';
 import { useCalendarEventById } from '@/src/features/calendar-events/hooks/useCalendarEventById';
-import { v2 } from '@polycentric/react-native-sdk';
-import { useMemo } from 'react';
 import type { ClaimField } from '../hooks/useClaimById';
 import { ATTENDANCE_FIELD } from '../utils/attendance';
 

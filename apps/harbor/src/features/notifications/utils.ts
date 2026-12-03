@@ -1,14 +1,14 @@
+import { type PostLabel, v2 } from '@polycentric/react-native-sdk';
 import {
   decodeBundle,
-  eventKeyId,
   decodePostBundle as decodeV2PostBundle,
+  eventKeyId,
   type PostData,
 } from '@/src/common/lib/polycentric-hooks/helpers';
 import {
-  decodeClaimBundle,
   type DecodedClaim,
+  decodeClaimBundle,
 } from '@/src/features/verifications/hooks/useClaimById';
-import { type PostLabel, v2 } from '@polycentric/react-native-sdk';
 
 /** Attach labels applied to `post` from the labels map. */
 function withLabels<T extends PostData | null | undefined>(

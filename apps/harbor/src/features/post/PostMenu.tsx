@@ -1,18 +1,18 @@
-import { Text } from '@/src/common/components/primitives/Text';
+import { View } from 'react-native';
 import DropdownMenu from '@/src/common/components/DropdownMenu';
 import Icon from '@/src/common/components/Icon';
+import { Text } from '@/src/common/components/primitives/Text';
 import { withIdentity } from '@/src/common/lib/authGate';
-import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
-import { Atoms } from '@/src/common/theme/tokens';
+import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
 import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { Alert } from '@/src/common/util/Alert';
-import { View } from 'react-native';
 import { useEventInfoSheetStore } from '@/src/features/core/event-info/EventInfoSheet';
-import useBlocks from '../block/hooks/useBlocks';
 import { useReportSheetStore } from '@/src/features/moderation/report-sheet/useReportSheetStore';
+import useBlocks from '../block/hooks/useBlocks';
 import { buildPostLink } from './buildPostLink';
 import usePostActions from './hooks/usePostActions';
 

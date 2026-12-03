@@ -1,19 +1,19 @@
+import { Link } from 'expo-router';
 import { type ComponentProps, useMemo } from 'react';
-import { Avatar, resolveAvatarSize, useAvatarSizeRequest } from './Avatar';
-import {
-  identiconUrl,
-  pickImageVariant,
-} from '../../lib/polycentric-hooks/helpers';
-import { usePolycentric } from '../../lib/polycentric-hooks/context';
+import { View } from 'react-native';
 import Icon from '@/src/common/components/Icon';
 import { useFallbackUri } from '@/src/common/components/Image/useFallbackUri';
 import { Routes } from '@/src/common/constants/routes';
 import { Atoms } from '@/src/common/theme/tokens';
+import { FollowingBadge } from '@/src/features/follow/FollowingBadge';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';
 import { useProfileModeration } from '@/src/features/profile/hooks/useProfileModeration';
-import { FollowingBadge } from '@/src/features/follow/FollowingBadge';
-import { Link } from 'expo-router';
-import { View } from 'react-native';
+import { usePolycentric } from '../../lib/polycentric-hooks/context';
+import {
+  identiconUrl,
+  pickImageVariant,
+} from '../../lib/polycentric-hooks/helpers';
+import { Avatar, resolveAvatarSize, useAvatarSizeRequest } from './Avatar';
 
 type ProfileAvatarProps = {
   identityKey: string;

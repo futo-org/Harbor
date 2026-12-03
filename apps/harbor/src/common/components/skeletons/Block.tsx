@@ -1,6 +1,6 @@
+import { View } from 'react-native';
 import { AVATAR_SIZE_MAP } from '@/src/common/components/Avatar/Avatar';
 import { useTheme } from '@/src/common/theme/provider';
-import { View } from 'react-native';
 
 export const AVATAR_SIZE = AVATAR_SIZE_MAP.md;
 

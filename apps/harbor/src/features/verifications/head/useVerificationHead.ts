@@ -1,8 +1,8 @@
 import { Routes } from '@/src/common/constants/routes';
 import type { Head } from '@/src/common/lib/head';
 import { useAuthoredHead } from '@/src/features/profile/head/useAuthoredHead';
-import { verificationHead } from './index';
 import type { DecodedClaim } from '@/src/features/verifications/hooks/useClaimById';
+import { verificationHead } from './index';
 
 /** The head of the claim the screen has loaded. Null while loading */
 export function useVerificationHead(

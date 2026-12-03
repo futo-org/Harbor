@@ -102,9 +102,5 @@
       "indentScriptAndStyle": false,
       "selfCloseVoidElements": "always"
     }
-  },
-  "assist": {
-    "enabled": true,
-    "actions": { "source": { "organizeImports": "off" } }
   }
 }

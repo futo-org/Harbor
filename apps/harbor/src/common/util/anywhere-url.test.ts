@@ -1,7 +1,7 @@
 import {
+  anywhereUrlFromSegments,
   decodeAnywhereSegment,
   encodeAnywhereUrl,
-  anywhereUrlFromSegments,
   parseAnywhereUrl,
   urlHost,
 } from './anywhere-url';

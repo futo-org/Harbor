@@ -1,3 +1,15 @@
+import { FetchMode } from '@polycentric/react-native-sdk';
+import { FlashList } from '@shopify/flash-list';
+import {
+  type ReactElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { create } from 'zustand';
 import { Text } from '@/src/common/components/primitives/Text';
 import { Sheet } from '@/src/common/components/sheet/Sheet';
 import { Tabs } from '@/src/common/components/tabs/Tabs';
@@ -5,24 +17,12 @@ import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import { ProfileRow } from '@/src/features/profile/ProfileRow';
-import { FetchMode } from '@polycentric/react-native-sdk';
-import { FlashList } from '@shopify/flash-list';
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactElement,
-} from 'react';
-import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ReactionRowSkeletonList } from './ReactionRowSkeleton';
 import usePostReactions, {
   type ReactionGroup,
   type ReactionInfo,
 } from './usePostReactions';
 import { countReactionsFrom, type ReactionCount } from './util';
-import { create } from 'zustand';
 
 const MAX_SKELETONS = 6;
 

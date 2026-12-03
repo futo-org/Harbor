@@ -2,19 +2,18 @@
  * Checks that `PolycentricClient` fires its events at the right moments.
  */
 
-import { describe, expect, it, vi } from 'vitest';
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-
-import { PolycentricClient, type KeyPair } from './polycentric-client';
-import { StorageHandle } from './data-store/storage-handle';
+import { describe, expect, it, vi } from 'vitest';
 import { COLLECTION } from './constants';
-import * as Proto from './proto/v2';
+import { StorageHandle } from './data-store/storage-handle';
 import {
   MemoryFileStoreDriver,
   MemoryStorageDriver,
 } from './memory-storage/memory-storage';
 import type { LoginId } from './platform-interfaces/login-repository';
+import { type KeyPair, PolycentricClient } from './polycentric-client';
+import * as Proto from './proto/v2';
 
 // ---------------------------------------------------------------------------
 // Helpers

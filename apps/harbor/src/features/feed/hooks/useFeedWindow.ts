@@ -1,5 +1,5 @@
-import type { QueryKey } from '@/src/common/query/hooks/useQuery';
 import { useMemo } from 'react';
+import type { QueryKey } from '@/src/common/query/hooks/useQuery';
 import { FEED_INITIAL_WINDOW, FEED_WINDOW_STEP } from './feedCache';
 
 /**

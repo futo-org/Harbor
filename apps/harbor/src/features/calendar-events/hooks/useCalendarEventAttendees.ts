@@ -1,12 +1,12 @@
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
-import { decodeBundle } from '@/src/common/lib/polycentric-hooks/helpers';
-import { useQuery } from '@/src/common/query/hooks/useQuery';
 import { Query, v2 } from '@polycentric/react-native-sdk';
 import { useMemo } from 'react';
+import { decodeBundle } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useQuery } from '@/src/common/query/hooks/useQuery';
 import type { CalendarEventData } from '../lib/calendar-event';
 import {
-  NO_EVENT_KEY,
   calendarQueryKeys,
+  NO_EVENT_KEY,
   queryEventKey,
 } from '../lib/calendar-queries';
 import useCalendarStore from './useCalendarStore';

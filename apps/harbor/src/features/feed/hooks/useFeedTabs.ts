@@ -1,5 +1,5 @@
-import { emitFocusedRefresh } from '@/src/common/lib/navigation/useFocusedRefresh';
 import { useCallback } from 'react';
+import { emitFocusedRefresh } from '@/src/common/lib/navigation/useFocusedRefresh';
 import type { FeedTab } from './feedCache';
 import {
   type FeedName,

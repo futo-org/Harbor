@@ -1,10 +1,10 @@
-import Icon from '@/src/common/components/Icon';
-import { Atoms, Spacing } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
 import { useCallback, useMemo } from 'react';
 import { View } from 'react-native';
-import { Emoji, EmojiLikeButton } from './Emoji';
+import Icon from '@/src/common/components/Icon';
 import { inlineEmojis } from '@/src/common/emoji/inlineEmojis';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { Emoji, EmojiLikeButton } from './Emoji';
 
 /** The size (width/height) of an inline emoji picker button */
 const INLINE_SIZE = 36;

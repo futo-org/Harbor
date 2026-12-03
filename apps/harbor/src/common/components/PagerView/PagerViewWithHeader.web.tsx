@@ -1,7 +1,7 @@
-import { Atoms } from '@/src/common/theme/tokens';
 import { Children, useEffect } from 'react';
 import { View } from 'react-native';
 import { useSharedValue, withTiming } from 'react-native-reanimated';
+import { Atoms } from '@/src/common/theme/tokens';
 import { stickyHeaderStyle } from './PagerView.web';
 import type { PagerViewWithHeaderProps } from './types';
 

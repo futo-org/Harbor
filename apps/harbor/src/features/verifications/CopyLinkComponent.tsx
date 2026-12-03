@@ -1,9 +1,9 @@
-import { Text } from '@/src/common/components/primitives/Text';
-import Icon from '@/src/common/components/Icon';
-import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
-import { Atoms } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
 import { Pressable } from 'react-native';
+import Icon from '@/src/common/components/Icon';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 
 export function CopyLinkComponent({ link }: { link: string }) {
   const { theme } = useTheme();

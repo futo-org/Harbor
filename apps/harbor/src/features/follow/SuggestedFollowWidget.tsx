@@ -1,15 +1,15 @@
-import { View, ActivityIndicator } from 'react-native';
-import { Atoms } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
-import { Text } from '@/src/common/components/primitives/Text';
-import { LinkButton } from '@/src/common/components/primitives/LinkButton';
-import { ProfileRow } from '@/src/features/profile/ProfileRow';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { FetchMode } from '@polycentric/react-native-sdk';
 import { router, usePathname } from 'expo-router';
+import { ActivityIndicator, View } from 'react-native';
+import { LinkButton } from '@/src/common/components/primitives/LinkButton';
+import { Text } from '@/src/common/components/primitives/Text';
 import { Routes } from '@/src/common/constants/routes';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import FollowButton from '@/src/features/follow/FollowButton';
 import { useSuggestedFollows } from '@/src/features/follow/hooks/useSuggestedFollows';
-import { FetchMode } from '@polycentric/react-native-sdk';
+import { ProfileRow } from '@/src/features/profile/ProfileRow';
 
 const SUGGESTIONS_LIMIT = 5;
 

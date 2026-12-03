@@ -1,20 +1,20 @@
-import { ListItem } from '@/src/common/components/primitives/ListItem';
+import { Fragment } from 'react';
+import { ScrollView, Switch, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '@/src/common/components/layout/Layout';
-import { Text } from '@/src/common/components/primitives/Text';
 import Topbar from '@/src/common/components/layout/Topbar';
+import { ListItem } from '@/src/common/components/primitives/ListItem';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useFeatureFlag } from '@/src/common/feature-flags/hooks/useFeatureFlag';
 import {
   FEATURE_FLAG_NAMES,
   FEATURE_FLAGS,
   type FeatureFlag,
 } from '@/src/common/feature-flags/lib/flags';
-import { useFeatureFlag } from '@/src/common/feature-flags/hooks/useFeatureFlag';
-import { useSettings } from '@/src/common/settings/useSettings';
 import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
-import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { useSettings } from '@/src/common/settings/useSettings';
 import { useTheme } from '@/src/common/theme/provider';
-import { Fragment } from 'react';
-import { ScrollView, Switch, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 
 function FeatureFlagSettingRow({ flag }: { flag: FeatureFlag }) {
   const enabled = useFeatureFlag(flag);

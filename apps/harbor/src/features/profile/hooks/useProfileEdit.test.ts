@@ -13,8 +13,8 @@ jest.mock('../lib/updateProfile', () => ({
 
 import { act, renderHook } from '@testing-library/react-native';
 import { useAliasResolutionStore } from '../alias/useAliasResolutionStore';
-import { useProfileEdit } from './useProfileEdit';
 import { updateProfile } from '../lib/updateProfile';
+import { useProfileEdit } from './useProfileEdit';
 
 const mockResolve = jest.fn();
 const mockUpdate = updateProfile as jest.Mock;

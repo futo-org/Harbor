@@ -1,20 +1,20 @@
+import { IndexedDBStorageDriver } from '@polycentric/js-datastore-indexeddb';
+import { OpfsFileStoreDriver } from '@polycentric/js-filestore-opfs';
 import {
   MemoryFileStoreDriver,
   MemoryStorageDriver,
   PolycentricClient,
 } from '@polycentric/js-sdk';
-import { IndexedDBStorageDriver } from '@polycentric/js-datastore-indexeddb';
-import { OpfsFileStoreDriver } from '@polycentric/js-filestore-opfs';
 import {
   PolycentricCore,
   setLogger,
   uniffiInitAsync,
 } from '@polycentric/js-wasm/web';
 import {
+  type CreatePolycentricClientConfig,
   createBatchingLogSink,
   createIdentity,
   normalizeDatabaseName,
-  type CreatePolycentricClientConfig,
 } from './create-polycentric-client.shared';
 
 let loggerInstalled = false;
@@ -74,5 +74,5 @@ export async function createPolycentricClient(
   });
 }
 
-export { createIdentity };
 export type { CreatePolycentricClientConfig };
+export { createIdentity };

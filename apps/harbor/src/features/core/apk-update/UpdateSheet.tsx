@@ -1,14 +1,14 @@
+import { useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import { Button } from '@/src/common/components/primitives/Button';
 import { Text } from '@/src/common/components/primitives/Text';
 import { Sheet } from '@/src/common/components/sheet/Sheet';
-import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { useTheme } from '@/src/common/theme/provider';
-import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
-import { cancelApkDownload, downloadAndInstallApk } from './downloadApk';
-import { ReleaseNotes } from './ReleaseNotes';
-import { useUpdateStore } from './hooks/useUpdateStore';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
+import { cancelApkDownload, downloadAndInstallApk } from './downloadApk';
+import { useUpdateStore } from './hooks/useUpdateStore';
+import { ReleaseNotes } from './ReleaseNotes';
 
 function ProgressBar({ progress }: { progress: number | null }) {
   const { theme } = useTheme();

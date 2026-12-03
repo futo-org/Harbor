@@ -1,9 +1,9 @@
+import { View } from 'react-native';
 import { Button } from '@/src/common/components/primitives/Button';
 import { Text } from '@/src/common/components/primitives/Text';
 import { Atoms } from '@/src/common/theme/tokens';
 import { useOnboardingLinks } from '@/src/features/onboarding/hooks/useOnboardingLinks';
 import { TermsAgreement } from '@/src/features/onboarding/TermsAgreement';
-import { View } from 'react-native';
 
 export default function LoginScreen() {
   const links = useOnboardingLinks();

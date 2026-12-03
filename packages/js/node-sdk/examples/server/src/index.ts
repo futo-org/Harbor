@@ -1,6 +1,3 @@
-import { COLLECTION, SyncStrategy, v2 } from '@polycentric/js-sdk';
-import { createPolycentricNodeClient } from '@polycentric/node-sdk';
-import ejs from 'ejs';
 import {
   createServer,
   type IncomingMessage,
@@ -8,6 +5,9 @@ import {
 } from 'node:http';
 import path from 'node:path';
 import { Readable } from 'node:stream';
+import { COLLECTION, SyncStrategy, v2 } from '@polycentric/js-sdk';
+import { createPolycentricNodeClient } from '@polycentric/node-sdk';
+import ejs from 'ejs';
 
 const DB_PATH = path.resolve(process.cwd(), 'polycentric.db');
 const BLOB_DIR = path.resolve(process.cwd(), 'polycentric-blobs');

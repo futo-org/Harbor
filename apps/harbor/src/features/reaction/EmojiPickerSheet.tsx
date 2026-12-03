@@ -1,21 +1,17 @@
-import Icon from '@/src/common/components/Icon';
-import { ListEmpty } from '@/src/common/components/ListEmpty';
-import { TextInput } from '@/src/common/components/primitives/TextInput';
-import { Sheet } from '@/src/common/components/sheet/Sheet';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
-import { Atoms, Spacing } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
-import { SearchField } from '@/src/features/search/SearchField';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Pressable,
+  StyleSheet,
   type TextInputInstance,
   useWindowDimensions,
   View,
-  StyleSheet,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Icon from '@/src/common/components/Icon';
+import { ListEmpty } from '@/src/common/components/ListEmpty';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
 import {
   type EmojiEntry,
   emojiCategories,
@@ -23,10 +19,14 @@ import {
   pickerEmojis,
 } from '@/src/common/emoji/pickerEmojis';
 import { searchEmojis } from '@/src/common/emoji/searchEmojis';
-import { Emoji, EMOJI_IMAGE_SCALE, EmojiLikeButton } from './Emoji';
-import useReactions from './useReactions';
-import { ALL_CATEGORIES, useEmojiPickerStore } from './useEmojiPickerStore';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
+import { SearchField } from '@/src/features/search/SearchField';
+import { EMOJI_IMAGE_SCALE, Emoji, EmojiLikeButton } from './Emoji';
+import { ALL_CATEGORIES, useEmojiPickerStore } from './useEmojiPickerStore';
+import useReactions from './useReactions';
 
 /** Grid cells stay close to this width; wider sheets get more columns. */
 const TARGET_CELL_WIDTH = 60;

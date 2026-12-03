@@ -1,11 +1,11 @@
+import { View } from 'react-native';
 import { Text } from '@/src/common/components/primitives/Text';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
-import { truncateText as truncateName } from '@/src/common/util/truncateText';
 import { useUsername } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
-import { Atoms } from '@/src/common/theme/tokens';
 import { useTheme } from '@/src/common/theme/provider';
-import { View } from 'react-native';
+import { Atoms } from '@/src/common/theme/tokens';
 import { mentionsToPlainText } from '@/src/common/util/parseTextLinks';
+import { truncateText as truncateName } from '@/src/common/util/truncateText';
 
 type ComposerPostEmbedProps = {
   intentText?: string;

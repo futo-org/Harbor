@@ -1,13 +1,13 @@
-import { Button } from '@/src/common/components/primitives/Button';
-import { Text } from '@/src/common/components/primitives/Text';
-import { useIsStoragePersistent } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
-import { Routes } from '@/src/common/constants/routes';
-import { Atoms, Spacing, ZIndex } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
-import { useCurrentHref } from '@/src/features/onboarding/hooks/useCurrentHref';
-import { useOnboardingLinks } from '@/src/features/onboarding/hooks/useOnboardingLinks';
 import { Image } from 'expo-image';
 import { View } from 'react-native';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Routes } from '@/src/common/constants/routes';
+import { useIsStoragePersistent } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing, ZIndex } from '@/src/common/theme/tokens';
+import { useCurrentHref } from '@/src/features/onboarding/hooks/useCurrentHref';
+import { useOnboardingLinks } from '@/src/features/onboarding/hooks/useOnboardingLinks';
 import SCENE_SPLASH from '../../../common/assets/images/harbor-scene-splash.svg';
 
 export const PRIVATE_BROWSING_NOTICE =

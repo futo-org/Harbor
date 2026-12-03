@@ -1,13 +1,13 @@
+import { ServerAlreadyAddedError } from '@polycentric/react-native-sdk';
+import { useState } from 'react';
 import { useToast } from '@/src/common/components/toast/useToast';
 import { confirm } from '@/src/common/lib/dialogs/alert';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import {
   DEFAULT_SEED_SERVERS,
   useCurrentIdentity,
 } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { invalidateAllQueries } from '@/src/common/query/hooks/useQuery';
-import { ServerAlreadyAddedError } from '@polycentric/react-native-sdk';
-import { useState } from 'react';
 
 export function useServerSettings() {
   const client = usePolycentric();

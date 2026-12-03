@@ -1,12 +1,12 @@
 import { type ComponentProps, useMemo } from 'react';
-import { useAvatarSizeRequest } from './Avatar';
-import AvatarEdit from './AvatarEdit';
+import { useProfile } from '@/src/features/profile/hooks/useProfile';
+import { usePolycentric } from '../../lib/polycentric-hooks/context';
 import {
   identiconUrl,
   pickImageVariant,
 } from '../../lib/polycentric-hooks/helpers';
-import { usePolycentric } from '../../lib/polycentric-hooks/context';
-import { useProfile } from '@/src/features/profile/hooks/useProfile';
+import { useAvatarSizeRequest } from './Avatar';
+import AvatarEdit from './AvatarEdit';
 
 type ProfileEditAvatarProps = {
   identityKey: string;

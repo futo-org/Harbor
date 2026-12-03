@@ -1,7 +1,7 @@
-import { EventStore } from './event-store';
-import { LoginStore } from './login-store';
 import type { IEventRepository } from '../platform-interfaces/event-repository';
 import type { ILoginRepository } from '../platform-interfaces/login-repository';
+import { EventStore } from './event-store';
+import { LoginStore } from './login-store';
 
 export interface Repositories {
   eventRepository: IEventRepository;

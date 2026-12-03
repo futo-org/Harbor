@@ -1,4 +1,3 @@
-import { PageActiveContext } from '@/src/common/components/PagerView/PageActiveContext';
 import { useContext, useEffect } from 'react';
 import {
   cancelAnimation,
@@ -8,6 +7,7 @@ import {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
+import { PageActiveContext } from '@/src/common/components/PagerView/PageActiveContext';
 
 export const PULSE_MS = 900;
 

@@ -1,8 +1,8 @@
+import { useState } from 'react';
 import { Button } from '@/src/common/components/primitives/Button';
 import { useToast } from '@/src/common/components/toast/useToast';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { Atoms } from '@/src/common/theme/tokens';
-import { useState } from 'react';
 import type { DecodedClaim } from '../hooks/useClaimById';
 import useRequestPlatformVerification from '../hooks/useRequestPlatformVerification';
 import useVerifyClaim from '../hooks/useVerifyClaim';

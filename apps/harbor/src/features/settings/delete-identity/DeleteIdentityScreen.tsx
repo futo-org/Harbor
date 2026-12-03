@@ -1,6 +1,11 @@
-import { Button } from '@/src/common/components/primitives/Button';
+import { reloadAppAsync } from 'expo';
+import { router } from 'expo-router';
+import { useRef, useState } from 'react';
+import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '@/src/common/components/layout/Layout';
 import { ScreenHeader } from '@/src/common/components/layout/ScreenHeader';
+import { Button } from '@/src/common/components/primitives/Button';
 import { Text } from '@/src/common/components/primitives/Text';
 import { Routes } from '@/src/common/constants/routes';
 import { confirm, showAlert } from '@/src/common/lib/dialogs/alert';
@@ -11,15 +16,10 @@ import {
   DEFAULT_NOTIFICATION_SERVERS,
   useCurrentIdentity,
 } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
-import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import { serverHost } from '@/src/features/moderation/serverHost';
-import { reloadAppAsync } from 'expo';
-import { router } from 'expo-router';
-import { useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ServerRow } from '../servers/ServerRow';
 
 async function restartApp() {

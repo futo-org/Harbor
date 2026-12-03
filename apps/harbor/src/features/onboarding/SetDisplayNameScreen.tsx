@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { View } from 'react-native';
 import { CharCount } from '@/src/common/components/composites/CharCount';
 import { Button } from '@/src/common/components/primitives/Button';
 import { Text } from '@/src/common/components/primitives/Text';
@@ -9,8 +11,6 @@ import {
   TermsAgreement,
 } from '@/src/features/onboarding/TermsAgreement';
 import { MAX_NAME_LENGTH } from '@/src/features/profile/lib/decodeProfile';
-import { useState } from 'react';
-import { View } from 'react-native';
 
 export default function SetDisplayNameScreen() {
   const { data, setDisplayName, finish, submitting } = useSignup();

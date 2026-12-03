@@ -1,3 +1,19 @@
+import { sha256 } from '@noble/hashes/sha2.js';
+import type {
+  EventKey,
+  EventPushIssues,
+  PolycentricCoreLike,
+  PushResult,
+} from '@polycentric/js-wasm';
+// `./generated` is the pure-JS bindings subpath; it exposes the Query
+// class and QueryStatus enum without dragging in the wasm asset. The
+// uniffi runtime that backs these (`uniffi-bindgen-react-native`) is
+// externalised in webpack.config.js so consumers resolve it at runtime.
+import {
+  Query,
+  type QueryOpts,
+  QueryStatus,
+} from '@polycentric/js-wasm/generated';
 import {
   ContentManager,
   EventService,
@@ -6,37 +22,19 @@ import {
   PairingSessionManager,
   type ServerPushResult,
 } from './client-internal';
-import { COLLECTION, SyncStrategy, type Collection } from './constants';
-import { sha256 } from '@noble/hashes/sha2.js';
+import { COLLECTION, type Collection, SyncStrategy } from './constants';
+import { CryptoManager } from './crypto/crypto-manager';
+import { createServerJwt, DEFAULT_EXPIRY_SECONDS } from './crypto/server-jwt';
+import { StorageHandle } from './data-store/storage-handle';
+import { FileStore } from './file-store/file-store';
 import type {
   ICryptoManager,
   IFileStoreDriver,
   IStorageDriver,
 } from './platform-interfaces';
-import * as Proto from './proto/v2';
-import { StorageHandle } from './data-store/storage-handle';
-import { FileStore } from './file-store/file-store';
-import { bytesToHex, toDigestKey } from './utils/hex';
-import { CryptoManager } from './crypto/crypto-manager';
-import { createServerJwt, DEFAULT_EXPIRY_SECONDS } from './crypto/server-jwt';
-
-import type {
-  PolycentricCoreLike,
-  EventKey,
-  EventPushIssues,
-  PushResult,
-} from '@polycentric/js-wasm';
-
-// `./generated` is the pure-JS bindings subpath; it exposes the Query
-// class and QueryStatus enum without dragging in the wasm asset. The
-// uniffi runtime that backs these (`uniffi-bindgen-react-native`) is
-// externalised in webpack.config.js so consumers resolve it at runtime.
-import {
-  Query,
-  QueryStatus,
-  type QueryOpts,
-} from '@polycentric/js-wasm/generated';
 import type { LoginId } from './platform-interfaces/login-repository';
+import * as Proto from './proto/v2';
+import { bytesToHex, toDigestKey } from './utils/hex';
 
 type CoreType = PolycentricCoreLike;
 

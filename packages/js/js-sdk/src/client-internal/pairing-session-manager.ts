@@ -1,7 +1,6 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { randomBytes } from '@noble/hashes/utils.js';
-import type { KeyPair } from '../polycentric-client';
-import type { PolycentricClient } from '../polycentric-client';
+import type { KeyPair, PolycentricClient } from '../polycentric-client';
 import * as Proto from '../proto/v2';
 import { IdentityManager } from './identity-manager';
 

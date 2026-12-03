@@ -1,15 +1,15 @@
-import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
-import { Text } from '@/src/common/components/primitives/Text';
-import { Sheet } from '@/src/common/components/sheet/Sheet';
-import { publicKeyToString } from '@/src/common/lib/polycentric-hooks/helpers';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
-import { Atoms } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
-import { Username } from '@/src/features/profile/Username';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { publicKeyToString } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { Username } from '@/src/features/profile/Username';
 
 export function IdentitySettingsSheet({
   identityKey,

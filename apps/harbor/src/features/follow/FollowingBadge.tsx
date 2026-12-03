@@ -1,8 +1,8 @@
+import { type StyleProp, View, type ViewStyle } from 'react-native';
 import Icon from '@/src/common/components/Icon';
 import { Tooltip } from '@/src/common/components/Tooltip';
-import { Atoms } from '@/src/common/theme/tokens';
 import { useTheme } from '@/src/common/theme/provider';
-import { type StyleProp, View, type ViewStyle } from 'react-native';
+import { Atoms } from '@/src/common/theme/tokens';
 import useFollows from './hooks/useFollows';
 
 export function FollowingBadge({

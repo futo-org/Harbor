@@ -1,8 +1,8 @@
-import Icon, { type IconName } from '@/src/common/components/Icon';
-import { Atoms } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
+import Icon, { type IconName } from '@/src/common/components/Icon';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import type { TintColors } from '../../utils/tint';
 
 export function ChipIcon({

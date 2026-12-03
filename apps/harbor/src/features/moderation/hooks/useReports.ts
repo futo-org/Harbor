@@ -1,5 +1,3 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
-import { setQueryCache, useQuery } from '@/src/common/query/hooks/useQuery';
 import {
   COLLECTION,
   decodeBytesByServer,
@@ -9,6 +7,8 @@ import {
   v2,
 } from '@polycentric/react-native-sdk';
 import { useMemo } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { setQueryCache, useQuery } from '@/src/common/query/hooks/useQuery';
 import useModerationStatus from './useModerationStatus';
 
 export const REPORTS_PER_SERVER = 50;

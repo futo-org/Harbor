@@ -1,8 +1,8 @@
+import { router } from 'expo-router';
 import Icon from '@/src/common/components/Icon';
 import { Text } from '@/src/common/components/primitives/Text';
 import { Routes } from '@/src/common/constants/routes';
 import { Atoms } from '@/src/common/theme/tokens';
-import { router } from 'expo-router';
 import { SearchField } from './SearchField';
 
 export function SearchBar() {

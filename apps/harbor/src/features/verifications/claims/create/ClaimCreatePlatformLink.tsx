@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { View } from 'react-native';
 import { Button } from '@/src/common/components/primitives/Button';
 import { Text } from '@/src/common/components/primitives/Text';
 import { TextInput } from '@/src/common/components/primitives/TextInput';
@@ -5,8 +7,6 @@ import { useToast } from '@/src/common/components/toast/useToast';
 import { HARBOR_APP_URL } from '@/src/common/constants/constants';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { Atoms } from '@/src/common/theme/tokens';
-import { useState } from 'react';
-import { View } from 'react-native';
 import { CopyLinkComponent } from '../../CopyLinkComponent';
 import type { ClaimRef } from '../../hooks/useCreateClaim';
 import useVerifyPlatformClaim from '../../hooks/useVerifyPlatformClaim';

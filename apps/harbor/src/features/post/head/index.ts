@@ -1,11 +1,11 @@
 import { APP_NAME } from '@/src/common/constants/constants';
-import type { HeadImage } from '@/src/common/lib/head/content';
 import {
   type Head,
   plural,
   singleLine,
   toDescription,
 } from '@/src/common/lib/head';
+import type { HeadImage } from '@/src/common/lib/head/content';
 import { mentionsToPlainText } from '@/src/common/util/parseTextLinks';
 import { truncateText } from '@/src/common/util/truncateText';
 import type { Author } from '@/src/features/profile/head';

@@ -1,12 +1,15 @@
+import { BlurView } from 'expo-blur';
+import { forwardRef, useState } from 'react';
 import {
   Platform,
-  StyleSheet,
   TextInput as RNTextInput,
-  type TextInputInstance,
   type TextInputProps as RNTextInputProps,
+  StyleSheet,
+  type TextInputInstance,
   type TextStyle,
 } from 'react-native';
-import { forwardRef, useState } from 'react';
+import type { TextColor } from '@/src/common/theme/colors';
+import { useTheme } from '@/src/common/theme/provider';
 import {
   Atoms,
   BorderRadius,
@@ -15,9 +18,6 @@ import {
   type LineHeightToken,
   typography,
 } from '@/src/common/theme/tokens';
-import type { TextColor } from '@/src/common/theme/colors';
-import { useTheme } from '@/src/common/theme/provider';
-import { BlurView } from 'expo-blur';
 import {
   NATIVE_FONTS,
   NATIVE_MONOSPACE_FONTS,

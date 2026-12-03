@@ -1,7 +1,7 @@
+import { v2 } from '@polycentric/react-native-sdk';
 import { hexToBytes } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import useBlocks from '@/src/features/block/hooks/useBlocks';
-import { v2 } from '@polycentric/react-native-sdk';
 
 /** Whoever published the reported event, or null if the id does not decode. */
 function eventAuthor(eventId: string): string | null {

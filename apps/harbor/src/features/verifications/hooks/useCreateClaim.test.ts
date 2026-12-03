@@ -58,11 +58,11 @@ jest.mock('../claims/create/ClaimCreateContext', () => ({
   useClaimCreateOptions: () => ({ requestFrom: mockRequestFrom }),
 }));
 
-import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import type { v2 } from '@polycentric/react-native-sdk';
 import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
+import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { formToSchema } from '../utils/schemas';
 import useCreateClaim, { type ClaimRef } from './useCreateClaim';
 

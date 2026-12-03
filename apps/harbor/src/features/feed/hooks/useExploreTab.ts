@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { isWeb } from '@/src/common/util/platform';
-import { emitFocusedRefresh } from '@/src/common/lib/navigation/useFocusedRefresh';
 import { Routes } from '@/src/common/constants/routes';
-import type { FeedTab } from '@/src/features/feed/hooks/feedCache';
+import { emitFocusedRefresh } from '@/src/common/lib/navigation/useFocusedRefresh';
+import { isWeb } from '@/src/common/util/platform';
 import { type ExploreTab, isExploreTab } from '@/src/features/feed/FeedTabs';
+import type { FeedTab } from '@/src/features/feed/hooks/feedCache';
 
 /**
  * Explore page tabs are not persisted

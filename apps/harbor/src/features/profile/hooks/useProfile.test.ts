@@ -11,9 +11,9 @@ jest.mock('@/src/common/query/hooks/useQuery', () => ({ useQuery: jest.fn() }));
 jest.mock('../lib/decodeProfile', () => ({ decodeProfile: jest.fn() }));
 
 import { renderHook } from '@testing-library/react-native';
-import { useProfile } from './useProfile';
 import { useQuery } from '@/src/common/query/hooks/useQuery';
 import { decodeProfile } from '../lib/decodeProfile';
+import { useProfile } from './useProfile';
 
 const mockUseQuery = useQuery as jest.Mock;
 const mockDecode = decodeProfile as jest.Mock;

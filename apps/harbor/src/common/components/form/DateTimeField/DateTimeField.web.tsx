@@ -1,5 +1,3 @@
-import { Atoms, BorderRadius, Spacing } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
 import * as DropdownMenuPrimitive from '@rn-primitives/dropdown-menu';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -9,6 +7,8 @@ import {
   type ScrollViewInstance,
   View,
 } from 'react-native';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, BorderRadius, Spacing } from '@/src/common/theme/tokens';
 import DropdownMenu from '../../DropdownMenu';
 import Icon from '../../Icon';
 import { Text } from '../../primitives/Text';

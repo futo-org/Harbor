@@ -1,6 +1,3 @@
-import { toast } from '@/src/common/components/toast/useToast';
-import { isAndroid } from '@/src/common/util/platform';
-import { MAX_ATTACHMENTS } from '@/src/common/lib/images/useImageAttachments';
 import { Directory, File, Paths } from 'expo-file-system';
 import { Image } from 'expo-image';
 import {
@@ -8,6 +5,9 @@ import {
   getSharedPayloads,
   type SharePayload,
 } from 'expo-sharing';
+import { toast } from '@/src/common/components/toast/useToast';
+import { MAX_ATTACHMENTS } from '@/src/common/lib/images/useImageAttachments';
+import { isAndroid } from '@/src/common/util/platform';
 import { joinSharedText } from './joinSharedText';
 import {
   type PendingShareImage,

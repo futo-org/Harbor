@@ -1,11 +1,11 @@
 import {
   createContext,
+  type PropsWithChildren,
   useCallback,
   useContext,
   useEffect,
   useMemo,
   useState,
-  type PropsWithChildren,
 } from 'react';
 import { useSettings } from '@/src/common/settings/useSettings';
 

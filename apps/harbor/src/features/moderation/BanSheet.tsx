@@ -1,11 +1,11 @@
+import { useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import { Button } from '@/src/common/components/primitives/Button';
 import { Text } from '@/src/common/components/primitives/Text';
 import { Sheet } from '@/src/common/components/sheet/Sheet';
 import { confirm } from '@/src/common/lib/dialogs/alert';
-import { Atoms } from '@/src/common/theme/tokens';
 import { useTheme } from '@/src/common/theme/provider';
-import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { Atoms } from '@/src/common/theme/tokens';
 import useBanStatus from './hooks/useBanStatus';
 import useModerationStatus from './hooks/useModerationStatus';
 

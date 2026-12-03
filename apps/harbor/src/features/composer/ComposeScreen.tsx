@@ -1,3 +1,6 @@
+import { type types, v2 } from '@polycentric/react-native-sdk';
+import { useLocalSearchParams } from 'expo-router';
+import { useCallback } from 'react';
 import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
 import {
   getKeyFingerprint,
@@ -5,9 +8,6 @@ import {
 } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useAnywhereLink } from '@/src/features/anywhere/hooks/useAnywhereLink';
 import { usePostById } from '@/src/features/post/hooks/usePostById';
-import { type types, v2 } from '@polycentric/react-native-sdk';
-import { useLocalSearchParams } from 'expo-router';
-import { useCallback } from 'react';
 import { ComposeSheet } from './ComposeSheet';
 
 export default function ComposeScreen() {

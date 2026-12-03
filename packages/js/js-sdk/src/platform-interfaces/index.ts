@@ -1,9 +1,9 @@
-export type { IEventRepository } from './event-repository';
 export type { ICryptoManager } from './crypto-manager';
-export type { IStorageDriver } from './storage-driver';
+export type { IEventRepository } from './event-repository';
 export type {
-  IFileStoreDriver,
   FileStoreEntry,
   FileStoreErrorCode,
+  IFileStoreDriver,
 } from './file-store-driver';
 export type { ILoginRepository } from './login-repository';
+export type { IStorageDriver } from './storage-driver';

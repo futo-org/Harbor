@@ -1,19 +1,19 @@
-import { IconButton } from '@/src/common/components/primitives/IconButton';
-import { Screen } from '@/src/common/components/layout/Layout';
-import { Text } from '@/src/common/components/primitives/Text';
+import { router } from 'expo-router';
+import { Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '@/src/common/components/Icon';
+import { Screen } from '@/src/common/components/layout/Layout';
 import Topbar from '@/src/common/components/layout/Topbar';
+import { IconButton } from '@/src/common/components/primitives/IconButton';
+import { Text } from '@/src/common/components/primitives/Text';
 import { Routes } from '@/src/common/constants/routes';
 import { confirm } from '@/src/common/lib/dialogs/alert';
 import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
-import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { useEventPushIssuesStore } from '@/src/features/core/event-push-issues/useEventPushIssuesStore';
 import { useServerFailuresStore } from '@/src/features/core/server-failures/useServerFailuresStore';
-import { router } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SyncIssuesList, useSyncIssues } from './SyncIssues';
 import { useLastSyncedLabel } from './useLastSyncedLabel';
 

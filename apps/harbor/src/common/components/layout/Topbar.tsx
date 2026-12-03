@@ -1,16 +1,16 @@
-import Icon from '@/src/common/components/Icon';
 import { Image } from 'expo-image';
 import { router, useIsFocused } from 'expo-router';
-import { memo, useRef, type ReactNode } from 'react';
+import { memo, type ReactNode, useRef } from 'react';
 import { Pressable, View } from 'react-native';
+import Icon from '@/src/common/components/Icon';
 import HARBOR_LOGO from '../../assets/images/harbor-logo-256.png';
 import { useIsTabRoot } from '../../lib/navigation/useIsTabRoot';
 import { useCurrentIdentity } from '../../lib/polycentric-hooks/PolycentricProvider';
-import { Atoms, Spacing } from '../../theme/tokens';
 import { useTheme } from '../../theme/provider';
+import { Atoms, Spacing } from '../../theme/tokens';
 import { isWeb } from '../../util/platform';
-import { TOPBAR_HEIGHT } from '../metrics';
 import { ProfileAvatar } from '../Avatar/ProfileAvatar';
+import { TOPBAR_HEIGHT } from '../metrics';
 import { Text } from '../primitives/Text';
 import { useNavDrawerStore } from './nav/drawer/hooks/useNavDrawerStore';
 

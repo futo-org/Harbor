@@ -1,10 +1,10 @@
+import type { PostLabel, v2 } from '@polycentric/react-native-sdk';
+import { useMemo } from 'react';
 import {
   type QuerySource,
   RefreshStrategy,
   useQuery,
 } from '@/src/common/query/hooks/useQuery';
-import type { PostLabel, v2 } from '@polycentric/react-native-sdk';
-import { useMemo } from 'react';
 import {
   type ClaimWithStatus,
   decodeVerificationClaimBundle,

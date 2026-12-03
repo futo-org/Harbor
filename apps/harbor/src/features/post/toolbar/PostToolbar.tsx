@@ -1,9 +1,9 @@
-import { openCompose } from '@/src/common/constants/routes';
 import { memo } from 'react';
-import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
-import { Atoms } from '@/src/common/theme/tokens';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { View } from 'react-native';
+import { openCompose } from '@/src/common/constants/routes';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { Atoms } from '@/src/common/theme/tokens';
 import PostActionButton from './PostActionButton';
 import PostReactionButton from './PostReactionButton';
 import PostReactionOutput from './PostReactionOutput';

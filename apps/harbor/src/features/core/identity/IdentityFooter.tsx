@@ -1,13 +1,13 @@
-import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
-import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
-import { Routes } from '@/src/common/constants/routes';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
-import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
-import { Username } from '@/src/features/profile/Username';
-import Icon from '@/src/common/components/Icon';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import Icon from '@/src/common/components/Icon';
+import { Routes } from '@/src/common/constants/routes';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
+import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
+import { Username } from '@/src/features/profile/Username';
 
 type IdentityFooterProps = {
   /** Render only the avatar — used in the narrow sidebar. */

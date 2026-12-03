@@ -1,13 +1,13 @@
-import { Button } from '@/src/common/components/primitives/Button';
-import { CopyButton } from '@/src/common/components/composites/CopyButton';
-import { Text } from '@/src/common/components/primitives/Text';
-import { Sheet } from '@/src/common/components/sheet/Sheet';
-import { Atoms } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
-import { canShareUrl, nativeShareUrl } from '@/src/common/util/nativeShareUrl';
 import { View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { create } from 'zustand';
+import { CopyButton } from '@/src/common/components/composites/CopyButton';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { canShareUrl, nativeShareUrl } from '@/src/common/util/nativeShareUrl';
 
 const QR_CARD_WIDTH = 300;
 const QR_CODE_PADDING = 25;

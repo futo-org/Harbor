@@ -1,6 +1,6 @@
 import {
-  moderationLabels,
   isModerationLabel as isModerationLabelFfi,
+  moderationLabels,
 } from '@polycentric/react-native-sdk';
 
 /**

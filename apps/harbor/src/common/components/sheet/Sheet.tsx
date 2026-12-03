@@ -1,17 +1,10 @@
-import {
-  Atoms,
-  BorderRadius,
-  Breakpoints,
-  Spacing,
-  ZIndex,
-} from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
-import { isWeb } from '@/src/common/util/platform';
-import { TrueSheet, type SheetDetent } from '@lodev09/react-native-true-sheet';
+import { type SheetDetent, TrueSheet } from '@lodev09/react-native-true-sheet';
 import { Portal, PortalHost } from '@rn-primitives/portal';
 import { router, useNavigation, usePreventRemove } from 'expo-router';
 import {
   createContext,
+  type ReactElement,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
@@ -19,8 +12,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactElement,
-  type ReactNode,
 } from 'react';
 import {
   Pressable,
@@ -31,12 +22,21 @@ import {
   type ViewInstance,
   type ViewProps,
 } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import Reanimated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { RemoveScroll } from 'react-remove-scroll';
+import { useTheme } from '@/src/common/theme/provider';
+import {
+  Atoms,
+  BorderRadius,
+  Breakpoints,
+  Spacing,
+  ZIndex,
+} from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
 import Icon, { type IconProps } from '../Icon';
 import Topbar from '../layout/Topbar';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SheetPortalHostContext } from './useSheetPortalHost';
 
 const FADE_IN_MS = 150;

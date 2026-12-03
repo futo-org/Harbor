@@ -1,8 +1,8 @@
+import type { v2 } from '@polycentric/react-native-sdk';
+import { useCallback, useEffect, useState } from 'react';
 import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
 import { isWeb } from '@/src/common/util/platform';
 import { extractPairingInfo } from '@/src/features/identity-pairing/pairingCode';
-import type { v2 } from '@polycentric/react-native-sdk';
-import { useCallback, useEffect, useState } from 'react';
 import {
   LOGIN_CANCEL_MESSAGE,
   LOGIN_READY_MESSAGE,

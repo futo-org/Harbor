@@ -1,31 +1,33 @@
-import { Button } from '@/src/common/components/primitives/Button';
-import { Text } from '@/src/common/components/primitives/Text';
-import Icon, { type IconName } from '@/src/common/components/Icon';
-import { ImageDropOverlay } from '@/src/common/components/composites/ImageDropOverlay';
-import { Sheet } from '@/src/common/components/sheet/Sheet';
-import { useToast } from '@/src/common/components/toast/useToast';
-import { Routes } from '@/src/common/constants/routes';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
-import { CalendarEventCard } from '@/src/features/calendar-events/card/CalendarEventCard';
-import type { CalendarEventData } from '@/src/features/calendar-events/lib/calendar-event';
-import { Atoms, Spacing } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { ImageDropOverlay } from '@/src/common/components/composites/ImageDropOverlay';
+import Icon, { type IconName } from '@/src/common/components/Icon';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { useToast } from '@/src/common/components/toast/useToast';
+import { Routes } from '@/src/common/constants/routes';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { CalendarEventCard } from '@/src/features/calendar-events/card/CalendarEventCard';
+import type { CalendarEventData } from '@/src/features/calendar-events/lib/calendar-event';
 import type { DecodedClaim } from '../../hooks/useClaimById';
 import { useClaimsList } from '../../hooks/useClaimsList';
 import type { ClaimRef } from '../../hooks/useCreateClaim';
 import useRequestVerification from '../../hooks/useRequestVerification';
+import { attendanceValues } from '../../utils/attendance';
 import {
   ATTENDANCE_CLAIM_TYPE,
   CLAIM_TYPES,
   type ClaimType,
 } from '../../utils/forms';
-import { attendanceValues } from '../../utils/attendance';
 import type { Platform } from '../../utils/platforms';
 import type { TintColors } from '../../utils/tint';
+import { ClaimListItem } from '../ClaimListItem';
+import type { ClaimLink, ClaimLinkEvent } from '../link/lib/claim-link';
 import { ClaimCreateProvider } from './ClaimCreateContext';
 import {
   ClaimCreateEventNew,
@@ -33,13 +35,11 @@ import {
 } from './ClaimCreateEventNew';
 import { ClaimCreateEventPicker } from './ClaimCreateEventPicker';
 import { ClaimCreateForm, type ClaimFormState } from './ClaimCreateForm';
+import { ClaimCreateLinkEvent } from './ClaimCreateLinkEvent';
 import { ClaimCreatePlatformLink } from './ClaimCreatePlatformLink';
 import { ClaimCreatePlatformOAuth } from './ClaimCreatePlatformOAuth';
 import { ClaimCreatePlatformPicker } from './ClaimCreatePlatformPicker';
 import { ClaimCreateScan } from './ClaimCreateScan';
-import { ClaimCreateLinkEvent } from './ClaimCreateLinkEvent';
-import type { ClaimLink, ClaimLinkEvent } from '../link/lib/claim-link';
-import { ClaimListItem } from '../ClaimListItem';
 
 // One sheet screen per step of the create-claim flow; steps form a stack so
 // the back chevron retraces the path. With `requestFrom` the flow starts at

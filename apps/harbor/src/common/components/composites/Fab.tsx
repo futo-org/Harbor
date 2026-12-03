@@ -1,3 +1,5 @@
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { Pressable, View } from 'react-native';
 import {
   type IconName,
   type IconRenderFn,
@@ -5,11 +7,9 @@ import {
 } from '@/src/common/components/Icon';
 import { Button } from '@/src/common/components/primitives/Button';
 import { TAB_BAR_HEIGHT } from '@/src/common/constants/layout';
-import { isIOS } from '@/src/common/util/platform';
-import { Atoms } from '@/src/common/theme/tokens';
 import { useTheme } from '@/src/common/theme/provider';
-import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
-import { Pressable, View } from 'react-native';
+import { Atoms } from '@/src/common/theme/tokens';
+import { isIOS } from '@/src/common/util/platform';
 
 const GLASS = isIOS && isLiquidGlassAvailable();
 const GLASS_SIZE = 56;

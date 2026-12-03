@@ -1,10 +1,10 @@
+import mentionFixtures from '../../../../../packages/rust/rs-common/src/mentions.fixtures.json';
 import {
   mentionsToPlainText,
   parseTextLinks,
-  truncateSegments,
   type TextSegment,
+  truncateSegments,
 } from './parseTextLinks';
-import mentionFixtures from '../../../../../packages/rust/rs-common/src/mentions.fixtures.json';
 
 /**
  * parseTextLinks minus the raw offsets, so the segment assertions below stay

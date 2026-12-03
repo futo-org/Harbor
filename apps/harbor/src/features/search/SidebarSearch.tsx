@@ -1,21 +1,21 @@
+import { router, usePathname } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
 import Icon from '@/src/common/components/Icon';
 import { TextInput } from '@/src/common/components/primitives/TextInput';
 import { Routes } from '@/src/common/constants/routes';
+import { useTheme } from '@/src/common/theme/provider';
 import {
   Atoms,
   BorderRadius,
   Spacing,
   ZIndex,
 } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
 import { ProfileRow } from '@/src/features/profile/ProfileRow';
-import { router, usePathname } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { SearchPhraseRow } from './SearchResults';
-import { SearchField } from './SearchField';
 import { useDebouncedValue } from './hooks/useDebouncedValue';
 import { useSearchUsers } from './hooks/useSearchUsers';
+import { SearchField } from './SearchField';
+import { SearchPhraseRow } from './SearchResults';
 
 export function SidebarSearch() {
   const { theme } = useTheme();

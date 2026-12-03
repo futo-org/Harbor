@@ -1,19 +1,19 @@
-import { Text } from '@/src/common/components/primitives/Text';
+import { router } from 'expo-router';
+import { View } from 'react-native';
 import DropdownMenu from '@/src/common/components/DropdownMenu';
 import Icon from '@/src/common/components/Icon';
+import { Text } from '@/src/common/components/primitives/Text';
 import { toast } from '@/src/common/components/toast/useToast';
 import { Routes } from '@/src/common/constants/routes';
-import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
-import { Atoms } from '@/src/common/theme/tokens';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
 import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { Alert } from '@/src/common/util/Alert';
 import { useReportSheetStore } from '@/src/features/moderation/report-sheet/useReportSheetStore';
 import { useClaimLinkShareSheetStore } from '@/src/features/verifications/claims/link/ClaimLinkShareSheet';
 import { attendanceClaimLink } from '@/src/features/verifications/claims/link/lib/claim-link';
-import { router } from 'expo-router';
-import { View } from 'react-native';
 import { deleteCalendarEvent } from '../lib/calendar-actions';
 import {
   type CalendarEventData,

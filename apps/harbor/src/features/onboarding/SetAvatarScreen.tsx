@@ -1,11 +1,11 @@
+import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
+import { View } from 'react-native';
 import { Avatar } from '@/src/common/components/Avatar/Avatar';
 import { Button } from '@/src/common/components/primitives/Button';
 import { useImagePicker } from '@/src/common/lib/fs-pickers/useImagePicker';
 import { Atoms } from '@/src/common/theme/tokens';
 import { useSignup } from '@/src/features/onboarding/signup/SignupContext';
-import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
-import { View } from 'react-native';
 
 export default function SetAvatarScreen() {
   const { data, setAvatarUri, goToNextStep } = useSignup();

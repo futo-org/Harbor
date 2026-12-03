@@ -1,8 +1,8 @@
+import { type Href, router } from 'expo-router';
+import { Pressable, View } from 'react-native';
 import { Text } from '@/src/common/components/primitives/Text';
 import { Routes } from '@/src/common/constants/routes';
 import { Atoms } from '@/src/common/theme/tokens';
-import { router, type Href } from 'expo-router';
-import { Pressable, View } from 'react-native';
 
 type FollowCountsProps = {
   identityKey: string;

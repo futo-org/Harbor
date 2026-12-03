@@ -1,16 +1,20 @@
-import { IconButton } from '@/src/common/components/primitives/IconButton';
-import { Text } from '@/src/common/components/primitives/Text';
+import { COLLECTION, FetchMode } from '@polycentric/react-native-sdk';
+import { router } from 'expo-router';
+import { useMemo } from 'react';
+import { Pressable, View } from 'react-native';
 import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
 import Icon from '@/src/common/components/Icon';
+import { IconButton } from '@/src/common/components/primitives/IconButton';
+import { Text } from '@/src/common/components/primitives/Text';
 import { eventRoute } from '@/src/common/lib/navigation/eventRoute';
 import {
   ffiEventKeyToProto,
   getKeyFingerprint,
 } from '@/src/common/lib/polycentric-hooks/helpers';
-import { mentionsToPlainText } from '@/src/common/util/parseTextLinks';
-import { Atoms, typography } from '@/src/common/theme/tokens';
 import type { TextColor } from '@/src/common/theme/colors';
 import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, typography } from '@/src/common/theme/tokens';
+import { mentionsToPlainText } from '@/src/common/util/parseTextLinks';
 import {
   type EventPushIssue,
   useEventPushIssuesStore,
@@ -24,10 +28,6 @@ import {
 import { EventSummary } from '@/src/features/notifications/EventSummary';
 import { usePostById } from '@/src/features/post/hooks/usePostById';
 import { Username } from '@/src/features/profile/Username';
-import { COLLECTION, FetchMode } from '@polycentric/react-native-sdk';
-import { router } from 'expo-router';
-import { useMemo } from 'react';
-import { Pressable, View } from 'react-native';
 
 type Severity = 'error' | 'warning';
 

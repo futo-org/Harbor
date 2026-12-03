@@ -1,10 +1,10 @@
+import { useEffect, useRef } from 'react';
+import { View } from 'react-native';
 import { Text } from '@/src/common/components/primitives/Text';
 import { Atoms } from '@/src/common/theme/tokens';
 import { CalendarEventFormFields } from '@/src/features/calendar-events/create/CalendarEventFormFields';
 import { useCalendarEventCreateForm } from '@/src/features/calendar-events/hooks/useCalendarEventCreateForm';
 import type { CalendarEventData } from '@/src/features/calendar-events/lib/calendar-event';
-import { useEffect, useRef } from 'react';
-import { View } from 'react-native';
 
 /** What the sheet header needs for its Create button */
 export type EventFormState = {

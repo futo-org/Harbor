@@ -1,19 +1,19 @@
 import { Query, QueryStatus, UpdateMode } from '@polycentric/react-native-sdk';
-import { extractFeedToken } from '@/src/common/lib/polycentric-hooks/helpers';
 import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
-import { useChainedExtend } from './useChainedExtend';
-import { useFeedWindow } from './useFeedWindow';
-import type { FeedHookResult } from './types';
+import { extractFeedToken } from '@/src/common/lib/polycentric-hooks/helpers';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 import { useOmitLabels } from '@/src/common/settings/useOmitLabels';
 import {
-  type FeedSortOption,
   FEED_PAGE_SIZE,
+  type FeedSortOption,
   feedQueryKeys,
   feedSortBy,
   useFeedPageInfo,
   useFeedWithOverlays,
 } from './feedCache';
+import type { FeedHookResult } from './types';
+import { useChainedExtend } from './useChainedExtend';
+import { useFeedWindow } from './useFeedWindow';
 
 export function useExploreFeed(options?: {
   sort?: FeedSortOption;

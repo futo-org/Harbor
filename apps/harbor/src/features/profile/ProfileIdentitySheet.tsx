@@ -1,19 +1,3 @@
-import { IconButton } from '@/src/common/components/primitives/IconButton';
-import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
-import { Text } from '@/src/common/components/primitives/Text';
-import Icon from '@/src/common/components/Icon';
-import { Sheet } from '@/src/common/components/sheet/Sheet';
-import { publicKeyToString } from '@/src/common/lib/polycentric-hooks/helpers';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
-import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
-import { useCurrentAuthorization } from '@/src/common/lib/polycentric-hooks/useCurrentAuthorization';
-import { Atoms } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
-import { useProfile } from '@/src/features/profile/hooks/useProfile';
-import { Username } from '@/src/features/profile/Username';
-import { ServerRow } from '@/src/features/settings/servers/ServerRow';
-import { useServerSettings } from '@/src/features/settings/servers/useServerSettings';
 import {
   COLLECTION,
   FetchMode,
@@ -23,8 +7,24 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import Icon from '@/src/common/components/Icon';
+import { IconButton } from '@/src/common/components/primitives/IconButton';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { publicKeyToString } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useCurrentAuthorization } from '@/src/common/lib/polycentric-hooks/useCurrentAuthorization';
+import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import { useEventInfoSheetStore } from '@/src/features/core/event-info/EventInfoSheet';
+import { useProfile } from '@/src/features/profile/hooks/useProfile';
+import { Username } from '@/src/features/profile/Username';
+import { ServerRow } from '@/src/features/settings/servers/ServerRow';
+import { useServerSettings } from '@/src/features/settings/servers/useServerSettings';
 import { useIdentityState } from './hooks/useIdentityState';
 
 type KeyEntry = {

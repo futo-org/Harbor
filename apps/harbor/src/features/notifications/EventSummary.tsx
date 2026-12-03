@@ -1,8 +1,8 @@
+import type { ReactNode } from 'react';
+import { type StyleProp, View, type ViewStyle } from 'react-native';
 import { Text } from '@/src/common/components/primitives/Text';
 import { TimeAgo } from '@/src/common/components/TimeAgo';
 import { Atoms } from '@/src/common/theme/tokens';
-import type { ReactNode } from 'react';
-import { type StyleProp, View, type ViewStyle } from 'react-native';
 
 /**
  * A summary of an event, which includes an avatar, identity name, action (like "posted" or

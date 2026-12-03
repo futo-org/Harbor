@@ -1,10 +1,10 @@
-import { Text } from '@/src/common/components/primitives/Text';
+import { View } from 'react-native';
 import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
-import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
+import { Text } from '@/src/common/components/primitives/Text';
 import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
 import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
 import { Username } from '@/src/features/profile/Username';
-import { View } from 'react-native';
 import { useCalendarEventAttendees } from '../hooks/useCalendarEventAttendees';
 import type { CalendarEventData } from '../lib/calendar-event';
 

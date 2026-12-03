@@ -1,30 +1,30 @@
-import { Text } from '@/src/common/components/primitives/Text';
+import { COLLECTION } from '@polycentric/react-native-sdk';
+import type { Href } from 'expo-router';
+import { Pressable, View } from 'react-native';
 import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { Text } from '@/src/common/components/primitives/Text';
 import { Routes } from '@/src/common/constants/routes';
-import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { eventRoute } from '@/src/common/lib/navigation/eventRoute';
 import { useCardLinkPress } from '@/src/common/lib/navigation/useCardLinkPress';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { getKeyFingerprint } from '@/src/common/lib/polycentric-hooks/helpers';
-import { mentionsToPlainText } from '@/src/common/util/parseTextLinks';
-import { Atoms } from '@/src/common/theme/tokens';
 import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { mentionsToPlainText } from '@/src/common/util/parseTextLinks';
 import { Post } from '@/src/features/post/Post';
+import { Username } from '@/src/features/profile/Username';
 import { ClaimTypeChip } from '@/src/features/verifications/claims/toolbar/ClaimTypeChip';
 import type { DecodedClaim } from '@/src/features/verifications/hooks/useClaimById';
 import { CLAIM_TYPES } from '@/src/features/verifications/utils/forms';
 import { getPlatformFromClaim } from '@/src/features/verifications/utils/platforms';
 import { resolveClaimTitle } from '@/src/features/verifications/utils/render';
-import { Username } from '@/src/features/profile/Username';
-import { COLLECTION } from '@polycentric/react-native-sdk';
-import type { Href } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { EventSummary } from './EventSummary';
 import type {
   MentionNotification,
   NotificationData,
   QuoteNotification,
   ReplyNotification,
 } from './utils';
-import { EventSummary } from './EventSummary';
 
 /** Notifications rendered as the actor's own post. */
 type PostNotification =

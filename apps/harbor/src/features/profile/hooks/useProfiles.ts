@@ -1,9 +1,9 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
-import { useQueryStore } from '@/src/common/query/hooks/useQuery';
 import { FetchMode, Query } from '@polycentric/react-native-sdk';
 import { useEffect, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { decodeProfile, type DecodedProfile } from '../lib/decodeProfile';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { useQueryStore } from '@/src/common/query/hooks/useQuery';
+import { type DecodedProfile, decodeProfile } from '../lib/decodeProfile';
 import { profileQueryKey } from './useProfile';
 
 export function useProfiles(

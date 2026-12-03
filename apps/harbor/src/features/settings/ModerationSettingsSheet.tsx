@@ -1,20 +1,20 @@
+import { Link, router } from 'expo-router';
+import { View } from 'react-native';
 import { Text } from '@/src/common/components/primitives/Text';
 import { SegmentedButton } from '@/src/common/components/SegmentedButton';
 import { Sheet } from '@/src/common/components/sheet/Sheet';
-import {
-  type ModerationLevel,
-  useSettings,
-} from '@/src/common/settings/useSettings';
+import { CONTENT_POLICY_URL } from '@/src/common/constants/constants';
 import {
   getModerationLabelEntries,
   type ModerationLabelEntry,
 } from '@/src/common/settings/moderationLabels';
-import { Atoms } from '@/src/common/theme/tokens';
+import {
+  type ModerationLevel,
+  useSettings,
+} from '@/src/common/settings/useSettings';
 import { useTheme } from '@/src/common/theme/provider';
-import { Link, router } from 'expo-router';
-import { View } from 'react-native';
+import { Atoms } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
-import { CONTENT_POLICY_URL } from '@/src/common/constants/constants';
 
 const LEVELS: { level: ModerationLevel; label: string }[] = [
   { level: 'hide', label: 'Hide' },

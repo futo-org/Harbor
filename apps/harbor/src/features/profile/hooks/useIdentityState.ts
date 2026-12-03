@@ -1,7 +1,7 @@
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { COLLECTION, type IdentityState } from '@polycentric/react-native-sdk';
 import { useEffect, useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 
 export interface IdentityStateHookResult {
   state: IdentityState | null;

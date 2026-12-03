@@ -1,22 +1,22 @@
-import { Button } from '@/src/common/components/primitives/Button';
-import { CharCount } from '@/src/common/components/composites/CharCount';
-import { FormField } from '@/src/common/components/composites/FormField';
-import { Screen } from '@/src/common/components/layout/Layout';
-import { Text } from '@/src/common/components/primitives/Text';
-import Topbar from '@/src/common/components/layout/Topbar';
-import { TextArea } from '@/src/common/components/TextArea';
-import { useToast } from '@/src/common/components/toast/useToast';
-import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
-import { Atoms, Spacing } from '@/src/common/theme/tokens';
-import { useTheme } from '@/src/common/theme/provider';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CharCount } from '@/src/common/components/composites/CharCount';
+import { FormField } from '@/src/common/components/composites/FormField';
+import { Screen } from '@/src/common/components/layout/Layout';
+import Topbar from '@/src/common/components/layout/Topbar';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TextArea } from '@/src/common/components/TextArea';
+import { useToast } from '@/src/common/components/toast/useToast';
+import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import {
-  MAX_FEEDBACK_LENGTH,
   buildFeedback,
+  MAX_FEEDBACK_LENGTH,
   sendFeedback,
 } from './lib/feedback';
 import { getTelemetryIdentity } from './lib/identity';
