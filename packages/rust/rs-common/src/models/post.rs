@@ -2,7 +2,7 @@ use std::fmt;
 
 use crate::models::protos_v2::Post;
 use crate::models::validate::{self, SliceConfig, SliceError, StringConfig, StringError, Validate};
-use crate::models::{attributed_to, event_key, image_set, link, post_reply};
+use crate::models::{attributed_to, event_key, link, post_media, post_reply};
 
 impl Validate for Post {
     type Error = ValidationError;
@@ -14,7 +14,7 @@ impl Validate for Post {
         let Post {
             text,
             reply,
-            images,
+            media,
             quote,
             links,
             labels,
@@ -33,15 +33,15 @@ impl Validate for Post {
             reply.validate_check(errors, |err| map_err(ValidationError::Reply(err)));
         }
         validate::slice2(
-            images,
+            media,
             errors,
-            |err| map_err(ValidationError::ImageSet(err)),
-            |index, error| map_err(ValidationError::ImageSetItem { index, error }),
+            |err| map_err(ValidationError::Media(err)),
+            |index, error| map_err(ValidationError::MediaItem { index, error }),
             SliceConfig {
                 max_len: Some(4),
                 ..Default::default()
             },
-            |image_set, errors, map_err| image_set.validate_check(errors, map_err),
+            |media, errors, map_err| media.validate_check(errors, map_err),
         );
         if let Some(quote) = quote {
             quote.validate_check(errors, |err| map_err(ValidationError::Quote(err)));
@@ -98,10 +98,10 @@ impl Validate for Post {
 pub enum ValidationError {
     Text(validate::StringError),
     Reply(post_reply::ValidationError),
-    ImageSet(SliceError),
-    ImageSetItem {
+    Media(SliceError),
+    MediaItem {
         index: u32,
-        error: image_set::ValidationError,
+        error: post_media::ValidationError,
     },
     Quote(event_key::ValidationError),
     Links(SliceError),
@@ -126,9 +126,9 @@ impl fmt::Display for ValidationError {
         match self {
             ValidationError::Text(err) => write!(f, "text {err}"),
             ValidationError::Reply(err) => write!(f, "reply {err}"),
-            ValidationError::ImageSet(err) => write!(f, "image set {err}"),
-            ValidationError::ImageSetItem { index, error } => {
-                write!(f, "image set {index}-th {error}")
+            ValidationError::Media(err) => write!(f, "media {err}"),
+            ValidationError::MediaItem { index, error } => {
+                write!(f, "media {index}-th {error}")
             }
             ValidationError::Quote(err) => write!(f, "quote {err}"),
             ValidationError::Links(err) => write!(f, "links {err}"),

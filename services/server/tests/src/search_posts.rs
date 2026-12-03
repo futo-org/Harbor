@@ -36,7 +36,7 @@ async fn match_text_exactly() {
         vec![Post {
             text: post_text.to_owned(),
             reply: None,
-            images: vec![],
+            media: vec![],
             quote: None,
             links: vec![],
             labels: vec![],
@@ -64,7 +64,7 @@ async fn match_random_text_exactly() {
         vec![Post {
             text: post_text,
             reply: None,
-            images: vec![],
+            media: vec![],
             quote: None,
             links: vec![],
             labels: vec![],
@@ -89,7 +89,7 @@ async fn words_are_stemmed() {
             vec![Post {
                 text: post_text.to_owned(),
                 reply: None,
-                images: vec![],
+                media: vec![],
                 quote: None,
                 links: vec![],
                 labels: vec![],
@@ -144,7 +144,7 @@ async fn match_on_hashtags() {
             vec![Post {
                 text: post_text.to_owned(),
                 reply: None,
-                images: vec![],
+                media: vec![],
                 quote: None,
                 links: vec![],
                 labels: vec![],
@@ -189,7 +189,7 @@ async fn match_on_random_hashtags() {
         vec![Post {
             text: post_text.to_owned(),
             reply: None,
-            images: vec![],
+            media: vec![],
             quote: None,
             links: vec![],
             labels: vec![],
@@ -216,7 +216,7 @@ async fn match_on_identity() {
             vec![Post {
                 text: post_text.to_owned(),
                 reply: None,
-                images: vec![],
+                media: vec![],
                 quote: None,
                 links: vec![],
                 labels: vec![],
@@ -242,7 +242,7 @@ async fn match_on_identity_prefix() {
             vec![Post {
                 text: post_text.to_owned(),
                 reply: None,
-                images: vec![],
+                media: vec![],
                 quote: None,
                 links: vec![],
                 labels: vec![],
@@ -279,7 +279,7 @@ async fn match_on_scientific_notation_identity_prefix() {
             vec![Post {
                 text: post_text.to_owned(),
                 reply: None,
-                images: vec![],
+                media: vec![],
                 quote: None,
                 links: vec![],
                 labels: vec![],
@@ -328,7 +328,7 @@ async fn match_on_mention() {
             vec![Post {
                 text: post_text.to_owned(),
                 reply: None,
-                images: vec![],
+                media: vec![],
                 quote: None,
                 links: vec![],
                 labels: vec![],
@@ -344,7 +344,7 @@ async fn match_on_mention() {
             vec![Post {
                 text: post_text.to_owned(),
                 reply: None,
-                images: vec![],
+                media: vec![],
                 quote: None,
                 links: vec![],
                 labels: vec![],
@@ -375,7 +375,7 @@ async fn non_ascii_words_work() {
             vec![Post {
                 text: post_text.to_owned(),
                 reply: None,
-                images: vec![],
+                media: vec![],
                 quote: None,
                 links: vec![],
                 labels: vec![],
@@ -407,7 +407,7 @@ async fn accents_are_ignored() {
             vec![Post {
                 text: post_text.to_owned(),
                 reply: None,
-                images: vec![],
+                media: vec![],
                 quote: None,
                 links: vec![],
                 labels: vec![],
@@ -460,7 +460,7 @@ async fn order_by_default() {
             Post {
                 text: post_text2,
                 reply: None,
-                images: vec![],
+                media: vec![],
                 quote: None,
                 links: vec![],
                 labels: vec![],
@@ -469,7 +469,7 @@ async fn order_by_default() {
             Post {
                 text: post_text1,
                 reply: None,
-                images: vec![],
+                media: vec![],
                 quote: None,
                 links: vec![],
                 labels: vec![],
@@ -502,7 +502,7 @@ async fn order_by_latest() {
             Post {
                 text: post_text2,
                 reply: None,
-                images: vec![],
+                media: vec![],
                 quote: None,
                 links: vec![],
                 labels: vec![],
@@ -511,7 +511,7 @@ async fn order_by_latest() {
             Post {
                 text: post_text1,
                 reply: None,
-                images: vec![],
+                media: vec![],
                 quote: None,
                 links: vec![],
                 labels: vec![],
@@ -569,7 +569,7 @@ async fn pagination_order_by_top() {
         expected.push(Post {
             text,
             reply: None,
-            images: vec![],
+            media: vec![],
             quote: None,
             links: vec![],
             labels: vec![],
@@ -667,7 +667,7 @@ async fn pagination_order_by_latest() {
         expected.push(Post {
             text,
             reply: None,
-            images: vec![],
+            media: vec![],
             quote: None,
             links: vec![],
             labels: vec![],
@@ -762,7 +762,7 @@ async fn regression_1570() {
         vec![Post {
             text: post_text.to_owned(),
             reply: None,
-            images: vec![],
+            media: vec![],
             quote: None,
             links: vec![],
             labels: vec![],

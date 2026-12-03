@@ -335,7 +335,7 @@ pub fn finalize_post(
         content_body: Some(ContentBody::Post(Post {
             text: plan.text.clone(),
             reply,
-            images: vec![],
+            media: vec![],
             quote: None,
             links: previews.iter().flatten().cloned().collect(),
             labels: vec![],

@@ -19,7 +19,33 @@ message Image {
   int32 height = 3;
 }
 
+// `OriginalMediaType` either states the video was always a video, or that it was converted from an
+// animated image (like GIF). Clients can use this to decide how to present the video.
+enum OriginalMediaType {
+  // Was always a video.
+  ORIGINAL_MEDIA_TYPE_VIDEO = 0;
+  // Converted from an animated image, such as a GIF, animated WebP, or APNG.
+  ORIGINAL_MEDIA_TYPE_ANIMATED_IMAGE = 1;
+}
+
+// Single video with blob reference.
+message Video {
+  Blob blob = 1;
+  // Duration provided so clients can display it without loading the video.
+  int64 duration_ms = 2;
+  OriginalMediaType original_media_type = 3;
+}
+
 // Collection of different variants of an image
 message ImageSet {
   repeated Image images = 1;
+}
+
+// For post-like events (posts, verification claims, etc.) which may have an image or video.
+message PostMedia {
+  // A single image with multiple size variants. When `video` is set these are interpreted as the
+  // video's thumbnail.
+  repeated Image images = 1;
+  // Optional video, which reinterprets the `images` field as a thumbnail.
+  optional Video video = 2;
 }

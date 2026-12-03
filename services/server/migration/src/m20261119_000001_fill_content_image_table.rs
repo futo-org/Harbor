@@ -1,6 +1,6 @@
 use polycentric_common::models::protos_v2::content::ContentBody;
 use polycentric_common::models::protos_v2::{
-    Blob, Content, ContentDigest, Image, ImageSet,
+    Blob, Content, ContentDigest, Image, ImageSet, PostMedia,
 };
 use prost::Message;
 use sea_orm_migration::prelude::*;
@@ -56,7 +56,11 @@ impl MigrationTrait for Migration {
                 }) = Content::decode(&*serialized_bytes)
                 {
                     let images = match body {
-                        ContentBody::Post(post) => post.images,
+                        ContentBody::Post(post) => post
+                            .media
+                            .into_iter()
+                            .map(|PostMedia { images, .. }| ImageSet { images })
+                            .collect(),
                         ContentBody::ProfileUpdate(update) => {
                             match (update.avatar, update.banner) {
                                 (Some(a), Some(b)) => vec![a, b],
@@ -65,7 +69,11 @@ impl MigrationTrait for Migration {
                                 (None, None) => continue,
                             }
                         }
-                        ContentBody::VerificationClaim(claim) => claim.images,
+                        ContentBody::VerificationClaim(claim) => claim
+                            .media
+                            .into_iter()
+                            .map(|PostMedia { images, .. }| ImageSet { images })
+                            .collect(),
                         _ => continue,
                     };
 

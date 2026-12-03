@@ -44,6 +44,7 @@ pub mod moderation_label;
 pub mod moderation_tag;
 pub mod pointer;
 pub mod post;
+pub mod post_media;
 pub mod post_reply;
 pub mod profile_update;
 pub mod public_key;
@@ -64,6 +65,7 @@ pub mod verification_claim;
 pub mod verification_schema;
 pub mod verification_target;
 pub mod verification_verify;
+pub mod video;
 
 pub use traits::Serializable;
 
