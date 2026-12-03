@@ -8,7 +8,6 @@ use crate::service::content::content_filestore::{
     ContentFilestore, ContentFilestoreConfig,
 };
 use crate::service::context::ServiceContext;
-use crate::service::proofs::cache::ProofCache;
 use crate::service::server::rpc::ServerConfig;
 
 mod admin;
@@ -132,14 +131,11 @@ async fn run_server() {
     let filestore = ContentFilestore::new(filestore_cfg).await;
     let server_cfg = server_config();
 
-    let proof_cache = ProofCache::new();
-    let cron =
-        cron::start_jobs(db.clone(), filestore.clone(), proof_cache.clone());
+    let cron = cron::start_jobs(db.clone(), filestore.clone());
 
     let grpc_router = build_grpc_router(
         db.clone(),
         ro_db.clone(),
-        proof_cache,
         kafka_producer,
         filestore.clone(),
         server_cfg,
@@ -199,11 +195,10 @@ async fn run_workers(only: Vec<String>) {
             return;
         }
     };
-    let proof_cache = ProofCache::new();
     let kafka_producer = build_producer()
         .await
         .expect("failed to build Kafka producer");
-    let ctx = ServiceContext::new(db, ro_db, proof_cache, kafka_producer);
+    let ctx = ServiceContext::new(db, ro_db, kafka_producer);
 
     workers::run_all_workers(ctx, only).await;
     common_telemetry::trace::shutdown();

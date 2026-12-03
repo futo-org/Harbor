@@ -23,7 +23,7 @@ export default function BlockedUsersSheet() {
       <Sheet.Header title="Blocked Users" onClose={closeSheet} />
       <Sheet.Content style={[Atoms.p_0]}>
         {blocked.length === 0 ? (
-          <Text variant="secondary" color="muted" style={[Atoms.p_lg]}>
+          <Text color="muted" style={[Atoms.p_lg]}>
             {"You haven't blocked anyone"}
           </Text>
         ) : (

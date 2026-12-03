@@ -132,9 +132,7 @@ export function ProfileIdentitySheet({ identityKey }: { identityKey: string }) {
             {isLoading && keys.length === 0 ? (
               <ActivityIndicator style={Atoms.self_start} />
             ) : keys.length === 0 ? (
-              <Text variant="secondary" color="muted">
-                No identity document found
-              </Text>
+              <Text color="muted">No identity document found</Text>
             ) : (
               keys.map((entry) => (
                 <SigningKeyRow key={entry.id} entry={entry} isSelf={isSelf} />
@@ -150,9 +148,7 @@ export function ProfileIdentitySheet({ identityKey }: { identityKey: string }) {
           {isLoading && !state ? (
             <ActivityIndicator style={Atoms.self_start} />
           ) : servers.length === 0 ? (
-            <Text variant="secondary" color="muted">
-              No servers listed
-            </Text>
+            <Text color="muted">No servers listed</Text>
           ) : (
             servers.map((server) => {
               const shared = ownServers.includes(server);
@@ -222,7 +218,6 @@ function CopyableValue({ value, label }: { value: string; label: string }) {
   return (
     <View style={[Atoms.flex_row, Atoms.items_center, Atoms.gap_sm]}>
       <Text
-        variant="secondary"
         monospace
         style={[
           Atoms.flex_1,

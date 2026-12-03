@@ -10,11 +10,10 @@ use tokio_util::either::Either;
 
 use crate::ContentFilestore;
 use crate::config;
-use crate::cron::{AdvisoryLock, Cron};
-use crate::db::DbConn;
+use crate::cron::Cron;
+use crate::db::{AdvisoryLock, DbConn};
 use crate::service::identity::repository;
 use crate::service::identity::service::{PerformedBy, erase_identity};
-use crate::service::proofs::cache::ProofCache;
 
 /// Default duration between two checks if any identities need pruning.
 const DEFAULT_TIME_BETWEEN_CHECKS: Duration = Duration::from_hours(6);
@@ -26,21 +25,18 @@ pub(crate) fn start(
     cron: &Cron,
     db: DatabaseConnection,
     filestore: ContentFilestore,
-    proof_cache: Arc<ProofCache>,
 ) {
     let c = cron.clone();
     cron.repeated(move || {
         let cron = c.clone();
         let db = db.clone();
         let filestore = filestore.clone();
-        let proof_cache = proof_cache.clone();
         async move {
             let grace_period = config::get().identity_prune_grace;
             run(
                 &cron,
                 db,
                 filestore,
-                proof_cache,
                 grace_period,
                 MAX_CONCURRENCY,
                 true, /* Dry run. */
@@ -55,7 +51,6 @@ pub(crate) async fn run(
     cron: &Cron,
     mut db: DatabaseConnection,
     filestore: ContentFilestore,
-    proof_cache: Arc<ProofCache>,
     grace_period: Duration,
     max_concurrency: usize,
     dry_run: bool,
@@ -71,7 +66,6 @@ pub(crate) async fn run(
             concurrency.clone(),
             db.clone(),
             filestore.clone(),
-            proof_cache.clone(),
             identity,
             dry_run,
         ));
@@ -82,7 +76,6 @@ async fn prune_identity(
     concurrency: Arc<Semaphore>,
     db: DatabaseConnection,
     filestore: ContentFilestore,
-    proof_cache: Arc<ProofCache>,
     identity: String,
     dry_run: bool,
 ) {
@@ -124,7 +117,6 @@ async fn prune_identity(
     let result = erase_identity(
         &mut db,
         Some(&filestore),
-        Some(&*proof_cache),
         &identity,
         PerformedBy::System,
         dry_run,

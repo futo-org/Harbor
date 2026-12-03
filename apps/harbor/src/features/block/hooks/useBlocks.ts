@@ -65,9 +65,12 @@ const useBlocks = create<BlocksState>((set, get) => {
 
       setBlocks(new Map(blocks).set(identity, true));
 
+      // Blocked content is filtered on the device, so their posts leave the
+      // feeds now, without waiting on the servers.
+      invalidateAllQueries(actor.client);
+
       // A failed push does not reject; the next sync pushes the event again.
       await actor.sync().catch((err) => console.error(err));
-      invalidateAllQueries(actor.client);
     },
 
     async removeBlock(actor, identity) {

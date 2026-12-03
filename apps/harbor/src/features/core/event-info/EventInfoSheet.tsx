@@ -113,11 +113,7 @@ function EventDetails({
 
   if (isLoading) return <ActivityIndicator style={Atoms.self_center} />;
   if (!signedEvent || !decodeEvent(signedEvent)) {
-    return (
-      <Text variant="secondary" color="muted">
-        Event not found
-      </Text>
-    );
+    return <Text color="muted">Event not found</Text>;
   }
   return (
     <LoadedEvent signedEvent={signedEvent} bundle={bundle} onOpen={onOpen} />
@@ -390,11 +386,7 @@ function ServerConfirmations({ lookup }: { lookup: EventLookup }) {
   }, [client, keyId, serverList]);
 
   if (servers.length === 0) {
-    return (
-      <Text variant="secondary" color="muted">
-        No servers known for this identity
-      </Text>
-    );
+    return <Text color="muted">No servers known for this identity</Text>;
   }
 
   return (
@@ -406,11 +398,7 @@ function ServerConfirmations({ lookup }: { lookup: EventLookup }) {
             key={server}
             style={[Atoms.flex_row, Atoms.items_center, Atoms.gap_sm]}
           >
-            <Text
-              variant="secondary"
-              style={[Atoms.flex_1, MONO]}
-              numberOfLines={1}
-            >
+            <Text style={[Atoms.flex_1, MONO]} numberOfLines={1}>
               {server.replace(/^https?:\/\//, '')}
             </Text>
             {status === 'checking' ? (
@@ -461,14 +449,13 @@ function VectorClock({
 }) {
   const { theme } = useTheme();
   return (
-    <Text variant="secondary" style={MONO} selectable>
+    <Text style={MONO} selectable>
       [
       {entries.map((entry, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: clock entries are ordinal positions
-        <Text key={index} variant="secondary">
+        <Text key={index}>
           {index > 0 ? ', ' : ''}
           <Text
-            variant="secondary"
             fontWeight={entry.isSigner ? 'bold' : undefined}
             style={[MONO, entry.link && linkStyle(theme)]}
             onPress={entry.link ? () => onOpen(index) : undefined}
@@ -850,7 +837,6 @@ function Row({
       <View style={[Atoms.flex_row, Atoms.items_center, Atoms.gap_sm]}>
         {onPress ? (
           <LinkText
-            variant="secondary"
             style={valueStyle}
             accessibilityLabel={`Open ${label.toLowerCase()}`}
             onPress={onPress}
@@ -858,11 +844,7 @@ function Row({
             {value}
           </LinkText>
         ) : (
-          <Text
-            variant="secondary"
-            style={[Atoms.flex_1, valueStyle]}
-            selectable
-          >
+          <Text style={[Atoms.flex_1, valueStyle]} selectable>
             {value}
           </Text>
         )}

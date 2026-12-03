@@ -57,7 +57,7 @@ export function AnywhereRow({ link: known, postCount }: AnywhereFeedItem) {
         <Text fontWeight="bold" numberOfLines={2}>
           {link.title || link.url}
         </Text>
-        <Text variant="secondary" color="muted" numberOfLines={1}>
+        <Text color="muted" numberOfLines={1}>
           {commentCountLabel(postCount)} · {urlHost(link.url) ?? link.url}
         </Text>
       </View>

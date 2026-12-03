@@ -20,11 +20,7 @@ export function ListItemGroup({ label, children }: ListItemGroupProps) {
 
   return (
     <View style={Atoms.gap_sm}>
-      {label && (
-        <Text variant="secondary" color="muted">
-          {label}
-        </Text>
-      )}
+      {label && <Text color="muted">{label}</Text>}
       <View style={[Atoms.rounded_md, Atoms.overflow_hidden, surface]}>
         {items.map((item, index) => (
           <Fragment key={isValidElement(item) ? item.key : index}>

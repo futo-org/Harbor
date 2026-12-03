@@ -74,22 +74,12 @@ export const LinkPreviewCard = memo(function LinkPreviewCard({
         {host}
       </Text>
       {link.title ? (
-        <Text
-          variant="secondary"
-          fontWeight="bold"
-          numberOfLines={2}
-          style={Atoms.mt_xs}
-        >
+        <Text fontWeight="bold" numberOfLines={2} style={Atoms.mt_xs}>
           {link.title}
         </Text>
       ) : null}
       {link.description ? (
-        <Text
-          variant="secondary"
-          color="muted"
-          numberOfLines={2}
-          style={Atoms.mt_xs}
-        >
+        <Text color="muted" numberOfLines={2} style={Atoms.mt_xs}>
           {link.description}
         </Text>
       ) : null}

@@ -129,7 +129,6 @@ export default function ProfileMenu({ onSharePress }: ProfileMenuProps) {
                 size={16}
               />
               <Text
-                variant="secondary"
                 fontWeight="bold"
                 color={item.destructive ? 'danger' : undefined}
               >

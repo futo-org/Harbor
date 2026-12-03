@@ -23,12 +23,7 @@ export function ServerRow({
 
   const content = (
     <>
-      <Text
-        variant="secondary"
-        monospace
-        style={[{ flex: 1 }, Atoms.py_sm]}
-        numberOfLines={1}
-      >
+      <Text monospace style={[{ flex: 1 }, Atoms.py_sm]} numberOfLines={1}>
         {server}
       </Text>
 

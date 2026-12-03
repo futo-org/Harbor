@@ -9,13 +9,7 @@ import {
 import type { Preview } from '@storybook/react-native';
 import { type PropsWithChildren, useMemo } from 'react';
 import { ScrollView, View } from 'react-native';
-import { create } from 'zustand';
-
-// Stories' own scheme, apart from the app's theme. Outside the decorator so it
-// survives switching stories.
-const useStorySchemeStore = create<{ scheme: ThemeScheme }>(() => ({
-  scheme: 'light',
-}));
+import { useStorySchemeStore } from './useStorySchemeStore';
 
 const preview: Preview = {
   decorators: [
