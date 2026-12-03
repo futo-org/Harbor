@@ -8,6 +8,8 @@ const mockListEvents = jest.fn();
 const mockClient = {
   identityManager: { resolveIdentity: mockResolveIdentity },
   listEvents: mockListEvents,
+  currentActor: null,
+  resolveServersFor: () => ['https://seed'],
 };
 jest.mock('@/src/common/lib/polycentric-hooks', () => ({
   usePolycentric: () => ({ client: mockClient, actor: null }),
@@ -48,6 +50,7 @@ describe('useIdentityState', () => {
     expect(mockListEvents).toHaveBeenCalledWith({
       identity: IDENTITY,
       collection: 1,
+      queryOpts: { servers: ['https://seed'] },
     });
 
     mockResolveIdentity.mockReturnValue(remoteState);

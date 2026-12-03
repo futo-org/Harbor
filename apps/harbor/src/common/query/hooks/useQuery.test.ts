@@ -36,6 +36,7 @@ const client = {
   },
   currentActor: null,
   seedServers: [],
+  resolveServersFor: () => [],
 } as never;
 
 const KEY = 'profile\0abc';

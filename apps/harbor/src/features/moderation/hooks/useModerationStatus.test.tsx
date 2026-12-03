@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react-native';
 
-// Identity the mocked client reports as active; tests reassign it.
-let mockActiveIdentityKey: string | null = 'me';
+// Identity of the mocked active actor; tests reassign it.
+let mockActiveIdentity: string | null = 'me';
 // What the mocked useQuery returns; tests reassign it.
 let mockQueryResult: { data: ArrayBuffer | undefined; isLoading: boolean } = {
   data: undefined,
@@ -10,7 +10,9 @@ let mockQueryResult: { data: ArrayBuffer | undefined; isLoading: boolean } = {
 const mockUseQuery = jest.fn(() => mockQueryResult);
 
 jest.mock('@/src/common/lib/polycentric-hooks', () => ({
-  usePolycentric: () => ({ activeIdentityKey: mockActiveIdentityKey }),
+  usePolycentric: () => ({
+    actor: mockActiveIdentity ? { identity: mockActiveIdentity } : null,
+  }),
 }));
 
 jest.mock('@/src/common/query/hooks/useQuery', () => ({
@@ -47,14 +49,14 @@ function Probe() {
 }
 
 beforeEach(() => {
-  mockActiveIdentityKey = 'me';
+  mockActiveIdentity = 'me';
   mockQueryResult = { data: undefined, isLoading: true };
   mockUseQuery.mockClear();
 });
 
 describe('useModerationStatus', () => {
   it('disables the query when there is no active identity', async () => {
-    mockActiveIdentityKey = null;
+    mockActiveIdentity = null;
     mockQueryResult = { data: undefined, isLoading: false };
 
     await render(<Probe />);
