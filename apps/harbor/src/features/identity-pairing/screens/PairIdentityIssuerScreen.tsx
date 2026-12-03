@@ -274,9 +274,7 @@ function StatusDisplay({
             Atoms.border,
           ]}
         >
-          <Text variant="secondary" color={detailsColor}>
-            {details}
-          </Text>
+          <Text color={detailsColor}>{details}</Text>
         </View>
       ) : null}
 

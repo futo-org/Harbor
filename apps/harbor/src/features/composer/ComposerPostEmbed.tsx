@@ -36,7 +36,7 @@ export default function ComposerPostEmbed({
       <Text variant="small">
         {intentText} {truncateName(authorName, 20)}
       </Text>
-      <Text variant="secondary" numberOfLines={2} style={{ marginTop: 2 }}>
+      <Text numberOfLines={2} style={{ marginTop: 2 }}>
         {contentPreview}
       </Text>
     </View>

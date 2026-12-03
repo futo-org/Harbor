@@ -80,7 +80,7 @@ export function ClaimCreateEventPicker({
       </View>
 
       {!isLoading && events.length === 0 ? (
-        <Text variant="secondary" color="muted" style={Atoms.px_lg}>
+        <Text color="muted" style={Atoms.px_lg}>
           {search.isSearching ? 'No events found.' : 'No events yet.'}
         </Text>
       ) : null}
@@ -116,7 +116,7 @@ function EventRow({ icon, title, detail, testID, onPress }: EventRowProps) {
       <Icon name={icon} size={22} color="secondary" />
 
       <View style={Atoms.flex_1}>
-        <Text variant="secondary" numberOfLines={1} selectable={false}>
+        <Text numberOfLines={1} selectable={false}>
           {title}
         </Text>
         <Text

@@ -248,13 +248,11 @@ mod tests {
         let ctx = ctx_moderator(false).await.test_auth(OTHER).await;
         let RequestContext {
             db,
-            proof_cache,
             kafka_producer,
             auth,
         } = ctx;
         let ctx = RequestContext {
             db,
-            proof_cache,
             kafka_producer,
             auth: auth.with_public_key(PublicKey::default()),
         };

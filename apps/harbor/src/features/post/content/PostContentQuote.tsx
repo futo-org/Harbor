@@ -4,7 +4,6 @@ import {
   ProfileAvatar,
   Text,
 } from '@/src/common/components/primitives';
-import { Routes } from '@/src/common/constants';
 import { TimeAgo } from '@/src/common/components/TimeAgo';
 import type { PostData } from '@/src/common/lib/polycentric-hooks';
 import { mentionsToPlainText } from '@/src/common/util/parseTextLinks';
@@ -118,9 +117,7 @@ function QuoteUnavailable() {
       ]}
     >
       <View style={[Atoms.justify_center, { height: PLACEHOLDER_HEIGHT }]}>
-        <Text variant="secondary" color="muted">
-          This post is unavailable.
-        </Text>
+        <Text color="muted">This post is unavailable.</Text>
       </View>
     </View>
   );
@@ -145,10 +142,10 @@ function AuthorRow({
       <PostAuthor identity={post.identity} />
       {post.createdAt ? (
         <>
-          <Text variant="secondary" color="muted" fontWeight="bold">
+          <Text color="muted" fontWeight="bold">
             ·
           </Text>
-          <Text variant="secondary" color="muted" style={Atoms.flex_shrink_0}>
+          <Text color="muted" style={Atoms.flex_shrink_0}>
             {/* Same target as the card: on native it would only take the
                 card's press feedback. */}
             {isWeb && postRoute ? (
@@ -181,7 +178,7 @@ function PostBody({ post }: { post: PostData }) {
   return (
     <>
       {preview ? (
-        <Text variant="secondary" numberOfLines={4} style={Atoms.mt_xs}>
+        <Text numberOfLines={4} style={Atoms.mt_xs}>
           {preview}
         </Text>
       ) : null}

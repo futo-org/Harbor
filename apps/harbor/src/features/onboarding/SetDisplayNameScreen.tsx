@@ -36,18 +36,14 @@ export default function SetDisplayNameScreen() {
             placeholder="Enter display name"
             value={data.displayName}
             onChangeText={handleChangeText}
-            error={error ? true : false}
+            error={!!error}
             maxLength={MAX_NAME_LENGTH}
             autoCapitalize="words"
             autoFocus
             disabled={submitting}
           />
           <CharCount count={data.displayName.length} max={MAX_NAME_LENGTH} />
-          {error && (
-            <Text variant="secondary" color="danger">
-              {error}
-            </Text>
-          )}
+          {error && <Text color="danger">{error}</Text>}
         </View>
       </View>
       <Button

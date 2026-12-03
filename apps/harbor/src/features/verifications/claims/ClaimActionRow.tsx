@@ -36,12 +36,7 @@ export function ClaimActionRow({
         ]}
       >
         <View style={Atoms.flex_1}>
-          <Text
-            variant="secondary"
-            fontWeight="semibold"
-            color="accent"
-            selectable={false}
-          >
+          <Text fontWeight="semibold" color="accent" selectable={false}>
             {title}
           </Text>
           {subtitle ? (

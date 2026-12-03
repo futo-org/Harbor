@@ -20,7 +20,7 @@ export function CalendarEventAnswer({ event }: CalendarEventAnswerProps) {
   if (isAskedToHost) {
     return (
       <View style={Atoms.gap_sm} testID="calendar-event-host-request">
-        <Text variant="secondary">{creator} listed you as a host.</Text>
+        <Text>{creator} listed you as a host.</Text>
         <View style={[Atoms.flex_row, Atoms.gap_sm]}>
           <Button
             title="Confirm"
@@ -49,9 +49,7 @@ export function CalendarEventAnswer({ event }: CalendarEventAnswerProps) {
         style={[Atoms.flex_row, Atoms.align_center, Atoms.justify_between]}
         testID="calendar-event-hosting"
       >
-        <Text variant="secondary" fontWeight="bold">
-          You're hosting this event
-        </Text>
+        <Text fontWeight="bold">You're hosting this event</Text>
         <Button
           title="Step down"
           variant="tertiary"
@@ -72,9 +70,7 @@ export function CalendarEventAnswer({ event }: CalendarEventAnswerProps) {
         style={[Atoms.flex_row, Atoms.align_center, Atoms.justify_between]}
         testID="calendar-event-ended"
       >
-        <Text variant="secondary" color="muted">
-          This event has ended.
-        </Text>
+        <Text color="muted">This event has ended.</Text>
 
         <CalendarEventClaimAttendance event={event} />
       </View>
@@ -91,9 +87,7 @@ export function CalendarEventAnswer({ event }: CalendarEventAnswerProps) {
           style={[Atoms.flex_row, Atoms.align_center, Atoms.justify_between]}
           testID="calendar-event-started"
         >
-          <Text variant="secondary" color="muted">
-            This event has started.
-          </Text>
+          <Text color="muted">This event has started.</Text>
 
           <CalendarEventClaimAttendance event={event} />
         </View>

@@ -51,7 +51,6 @@ export function RsvpActions({ status, answer }: RsvpActionsProps) {
               <Icon name="checkmark" size={16} customColor={onChosen} />
             ) : null}
             <Text
-              variant="secondary"
               fontWeight="bold"
               numberOfLines={1}
               selectable={false}

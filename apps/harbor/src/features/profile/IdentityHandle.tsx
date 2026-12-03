@@ -18,7 +18,6 @@ type IdentityHandleProps = Omit<ComponentProps<typeof Text>, 'children'> & {
 export function IdentityHandle({
   identity,
   linkToProfile = false,
-  variant = 'secondary',
   color = 'muted',
   numberOfLines = 1,
   style,
@@ -30,7 +29,6 @@ export function IdentityHandle({
   return (
     <AnimatedText
       {...textProps}
-      variant={variant}
       color={color}
       numberOfLines={numberOfLines}
       monospace={handle.kind === 'hash'}

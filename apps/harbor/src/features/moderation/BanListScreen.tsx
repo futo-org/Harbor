@@ -42,12 +42,7 @@ export default function BanListScreen() {
             showsVerticalScrollIndicator={false}
           >
             <View style={[Atoms.p_lg, Atoms.gap_lg]}>
-              <Text
-                variant="secondary"
-                color="muted"
-                monospace
-                numberOfLines={1}
-              >
+              <Text color="muted" monospace numberOfLines={1}>
                 {server}
               </Text>
 
@@ -68,7 +63,7 @@ export default function BanListScreen() {
                   />
                 </View>
               ) : bans.length === 0 ? (
-                <Text variant="secondary" color="muted">
+                <Text color="muted">
                   {debouncedSearch
                     ? 'No banned users match your search.'
                     : 'No banned users.'}
@@ -101,9 +96,7 @@ export default function BanListScreen() {
                     disabled={!hasPrev || isLoading}
                     onPress={goPrev}
                   />
-                  <Text variant="secondary" color="muted">
-                    Page {page}
-                  </Text>
+                  <Text color="muted">Page {page}</Text>
                   <Button
                     size="sm"
                     variant="tertiary"
@@ -161,7 +154,6 @@ function BanListRow({
       ]}
     >
       <Text
-        variant="secondary"
         monospace
         style={[
           { flex: 1 },

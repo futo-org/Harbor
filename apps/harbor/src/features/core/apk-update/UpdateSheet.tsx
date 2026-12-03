@@ -76,9 +76,7 @@ export function UpdateSheet() {
             ) : phase === 'installing' ? (
               <View style={[Atoms.gap_md, Atoms.items_center]}>
                 <ActivityIndicator size="small" color={theme.colors.muted} />
-                <Text variant="secondary" color="secondary">
-                  Waiting for the installer…
-                </Text>
+                <Text color="secondary">Waiting for the installer…</Text>
               </View>
             ) : (
               <View style={Atoms.gap_sm}>
@@ -120,9 +118,7 @@ export function UpdateSheet() {
           </Text>
           {available.notes ? <ReleaseNotes notes={available.notes} /> : null}
           {phase === 'error' && error ? (
-            <Text variant="secondary" color="danger">
-              {error}
-            </Text>
+            <Text color="danger">{error}</Text>
           ) : null}
         </View>
       </Sheet.Content>

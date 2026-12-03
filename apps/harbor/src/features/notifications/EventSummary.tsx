@@ -46,7 +46,7 @@ export function EventSummary({
           </Text>
         </View>
         {preview ? (
-          <Text variant="secondary" color="muted" numberOfLines={2}>
+          <Text color="muted" numberOfLines={2}>
             {preview}
           </Text>
         ) : null}
