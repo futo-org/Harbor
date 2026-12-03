@@ -1,12 +1,9 @@
 //! Postgres advisory locks.
 
-use std::ops::{Deref, DerefMut};
-
 use sea_orm::DbErr;
 use sea_orm::sea_query::{Expr, PgFunc, SelectStatement};
-use tokio_util::either::Either;
 
-use crate::db::{Connection, DbConn, DbTx};
+use crate::db::{Connection, DbTx};
 
 /// Postgres lock.
 ///
@@ -82,37 +79,8 @@ impl AdvisoryLock {
         Ok(())
     }
 
-    /// Similar to [`AdvisoryLock::try_lock`], but doesn't lock for just the
-    /// transaction, but the entire session of the connection (i.e. locks while
-    /// it's alive).
-    ///
-    /// Return value:
-    ///  * `Ok(GuardConn)` -> acquired the lock.
-    ///  * `Ok(DbConn)` -> failed to acquire lock (not an error).
-    ///  * `Err((DbConn, DbErr))` -> locking failed.
-    #[allow(clippy::result_large_err)]
-    pub(crate) async fn try_session_lock(
-        self,
-        db: DbConn,
-    ) -> Result<Either<GuardConn, DbConn>, (DbConn, DbErr)> {
-        let mut query = SelectStatement::new();
-        let key = self.0;
-        query.expr(PgFunc::try_advisory_lock(Expr::Constant(key.into())));
-        let locked = match db.query_one(&query).await {
-            Ok(Some(row)) => match row.try_get_by(0) {
-                Ok(Some(locked)) => locked,
-                Ok(None) => false,
-                Err(err) => return Err((db, err)),
-            },
-            Ok(None) => false,
-            Err(err) => return Err((db, err)),
-        };
-        if locked {
-            Ok(Either::Left(GuardConn { db: Some(db), key }))
-        } else {
-            Ok(Either::Right(db))
-        }
-    }
+    // NOTE: we can't use session locks as our production PgBouncer is
+    // configured to use a pool mode of transaction, which breaks session locks.
 }
 
 fn identity_lock_key(main_key: i8, identity: &str) -> i64 {
@@ -123,79 +91,6 @@ fn identity_lock_key(main_key: i8, identity: &str) -> i64 {
         key_bytes[idx] ^= b;
     }
     i64::from_be_bytes(key_bytes)
-}
-
-/// Connection that guards a session lock.
-#[must_use]
-pub(crate) struct GuardConn {
-    db: Option<DbConn>,
-    key: i64,
-}
-
-impl GuardConn {
-    /// Unlock the advisory session lock, returning the underlying connection.
-    pub(crate) async fn unlock(mut self) -> Result<DbConn, DbErr> {
-        let mut db = self.db.take().unwrap();
-        match session_unlock(&mut db, self.key).await {
-            Ok(()) => Ok(db),
-            Err(err) => {
-                if let Err(error) = db.close().await {
-                    tracing::warn!(%error, "failed to close connection after failing to unlock session lock");
-                }
-                Err(err)
-            }
-        }
-    }
-}
-
-impl Deref for GuardConn {
-    type Target = DbConn;
-
-    fn deref(&self) -> &Self::Target {
-        self.db.as_ref().unwrap()
-    }
-}
-
-impl DerefMut for GuardConn {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        self.db.as_mut().unwrap()
-    }
-}
-
-impl Drop for GuardConn {
-    fn drop(&mut self) {
-        let Some(mut db) = self.db.take() else {
-            return;
-        };
-        let key = self.key;
-        tokio::spawn(async move {
-            match session_unlock(&mut db, key).await {
-                Ok(()) => db.return_to_pool().await,
-                Err(error) => {
-                    tracing::warn!(%error, "failed to unlock session lock");
-                    if let Err(error) = db.close().await {
-                        tracing::warn!(%error, "failed to close connection after failing to unlock session lock");
-                    }
-                }
-            }
-        });
-    }
-}
-
-async fn session_unlock(db: &mut DbConn, key: i64) -> Result<(), DbErr> {
-    let mut query = SelectStatement::new();
-    query.expr(PgFunc::advisory_unlock(Expr::Constant(key.into())));
-    let unlocked = db
-        .query_one(&query)
-        .await?
-        .map_or(Ok(false), |r| r.try_get_by(0))?;
-    if unlocked {
-        Ok(())
-    } else {
-        Err(DbErr::Custom(format!(
-            "failed to unlock advisory lock '{key}', lock not held",
-        )))
-    }
 }
 
 #[cfg(test)]
