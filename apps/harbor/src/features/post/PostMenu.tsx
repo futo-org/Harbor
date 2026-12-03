@@ -32,7 +32,7 @@ export default function PostMenu({ post }: PostMenuProps) {
 
   const openReportSheet = useReportSheetStore((s) => s.openFor);
   const openEventInfoSheet = useEventInfoSheetStore((s) => s.openFor);
-  const client = usePolycentric();
+  const { actor } = usePolycentric();
   const addBlock = useBlocks((s) => s.addBlock);
 
   const onBlockPress = () =>
@@ -43,7 +43,9 @@ export default function PostMenu({ post }: PostMenuProps) {
         [
           {
             text: 'Block',
-            onPress: () => void addBlock(client, post.identity),
+            onPress: () => {
+              if (actor) void addBlock(actor, post.identity);
+            },
             style: 'destructive',
           },
           { text: 'Cancel', style: 'cancel' },
