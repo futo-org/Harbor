@@ -154,7 +154,7 @@ describe('useCreateClaim', () => {
     if (content.contentBody.oneofKind !== 'verificationClaim') {
       throw new Error('expected a verificationClaim');
     }
-    expect(content.contentBody.verificationClaim.images).toEqual(images);
+    expect(content.contentBody.verificationClaim.media).toEqual(images);
   });
 
   it('also publishes a target when requesting from an identity', async () => {
