@@ -4,7 +4,7 @@ version = "0.0.0"
 edition = "2024"
 description = "Rust core for the Polycentric protocol"
 license-file = "../../../LICENSE"
-repository = ""
+repository = "https://github.com/futo-org/harbor"
 
 [lib]
 crate-type = ["cdylib", "rlib", "staticlib"]
