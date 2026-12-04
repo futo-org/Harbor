@@ -1,5 +1,5 @@
 import { Text as RNText } from 'react-native';
-import { useTheme } from '@/src/common/theme';
+import { useTheme } from '@/src/common/theme/provider';
 import type { MentionRange } from '../utils/applyTextChange';
 import { splitByMentionRanges } from '../utils/splitByMentionRanges';
 

@@ -5,7 +5,7 @@
 // Env: GOOGLE_APIS_SERVICE_ACCOUNT_JSON (service account key file contents).
 
 import { createHash, createSign } from 'node:crypto';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 

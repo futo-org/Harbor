@@ -1,12 +1,10 @@
-import { useToast } from '@/src/common/components/toast';
-import {
-  hexToBytes,
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
-import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { COLLECTION, SyncStrategy, v2 } from '@polycentric/react-native-sdk';
 import { useState } from 'react';
+import { useToast } from '@/src/common/components/toast/useToast';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { hexToBytes } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 
 // Verify a claim as the current identity by publishing a VerificationVerify
 // event referencing the claim.

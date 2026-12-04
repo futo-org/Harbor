@@ -1,14 +1,14 @@
-import { IMAGE_PICKER_DEFAULT_OPTIONS } from '@/src/common/lib/images/loadBoundedImage';
-import { processAndUploadImage } from '@/src/common/lib/images/processAndUploadImage';
-import {
-  ImageImportError,
-  formatImageImportErrorOrFallback,
-} from '@/src/common/lib/images/ImageImportError';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import type { v2 } from '@polycentric/react-native-sdk';
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useRef } from 'react';
 import { Keyboard } from 'react-native';
+import {
+  formatImageImportErrorOrFallback,
+  ImageImportError,
+} from '@/src/common/lib/images/ImageImportError';
+import { IMAGE_PICKER_DEFAULT_OPTIONS } from '@/src/common/lib/images/loadBoundedImage';
+import { processAndUploadImage } from '@/src/common/lib/images/processAndUploadImage';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 
 export const MAX_ATTACHMENTS = 4;
 

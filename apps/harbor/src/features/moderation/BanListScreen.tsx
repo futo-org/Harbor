@@ -1,13 +1,16 @@
-import { Button, Text, TextInput } from '@/src/common/components';
-import { Screen } from '@/src/common/components/layout';
-import Topbar from '@/src/common/components/layout/Topbar';
-import { ScrollView } from '@/src/common/components/ScrollView';
-import { confirm } from '@/src/common/lib/dialogs/alert';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { isWeb } from '@/src/common/util/platform';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import { Screen } from '@/src/common/components/layout/Layout';
+import Topbar from '@/src/common/components/layout/Topbar';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
+import { ScrollView } from '@/src/common/components/ScrollView';
+import { confirm } from '@/src/common/lib/dialogs/alert';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
 import useBanList from './hooks/useBanList';
 
 // Delay before a keystroke triggers a new query, so typing doesn't fire

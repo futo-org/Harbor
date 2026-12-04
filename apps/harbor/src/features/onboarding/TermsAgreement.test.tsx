@@ -4,19 +4,25 @@ jest.mock('@/src/common/util/application', () => ({
     return mockIsStoreBuild;
   },
 }));
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/provider', () => ({
   useTheme: () => ({ theme: { atoms: { accent: {} } } }),
 }));
-jest.mock('@/src/common/constants', () => ({
+jest.mock('@/src/common/constants/constants', () => ({
   CONTENT_POLICY_URL: 'https://example.test/content-policy',
   PRIVACY_POLICY_URL: 'https://example.test/privacy-policy',
 }));
-jest.mock('@/src/common/components/primitives', () => {
+jest.mock('@/src/common/components/primitives/Text', () => {
   const react = require('react');
   const { Text } = require('react-native');
   return {
     Text: (props: { children?: unknown; testID?: string }) =>
       react.createElement(Text, { testID: props.testID }, props.children),
+  };
+});
+jest.mock('@/src/common/components/primitives/InlineLink', () => {
+  const react = require('react');
+  const { Text } = require('react-native');
+  return {
     InlineLink: (props: { href: string; children?: unknown }) =>
       react.createElement(Text, { href: props.href }, props.children),
   };

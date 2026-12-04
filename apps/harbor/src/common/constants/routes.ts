@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { withIdentity } from '../lib/authGate';
-import type { PostData } from '../lib/polycentric-hooks';
+import type { PostData } from '../lib/polycentric-hooks/helpers';
 import { encodeAnywhereUrl } from '../util/anywhere-url';
 
 /** Query param carrying where onboarding should land the user afterwards. */

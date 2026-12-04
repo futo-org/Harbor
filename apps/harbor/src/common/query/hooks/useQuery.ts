@@ -1,11 +1,11 @@
-import { useEffect, useRef } from 'react';
 import {
   FetchMode,
+  type PolycentricClient,
   type Query,
   type QueryOpts,
   QueryStatus,
-  type PolycentricClient,
 } from '@polycentric/react-native-sdk';
+import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
 import { toast } from '../../components/toast/useToast';
 import { usePolycentric } from '../../lib/polycentric-hooks/context';

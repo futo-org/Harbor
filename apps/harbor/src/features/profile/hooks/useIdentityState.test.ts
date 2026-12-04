@@ -9,8 +9,10 @@ const mockClient = {
   identityManager: { resolveIdentity: mockResolveIdentity },
   listEvents: mockListEvents,
 };
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentric: () => mockClient,
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
   useCurrentIdentity: () => ({ identity: mockSelf }),
 }));
 

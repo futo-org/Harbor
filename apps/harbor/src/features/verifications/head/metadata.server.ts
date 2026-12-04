@@ -1,13 +1,13 @@
-import { Routes } from '@/src/common/constants';
-import { decodeBundle } from '@/src/common/lib/polycentric-hooks/helpers';
-import { decodeClaimBundle } from '@/src/features/verifications/hooks/useClaimById';
-import { verificationHead } from './index';
 import { v2 } from '@polycentric/react-native-sdk';
+import { Routes } from '@/src/common/constants/routes';
+import type { Head } from '@/src/common/lib/head';
 import { hasModerationLabel } from '@/src/common/lib/head/content';
 import { unaryCall } from '@/src/common/lib/head/unary-call.server';
-import type { Head } from '@/src/common/lib/head';
-import { createAuthoredMetadata } from '@/src/features/profile/head/create-authored-metadata.server';
+import { decodeBundle } from '@/src/common/lib/polycentric-hooks/helpers';
 import type { Author } from '@/src/features/profile/head';
+import { createAuthoredMetadata } from '@/src/features/profile/head/create-authored-metadata.server';
+import { decodeClaimBundle } from '@/src/features/verifications/hooks/useClaimById';
+import { verificationHead } from './index';
 
 /** Null if the claim is gone or has a moderation label */
 async function loadVerificationHead(

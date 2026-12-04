@@ -13,9 +13,13 @@ const mockClient = {
   sync: jest.fn(async () => undefined),
 };
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentric: () => mockClient,
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
   useCurrentIdentity: () => ({ identityKey: 'me' }),
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => ({
   hexToBytes: (hex: string) => Uint8Array.from(Buffer.from(hex, 'hex')),
 }));
 
@@ -26,15 +30,15 @@ jest.mock('@/src/common/query/hooks/useQuery', () => ({
 // The toast barrel pulls in Toaster, whose @rn-primitives/portal dependency
 // ships untranspiled JSX that jest can't parse.
 const mockToast = { success: jest.fn(), error: jest.fn() };
-jest.mock('@/src/common/components/toast', () => ({
+jest.mock('@/src/common/components/toast/useToast', () => ({
   useToast: () => mockToast,
 }));
 
-import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { v2 } from '@polycentric/react-native-sdk';
 import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
+import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import useVerifyClaim from './useVerifyClaim';
 
 // A claim event key as it appears in `DecodedClaim.id`.

@@ -1,13 +1,11 @@
 import {
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
-import {
-  IdentityManager,
   bytesToHex,
   createServerJwt,
+  IdentityManager,
 } from '@polycentric/react-native-sdk';
 import { useEffect } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import {
   setTelemetryAuthTokenProvider,
   setTelemetryIdentity,

@@ -13,8 +13,10 @@ const mockClient = {
   sync: jest.fn(async () => undefined),
 };
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentric: () => mockClient,
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => ({
   hexToBytes: (hex: string) => Buffer.from(hex, 'hex'),
 }));
 
@@ -29,13 +31,13 @@ jest.mock('expo-router', () => ({
   },
 }));
 
-import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import type { v2 as V2 } from '@polycentric/react-native-sdk';
 import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
-import type { DecodedClaim } from './useClaimById';
+import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import useClaimActions, { deleteClaim } from './useClaimActions';
+import type { DecodedClaim } from './useClaimById';
 
 const { v2 } = jest.requireMock('@polycentric/react-native-sdk') as {
   v2: typeof V2;

@@ -1,17 +1,20 @@
+import { useEffect, useState } from 'react';
+import { Switch, View } from 'react-native';
 import Icon from '@/src/common/components/Icon';
-import { Button, LinkButton, Text } from '@/src/common/components/primitives';
-import { Sheet } from '@/src/common/components/sheet';
-import { useSettings } from '@/src/common/settings';
+import { Button } from '@/src/common/components/primitives/Button';
+import { LinkButton } from '@/src/common/components/primitives/LinkButton';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
 import {
   isModerationLabel,
   moderationLabelDescription,
   moderationLabelName,
 } from '@/src/common/settings/moderationLabels';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { useSettings } from '@/src/common/settings/useSettings';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { IS_STORE_BUILD } from '@/src/common/util/application';
 import ModerationSettingsSheet from '@/src/features/settings/ModerationSettingsSheet';
-import { useEffect, useState } from 'react';
-import { Switch, View } from 'react-native';
 import { useLabeler } from './useLabeler';
 import { useModerationWarningStore } from './useModerationWarningStore';
 

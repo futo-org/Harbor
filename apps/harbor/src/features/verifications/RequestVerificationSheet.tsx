@@ -1,11 +1,11 @@
-import { Text } from '@/src/common/components';
-import { Sheet } from '@/src/common/components/sheet';
-import { useToast } from '@/src/common/components/toast';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
-import { Atoms } from '@/src/common/theme';
-import { ProfileSearchInput } from '@/src/features/profile/search';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { useToast } from '@/src/common/components/toast/useToast';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { ProfileSearchInput } from '@/src/features/profile/search/ProfileSearchInput';
 import useRequestVerification from './hooks/useRequestVerification';
 
 export function RequestVerificationSheet({

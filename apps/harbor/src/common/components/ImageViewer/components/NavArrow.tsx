@@ -1,6 +1,7 @@
-import Icon from '@/src/common/components/Icon';
-import { Atoms, useTheme } from '@/src/common/theme';
 import { Pressable } from 'react-native';
+import Icon from '@/src/common/components/Icon';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 
 export function NavArrow({
   side,

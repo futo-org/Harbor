@@ -1,5 +1,5 @@
 const mockClient = { activeIdentityKey: 'me-key' };
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentric: () => mockClient,
 }));
 
@@ -48,10 +48,10 @@ jest.mock('./useClaimActions', () => ({
   deleteClaim: (...args: unknown[]) => mockDeleteClaim(...args),
 }));
 
-import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
+import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import type { Platform } from '../utils/platforms';
 import useVerifyPlatformClaim, {
   platformClaimParts,

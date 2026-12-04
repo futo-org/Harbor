@@ -1,8 +1,8 @@
-import { Routes } from '@/src/common/constants';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
-import { getKeyFingerprint } from '@/src/common/lib/polycentric-hooks/helpers';
-import { toHeadImage } from '@/src/common/lib/head/content';
+import { Routes } from '@/src/common/constants/routes';
 import type { Head } from '@/src/common/lib/head';
+import { toHeadImage } from '@/src/common/lib/head/content';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { getKeyFingerprint } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useAuthoredHead } from '@/src/features/profile/head/useAuthoredHead';
 import { postHead } from './index';
 

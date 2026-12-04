@@ -13,9 +13,18 @@ const mockClient = {
   sync: jest.fn(async () => undefined),
 };
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
+  ...jest.requireActual('@/src/common/lib/polycentric-hooks/context'),
   usePolycentric: () => mockClient,
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
+  ...jest.requireActual(
+    '@/src/common/lib/polycentric-hooks/PolycentricProvider',
+  ),
   useCurrentIdentity: () => ({ identityKey: 'me' }),
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => ({
+  ...jest.requireActual('@/src/common/lib/polycentric-hooks/helpers'),
   hexToBytes: (hex: string) => Uint8Array.from(Buffer.from(hex, 'hex')),
 }));
 
@@ -23,11 +32,11 @@ jest.mock('@/src/common/query/hooks/useQuery', () => ({
   invalidateQuery: jest.fn(),
 }));
 
-import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { v2 } from '@polycentric/react-native-sdk';
 import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
+import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import useRequestVerification from './useRequestVerification';
 
 // A claim event key as it appears in `DecodedClaim.id`.

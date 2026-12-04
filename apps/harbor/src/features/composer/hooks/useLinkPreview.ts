@@ -1,8 +1,8 @@
-import { useLinkPreviews } from '@/src/common/link-previews';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { parseTextLinks } from '@/src/common/util/parseTextLinks';
 import { v2 } from '@polycentric/react-native-sdk';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { useLinkPreviews } from '@/src/common/link-previews/provider';
+import { parseTextLinks } from '@/src/common/util/parseTextLinks';
 
 export type UseLinkPreviewResult = {
   /** The resolved preview to render, or null when there's nothing to show. */

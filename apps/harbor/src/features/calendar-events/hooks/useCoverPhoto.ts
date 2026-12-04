@@ -1,9 +1,9 @@
+import { useCallback, useState } from 'react';
 import {
   type ImageAttachment,
   type ImageAttachmentStatus,
   useImageAttachments,
 } from '@/src/common/lib/images/useImageAttachments';
-import { useCallback, useState } from 'react';
 
 /** Cover photo for the create form. Max one */
 export function useCoverPhoto(

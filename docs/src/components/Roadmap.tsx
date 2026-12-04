@@ -1,5 +1,5 @@
-import { roadmap, type RoadmapItem } from '@site/src/data/roadmap';
 import Link from '@docusaurus/Link';
+import { type RoadmapItem, roadmap } from '@site/src/data/roadmap';
 import clsx from 'clsx';
 import styles from './Roadmap.module.css';
 

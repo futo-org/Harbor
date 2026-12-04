@@ -1,22 +1,4 @@
 import {
-  decodeFeedItems,
-  labelMapFromSets,
-  decodePostBundle,
-  type PostData,
-} from '@/src/common/lib/polycentric-hooks/helpers';
-import {
-  isUnderQueryKey,
-  type QueryKey,
-  useQueryStore,
-} from '@/src/common/query/hooks/useQuery';
-import {
-  CounterOverlay,
-  type Reaction,
-  ReactionOverlay,
-  type PostEntry,
-  type PostOverlay,
-} from './overlayTypes';
-import {
   FeedSort,
   labelsFromFeedResponse,
   labelsFromThreadResponse,
@@ -25,10 +7,28 @@ import {
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import {
+  decodeFeedItems,
+  decodePostBundle,
+  labelMapFromSets,
+  type PostData,
+} from '@/src/common/lib/polycentric-hooks/helpers';
+import {
+  isUnderQueryKey,
+  type QueryKey,
+  useQueryStore,
+} from '@/src/common/query/hooks/useQuery';
+import {
   applyPostOverlay,
   patchPostOverlay,
   updatePostEntry,
 } from './overlayOps';
+import {
+  CounterOverlay,
+  type PostEntry,
+  type PostOverlay,
+  type Reaction,
+  ReactionOverlay,
+} from './overlayTypes';
 
 /** Orders a sortable feed can be sorted by. */
 export type FeedSortOption = 'top' | 'latest';

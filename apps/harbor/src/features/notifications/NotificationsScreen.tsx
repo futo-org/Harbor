@@ -1,20 +1,21 @@
-import { Text } from '@/src/common/components';
-import { List, type ListRef } from '@/src/common/components/List';
-import { Screen } from '@/src/common/components/layout';
-import Topbar from '@/src/common/components/layout/Topbar';
-import { PullRefreshControl } from '@/src/common/components/PullRefreshControl';
-import { useEagerLoad } from '@/src/common/lib/navigation/useEagerLoad';
-import { useFocusedRefresh } from '@/src/common/lib/navigation/useFocusedRefresh';
-import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
-import { Atoms } from '@/src/common/theme';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
-import Notification from './Notification';
+import { List } from '@/src/common/components/List/List';
+import type { ListRef } from '@/src/common/components/List/types';
+import { Screen } from '@/src/common/components/layout/Layout';
+import Topbar from '@/src/common/components/layout/Topbar';
+import { PullRefreshControl } from '@/src/common/components/PullRefreshControl';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useEagerLoad } from '@/src/common/lib/navigation/useEagerLoad';
+import { useFocusedRefresh } from '@/src/common/lib/navigation/useFocusedRefresh';
+import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
+import { Atoms } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
 import useListNotifications from './hooks/useListNotifications';
 import { useAcknowledgeNotifications } from './hooks/useUnreadNotificationCount';
+import Notification from './Notification';
 import type { NotificationData } from './utils';
-import { isWeb } from '@/src/common/util/platform';
 
 export default function NotificationsScreen() {
   usePageTitle('Notifications');

@@ -1,8 +1,8 @@
-import { Text } from '@/src/common/components/primitives';
-import { Routes } from '@/src/common/constants';
-import { Atoms } from '@/src/common/theme';
-import { router, type Href } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { Pressable, View } from 'react-native';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Routes } from '@/src/common/constants/routes';
+import { Atoms } from '@/src/common/theme/tokens';
 
 type FollowCountsProps = {
   identityKey: string;

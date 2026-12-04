@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { Animated } from 'react-native';
-import { Opacity } from '@/src/common/theme';
+import { Opacity } from '@/src/common/theme/tokens';
 
 const PRESS_ANIMATION_DURATION_MS = 150;
 

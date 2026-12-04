@@ -1,7 +1,7 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { setQueryCache, useQuery } from '@/src/common/query/hooks/useQuery';
 import { Query, v2 } from '@polycentric/react-native-sdk';
 import { useCallback, useMemo } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { setQueryCache, useQuery } from '@/src/common/query/hooks/useQuery';
 
 /** Servers stop counting here. */
 const MAX_COUNT = 100;

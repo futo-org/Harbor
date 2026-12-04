@@ -1,12 +1,12 @@
-import { toast } from '@/src/common/components/toast';
-import { MAX_ATTACHMENTS } from '@/src/common/lib/images/useImageAttachments';
 import type { SharePayload } from 'expo-sharing';
+import { toast } from '@/src/common/components/toast/useToast';
+import { MAX_ATTACHMENTS } from '@/src/common/lib/images/useImageAttachments';
 import { takeIncomingShare } from './takeIncomingShare';
 import { usePendingShareStore } from './usePendingShareStore';
 
 // --- Mocks ----------------------------------------------------------------
 
-jest.mock('@/src/common/components/toast', () => ({
+jest.mock('@/src/common/components/toast/useToast', () => ({
   toast: { info: jest.fn(), error: jest.fn() },
 }));
 

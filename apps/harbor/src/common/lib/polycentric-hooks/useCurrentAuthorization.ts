@@ -1,9 +1,9 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import {
   IdentityManager,
   type PolycentricClient,
 } from '@polycentric/react-native-sdk';
 import { useMemo, useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 
 export interface CurrentAuthorization {
   /** Whether the current session is authorized to rotate in the identity chain. */

@@ -1,8 +1,10 @@
-import { InlineLink, Text } from '@/src/common/components';
-import Icon, { type IconName } from '@/src/common/components/Icon';
-import { Atoms, BorderRadius, useTheme } from '@/src/common/theme';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
+import Icon, { type IconName } from '@/src/common/components/Icon';
+import { InlineLink } from '@/src/common/components/primitives/InlineLink';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
 import {
   type CalendarEventData,
   formatCalendarEventDate,

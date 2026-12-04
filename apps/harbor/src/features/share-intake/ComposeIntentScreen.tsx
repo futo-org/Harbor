@@ -1,6 +1,6 @@
-import { Routes } from '@/src/common/constants';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
+import { Routes } from '@/src/common/constants/routes';
 import { joinSharedText } from './joinSharedText';
 import { usePendingShareStore } from './usePendingShareStore';
 

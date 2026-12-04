@@ -3,9 +3,9 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { EventService } from './event-service';
 import type { KeyPair } from '../polycentric-client';
 import * as Proto from '../proto/v2';
+import { EventService } from './event-service';
 
 const keyPair: KeyPair = {
   keyType: Proto.KeyType.ED25519,

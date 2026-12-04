@@ -1,4 +1,4 @@
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 
 export interface FeedHookResult {
   items: PostData[];

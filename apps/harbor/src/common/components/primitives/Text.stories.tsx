@@ -1,12 +1,12 @@
-import {
-  Atoms,
-  createThemedStyles,
-  type FontWeightToken,
-  type TextColor,
-  typography,
-} from '@/src/common/theme';
 import type { Meta, StoryObj } from '@storybook/react-native';
 import { View } from 'react-native';
+import type { TextColor } from '@/src/common/theme/colors';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
+import {
+  Atoms,
+  type FontWeightToken,
+  typography,
+} from '@/src/common/theme/tokens';
 import { Text, type TextVariant, VARIANT_CONFIG } from './Text';
 
 const VARIANTS = Object.keys(VARIANT_CONFIG) as TextVariant[];

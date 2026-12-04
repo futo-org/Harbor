@@ -1,6 +1,6 @@
-import { hasModerationLabelValue } from '@/src/common/lib/head/content';
-import { type Head, unavailableHead } from '@/src/common/lib/head';
 import { usePathname } from 'expo-router';
+import { type Head, unavailableHead } from '@/src/common/lib/head';
+import { hasModerationLabelValue } from '@/src/common/lib/head/content';
 import type { Author } from './index';
 import { useAuthor } from './useAuthor';
 

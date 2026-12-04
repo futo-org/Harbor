@@ -1,9 +1,13 @@
-import { Button, Text } from '@/src/common/components';
+import { router } from 'expo-router';
+import { type ReactNode, useState } from 'react';
+import { View } from 'react-native';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
 import {
   usePolycentric,
   usePolycentricContext,
-} from '@/src/common/lib/polycentric-hooks';
-import { Atoms } from '@/src/common/theme';
+} from '@/src/common/lib/polycentric-hooks/context';
+import { Atoms } from '@/src/common/theme/tokens';
 import {
   decodeIdentityBackup,
   isStaleBackup,
@@ -15,9 +19,6 @@ import {
 import { BackupStatus } from '@/src/features/identity-backup/components/BackupStatus';
 import { useOnboardingLinks } from '@/src/features/onboarding/hooks/useOnboardingLinks';
 import { redirectIfLoggedIn } from '@/src/features/onboarding/redirectIfLoggedIn';
-import { router } from 'expo-router';
-import { type ReactNode, useState } from 'react';
-import { View } from 'react-native';
 
 /** State for the current stage in the recovery flow */
 type RecoverState =

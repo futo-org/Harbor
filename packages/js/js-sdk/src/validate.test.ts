@@ -1,4 +1,3 @@
-import { beforeAll, describe, expect, it } from 'vitest';
 import {
   ContentBodyValidationError,
   ContentValidationError,
@@ -9,6 +8,7 @@ import {
   validateContent,
   validateEvent,
 } from '@polycentric/js-wasm';
+import { beforeAll, describe, expect, it } from 'vitest';
 import * as Proto from './proto/v2';
 
 // Runs against the real rs-core wasm (`pnpm --filter

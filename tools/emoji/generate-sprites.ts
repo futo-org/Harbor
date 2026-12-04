@@ -15,9 +15,9 @@ import {
 } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import versions from './versions.json' with { type: 'json' };
 import { listUnicodeEmojis } from './shared/listUnicodeEmojis.ts';
 import { mergeCustomEmojis } from './shared/mergeCustomEmojis.ts';
+import versions from './versions.json' with { type: 'json' };
 
 const app = fileURLToPath(new URL('../../apps/harbor/', import.meta.url));
 const twemoji = fileURLToPath(

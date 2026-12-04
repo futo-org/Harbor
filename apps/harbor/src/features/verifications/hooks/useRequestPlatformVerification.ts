@@ -1,6 +1,6 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import type { Platform } from '../utils/platforms';
 import { verifierApi } from '../utils/verifier-api';
 import { oauthSignIn } from './useOAuthVerifyPlatformClaim';

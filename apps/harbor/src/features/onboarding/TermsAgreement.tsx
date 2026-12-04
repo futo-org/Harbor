@@ -1,6 +1,10 @@
-import { InlineLink, Text } from '@/src/common/components/primitives';
-import { CONTENT_POLICY_URL, PRIVACY_POLICY_URL } from '@/src/common/constants';
-import { useTheme } from '@/src/common/theme';
+import { InlineLink } from '@/src/common/components/primitives/InlineLink';
+import { Text } from '@/src/common/components/primitives/Text';
+import {
+  CONTENT_POLICY_URL,
+  PRIVACY_POLICY_URL,
+} from '@/src/common/constants/constants';
+import { useTheme } from '@/src/common/theme/provider';
 import { IS_STORE_BUILD } from '@/src/common/util/application';
 import { isIOS } from '@/src/common/util/platform';
 

@@ -1,5 +1,5 @@
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
 import { create } from 'zustand';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 
 export const ALL_CATEGORIES = 'All';
 

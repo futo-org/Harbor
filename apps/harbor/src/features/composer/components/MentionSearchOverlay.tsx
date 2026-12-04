@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AVATAR_SIZE_MAP } from '@/src/common/components';
-import { Atoms, Spacing, useTheme, ZIndex } from '@/src/common/theme';
+import { AVATAR_SIZE_MAP } from '@/src/common/components/Avatar/Avatar';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing, ZIndex } from '@/src/common/theme/tokens';
 import { ProfileRow } from '@/src/features/profile/ProfileRow';
-import { useMentionStore } from '../hooks/useMentionStore';
 import { useMentionSearch } from '../hooks/useMentionSearch';
+import { useMentionStore } from '../hooks/useMentionStore';
 
 /**
  * Mention autocomplete results, anchored below the composer's input. Fully

@@ -1,42 +1,38 @@
-import {
-  ContentManager,
-  EventService,
-  IdentityManager,
-  LoginManager,
-  PairingSessionManager,
-  type ServerPushResult,
-} from './client-internal';
-import { COLLECTION, SyncStrategy, type Collection } from './constants';
 import { sha256 } from '@noble/hashes/sha2.js';
 import type {
-  ICryptoManager,
-  IFileStoreDriver,
-  IStorageDriver,
-} from './platform-interfaces';
-import * as Proto from './proto/v2';
-import { StorageHandle } from './data-store/storage-handle';
-import { FileStore } from './file-store/file-store';
-import { bytesToHex, toDigestKey } from './utils/hex';
-import { CryptoManager } from './crypto/crypto-manager';
-import { createServerJwt, DEFAULT_EXPIRY_SECONDS } from './crypto/server-jwt';
-
-import type {
-  PolycentricCoreLike,
   EventKey,
   EventPushIssues,
+  PolycentricCoreLike,
   PushResult,
 } from '@polycentric/js-wasm';
-
 // `./generated` is the pure-JS bindings subpath; it exposes the Query
 // class and QueryStatus enum without dragging in the wasm asset. The
 // uniffi runtime that backs these (`uniffi-bindgen-react-native`) is
 // externalised in webpack.config.js so consumers resolve it at runtime.
 import {
   Query,
-  QueryStatus,
   type QueryOpts,
+  QueryStatus,
 } from '@polycentric/js-wasm/generated';
+import { ContentManager } from './client-internal/content-manager';
+import {
+  EventService,
+  type ServerPushResult,
+} from './client-internal/event-service';
+import { IdentityManager } from './client-internal/identity-manager';
+import { LoginManager } from './client-internal/login-manager';
+import { PairingSessionManager } from './client-internal/pairing-session-manager';
+import { COLLECTION, type Collection, SyncStrategy } from './constants';
+import { CryptoManager } from './crypto/crypto-manager';
+import { createServerJwt, DEFAULT_EXPIRY_SECONDS } from './crypto/server-jwt';
+import { StorageHandle } from './data-store/storage-handle';
+import { FileStore } from './file-store/file-store';
+import type { ICryptoManager } from './platform-interfaces/crypto-manager';
+import type { IFileStoreDriver } from './platform-interfaces/file-store-driver';
 import type { LoginId } from './platform-interfaces/login-repository';
+import type { IStorageDriver } from './platform-interfaces/storage-driver';
+import * as Proto from './proto/v2';
+import { bytesToHex, toDigestKey } from './utils/hex';
 
 type CoreType = PolycentricCoreLike;
 
@@ -163,6 +159,7 @@ export class PolycentricClient {
     this.fileStore = new FileStore(config.filestoreDriver);
     this.persistentStorage = config.persistentStorage ?? true;
     this.application = config.application;
+
     if (config.seedServers && config.seedServers.length > 0) {
       this.servers = [...config.seedServers];
     }
@@ -174,11 +171,13 @@ export class PolycentricClient {
         if (!this.currentKeyPair || !this.activeIdentityKey) {
           return undefined;
         }
+
         const token = await createServerJwt({
           keyPair: this.currentKeyPair,
           iss: this.activeIdentityKey,
           aud: serverUrl,
         });
+
         return {
           token,
           expiresAt: BigInt(
@@ -264,6 +263,7 @@ export class PolycentricClient {
         // Try the next server.
       }
     }
+
     return null;
   }
 
@@ -280,6 +280,7 @@ export class PolycentricClient {
     const body = Proto.SetBanStatusRequest.toBinary(
       Proto.SetBanStatusRequest.create({ targetIdentity, banned }),
     );
+
     await this.core.setBanStatus(server, body.buffer as ArrayBuffer);
   }
 
@@ -292,6 +293,7 @@ export class PolycentricClient {
     const body = Proto.ResolveReportRequest.toBinary(
       Proto.ResolveReportRequest.create({ reportId, status }),
     );
+
     await this.core.resolveReport(server, body.buffer as ArrayBuffer);
   }
 
@@ -300,6 +302,7 @@ export class PolycentricClient {
     const body = Proto.DeleteContentRequest.toBinary(
       Proto.DeleteContentRequest.create({ target }),
     );
+
     await this.core.deleteContent(server, body.buffer as ArrayBuffer);
   }
 
@@ -313,6 +316,7 @@ export class PolycentricClient {
     if (!identity) return [...servers];
 
     let chain: Proto.EventBundle[] = [];
+
     try {
       chain = this.resolveIdentityChain(identity);
     } catch (e) {
@@ -350,8 +354,11 @@ export class PolycentricClient {
 
     return results.map((result, i): IdentityDeletionResult => {
       const server = servers[i]!;
+
       if (result.status === 'fulfilled') return { server, deleted: true };
+
       console.error(`Identity deletion failed for ${server}:`, result.reason);
+
       return { server, deleted: false, error: result.reason };
     });
   }
@@ -366,6 +373,7 @@ export class PolycentricClient {
     }
 
     const logins = await this.storage.logins.listLogins(identity);
+
     for (const login of logins) {
       await this.storage.logins.deleteLogin(identity, login.publicKey);
     }
@@ -389,6 +397,7 @@ export class PolycentricClient {
         this.core.acknowledgeNotifications(server, body.buffer as ArrayBuffer),
       ),
     );
+
     for (const result of results) {
       if (result.status === 'rejected') {
         console.warn(
@@ -430,6 +439,7 @@ export class PolycentricClient {
 
     for (const { signedEvent, contentBytes } of bundles) {
       let digest: Proto.ContentDigest;
+
       try {
         const event = Proto.Event.fromBinary(signedEvent.eventBytes);
         if (!event.contentDigest) continue;
@@ -512,6 +522,7 @@ export class PolycentricClient {
       content.contentBody.oneofKind === 'identity'
         ? content.contentBody.identity
         : undefined;
+
     event.vectorClock = this.buildVectorClock(event, identityContentForVC);
 
     return { event, eventKey, contentBytes };
@@ -561,6 +572,7 @@ export class PolycentricClient {
 
     // Copy to rs-core
     const bundle: LocalBundle = { signedEvent, contentBytes };
+
     this.copyBundles([bundle]);
 
     // Notify listeners
@@ -584,6 +596,7 @@ export class PolycentricClient {
     // Snapshot the current login at the start
     const identityKey = this.activeIdentityKey;
     const keyPair = this.currentKeyPair;
+
     if (!identityKey || !keyPair) {
       throw new Error('Must be logged in to create events.');
     }
@@ -650,6 +663,7 @@ export class PolycentricClient {
         ? (Proto.Identity.toBinary(identityContent).buffer as ArrayBuffer)
         : undefined,
     );
+
     return Proto.VectorClock.fromBinary(new Uint8Array(clockBytes));
   }
 
@@ -727,6 +741,7 @@ export class PolycentricClient {
             const response = Proto.ListEventsResponse.fromBinary(
               new Uint8Array(latest),
             );
+
             resolve(response.eventBundles);
           } catch (e) {
             reject(e);
@@ -945,6 +960,7 @@ export class PolycentricClient {
         // try next server
       }
     }
+
     return null;
   }
 
@@ -991,6 +1007,7 @@ export class PolycentricClient {
     after?: Proto.EventKey[],
   ): Promise<number> {
     if (!this.activeIdentityKey) throw new Error('No active identity');
+
     const identity = this.activeIdentityKey;
 
     // Only filter by heads when doing a partial pull or `after` was specified.
@@ -1032,6 +1049,7 @@ export class PolycentricClient {
         if (!contentBytes) continue;
 
         const content = Proto.Content.fromBinary(contentBytes);
+
         blobs.push(...ContentManager.collectBlobs(content));
       } catch (e) {
         console.warn('pull: saving bundle failed:', e);
@@ -1083,6 +1101,7 @@ export class PolycentricClient {
     // event store now.
     // TODO: consider moving back to syncing logic?
     const contentBytes = bundle.serializedContent?.contentBytes;
+
     await this.storage.events.persist(owner, signedEvent, contentBytes);
   }
 
@@ -1150,6 +1169,7 @@ export class PolycentricClient {
           // type. To avoid, we string interpolate first.
           const { collection, sequence } = issues.key;
           const at = `${server} collection ${collection} sequence ${sequence}`;
+
           if (issues.errors.length > 0) {
             console.error(
               `Error from event push (${at}): ${issues.errors.join('; ')}`,
@@ -1189,10 +1209,13 @@ export class PolycentricClient {
       this.events.emitPushResults(
         pushResults.map((result, i): ServerPushResult => {
           const server = servers[i];
+
           if (result.status === 'fulfilled') {
             return { identity, server, eventIssues: result.value };
           }
+
           console.error('Sync failed for a server:', result.reason);
+
           return { identity, server, eventIssues: [], error: result.reason };
         }),
       );
@@ -1215,7 +1238,9 @@ export class PolycentricClient {
       unsubscribe?.();
       unsubscribe = this.subscribeHeads();
     };
+
     this.events.onKeyPairChanged(resubscribe);
+
     return () => {
       this.events.offKeyPairChanged(resubscribe);
       unsubscribe?.();
@@ -1235,11 +1260,15 @@ export class PolycentricClient {
         again = true;
         return;
       }
+
       pulling = true;
+
       try {
         do {
           again = false;
+
           if (this.activeIdentityKey !== identity) return;
+
           await this.localHeads(identity)
             .then((heads) => this.pull(true, heads))
             .catch((err) => {
@@ -1256,9 +1285,11 @@ export class PolycentricClient {
       .subscribe({
         next: (result) => {
           if (!result.data) return;
+
           const remote = Proto.ListHeadsResponse.fromBinary(
             new Uint8Array(result.data),
           ).heads;
+
           void this.isBehind(identity, remote)
             .then((behind) => {
               if (behind) void pull();
@@ -1271,6 +1302,7 @@ export class PolycentricClient {
         error: () => {},
         complete: () => {},
       });
+
     return () => subscription.unsubscribe();
   }
 
@@ -1295,6 +1327,7 @@ export class PolycentricClient {
     // Omit the head entirely to pull in all events from that stream if either
     // source has no head for that stream.
     const resolvedHeads: Proto.EventKey[] = [];
+
     for (const cached of cachedHeads) {
       const persisted = stored.get(streamId(cached));
       if (!persisted) continue;
@@ -1331,10 +1364,12 @@ export class PolycentricClient {
   public refreshServers(): void {
     if (this.activeIdentityKey) {
       const state = this.identityManager.resolveIdentity();
+
       if (state?.servers) {
         this.servers = [...state.servers];
       }
     }
+
     this.core.setServers(this.servers);
   }
 
@@ -1348,11 +1383,13 @@ export class PolycentricClient {
     // Fast-path for logging out
     if (!login) {
       if (persist) await this.storageDriver.setActiveLogin(null);
+
       this.core.clearAuthTokens();
       this.core.setActiveIdentity(undefined);
       this.activeIdentityKey = null;
       this.currentKeyPair = null;
       this.events.emitKeyPairChanged(null);
+
       return;
     }
 
@@ -1391,6 +1428,7 @@ export class PolycentricClient {
     if (!this.cryptoManager) {
       throw new Error('Crypto manager not initialized');
     }
+
     return this.cryptoManager;
   }
 
@@ -1398,6 +1436,7 @@ export class PolycentricClient {
     if (!this.storageHandle) {
       throw new Error('Storage handle not initialized');
     }
+
     return this.storageHandle;
   }
 }

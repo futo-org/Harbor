@@ -1,7 +1,7 @@
 import {
+  type ImageViewerInput,
   resolveImageSources,
   VIEWER_TARGET,
-  type ImageViewerInput,
 } from './resolveImageSources';
 
 // `v2` is only used as types here and in the helpers; a stub keeps the

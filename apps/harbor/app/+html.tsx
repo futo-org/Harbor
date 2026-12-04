@@ -1,12 +1,12 @@
+import { useServerDocumentContext } from 'expo-router/html';
+import { Children, isValidElement, type PropsWithChildren } from 'react';
+import { TWEMOJI_WEB_FONT_FILE } from '@/src/common/assets/twemojiFont';
 import {
-  BOOT_SKELETON_STYLE,
   BOOT_SKELETON_SCRIPT,
+  BOOT_SKELETON_STYLE,
   BootSkeleton,
 } from '@/src/common/components/layout/BootSkeleton';
-import { TWEMOJI_WEB_FONT_FILE } from '@/src/common/assets/twemojiFont';
-import { APP_NAME } from '@/src/common/constants';
-import { useServerDocumentContext } from 'expo-router/html';
-import { Children, type PropsWithChildren, isValidElement } from 'react';
+import { APP_NAME } from '@/src/common/constants/constants';
 
 const ROOT_STYLE =
   'html{overflow-y:scroll}#root{display:flex;flex-direction:column;min-height:100dvh}' +

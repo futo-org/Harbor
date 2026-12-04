@@ -1,24 +1,23 @@
-import {
-  AVATAR_SIZE,
-  BAR_HEIGHT,
-  PULSE_MS,
-} from '@/src/common/components/skeletons';
+import type { ImageURISource } from 'react-native';
+import HARBOR_LOGO from '@/src/common/assets/images/harbor-logo-256.png';
 import {
   LAYOUT_SIZES,
   TABS_HEIGHT,
   TOPBAR_HEIGHT,
 } from '@/src/common/components/metrics';
-import HARBOR_LOGO from '@/src/common/assets/images/harbor-logo-256.png';
-import type { ImageURISource } from 'react-native';
-import { POST_SKELETON_LIST_COUNT } from '@/src/features/post/PostSkeleton';
+import {
+  AVATAR_SIZE,
+  BAR_HEIGHT,
+} from '@/src/common/components/skeletons/Block';
+import { PULSE_MS } from '@/src/common/components/skeletons/useShimmerOpacity';
+import { type Theme, themes } from '@/src/common/theme/themes';
 import {
   BorderRadius,
   Breakpoints,
   Spacing,
-  type Theme,
-  themes,
   ZIndex,
-} from '@/src/common/theme';
+} from '@/src/common/theme/tokens';
+import { POST_SKELETON_LIST_COUNT } from '@/src/features/post/PostSkeleton';
 
 const BOOT_SKELETON_ID = 'boot-skeleton';
 const FADE_OUT_MS = 300;

@@ -1,13 +1,13 @@
+import { StatusCodes } from 'http-status-codes';
+import parse from 'node-html-parser';
 import type { ClaimField, Platform } from '../models.js';
-import { createCookieEnabledAxios } from '../utility.js';
 import { Result } from '../result.js';
+import { createCookieEnabledAxios } from '../utility.js';
 import {
   TextVerifier,
   type TextVerifierGetClaimFieldsTestData,
   type TextVerifierVerificationTestData,
 } from '../verifier.js';
-import { StatusCodes } from 'http-status-codes';
-import parse from 'node-html-parser';
 
 class SubstackTextVerifier extends TextVerifier {
   protected testDataVerification: TextVerifierVerificationTestData[] = [

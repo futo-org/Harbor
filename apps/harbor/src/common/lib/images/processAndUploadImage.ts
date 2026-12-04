@@ -1,10 +1,10 @@
-import { v2, type PolycentricClient } from '@polycentric/react-native-sdk';
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import { loadBoundedImage, type DecodedImageRef } from './loadBoundedImage';
-import { isWeb } from '@/src/common/util/platform';
-import { File } from 'expo-file-system';
 import { sha256 } from '@noble/hashes/sha2.js';
+import { type PolycentricClient, v2 } from '@polycentric/react-native-sdk';
+import { File } from 'expo-file-system';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { isWeb } from '@/src/common/util/platform';
 import { ImageImportError, type ImageImportStage } from './ImageImportError';
+import { type DecodedImageRef, loadBoundedImage } from './loadBoundedImage';
 
 /** Default variant edge lengths. */
 export const DEFAULT_IMAGE_VARIANT_SIZES = [48, 128, 512];

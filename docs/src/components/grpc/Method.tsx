@@ -1,7 +1,7 @@
 import type { ApiMethod } from '@site/plugins/grpc-api/types';
 import { useState } from 'react';
-import { fileBasename, model } from './api';
 import styles from './ApiReference.module.css';
+import { fileBasename, model } from './api';
 import { Comment } from './Comment';
 import { SchemaOrExample } from './SchemaOrExample';
 import { TryIt } from './TryIt';

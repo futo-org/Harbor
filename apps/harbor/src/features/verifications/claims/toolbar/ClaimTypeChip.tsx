@@ -1,7 +1,8 @@
-import { Text } from '@/src/common/components';
-import type { IconName } from '@/src/common/components/Icon';
-import { Atoms, useTheme } from '@/src/common/theme';
 import type { ReactNode } from 'react';
+import type { IconName } from '@/src/common/components/Icon';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import type { Tint } from '../../utils/tint';
 import { Chip } from './Chip';
 import { ChipIcon } from './ChipIcon';

@@ -1,8 +1,8 @@
 import { isWeb } from '@/src/common/util/platform';
 import { SignupBar } from '@/src/features/core/identity/SignupWidget';
+import { OPEN_SITE_MESSAGE } from '../lib/login-messages';
 import { ExtensionLoginCode } from './ExtensionLoginCode';
 import { useExtensionLogin } from './hooks/useExtensionLogin';
-import { OPEN_SITE_MESSAGE } from '../lib/login-messages';
 
 /**
  * The signed-out extension's bottom bar: the code to match once a Harbor

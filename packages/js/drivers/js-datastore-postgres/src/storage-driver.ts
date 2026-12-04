@@ -1,6 +1,6 @@
-import { sql } from 'drizzle-orm';
 import type { IStorageDriver, LoginId } from '@polycentric/js-sdk';
 import { DatabaseError, v2 as Proto } from '@polycentric/js-sdk';
+import { sql } from 'drizzle-orm';
 import { all, type PgDb } from './database.js';
 import { EventRepository } from './repositories/event-repository.js';
 import { LoginRepository } from './repositories/login-repository.js';

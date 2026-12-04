@@ -1,8 +1,8 @@
+import type { EventPushIssues } from '@polycentric/js-wasm';
 import EventEmitter from 'eventemitter3';
 import type { KeyPair } from '../polycentric-client';
-import type { SignedEvent } from '../proto/polycentric/v2/events';
 import type { Content } from '../proto/polycentric/v2/content';
-import type { EventPushIssues } from '@polycentric/js-wasm';
+import type { SignedEvent } from '../proto/polycentric/v2/events';
 
 export type ContentCreatedPayload = {
   signedEvent: SignedEvent;

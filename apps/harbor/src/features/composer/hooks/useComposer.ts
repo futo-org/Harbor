@@ -1,23 +1,34 @@
+import {
+  COLLECTION,
+  FetchMode,
+  type PolycentricClient,
+  Query,
+  type types,
+  v2,
+} from '@polycentric/react-native-sdk';
+import { usePreventRemove } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from '@/src/common/components/toast/useToast';
-import { confirm } from '@/src/common/lib/dialogs';
+import { confirm } from '@/src/common/lib/dialogs/alert';
+import { formatImageImportErrorOrFallback } from '@/src/common/lib/images/ImageImportError';
 import { useImageAttachments } from '@/src/common/lib/images/useImageAttachments';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import {
+  decodePostBundle,
   eventKeyId,
+  getKeyFingerprint,
   hexToBytes,
-  truncateName,
-  useCurrentIdentity,
-  usePolycentric,
-  useUsername,
   type PostData,
-} from '@/src/common/lib/polycentric-hooks';
+} from '@/src/common/lib/polycentric-hooks/helpers';
+import {
+  useCurrentIdentity,
+  useUsername,
+} from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
+import { truncateText as truncateName } from '@/src/common/util/truncateText';
 import {
-  type PendingShareImage,
-  usePendingShareStore,
-} from '@/src/features/share-intake/usePendingShareStore';
-import {
-  alterPostReplyCount,
   alterPostQuoteCount,
+  alterPostReplyCount,
   feedQueryKeys,
   injectPostIntoFeedCache,
   injectReplyIntoThreadCache,
@@ -25,23 +36,12 @@ import {
 } from '@/src/features/feed/hooks/feedCache';
 import { linkAttribution } from '@/src/features/feed/hooks/useAttributionFeed';
 import {
-  COLLECTION,
-  type types,
-  v2,
-  type PolycentricClient,
-  FetchMode,
-  Query,
-} from '@polycentric/react-native-sdk';
-import { usePreventRemove } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useComposerStore } from './useComposerStore';
+  type PendingShareImage,
+  usePendingShareStore,
+} from '@/src/features/share-intake/usePendingShareStore';
 import { spliceMentions } from '../utils/spliceMentions';
+import { useComposerStore } from './useComposerStore';
 import { useLinkPreview } from './useLinkPreview';
-import { formatImageImportErrorOrFallback } from '@/src/common/lib/images/ImageImportError';
-import {
-  decodePostBundle,
-  getKeyFingerprint,
-} from '@/src/common/lib/polycentric-hooks/helpers';
 
 export const MAX_POST_LENGTH = 2000;
 

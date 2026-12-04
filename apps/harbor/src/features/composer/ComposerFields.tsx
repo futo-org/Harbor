@@ -1,18 +1,4 @@
-import Icon from '@/src/common/components/Icon';
-import { AttachmentGrid } from '@/src/common/components/composites/AttachmentGrid';
-import {
-  ProfileAvatar,
-  Text,
-  TextArea,
-} from '@/src/common/components/primitives';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
-import {
-  Atoms,
-  createThemedStyles,
-  Spacing,
-  typography,
-  useTheme,
-} from '@/src/common/theme';
+import type { v2 } from '@polycentric/react-native-sdk';
 import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -24,17 +10,24 @@ import {
   type TextInputKeyPressEvent,
   View,
 } from 'react-native';
-import { ComposerQuote } from './ComposerQuote';
-import ComposerPostEmbed from './ComposerPostEmbed';
-import { LinkPreviewCard } from '@/src/features/post/content/LinkPreviewCard';
-import type { v2 } from '@polycentric/react-native-sdk';
-import { MAX_POST_LENGTH, type useComposer } from './hooks/useComposer';
-import { isAndroid, isWeb } from '@/src/common/util/platform';
-
-import { useMentionInputSync } from '@/src/features/composer/hooks/useMentionInputSync';
-import { useComposerStore } from '@/src/features/composer/hooks/useComposerStore';
-import { MentionHighlights } from '@/src/features/composer/components/MentionHighlights';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { AttachmentGrid } from '@/src/common/components/composites/AttachmentGrid';
+import Icon from '@/src/common/components/Icon';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TextArea } from '@/src/common/components/TextArea';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useTutorialHintsStore } from '@/src/common/lib/useTutorialHintsStore';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing, typography } from '@/src/common/theme/tokens';
+import { isAndroid, isWeb } from '@/src/common/util/platform';
+import { MentionHighlights } from '@/src/features/composer/components/MentionHighlights';
+import { useComposerStore } from '@/src/features/composer/hooks/useComposerStore';
+import { useMentionInputSync } from '@/src/features/composer/hooks/useMentionInputSync';
+import { LinkPreviewCard } from '@/src/features/post/content/LinkPreviewCard';
+import ComposerPostEmbed from './ComposerPostEmbed';
+import { ComposerQuote } from './ComposerQuote';
+import { MAX_POST_LENGTH, type useComposer } from './hooks/useComposer';
 
 // Spare height below the text on Android, enough for one more line.
 const NEW_LINE_HEADROOM = typography.lineHeight.lg;

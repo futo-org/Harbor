@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
-import { useSettings } from './index';
 import { useOmitLabels } from './useOmitLabels';
+import { useSettings } from './useSettings';
 
 // Test 1: useOmitLabels reads moderation preferences from the zustand store
 
@@ -203,13 +203,16 @@ jest.mock('@polycentric/react-native-sdk', () => {
   };
 });
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => ({
+  ...jest.requireActual('@/src/common/lib/polycentric-hooks/helpers'),
   shouldExtend: () => true,
   extractFeedToken: () => undefined,
+  decodePostBundle: jest.fn(),
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentricContext: () => ({
     client: { activeIdentityKey: 'test-identity' },
   }),
-  decodeV2PostBundle: jest.fn(),
 }));
 
 describe('useExploreFeed — omitLabels wiring', () => {
