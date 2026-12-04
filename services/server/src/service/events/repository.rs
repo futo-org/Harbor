@@ -998,6 +998,7 @@ impl Mutation {
         query
             .into_table(profile::Entity)
             .columns([
+                // NOTE: keep in sync with the on conflict columns below.
                 profile::Column::EventId.unquoted(),
                 profile::Column::Identity.unquoted(),
                 profile::Column::Name.unquoted(),
@@ -1023,7 +1024,18 @@ impl Mutation {
             })
             .map_err(|err| {
                 DbErr::Custom(format!("incorrect amount of values: {err}"))
-            })?;
+            })?
+            .on_conflict({
+                let mut c = OnConflict::column(profile::Column::Identity);
+                c.update_columns([
+                    // NOTE: keep in sync with the to-update columns above.
+                    profile::Column::EventId.unquoted(),
+                    // Identity stays the same.
+                    profile::Column::Name.unquoted(),
+                    "search_data",
+                ]);
+                c
+            });
 
         Ok(query)
     }

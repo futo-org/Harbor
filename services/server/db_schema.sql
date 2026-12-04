@@ -1573,6 +1573,13 @@ CREATE UNIQUE INDEX pairing_session_digest_sha256_idx ON public.pairing_session 
 
 
 --
+-- Name: profile_identity_unique; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX profile_identity_unique ON public.profile USING btree (identity);
+
+
+--
 -- Name: profile_search_data; Type: INDEX; Schema: public; Owner: -
 --
 
