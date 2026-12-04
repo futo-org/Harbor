@@ -39,7 +39,6 @@ export function DateTimeField(props: DateTimeFieldProps) {
         align="start"
         side="bottom"
         sideOffset={Spacing.xs}
-        style={{ minWidth: 0 }}
         // Stop the popover stealing focus back when it closes
         onCloseAutoFocus={(event) => event.preventDefault()}
       >

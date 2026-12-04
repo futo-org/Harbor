@@ -424,6 +424,9 @@ importers:
       expo-linking:
         specifier: ~58.0.15
         version: 58.0.15(2d9acf63dab3559fda6c24345c76970d)
+      expo-media-library:
+        specifier: ~58.0.13
+        version: 58.0.14(ee130087a76459b2348a7d76c84c512e)
       expo-navigation-bar:
         specifier: ~58.0.4
         version: 58.0.4(2d9acf63dab3559fda6c24345c76970d)
@@ -8855,6 +8858,12 @@ packages:
     resolution: {integrity: sha512-fVeJJ71Fj8FJgcAUggn6QIsm7CTxsXFgekLl4pEPHgON6fmcxog63FGO0sisQ3F6yUWFR4nn8iJmgBp1Exs7ew==}
     peerDependencies:
       expo: '*'
+
+  expo-media-library@58.0.14:
+    resolution: {integrity: sha512-7j96Q2DUsslfiYSGtW2kZv9HKxkpaujM5yoR+1WDhfY2Z4Rbphhv+ZbrJHRDmTCvzAhqn2duve4aqAW0tWsEhw==}
+    peerDependencies:
+      expo: '*'
+      react-native: '*'
 
   expo-modules-autolinking@58.0.16:
     resolution: {integrity: sha512-YglXoBBc3QwqqFfFQD1XVfpxXdF9RkuZOVxWTn5uHPiyvXSMFiVO16GnV+VSd+njKld1EJt7vQucCsDiLp4xVA==}
@@ -24144,6 +24153,20 @@ snapshots:
       - '@expo/metro-runtime'
       - expo-router
       - react-native
+      - react-native-webview
+      - react-native-worklets
+      - typescript
+
+  expo-media-library@58.0.14(ee130087a76459b2348a7d76c84c512e):
+    dependencies:
+      expo: 58.0.22(c82f86ac6c4069405ad91e6fb4cf14e8)
+      react-native: 0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1)
+    transitivePeerDependencies:
+      - '@babel/core'
+      - '@expo/dom-webview'
+      - '@expo/log-box'
+      - '@expo/metro-runtime'
+      - expo-router
       - react-native-webview
       - react-native-worklets
       - typescript
