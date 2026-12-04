@@ -19,7 +19,7 @@ export async function ensureIdentity(client: PolycentricClient) {
     });
 
     await client.loginManager.finishSignup(login);
-    await client.loginAs(login);
+    await client.loginAs(actor);
     await actor.sync(SyncStrategy.PARTIAL_PUSH);
   }
 
