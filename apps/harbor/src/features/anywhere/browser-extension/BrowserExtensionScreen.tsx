@@ -6,6 +6,7 @@ import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/Polycentr
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 import { ExtensionSignIn } from './ExtensionSignIn';
+import { ExtensionSiteConsent } from './ExtensionSiteConsent';
 import { ExtensionThread } from './ExtensionThread';
 import { ExtensionTopbar } from './ExtensionTopbar';
 import { ExtensionUrlFeed } from './ExtensionUrlFeed';
@@ -17,7 +18,7 @@ export default function BrowserExtensionScreen() {
   usePageTitle('Anywhere');
   const { theme } = useTheme();
   const { identity } = useCurrentIdentity();
-  const tab = useExtensionTab();
+  const { tab, isPending } = useExtensionTab();
   const target = useMemo(
     () => extensionTarget(tab?.url, tab?.title, tab?.sitePath),
     [tab],
@@ -26,7 +27,9 @@ export default function BrowserExtensionScreen() {
   return (
     <View style={[Atoms.flex_1, theme.atoms.box.primary.bg]}>
       <ExtensionTopbar />
-      {target?.kind === 'post' ? (
+      {isPending ? (
+        <ExtensionSiteConsent canPost={!!identity} />
+      ) : target?.kind === 'post' ? (
         // A thread has its own reply box.
         <ExtensionThread {...target} />
       ) : target ? (

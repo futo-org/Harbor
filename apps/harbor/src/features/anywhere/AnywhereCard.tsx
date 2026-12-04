@@ -16,20 +16,26 @@ import { commentCountLabel } from './hooks/useAnywhereCommentCount';
 export function AnywhereCard({
   link,
   loading,
+  skeleton,
   compact,
   commentCount,
 }: {
-  link: v2.Link;
   /** How many comments the page has; its line is held open until known. */
   commentCount?: number;
-  /** Stands in for the card while what it shows is being fetched. */
-  loading?: boolean;
   /** For narrow views: the image beside the text, not over it. */
   compact?: boolean;
-}) {
+} & (
+  | {
+      link: v2.Link;
+      /** Stands in for the card while what it shows is being fetched. */
+      loading?: boolean;
+      skeleton?: never;
+    }
+  | { skeleton: true; link?: never; loading?: never }
+)) {
   return (
     <View style={[Atoms.px_md, Atoms.pb_md]}>
-      {loading ? (
+      {skeleton || loading ? (
         <AnywhereCardSkeleton compact={compact} />
       ) : (
         <LinkPreviewCard link={link} compact={compact} />

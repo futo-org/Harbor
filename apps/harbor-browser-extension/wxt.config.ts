@@ -43,8 +43,9 @@ export default defineConfig({
     icons: Object.fromEntries(
       [16, 32, 48, 128].map((size) => [size, `icon/${size}${ICON_SUFFIX}.png`]),
     ),
-    // Reads each page's canonical address, description and image.
-    permissions: ['tabs', 'scripting'],
+    // Reads each page's canonical address, description and image, on the
+    // sites the user allows (kept in storage).
+    permissions: ['tabs', 'scripting', 'storage'],
     host_permissions: ['<all_urls>'],
     content_security_policy: {
       extension_pages:

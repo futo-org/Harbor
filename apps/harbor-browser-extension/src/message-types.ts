@@ -8,6 +8,9 @@
  */
 export type MessagePrefix = 'harbor-browser-extension:';
 
+/** How much an approval covers, as the app's consent prompt offers it. */
+export type ApprovalScope = 'page' | 'site' | 'everywhere';
+
 /** Signing the extension in, between the panel and a Harbor tab. */
 type LoginMessage =
   /** Panel to tab: asks to be signed in. */
@@ -22,6 +25,10 @@ type LoginMessage =
 export type AppToExtensionMessage =
   /** The panel can receive the tab's page. */
   | { type: 'ready' }
+  /** The user allowed the pending page. */
+  | { type: 'approve'; scope: ApprovalScope }
+  /** Open the extension's options, where the approved sites are listed. */
+  | { type: 'open-options' }
   /** Open the Harbor site at `path`, to sign up or log in there. */
   | { type: 'open-site'; path: string }
   // Passed on to the other side.
@@ -39,6 +46,8 @@ export type ExtensionToAppMessage =
       /** Its path, when it is on the Harbor site. */
       sitePath?: string;
     }
+  /** In place of the page, until the user allows it. */
+  | { type: 'pending' }
   /** To a Harbor tab: go to `path` on the site, without reloading it. */
   | { type: 'navigate'; path: string }
   | LoginMessage;

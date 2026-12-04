@@ -15,36 +15,44 @@ export type ExtensionTab = {
   sitePath?: string;
 };
 
+/** The page the extension reports, or that the tab's page awaits the user's approval. */
+type ExtensionTabState = { tab?: ExtensionTab; isPending?: boolean };
+
 /**
  * The tab the extension reports. Kept in state, not route params: the
  * router's decoding corrupts escaped addresses.
  */
-export function useExtensionTab(): ExtensionTab | undefined {
-  const [tab, setTab] = useState<ExtensionTab>();
+export function useExtensionTab(): ExtensionTabState {
+  const [state, setState] = useState<ExtensionTabState>({});
 
   // The panel stays mounted under a thread opened from it.
-  const current = useRef({ tab, focused: true });
+  const current = useRef({ state, focused: true });
   current.current = {
-    tab,
+    state,
     focused: usePathname() === Routes.tabs.anywhere.browserExtension.panel,
   };
 
   useEffect(() => {
     if (!isWeb || window.parent === window) return;
     const unsubscribe = onShellMessage((message) => {
-      if (message.type !== 'url') return;
-      const next = {
-        url: message.url ?? '',
-        title: message.title ?? '',
-        description: message.description,
-        image: message.image,
-        sitePath: message.sitePath,
-      };
-      const { tab: last, focused } = current.current;
+      if (message.type !== 'url' && message.type !== 'pending') return;
+      const next: ExtensionTabState =
+        message.type === 'pending'
+          ? { isPending: true }
+          : {
+              tab: {
+                url: message.url ?? '',
+                title: message.title ?? '',
+                description: message.description,
+                image: message.image,
+                sitePath: message.sitePath,
+              },
+            };
+      const { state: last, focused } = current.current;
       if (JSON.stringify(next) === JSON.stringify(last)) return;
-      setTab(next);
+      setState(next);
       // A thread opened from here belongs to the page that was left.
-      if (!focused && next.url !== (last?.url ?? '')) {
+      if (!focused && (next.tab?.url ?? '') !== (last.tab?.url ?? '')) {
         router.dismissTo(Routes.tabs.anywhere.browserExtension.panel);
       }
     });
@@ -52,5 +60,5 @@ export function useExtensionTab(): ExtensionTab | undefined {
     return unsubscribe;
   }, []);
 
-  return tab;
+  return state;
 }
