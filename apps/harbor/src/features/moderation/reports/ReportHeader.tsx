@@ -1,10 +1,10 @@
-import { Text } from '@/src/common/components';
-import Icon from '@/src/common/components/Icon';
-import { TimeAgo } from '@/src/common/components/TimeAgo';
-import { Atoms } from '@/src/common/theme';
-import { Username } from '@/src/features/profile/Username';
 import { v2 } from '@polycentric/react-native-sdk';
 import { View } from 'react-native';
+import Icon from '@/src/common/components/Icon';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TimeAgo } from '@/src/common/components/TimeAgo';
+import { Atoms } from '@/src/common/theme/tokens';
+import { Username } from '@/src/features/profile/Username';
 import { REPORT_OPTIONS } from '../hooks/useReportOptions';
 import type { ServerReport } from '../hooks/useReports';
 import { serverHost } from '../serverHost';

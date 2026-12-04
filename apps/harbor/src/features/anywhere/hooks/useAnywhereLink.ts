@@ -1,7 +1,7 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { useLinkPreviews } from '@/src/common/link-previews';
 import { v2 } from '@polycentric/react-native-sdk';
 import { useEffect, useReducer } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { useLinkPreviews } from '@/src/common/link-previews/provider';
 import { fallbackImage } from '../lib/fallback-image';
 
 /** What has been learned of a page, kept so it shows at once next time. */

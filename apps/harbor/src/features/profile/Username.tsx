@@ -1,11 +1,11 @@
-import { InlineLink } from '@/src/common/components/primitives/InlineLink';
-import { Text } from '@/src/common/components/primitives/Text';
-import { Routes } from '@/src/common/constants';
-import { useUsername } from '@/src/common/lib/polycentric-hooks';
-import { Atoms } from '@/src/common/theme';
-import { LabelPill } from '@/src/features/moderation/LabelPill';
 import type { ComponentProps } from 'react';
 import { View } from 'react-native';
+import { InlineLink } from '@/src/common/components/primitives/InlineLink';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Routes } from '@/src/common/constants/routes';
+import { useUsername } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { LabelPill } from '@/src/features/moderation/LabelPill';
 import { useProfileModeration } from './hooks/useProfileModeration';
 
 type UsernameProps = Omit<ComponentProps<typeof Text>, 'children'> & {

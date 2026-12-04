@@ -1,3 +1,21 @@
+import type { EventKey, PolycentricCoreLike } from '@polycentric/js-wasm';
+// `./generated` is the pure-JS bindings subpath; it exposes the Query
+// class and QueryStatus enum without dragging in the wasm asset. The
+// uniffi runtime that backs these (`uniffi-bindgen-react-native`) is
+// externalised in webpack.config.js so consumers resolve it at runtime.
+import {
+  Query,
+  type QueryOpts,
+  QueryStatus,
+} from '@polycentric/js-wasm/generated';
+import { CryptoManager } from '../crypto/crypto-manager';
+import { StorageHandle } from '../data-store/storage-handle';
+import { FileStore } from '../file-store/file-store';
+import type { ICryptoManager } from '../platform-interfaces/crypto-manager';
+import type { LoginId } from '../platform-interfaces/login-repository';
+import type { IStorageDriver } from '../platform-interfaces/storage-driver';
+import * as Proto from '../proto/v2';
+import { toDigestKey } from '../utils/hex';
 import { ContentManager } from './content-manager';
 import { EventService } from './event-service';
 import { IdentityManager } from './identity-manager';
@@ -5,25 +23,6 @@ import { LoginManager } from './login-manager';
 import { PairingSessionManager } from './pairing-session-manager';
 import { PolycentricActor, toFfiLogin } from './polycentric-actor';
 import type { KeyPair, LocalBundle, PolycentricClientConfig } from './types';
-import type { ICryptoManager, IStorageDriver } from '../platform-interfaces';
-import * as Proto from '../proto/v2';
-import { StorageHandle } from '../data-store/storage-handle';
-import { FileStore } from '../file-store/file-store';
-import { toDigestKey } from '../utils/hex';
-import { CryptoManager } from '../crypto/crypto-manager';
-
-import type { PolycentricCoreLike, EventKey } from '@polycentric/js-wasm';
-
-// `./generated` is the pure-JS bindings subpath; it exposes the Query
-// class and QueryStatus enum without dragging in the wasm asset. The
-// uniffi runtime that backs these (`uniffi-bindgen-react-native`) is
-// externalised in webpack.config.js so consumers resolve it at runtime.
-import {
-  Query,
-  QueryStatus,
-  type QueryOpts,
-} from '@polycentric/js-wasm/generated';
-import type { LoginId } from '../platform-interfaces/login-repository';
 
 /**
  * PolycentricClient is the top level API for the Polycentric SDK.

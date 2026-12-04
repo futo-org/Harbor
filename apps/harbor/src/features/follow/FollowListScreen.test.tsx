@@ -1,4 +1,4 @@
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/provider', () => ({
   useTheme: () => ({
     theme: {
       colors: new Proxy({}, { get: () => '#000' }),
@@ -7,21 +7,16 @@ jest.mock('@/src/common/theme', () => ({
       },
     },
   }),
+}));
+jest.mock('@/src/common/theme/createThemedStyles', () => ({
   createThemedStyles: () => () => ({}),
+}));
+jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
   Spacing: new Proxy({}, { get: () => 8 }),
   typography: { lineHeight: new Proxy({}, { get: () => 20 }) },
   ZIndex: { raised: 10 },
 }));
-
-jest.mock('@/src/common/components', () => {
-  const react = require('react');
-  const { Text } = require('react-native');
-  return {
-    Text: ({ children }: { children?: unknown }) =>
-      react.createElement(Text, null, children),
-  };
-});
 
 jest.mock('@/src/common/components/primitives/Text', () => {
   const react = require('react');
@@ -36,13 +31,15 @@ jest.mock('@/src/common/components/primitives/InlineLink', () => ({
   InlineLink: ({ children }: { children?: unknown }) => children,
 }));
 
-jest.mock('@/src/common/components/layout', () => {
+jest.mock('@/src/common/components/layout/Layout', () => {
   const react = require('react');
   const Screen = ({ children }: { children?: unknown }) =>
     react.createElement(react.Fragment, null, children);
   Screen.PrimaryColumn = ({ children }: { children?: unknown }) =>
     react.createElement(react.Fragment, null, children);
-  return { Screen };
+  return {
+    Screen,
+  };
 });
 
 jest.mock('@/src/common/components/layout/Topbar', () => {
@@ -66,7 +63,7 @@ type ListProps = {
   onEndReached?: () => void;
 };
 let mockListProps: ListProps | null = null;
-jest.mock('@/src/common/components/List', () => {
+jest.mock('@/src/common/components/List/List', () => {
   const react = require('react');
   const { View } = require('react-native');
   return {
@@ -104,7 +101,7 @@ jest.mock('@/src/common/components/ListEmpty', () => {
   };
 });
 
-jest.mock('@/src/common/components/tabs', () => {
+jest.mock('@/src/common/components/tabs/Tabs', () => {
   const react = require('react');
   const { Text, View } = require('react-native');
   const Tabs = ({ children }: { children?: unknown }) =>
@@ -123,7 +120,9 @@ jest.mock('@/src/common/components/tabs', () => {
       { onPress, accessibilityState: { selected: active } },
       children,
     );
-  return { Tabs };
+  return {
+    Tabs,
+  };
 });
 
 jest.mock('@/src/common/components/Avatar/ProfileAvatar', () => ({
@@ -156,9 +155,15 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => ({
+  ...jest.requireActual('@/src/common/lib/polycentric-hooks/helpers'),
   shortenIdentityId: (id: string) => `short-${id}`,
-  truncateName: (name: string) => name,
+}));
+jest.mock('@/src/common/util/truncateText', () => ({
+  ...jest.requireActual('@/src/common/util/truncateText'),
+  truncateText: (name: string) => name,
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
   useCurrentIdentity: () => ({ identityKey: 'me' }),
   useUsername: () => 'Alice',
 }));
@@ -199,7 +204,6 @@ jest.mock('./hooks/useFollowList', () => ({
 }));
 
 import { fireEvent, render } from '@testing-library/react-native';
-import * as React from 'react';
 import { useAliasResolutionStore } from '@/src/features/profile/alias/useAliasResolutionStore';
 import FollowListScreen from './FollowListScreen';
 

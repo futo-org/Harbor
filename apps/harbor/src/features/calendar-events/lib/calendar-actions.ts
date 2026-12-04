@@ -1,16 +1,16 @@
-import { eventKeyId } from '@/src/common/lib/polycentric-hooks/helpers';
-import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import {
   COLLECTION,
   type PolycentricActor,
   v2,
 } from '@polycentric/react-native-sdk';
-import { calendarQueryKeys, eventKeyFromId } from './calendar-queries';
+import { eventKeyId } from '@/src/common/lib/polycentric-hooks/helpers';
+import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import useCalendarStore from '../hooks/useCalendarStore';
 import {
   type CalendarEventData,
   decodeCalendarEventBundle,
 } from './calendar-event';
+import { calendarQueryKeys, eventKeyFromId } from './calendar-queries';
 import { listOwnRsvps } from './own-events';
 
 type RsvpStatus = v2.CalendarEventRsvpStatus;

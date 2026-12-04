@@ -1,21 +1,21 @@
-import { isWeb } from '@/src/common/util/platform';
 import {
   DefaultTheme,
   ThemeProvider as NavigationThemeProvider,
 } from 'expo-router';
+import * as SystemUI from 'expo-system-ui';
 import {
   createContext,
+  type PropsWithChildren,
   useCallback,
   useContext,
   useEffect,
   useMemo,
-  type PropsWithChildren,
   useSyncExternalStore,
 } from 'react';
 import { Appearance, useColorScheme } from 'react-native';
-import * as SystemUI from 'expo-system-ui';
-import { useSettings } from '@/src/common/settings';
-import { themes, type Theme, type ThemePreference } from './themes';
+import { useSettings } from '@/src/common/settings/useSettings';
+import { isWeb } from '@/src/common/util/platform';
+import { type Theme, type ThemePreference, themes } from './themes';
 
 export type ThemeContextValue = {
   theme: Theme;

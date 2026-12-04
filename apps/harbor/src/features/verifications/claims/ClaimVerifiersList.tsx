@@ -1,8 +1,8 @@
-import { Text } from '@/src/common/components';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, Spacing } from '@/src/common/theme';
-import { ProfileRow } from '@/src/features/profile/ProfileRow';
 import { View } from 'react-native';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { ProfileRow } from '@/src/features/profile/ProfileRow';
 import type { DecodedClaim } from '../hooks/useClaimById';
 import type { ClaimVerifier } from '../utils/claim-status';
 import { PLATFORM_SCHEMA_NAME } from '../utils/platforms';

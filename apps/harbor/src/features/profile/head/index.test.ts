@@ -2,8 +2,8 @@ import { toMetadata } from '@/src/common/lib/head';
 import { type Author, profileHead } from './index';
 
 // Pin the app URL so a local `.env` override doesn't change the expected URLs.
-jest.mock('@/src/common/constants', () => ({
-  ...jest.requireActual('@/src/common/constants'),
+jest.mock('@/src/common/constants/constants', () => ({
+  ...jest.requireActual('@/src/common/constants/constants'),
   HARBOR_APP_URL: 'https://harbor.test',
 }));
 

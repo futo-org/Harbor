@@ -1,9 +1,10 @@
-import { type TextColor, useTheme } from '@/src/common/theme';
 // Per-set imports: the package index bundles every icon set and its fonts.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import type { ComponentProps, ComponentType, ReactNode } from 'react';
+import type { TextColor } from '@/src/common/theme/colors';
+import { useTheme } from '@/src/common/theme/provider';
 import { HarborSvg, type HarborSvgName } from './HarborSvg';
 
 function defineIcon<G extends string>(

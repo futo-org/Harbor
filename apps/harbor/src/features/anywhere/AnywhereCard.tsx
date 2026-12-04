@@ -1,13 +1,15 @@
-import { Block, useShimmerOpacity } from '@/src/common/components/skeletons';
-import { Atoms, useTheme } from '@/src/common/theme';
+import type { v2 } from '@polycentric/react-native-sdk';
+import { View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Block } from '@/src/common/components/skeletons/Block';
+import { useShimmerOpacity } from '@/src/common/components/skeletons/useShimmerOpacity';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import {
   COMPACT_IMAGE_WIDTH,
   LinkPreviewCard,
 } from '@/src/features/post/content/LinkPreviewCard';
-import type { v2 } from '@polycentric/react-native-sdk';
-import { View } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { Text } from '@/src/common/components/primitives';
 import { commentCountLabel } from './hooks/useAnywhereCommentCount';
 
 /** The page the posts below are about. */

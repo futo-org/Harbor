@@ -1,5 +1,5 @@
-import { APP_DESCRIPTION } from '@/src/common/lib/head';
 import { usePathname } from 'expo-router';
+import { APP_DESCRIPTION } from '@/src/common/lib/head';
 import { useHead } from '@/src/common/lib/head/useHead';
 
 /**

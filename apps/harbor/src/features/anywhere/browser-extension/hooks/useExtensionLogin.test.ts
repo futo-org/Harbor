@@ -14,7 +14,7 @@ const mockContext = {
   isLoading: false,
   isReady: true,
 };
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentricContext: () => mockContext,
 }));
 jest.mock('@/src/common/util/platform', () => ({ isWeb: true }));

@@ -1,8 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-
-import { Query, QueryStatus } from '@polycentric/js-wasm/generated';
 import type {
   EventKey,
   EventPushIssues,
@@ -10,12 +7,10 @@ import type {
   PolycentricCoreLike,
   PushResult,
 } from '@polycentric/js-wasm';
-import type { PolycentricActor } from './polycentric-actor';
-import { PolycentricClient } from './polycentric-client';
-import { StorageHandle } from '../data-store/storage-handle';
+import { Query, QueryStatus } from '@polycentric/js-wasm/generated';
+import { describe, expect, it, vi } from 'vitest';
 import { COLLECTION, SyncStrategy } from '../constants';
-import { bytesToHex, toDigestKey } from '../utils/hex';
-import * as Proto from '../proto/v2';
+import { StorageHandle } from '../data-store/storage-handle';
 import { FileStore } from '../file-store/file-store';
 import {
   MemoryFileStoreDriver,
@@ -26,6 +21,10 @@ import type {
   EventRow,
   EventKey as RequiredEventKey,
 } from '../platform-interfaces/event-repository';
+import * as Proto from '../proto/v2';
+import { bytesToHex, toDigestKey } from '../utils/hex';
+import type { PolycentricActor } from './polycentric-actor';
+import { PolycentricClient } from './polycentric-client';
 
 // ---------------------------------------------------------------------------
 // Deterministic data helpers

@@ -1,14 +1,14 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
-import { isWeb } from '@/src/common/util/platform';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
+import { isWeb } from '@/src/common/util/platform';
 import type { Platform } from '../utils/platforms';
 import { verifierApi } from '../utils/verifier-api';
-import { publishVerifierBotTargets } from './useRequestVerification';
 import { deleteClaim } from './useClaimActions';
 import useCreateClaim, { type ClaimRef } from './useCreateClaim';
+import { publishVerifierBotTargets } from './useRequestVerification';
 import { platformClaimParts } from './useVerifyPlatformClaim';
 
 // The bot's callback redirects to

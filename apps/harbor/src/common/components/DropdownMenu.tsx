@@ -2,8 +2,8 @@ import * as DropdownMenuPrimitive from '@rn-primitives/dropdown-menu';
 import type { ReactNode, RefAttributes } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
-import { Atoms, useTheme } from '../theme';
+import { useTheme } from '../theme/provider';
+import { Atoms } from '../theme/tokens';
 
 function DropdownMenuContent({
   style,

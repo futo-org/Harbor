@@ -1,7 +1,10 @@
 import * as dotenv from 'dotenv';
+
 dotenv.config({ path: './.env' });
 
 import { mkdirSync } from 'node:fs';
+import type { PolycentricActor } from '@polycentric/js-sdk';
+import { createPolycentricNodeClient } from '@polycentric/node-sdk';
 import { ObjectId } from 'bson';
 import cors from 'cors';
 import express from 'express';
@@ -28,9 +31,6 @@ import {
   writeResult,
 } from './utility.js';
 import { OAuthVerifier, TextVerifier } from './verifier.js';
-
-import type { PolycentricActor } from '@polycentric/js-sdk';
-import { createPolycentricNodeClient } from '@polycentric/node-sdk';
 
 const oauthSecrets = new Map<
   string,

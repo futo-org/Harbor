@@ -1,6 +1,6 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { PLATFORM_SCHEMA_NAME, type Platform } from '../utils/platforms';
 import { formToSchema } from '../utils/schemas';
 import { type VerifierClaimField, verifierApi } from '../utils/verifier-api';

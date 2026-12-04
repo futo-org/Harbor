@@ -34,20 +34,22 @@ jest.mock('@/src/common/lib/navigation/usePageTitle', () => ({
 
 // Inert stubs for the list and chrome; only the acknowledge effect is
 // under test.
-jest.mock('@/src/common/components/List', () => {
+jest.mock('@/src/common/components/List/List', () => {
   const react = require('react');
   const { View } = require('react-native');
   return {
     List: react.forwardRef(() => react.createElement(View, { testID: 'list' })),
   };
 });
-jest.mock('@/src/common/components/layout', () => {
+jest.mock('@/src/common/components/layout/Layout', () => {
   const react = require('react');
   const { View } = require('react-native');
   const Screen = ({ children }: { children?: unknown }) =>
     react.createElement(View, null, children);
   Screen.PrimaryColumn = Screen;
-  return { Screen };
+  return {
+    Screen,
+  };
 });
 jest.mock('@/src/common/components/layout/Topbar', () => ({
   __esModule: true,
@@ -56,9 +58,11 @@ jest.mock('@/src/common/components/layout/Topbar', () => ({
 jest.mock('@/src/common/components/PullRefreshControl', () => ({
   PullRefreshControl: () => null,
 }));
-jest.mock('@/src/common/components', () => ({ Text: () => null }));
+jest.mock('@/src/common/components/primitives/Text', () => ({
+  Text: () => null,
+}));
 jest.mock('./Notification', () => ({ __esModule: true, default: () => null }));
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
 }));
 jest.mock('@/src/common/util/platform', () => ({ isWeb: false }));

@@ -1,5 +1,5 @@
-import { PillButton } from '@/src/common/components/primitives';
 import type { IconName } from '@/src/common/components/Icon';
+import { PillButton } from '@/src/common/components/primitives/PillButton';
 
 type SocialAction = 'follow' | 'unfollow' | 'block' | 'unblock';
 

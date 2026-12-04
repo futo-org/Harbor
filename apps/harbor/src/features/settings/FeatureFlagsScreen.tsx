@@ -1,17 +1,20 @@
-import { ListItem, Screen, Text } from '@/src/common/components';
-import Topbar from '@/src/common/components/layout/Topbar';
-import {
-  FEATURE_FLAG_NAMES,
-  FEATURE_FLAGS,
-  useFeatureFlag,
-  type FeatureFlag,
-} from '@/src/common/feature-flags';
-import { useSettings } from '@/src/common/settings';
-import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
 import { Fragment } from 'react';
 import { ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Screen } from '@/src/common/components/layout/Layout';
+import Topbar from '@/src/common/components/layout/Topbar';
+import { ListItem } from '@/src/common/components/primitives/ListItem';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useFeatureFlag } from '@/src/common/feature-flags/hooks/useFeatureFlag';
+import {
+  FEATURE_FLAG_NAMES,
+  FEATURE_FLAGS,
+  type FeatureFlag,
+} from '@/src/common/feature-flags/lib/flags';
+import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
+import { useSettings } from '@/src/common/settings/useSettings';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 
 function FeatureFlagSettingRow({ flag }: { flag: FeatureFlag }) {
   const enabled = useFeatureFlag(flag);

@@ -1,4 +1,3 @@
-import { sql } from 'drizzle-orm';
 import type {
   ContentStatus,
   EventKey,
@@ -10,6 +9,7 @@ import {
   EventRepositoryError,
   v2 as Proto,
 } from '@polycentric/js-sdk';
+import { sql } from 'drizzle-orm';
 import type { SqliteDb } from '../database.js';
 
 interface EventKeyColumns {

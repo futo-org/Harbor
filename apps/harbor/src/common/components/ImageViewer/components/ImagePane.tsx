@@ -1,10 +1,10 @@
-import { Image } from '@/src/common/components/Image';
-import { Atoms } from '@/src/common/theme';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
-  useAnimatedStyle,
   type SharedValue,
+  useAnimatedStyle,
 } from 'react-native-reanimated';
+import { Image } from '@/src/common/components/Image/Image';
+import { Atoms } from '@/src/common/theme/tokens';
 import { PANE_HEIGHT } from '../constants';
 import type { ResolvedImageSource } from '../resolveImageSources';
 

@@ -1,11 +1,4 @@
-import { blobUrls, usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme, Spacing } from '@/src/common/theme';
-import Icon from '@/src/common/components/Icon';
-import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
-import {
-  resolveImageSources,
-  type ImageViewerInput,
-} from './resolveImageSources';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import {
   GestureDetector,
@@ -13,12 +6,21 @@ import {
 } from 'react-native-gesture-handler';
 import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ImageViewerBackdrop } from './components/ImageViewerBackdrop';
+import Icon from '@/src/common/components/Icon';
+import { NavDots } from '@/src/common/components/ImageViewer/components/NavDots';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { blobUrls } from '@/src/common/lib/polycentric-hooks/media';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { hasPointerHover } from '@/src/common/util/platform';
 import { ImagePane } from './components/ImagePane';
+import { ImageViewerBackdrop } from './components/ImageViewerBackdrop';
 import { NavArrow } from './components/NavArrow';
 import { useImageViewerGestures } from './hooks/useImageViewerGestures';
-import { NavDots } from '@/src/common/components/ImageViewer/components/NavDots';
-import { hasPointerHover } from '@/src/common/util/platform';
+import {
+  type ImageViewerInput,
+  resolveImageSources,
+} from './resolveImageSources';
 
 /**
  * Full-screen viewer for any `ImageSet`s (post attachments, avatars,

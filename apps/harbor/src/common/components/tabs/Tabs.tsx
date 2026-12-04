@@ -1,17 +1,16 @@
-import { Atoms, useTheme } from '@/src/common/theme';
 import {
   Children,
+  type ComponentProps,
+  type ComponentPropsWithoutRef,
   createContext,
   isValidElement,
+  type ReactElement,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
   useRef,
   useState,
-  type ComponentProps,
-  type ComponentPropsWithoutRef,
-  type ReactElement,
-  type ReactNode,
 } from 'react';
 import { type LayoutChangeEvent, Pressable, View } from 'react-native';
 import Animated, {
@@ -19,13 +18,15 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import Icon from '../Icon';
 import { TABS_HEIGHT } from '../metrics';
 import {
   HorizontalScrollGroup,
   type HorizontalScrollGroupRef,
-  Text,
-} from '../primitives';
+} from '../primitives/HorizontalScrollGroup';
+import { Text } from '../primitives/Text';
 
 /** See `expand` in `TabsProps`. */
 const ExpandContext = createContext(true);
@@ -34,8 +35,6 @@ const ExpandContext = createContext(true);
 const RevealContext = createContext<(x: number, width: number) => void>(
   () => {},
 );
-
-export { TABS_HEIGHT };
 
 const INDICATOR_HEIGHT = 4;
 

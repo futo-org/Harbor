@@ -9,7 +9,7 @@ let mockQueryResult: { data: ArrayBuffer | undefined; isLoading: boolean } = {
 };
 const mockUseQuery = jest.fn(() => mockQueryResult);
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentric: () => ({
     actor: mockActiveIdentity ? { identity: mockActiveIdentity } : null,
   }),

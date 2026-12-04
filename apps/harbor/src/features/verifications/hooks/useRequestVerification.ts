@@ -1,5 +1,3 @@
-import { hexToBytes, usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import {
   COLLECTION,
   type PolycentricActor,
@@ -7,6 +5,9 @@ import {
   v2,
 } from '@polycentric/react-native-sdk';
 import { useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { hexToBytes } from '@/src/common/lib/polycentric-hooks/helpers';
+import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { verifierApi } from '../utils/verifier-api';
 
 /**

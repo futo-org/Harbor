@@ -1,15 +1,14 @@
-import { Text } from '@/src/common/components/primitives';
-import { memo, useMemo } from 'react';
-import {
-  proxiedImageUrls,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
 import type { v2 } from '@polycentric/react-native-sdk';
-import { Image } from '@/src/common/components/Image';
+import { memo, useMemo } from 'react';
+import { Linking, Pressable, View } from 'react-native';
+import { Image } from '@/src/common/components/Image/Image';
+import { Text } from '@/src/common/components/primitives/Text';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { proxiedImageUrls } from '@/src/common/lib/polycentric-hooks/media';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { urlHost } from '@/src/common/util/anywhere-url';
 import { isWeb } from '@/src/common/util/platform';
-import { Linking, Pressable, View } from 'react-native';
 
 /** Open-Graph standard image ratio (1200×630). */
 const OG_ASPECT = 1.91;

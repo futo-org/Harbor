@@ -1,12 +1,12 @@
-import { hexToBytes } from '@/src/common/lib/polycentric-hooks/helpers';
-import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 import { type EventKey, Query, v2 } from '@polycentric/react-native-sdk';
 import { useMemo } from 'react';
+import { hexToBytes } from '@/src/common/lib/polycentric-hooks/helpers';
+import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 import {
   type ClaimVerificationStatus,
   combineVerifiers,
-  decodeVerifierIdentities,
   decodeTargetIdentities,
+  decodeVerifierIdentities,
   statusOf,
 } from '../utils/claim-status';
 import { PLATFORM_SCHEMA_NAME } from '../utils/platforms';

@@ -1,7 +1,8 @@
+import { Pressable, View } from 'react-native';
 import Icon from '@/src/common/components/Icon';
 import { Text } from '@/src/common/components/primitives/Text';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
-import { Pressable, View } from 'react-native';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 
 /** Last step: whether to also block whoever posted the reported content. */
 export function ReportBlockStep({

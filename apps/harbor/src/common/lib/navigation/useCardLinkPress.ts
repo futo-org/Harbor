@@ -1,7 +1,7 @@
-import { isWeb } from '@/src/common/util/platform';
 import { type Href, Link, router } from 'expo-router';
 import { type ComponentRef, useCallback } from 'react';
 import type { GestureResponderEvent, View } from 'react-native';
+import { isWeb } from '@/src/common/util/platform';
 
 /**
  * Link behavior for a card that can't be an anchor because it holds links

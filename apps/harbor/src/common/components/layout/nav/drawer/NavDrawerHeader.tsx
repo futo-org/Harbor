@@ -1,13 +1,13 @@
-import { ProfileAvatar } from '@/src/common/components/primitives';
-import { Routes } from '@/src/common/constants';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
-import { Atoms } from '@/src/common/theme';
+import { router } from 'expo-router';
+import { Pressable, View } from 'react-native';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { Routes } from '@/src/common/constants/routes';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { FollowCounts } from '@/src/features/profile/FollowCounts';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';
 import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
 import { Username } from '@/src/features/profile/Username';
-import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
 
 export function NavDrawerHeader() {
   const { identity } = useCurrentIdentity();

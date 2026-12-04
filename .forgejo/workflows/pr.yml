@@ -265,7 +265,7 @@ jobs:
   js-packages-lint:
     name: Lint JS packages
     needs: changes
-    if: fromJSON(needs.changes.outputs.plan).flags.js_sdk_lint
+    if: fromJSON(needs.changes.outputs.plan).flags.js_packages_lint
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 15
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
@@ -276,7 +276,7 @@ jobs:
         with:
           install-args: --filter polycentric
       - name: Biome
-        run: pnpm exec biome check packages/js/js-sdk --diagnostic-level=error
+        run: pnpm exec biome check packages/js --diagnostic-level=error
 
   js-services-lint:
     name: Lint JS services

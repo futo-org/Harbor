@@ -3,9 +3,9 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
+import * as Proto from '../proto/v2';
 import { EventService } from './event-service';
 import type { PolycentricActor } from './polycentric-actor';
-import * as Proto from '../proto/v2';
 
 /** The service only passes the actor along, so any object will do. */
 const actor = { identity: 'identity' } as unknown as PolycentricActor;

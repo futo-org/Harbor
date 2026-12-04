@@ -1,12 +1,12 @@
+import type { v2 } from '@polycentric/react-native-sdk';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from '@/src/common/components/toast/useToast';
-import type { v2 } from '@polycentric/react-native-sdk';
+import { formatImageImportErrorOrFallback } from '@/src/common/lib/images/ImageImportError';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
-import { updateProfile } from '../lib/updateProfile';
 import { forceResolveAlias } from '../alias/useAliasResolutionStore';
+import { updateProfile } from '../lib/updateProfile';
 import { profileQueryKey } from './useProfile';
-import { formatImageImportErrorOrFallback } from '@/src/common/lib/images/ImageImportError';
 
 interface ProfileRef {
   description: string | null;

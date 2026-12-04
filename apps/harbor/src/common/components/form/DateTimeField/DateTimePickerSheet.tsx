@@ -1,9 +1,10 @@
-import { Spacing, useTheme } from '@/src/common/theme';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Button } from '../../primitives';
-import { Sheet } from '../../sheet';
+import { useTheme } from '@/src/common/theme/provider';
+import { Spacing } from '@/src/common/theme/tokens';
+import { Button } from '../../primitives/Button';
+import { Sheet } from '../../sheet/Sheet';
 import { type DateTimeMode, fromDate, toDate } from './lib/date-time-value';
 
 type Size = { width: number; height: number };

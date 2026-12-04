@@ -1,4 +1,4 @@
-import type { PostLabel } from '@/src/common/lib/polycentric-hooks/helpers';
+import type { PostLabel } from '@polycentric/react-native-sdk';
 import { useIdentityHandle } from '@/src/features/profile/hooks/useIdentityHandle';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';
 

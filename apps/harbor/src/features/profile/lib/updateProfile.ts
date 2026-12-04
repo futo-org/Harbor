@@ -1,14 +1,14 @@
 import {
+  COLLECTION,
+  type CreateEventArgs,
+  type PolycentricActor,
+  type PolycentricClient,
+  v2,
+} from '@polycentric/react-native-sdk';
+import {
   encodeImageVariants,
   type ImageVariant,
 } from '@/src/common/lib/images/processAndUploadImage';
-import {
-  COLLECTION,
-  type CreateEventArgs,
-  v2,
-  type PolycentricActor,
-  type PolycentricClient,
-} from '@polycentric/react-native-sdk';
 
 type UpdateProfileInput = {
   name: string;

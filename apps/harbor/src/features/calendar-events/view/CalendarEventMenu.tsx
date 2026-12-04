@@ -1,17 +1,18 @@
-import { Text } from '@/src/common/components';
-import DropdownMenu from '@/src/common/components/DropdownMenu';
-import Icon from '@/src/common/components/Icon';
-import { toast } from '@/src/common/components/toast/useToast';
-import { Routes } from '@/src/common/constants';
-import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { Alert } from '@/src/common/util/Alert';
-import { useReportSheetStore } from '@/src/features/moderation/ReportSheet';
-import { useClaimLinkShareSheetStore } from '@/src/features/verifications/claims/link/ClaimLinkShareSheet';
-import { attendanceClaimLink } from '@/src/features/verifications/claims/link/lib/claim-link';
 import { router } from 'expo-router';
 import { View } from 'react-native';
+import DropdownMenu from '@/src/common/components/DropdownMenu';
+import Icon from '@/src/common/components/Icon';
+import { Text } from '@/src/common/components/primitives/Text';
+import { toast } from '@/src/common/components/toast/useToast';
+import { Routes } from '@/src/common/constants/routes';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { Alert } from '@/src/common/util/Alert';
+import { useReportSheetStore } from '@/src/features/moderation/report-sheet/useReportSheetStore';
+import { useClaimLinkShareSheetStore } from '@/src/features/verifications/claims/link/ClaimLinkShareSheet';
+import { attendanceClaimLink } from '@/src/features/verifications/claims/link/lib/claim-link';
 import { deleteCalendarEvent } from '../lib/calendar-actions';
 import {
   type CalendarEventData,

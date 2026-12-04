@@ -1,12 +1,12 @@
 import {
-  decodeBundle,
-  eventKeyId,
-} from '@/src/common/lib/polycentric-hooks/helpers';
-import {
   COLLECTION,
   type PolycentricClient,
   type v2,
 } from '@polycentric/react-native-sdk';
+import {
+  decodeBundle,
+  eventKeyId,
+} from '@/src/common/lib/polycentric-hooks/helpers';
 import {
   type CalendarEventData,
   decodeCalendarEventBundle,

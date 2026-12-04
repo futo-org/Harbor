@@ -1,10 +1,8 @@
-import { Atoms, ZIndex } from '@/src/common/theme';
-import { isIOS } from '@/src/common/util/platform';
 import React, {
   isValidElement,
+  type ReactNode,
   useCallback,
   useState,
-  type ReactNode,
 } from 'react';
 import {
   type LayoutChangeEvent,
@@ -13,13 +11,15 @@ import {
   type ViewStyle,
 } from 'react-native';
 import Animated, {
+  type SharedValue,
+  type StyleProps,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
-  type SharedValue,
-  type StyleProps,
 } from 'react-native-reanimated';
+import { Atoms, ZIndex } from '@/src/common/theme/tokens';
+import { isIOS } from '@/src/common/util/platform';
 
 // The header stays put until the user has scrolled this far.
 const HEADER_HIDE_THRESHOLD = 50;

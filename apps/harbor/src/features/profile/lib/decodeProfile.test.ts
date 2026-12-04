@@ -7,8 +7,8 @@ jest.mock('@polycentric/react-native-sdk', () => ({
   labelsFromGetProfileResponse: () => mockLabelSets,
 }));
 
-import { v2 } from '@polycentric/react-native-sdk';
 import type { LabelSet } from '@polycentric/react-native-sdk';
+import { v2 } from '@polycentric/react-native-sdk';
 import { ffiEventKeyId as eventKeyId } from '@/src/common/lib/polycentric-hooks/helpers';
 import { decodeProfile } from './decodeProfile';
 

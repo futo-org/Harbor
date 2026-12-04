@@ -1,12 +1,11 @@
-import {
-  Block,
-  SkeletonList,
-  useShimmerOpacity,
-} from '@/src/common/components/skeletons';
-import { AVATAR_SIZE_MAP } from '@/src/common/components/Avatar/Avatar';
-import { Atoms, useTheme } from '@/src/common/theme';
 import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { AVATAR_SIZE_MAP } from '@/src/common/components/Avatar/Avatar';
+import { Block } from '@/src/common/components/skeletons/Block';
+import { SkeletonList } from '@/src/common/components/skeletons/SkeletonList';
+import { useShimmerOpacity } from '@/src/common/components/skeletons/useShimmerOpacity';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 
 const AVATAR_SIZE = AVATAR_SIZE_MAP.sm;
 

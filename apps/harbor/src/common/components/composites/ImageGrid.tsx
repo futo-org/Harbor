@@ -1,15 +1,17 @@
-import { blobUrls, usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { resolveImageSources } from '@/src/common/components/ImageViewer';
-import { Atoms, useTheme } from '@/src/common/theme';
+import type { v2 } from '@polycentric/react-native-sdk';
+import { memo, useMemo } from 'react';
+import { Pressable, View } from 'react-native';
+import { Image } from '@/src/common/components/Image/Image';
+import { resolveImageSources } from '@/src/common/components/ImageViewer/resolveImageSources';
 import {
   MAX_ASPECT_RATIO,
   MIN_ASPECT_RATIO,
 } from '@/src/common/lib/images/attachmentLayout';
 import { MAX_ATTACHMENTS } from '@/src/common/lib/images/useImageAttachments';
-import type { v2 } from '@polycentric/react-native-sdk';
-import { memo, useMemo } from 'react';
-import { Image } from '@/src/common/components/Image';
-import { Pressable, View } from 'react-native';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { blobUrls } from '@/src/common/lib/polycentric-hooks/media';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 
 /** Target pixel size we want for displayed attachments. */
 const IMAGE_TARGET = 512;
