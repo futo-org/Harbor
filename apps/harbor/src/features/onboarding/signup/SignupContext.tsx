@@ -171,7 +171,6 @@ async function initializeIdentity(
 
   // Use the new identity
   await client.loginManager.finishSignup(login);
-  await client.loginAs(login);
-
+  await client.loginAs(actor);
   return actor;
 }
