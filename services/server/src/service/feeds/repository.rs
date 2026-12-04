@@ -979,7 +979,7 @@ impl Query {
         query = query
             .inner_join(event::Entity)
             .join(JoinType::InnerJoin, content_join())
-            .filter(event::Column::Identity.eq_any(identities));
+            .filter(profile::Column::Identity.eq_any(identities));
 
         let mut typed_query =
             event::Entity::find().select_also(content::Entity);

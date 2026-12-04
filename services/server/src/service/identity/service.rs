@@ -276,7 +276,10 @@ pub async fn list_identity_events<A>(
 ) -> Result<Vec<EventWithContentRow>, Status> {
     IdentityRepo::list_identity_events_for_identities(&mut ctx.db, identities)
         .await
-        .map_err(map_db_err)
+        .map_err(|error| {
+            tracing::error!(%error, "error listing identity events");
+            Status::internal("internal server error")
+        })
 }
 
 /// Fetch the latest profile event (display name, avatar, banner)
@@ -290,12 +293,10 @@ pub async fn list_profile_events<A>(
         identities,
     )
     .await
-    .map_err(map_db_err)
-}
-
-fn map_db_err(e: sea_orm::DbErr) -> Status {
-    tracing::error!(error = %e, "identity hints db error");
-    Status::internal("internal server error")
+    .map_err(|error| {
+        tracing::error!(%error, "error listing profile events");
+        Status::internal("internal server error")
+    })
 }
 
 /// The latest valid identity document for `identity`.
