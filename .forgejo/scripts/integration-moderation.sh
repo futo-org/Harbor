@@ -88,7 +88,7 @@ fi
 # container is connected to the compose network via `docker network connect`).
 if [[ "${CI:-}" == "true" ]]; then
   SERVER_HOST=server
-  SERVER_IP=$(docker inspect -f '{{(index .NetworkSettings.Networks "'${NETWORK}'").IPAddress}}' harbor-server-1 2>/dev/null)
+  SERVER_IP=$(docker inspect -f '{{(index .NetworkSettings.Networks "'${NETWORK}'").IPAddress}}' harbor-server 2>/dev/null)
   if [ -n "$SERVER_IP" ]; then
     echo "$SERVER_IP server" >> /etc/hosts
   fi
@@ -116,13 +116,6 @@ docker compose exec -T server /app/migration up
 # strictly one at a time: each spawns its own moderation service, which would
 # otherwise contend for the same Kafka consumer group and database rows.
 echo "==> Running the moderation integration tests…"
-if [[ "${CI:-}" == "true" ]]; then
-  # nextest's `ci` profile writes a JUnit report the CI job uploads to GitLab.
-  cargo nextest run -P ci -p moderation-service \
-    --test csam_pipeline --test report_label_pipeline \
-    --run-ignored ignored-only --no-capture --test-threads 1
-else
-  cargo test -p moderation-service \
-    --test csam_pipeline --test report_label_pipeline \
-    -- --ignored --nocapture
-fi
+cargo test -p moderation-service \
+  --test csam_pipeline --test report_label_pipeline \
+  -- --ignored --nocapture

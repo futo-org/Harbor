@@ -62,12 +62,7 @@ function AuthorName({
 }) {
   return (
     <View style={style}>
-      <Username
-        identity={identity}
-        linkToProfile
-        variant="secondary"
-        fontWeight="bold"
-      />
+      <Username identity={identity} linkToProfile fontWeight="bold" />
     </View>
   );
 }

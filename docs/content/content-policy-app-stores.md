@@ -7,7 +7,7 @@ sidebar_position: 11
 
 # App Store Content Policy
 
-Last updated November 2nd, 2026
+Last updated December 2nd, 2026
 
 This policy applies to Harbor when installed from **Google Play** or the
 **Apple App Store**. It adds to the [Content Policy](./content-policy.md) for
@@ -23,6 +23,13 @@ other users, and that reports are acted on. The rules below exist to meet
 those requirements. They apply to content created or viewed through a store
 install, not to the network as a whole.
 
+## Agreement
+
+You accept this policy when you create or sign in to an identity on a store
+install. Google Play and the App Store require zero tolerance for
+objectionable content and abusive users, so that is the standard store
+installs are held to.
+
 ## Prohibited content
 
 When using a store install, you agree not to post or share:
@@ -36,8 +43,8 @@ When using a store install, you agree not to post or share:
 - Content that facilitates illegal activity.
 - Spam, scams, malware, or impersonation of other people or organizations.
 
-Content in these categories is labelled and hidden from store installs. It is
-removed from FUTO's servers only where it also falls under
+Content in these categories is removed from what store installs show. It is
+deleted from FUTO's servers only where it also falls under
 [What we remove](./content-policy.md#what-we-remove) in the Content Policy.
 
 ## Filtering
@@ -50,16 +57,20 @@ device.
 
 ## Reporting and blocking
 
-Report any post from its "…" menu and choose a category. Block any user from
-their profile to stop seeing their posts and interactions. We aim to review
-reports from store installs within 24 hours and to hide content that violates
-this policy from store installs.
+Report any post from its "…" menu and choose a category. The last step of a
+report offers to block the user who posted it. Block any user from a post's
+"…" menu or their profile, and their posts and interactions disappear from
+your feeds at once.
+
+We act on reports within 24 hours. Content that violates this policy is
+removed from what store installs show.
 
 ## Contact
 
 Questions, appeals, and anything a report form does not cover:
 [support@futo.org](mailto:support@futo.org), or
-[chat.futo.org](https://chat.futo.org).
+[chat.futo.org](https://chat.futo.org). The same address is in the app under
+Settings, About.
 
 ## Changes
 

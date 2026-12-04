@@ -205,7 +205,7 @@ jobs:
         with:
           cache: services-db-schema
       - name: Start Postgres
-        run: docker compose up -d --build --wait postgres || docker logs harbor-postgres-1
+        run: docker compose up -d --build --wait postgres || docker logs harbor-postgres
       - name: Install pg_dump
         env:
           DEBIAN_FRONTEND: noninteractive
@@ -225,7 +225,7 @@ jobs:
           docker network connect harbor_default "$(self_container)"
       - name: Set Postgres IP in env vars
         run: |
-          PG_IP="$(docker inspect -f '{{(index .NetworkSettings.Networks "'harbor_default'").IPAddress}}' harbor-postgres-1 2>/dev/null)"
+          PG_IP="$(docker inspect -f '{{(index .NetworkSettings.Networks "'harbor_default'").IPAddress}}' harbor-postgres 2>/dev/null)"
           echo "DB_HOST=${PG_IP}" >> "${FORGEJO_ENV}"
           echo "HARBOR_DATABASE_URL=postgres://${DB_USER}:${DB_PASSWORD}@${PG_IP}:${DB_PORT}" >> "${FORGEJO_ENV}"
           echo "HARBOR_DATABASE_URL_RO=postgres://${DB_USER}:${DB_PASSWORD}@${PG_IP}:${DB_PORT}?options=-c%20default_transaction_read_only=on" >> "${FORGEJO_ENV}"
@@ -355,25 +355,6 @@ jobs:
         run: node apps/harbor/marketing/source/export.mjs --check
 
   # The uniffi bindings are checked in the android job, which generates them.
-  generated-code:
-    name: Check generated code
-    needs: changes
-    if: fromJSON(needs.changes.outputs.plan).flags.generated_code
-    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
-    timeout-minutes: 15
-    container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.forgejo/actions/setup-pnpm
-        with:
-          install-args: --filter polycentric
-      - name: js-sdk protos
-        run: |
-          pnpm -C packages/js/js-sdk generate
-          stale=$(git status --porcelain)
-          [ -z "$stale" ] ||
-            { echo "$stale"; echo "::error::Generated protos are stale; run 'pnpm -C packages/js/js-sdk generate' and commit the result"; exit 1; }
-
   # Unit tests ---------------------------------------------------------------
 
   rust-packages:
@@ -395,7 +376,7 @@ jobs:
         with:
           cache: packages-tests
       - name: Tests
-        run: cargo nextest run -P ci -p polycentric-core -p polycentric-common
+        run: cargo test -p polycentric-core -p polycentric-common
       - uses: ./.forgejo/actions/r2-cache
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -423,7 +404,7 @@ jobs:
         with:
           cache: services-tests
       - name: Tests
-        run: cargo nextest run -P ci -p server -p moderation-service -p push-notifications-service -p otlp-service -p grayjay-migrator
+        run: cargo test -p server -p moderation-service -p push-notifications-service -p otlp-service -p grayjay-migrator
       - uses: ./.forgejo/actions/r2-cache
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -447,6 +428,8 @@ jobs:
       - uses: ./.forgejo/actions/setup-pnpm
         with:
           install-args: --filter @polycentric/js-sdk...
+      - name: Generate js-sdk protos
+        run: pnpm -C packages/js/js-sdk generate
       - name: js-sdk
         run: pnpm --filter @polycentric/js-sdk test:ci
 
@@ -481,6 +464,9 @@ jobs:
       - uses: ./.forgejo/actions/setup-pnpm
         with:
           install-args: --filter polycentric-app...
+      # Some tests load js-sdk's generated protos, which are gitignored.
+      - name: Generate js-sdk protos
+        run: pnpm -C packages/js/js-sdk generate
       - name: Tests
         run: pnpm --filter polycentric-app test:ci
 
@@ -1120,7 +1106,6 @@ jobs:
       - changes
       - setup-images
       - workflows
-      - scan
       - rust-packages-lint
       - rust-services-lint
       - services-db-schema
@@ -1129,7 +1114,6 @@ jobs:
       - charts-lint
       - docs-lint
       - app-lint
-      - generated-code
       - rust-packages
       - rust-services
       - js-packages

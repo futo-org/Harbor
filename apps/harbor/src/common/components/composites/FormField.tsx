@@ -24,9 +24,7 @@ export const FormField = forwardRef<TextInputInstance, FormFieldProps>(
       <View style={containerStyle}>
         {label && (
           <View style={{ marginBottom: Spacing[labelMarginBottom] }}>
-            <Text variant="secondary" color={labelColor ?? 'muted'}>
-              {label}
-            </Text>
+            <Text color={labelColor ?? 'muted'}>{label}</Text>
           </View>
         )}
         <TextInput ref={ref} {...props} />

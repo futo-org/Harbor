@@ -103,9 +103,7 @@ function HostChip({ identity, disabled, onRemove }: HostChipProps) {
         theme.atoms.box.raised.bg,
       ]}
     >
-      <Text variant="secondary" numberOfLines={1}>
-        {name}
-      </Text>
+      <Text numberOfLines={1}>{name}</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Remove ${name}`}

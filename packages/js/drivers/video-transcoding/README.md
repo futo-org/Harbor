@@ -37,3 +37,12 @@ reads headers, then streams decoded frames one-by-one to the encoder. The frame 
 resolution exceeds limits, and the color space will be converted to YUV. The `TranscodeBackend`,
 implemented for each platform, handles the specifics of reading headers and encoding. If the total
 output size of the video exceeds set limits, the video bitrate will be downscaled.
+
+## Conformance tests
+
+Conformance tests ensure every platform produces matching output. These tests run in Node but
+require a system install of `ffmpeg` and `ffprobe`.
+
+```sh
+pnpm --filter @polycentric/video-transcoding test:conformance
+```

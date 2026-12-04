@@ -62,11 +62,7 @@ export function PillButton({
         {...props}
       >
         {icon && renderIcon(icon, { size: 14, color: textColorMap[variant] })}
-        <Text
-          variant="secondary"
-          fontWeight={FONT_WEIGHT}
-          color={textColorMap[variant]}
-        >
+        <Text fontWeight={FONT_WEIGHT} color={textColorMap[variant]}>
           {title}
         </Text>
       </Pressable>

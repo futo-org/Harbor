@@ -255,7 +255,7 @@ function BackupInfo({
               Atoms.border,
             ]}
           >
-            <Text variant="secondary" color="danger">
+            <Text color="danger">
               The backup cannot be fully deactivated once it is created. Be
               absolutely sure to store it securely so that it will never leak or
               be discovered by anyone else.
@@ -268,7 +268,7 @@ function BackupInfo({
           </Text>
 
           {hasExisting ? (
-            <Text variant="secondary" color="warning">
+            <Text color="warning">
               You already have an existing backup. Do not continue unless you
               have lost access to it.
             </Text>
@@ -299,7 +299,7 @@ function BackupInfo({
           </Text>
 
           {hasExisting ? (
-            <Text variant="secondary" color="warning">
+            <Text color="warning">
               The backup file below is now the active one. Save this instead of
               any older backup, but still do not share your old backup file with
               anyone.

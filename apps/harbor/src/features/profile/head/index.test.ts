@@ -1,6 +1,12 @@
 import { toMetadata } from '@/src/common/lib/head';
 import { type Author, profileHead } from './index';
 
+// Pin the app URL so a local `.env` override doesn't change the expected URLs.
+jest.mock('@/src/common/constants', () => ({
+  ...jest.requireActual('@/src/common/constants'),
+  HARBOR_APP_URL: 'https://harbor.test',
+}));
+
 const author: Author = {
   identity: 'a'.repeat(64),
   name: 'Ada',
@@ -27,7 +33,7 @@ describe('profileHead', () => {
       'Maths, mostly. · 1 follower, 3 following',
     );
     expect(metadata.alternates?.canonical).toBe(
-      'https://harbor.social/ada.example',
+      'https://harbor.test/ada.example',
     );
     expect(metadata.twitter?.card).toBe('summary');
     expect(metadata.robots).toBeUndefined();

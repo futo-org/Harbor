@@ -60,11 +60,7 @@ export function PlaceField({
             >
               <Icon name="location" size={18} color="muted" />
               <View style={Atoms.flex_1}>
-                <Text
-                  variant="secondary"
-                  fontWeight="semibold"
-                  numberOfLines={1}
-                >
+                <Text fontWeight="semibold" numberOfLines={1}>
                   {place.name}
                 </Text>
                 {place.address ? (

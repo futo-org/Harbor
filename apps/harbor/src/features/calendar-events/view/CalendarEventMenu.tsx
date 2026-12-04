@@ -83,9 +83,7 @@ export function CalendarEventMenu({ event }: CalendarEventMenuProps) {
           testID="calendar-event-copy-link"
         >
           <Icon name="copy" color="muted" size={16} />
-          <Text variant="secondary" fontWeight="bold">
-            Copy link
-          </Text>
+          <Text fontWeight="bold">Copy link</Text>
         </DropdownMenu.Item>
         <DropdownMenu.Item
           onPress={() =>
@@ -99,9 +97,7 @@ export function CalendarEventMenu({ event }: CalendarEventMenuProps) {
           testID="calendar-event-attendance-qr"
         >
           <Icon name="qrCode" color="muted" size={16} />
-          <Text variant="secondary" fontWeight="bold">
-            Attendance QR code
-          </Text>
+          <Text fontWeight="bold">Attendance QR code</Text>
         </DropdownMenu.Item>
         {isHost ? (
           <DropdownMenu.Item
@@ -109,7 +105,7 @@ export function CalendarEventMenu({ event }: CalendarEventMenuProps) {
             testID="calendar-event-delete"
           >
             <Icon name="trashBin" color="danger" size={16} />
-            <Text variant="secondary" fontWeight="bold" color="danger">
+            <Text fontWeight="bold" color="danger">
               Delete
             </Text>
           </DropdownMenu.Item>
@@ -119,9 +115,7 @@ export function CalendarEventMenu({ event }: CalendarEventMenuProps) {
             testID="calendar-event-report"
           >
             <Icon name="flag" color="muted" size={16} />
-            <Text variant="secondary" fontWeight="bold">
-              Report
-            </Text>
+            <Text fontWeight="bold">Report</Text>
           </DropdownMenu.Item>
         )}
       </DropdownMenu.Content>

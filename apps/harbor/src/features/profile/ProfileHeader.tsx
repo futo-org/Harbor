@@ -214,7 +214,6 @@ function IdentityKeyText({ value }: { value: string }) {
   if (!isWeb) {
     return (
       <Text
-        variant="secondary"
         color="muted"
         numberOfLines={1}
         ellipsizeMode="middle"
@@ -227,14 +226,13 @@ function IdentityKeyText({ value }: { value: string }) {
   return (
     <View style={[Atoms.flex_row, { flexShrink: 1, minWidth: 0 }]}>
       <Text
-        variant="secondary"
         color="muted"
         numberOfLines={1}
         style={{ flexShrink: 1, minWidth: 0 }}
       >
         {value.slice(0, -KEY_TAIL_LENGTH)}
       </Text>
-      <Text variant="secondary" color="muted" style={{ flexShrink: 0 }}>
+      <Text color="muted" style={{ flexShrink: 0 }}>
         {value.slice(-KEY_TAIL_LENGTH)}
       </Text>
     </View>

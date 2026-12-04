@@ -62,7 +62,7 @@ export function IdentitySettingsSheet({
             <Text variant="small" color="muted">
               IDENTITY
             </Text>
-            <Text variant="secondary" monospace selectable>
+            <Text monospace selectable>
               {identityKey}
             </Text>
           </View>
@@ -73,7 +73,7 @@ export function IdentitySettingsSheet({
             <Text variant="small" color="muted">
               SIGNING KEY
             </Text>
-            <Text variant="secondary" monospace selectable>
+            <Text monospace selectable>
               {signingKey}
             </Text>
           </View>

@@ -42,11 +42,8 @@ export function FollowCounts({
           onPress={() => router.navigate(route)}
           style={({ pressed }) => [pressed && Atoms.faded]}
         >
-          <Text variant="secondary" color="muted" selectable={false}>
-            <Text variant="secondary" fontWeight="semibold">
-              {count}
-            </Text>{' '}
-            {label}
+          <Text color="muted" selectable={false}>
+            <Text fontWeight="semibold">{count}</Text> {label}
           </Text>
         </Pressable>
       ))}

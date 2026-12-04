@@ -1,6 +1,7 @@
 services:
   postgres:
-    image: postgres:18@sha256:a47637053e65dc7112aeb7353feb8b87954982ad5fd4524908c284d90d71b5e3
+    image: postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    container_name: harbor-postgres
     environment:
       POSTGRES_PASSWORD: testing
     volumes:
@@ -17,6 +18,7 @@ services:
   server:
     # CI points this at the image built earlier in the pipeline.
     image: ${HARBOR_SERVER_IMAGE:-harbor-server}
+    container_name: harbor-server
     build:
       context: .
       dockerfile: services/server/Dockerfile
@@ -72,6 +74,7 @@ services:
     profiles:
       - push
     image: ${HARBOR_SERVER_IMAGE:-harbor-server}
+    container_name: harbor-server-workers
     build:
       context: .
       dockerfile: services/server/Dockerfile
@@ -90,6 +93,7 @@ services:
     build:
       context: .
       dockerfile: services/scraper/Dockerfile
+    container_name: harbor-scraper
     # The entrypoint programs an nftables egress firewall inside the container's
     # network namespace before dropping privileges, so it needs NET_ADMIN.
     # `init` reaps the headless-Chromium child processes the scraper spawns.
@@ -123,6 +127,7 @@ services:
       # inside the image — the Rust->wasm js-wasm and the JS SDKs — so
       # no host prebuild or CI artifacts are needed.
       dockerfile: services/verifier-bot/Dockerfile.dev
+    container_name: harbor-verifier-bot
     ports:
       - ${HARBOR_VERIFIER_BOT_PORT:-3002}:3002
     environment:
@@ -144,6 +149,7 @@ services:
     build:
       context: .
       dockerfile: services/push-notifications/Dockerfile
+    container_name: harbor-push-notifications
     ports:
       - ${HARBOR_NOTIFICATIONS_PORT:-3001}:3001
     environment:
@@ -172,6 +178,7 @@ services:
     build:
       context: .
       dockerfile: services/otlp/Dockerfile
+    container_name: harbor-otlp
     ports:
       - ${HARBOR_OTLP_PORT:-3003}:3003
     environment:
@@ -189,20 +196,22 @@ services:
       victoriatraces:
         condition: service_started
 
-  victorialogs:
+  victoria-logs:
     profiles:
       - otlp
-    image: victoriametrics/victoria-logs:v1.54.0@sha256:ee4e820cac3721f5f5d91641b950c22439593adc4224f9655e5333d5a84c1dfe
+    image: victoriametrics/victoria-logs:v1.55.0@sha256:7bec543b83cbff641e4b568c6f28d8e9cd779e4eab3add9f8806c32af23ea1e1
+    container_name: harbor-victoria-logs
     command: [ "-storageDataPath=/data" ]
     volumes:
       - victorialogs-data:/data
     ports:
       - ${HARBOR_VICTORIA_LOGS_PORT:-9428}:9428
 
-  victoriatraces:
+  victoria-traces:
     profiles:
       - otlp
     image: victoriametrics/victoria-traces:v0.13.0@sha256:3018df8f99429d7d3029167ab9f70848bf0a778c31c49dff16c86c7e34759fbd
+    container_name: harbor-victoria-traces
     command: [ "-storageDataPath=/data" ]
     volumes:
       - victoriatraces-data:/data
@@ -210,7 +219,8 @@ services:
       - ${HARBOR_VICTORIA_TRACES_PORT:-10428}:10428
 
   rustfs:
-    image: rustfs/rustfs:latest@sha256:ee717072290bec9b11abfc0365f8310b00df1cd9b3639943edae47bdef05044a
+    image: rustfs/rustfs:latest@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+    container_name: harbor-rustfs
     volumes:
       - rustfs-data:/data
     ports:
@@ -241,7 +251,7 @@ services:
 
   kafka:
     image: apache/kafka:latest@sha256:77e3df9054047a88b520d0cc46e16696d3b22022e1d580aeccd2632df6532837
-    container_name: broker
+    container_name: harbor-kafka
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
@@ -264,7 +274,8 @@ services:
       - kafka-data:/var/lib/kafka/data
 
   valkey:
-    image: valkey/valkey:9@sha256:1c2b25b09f354c66fe994733acdf12fcfd4bdf6f3bd92b88a93a70378d884056
+    image: valkey/valkey:9@sha256:169567d6288e5f08aa141847c0c3e0864a32e727682ca6f052a20567c7103ef8
+    container_name: harbor-valkey
     command: [ "valkey-server", "--save", "", "--appendonly", "no" ]
     ports:
       - 6379:6379
@@ -284,6 +295,7 @@ services:
     build:
       context: .
       dockerfile: services/moderation/Dockerfile
+    container_name: harbor-moderation
     environment:
       - RUST_LOG=info
       - HARBOR_DATABASE_URL=${HARBOR_DATABASE_URL:-postgres://postgres:testing@postgres:5432}
@@ -310,6 +322,7 @@ services:
 
   kafka-ui:
     image: redpandadata/console:latest@sha256:aa055a971965606f89c00cc2367e38c95f93f0cb3a4ff96701cbb117af8e23f8
+    container_name: harbor-kafka-ui
     environment:
       CONFIG_FILEPATH: /etc/console/config.yaml
       KAFKA_BROKERS: kafka:19092

@@ -20,7 +20,7 @@ concurrency:
 jobs:
   android:
     name: Build Android libraries
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     env:
@@ -69,7 +69,7 @@ jobs:
 
   ios:
     name: Build iOS libraries
-    runs-on: macos-15
+    runs-on: macos-26
     permissions:
       contents: read
     env:
@@ -120,7 +120,7 @@ jobs:
   publish:
     name: Build and publish
     needs: [ android, ios ]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     environment: npm
     permissions:
       contents: read
@@ -180,6 +180,9 @@ jobs:
           pnpm --filter @polycentric/js-wasm build --profile wasm-release
           wasm=packages/js/drivers/js-wasm/src/generated/wasm/polycentric_core.wasm
           wasm-opt -Oz -g "$wasm" -o "$wasm"
+
+      - name: Generate js-sdk protos
+        run: pnpm -C packages/js/js-sdk generate
 
       - name: Build JS packages
         run: |

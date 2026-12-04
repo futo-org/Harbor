@@ -42,7 +42,6 @@ pub async fn handle(
         erase_identity(
             &mut ctx.db,
             None,
-            Some(&ctx.proof_cache),
             &req.target_identity,
             PerformedBy::Identity {
                 identity: moderator.identity.clone(),
