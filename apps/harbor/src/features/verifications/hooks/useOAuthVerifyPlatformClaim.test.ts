@@ -1,6 +1,11 @@
-const mockClient = { activeIdentityKey: 'me-key' };
+const mockClient = {};
+const mockActor = { identity: 'me-key', client: mockClient };
 jest.mock('@/src/common/lib/polycentric-hooks', () => ({
-  usePolycentric: () => mockClient,
+  usePolycentric: () => ({
+    client: mockClient,
+    actor: mockActor,
+    requireActor: () => mockActor,
+  }),
 }));
 
 jest.mock('@/src/common/query/hooks/useQuery', () => ({
@@ -173,6 +178,6 @@ describe('useOAuthVerifyPlatformClaim', () => {
     mockApi.requestOAuthVerify.mockRejectedValueOnce(new Error('server down'));
 
     await expect(submit()).rejects.toThrow('server down');
-    expect(mockDeleteClaim).toHaveBeenCalledWith(mockClient, 'claim-id');
+    expect(mockDeleteClaim).toHaveBeenCalledWith(mockActor, 'claim-id');
   });
 });

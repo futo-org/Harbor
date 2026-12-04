@@ -5,7 +5,7 @@ import {
   type QueryOpts,
   QueryStatus,
   type PolycentricClient,
-} from '@polycentric/react-native';
+} from '@polycentric/react-native-sdk';
 import { create } from 'zustand';
 import { toast } from '../../components/toast/useToast';
 import { usePolycentric } from '../../lib/polycentric-hooks/context';
@@ -79,12 +79,37 @@ export function isUnderQueryKey(key: string, prefix: string): boolean {
   return key === prefix || key.startsWith(`${prefix}\0`);
 }
 
+/**
+ * `useQuery()` will automatically set the server list and auth if left
+ * unspecified.
+ * `QueryOpts` requires the server list to be specified, so we force it
+ * to be optional here.
+ */
+export type UseQueryOpts = Omit<QueryOpts, 'servers'> &
+  Partial<Pick<QueryOpts, 'servers'>>;
+
 type QueryArgs = {
   client: PolycentricClient;
   queryKey: QueryKey;
   query: Query;
-  opts: QueryOpts | undefined;
+  opts: UseQueryOpts | undefined;
 };
+
+/**
+ * Fill in the server list and auth fields using the client if they are left unspecified.
+ */
+function resolveQueryOpts(
+  client: PolycentricClient,
+  opts: UseQueryOpts | undefined,
+): QueryOpts {
+  const actor = client.currentActor;
+
+  return {
+    ...opts,
+    servers: opts?.servers ?? client.resolveServersFor(actor),
+    authAs: opts?.authAs ?? actor?.login,
+  };
+}
 
 type SubscriptionRef = {
   refCount: number;
@@ -184,7 +209,7 @@ export const useQueryStore = create<QueryStoreState>((set, get) => {
     const observable = args.client.core.fetchQuery(
       args.queryKey,
       args.query,
-      args.opts,
+      resolveQueryOpts(args.client, args.opts),
     );
     // Listen for outputs from relevant servers
     const sub = observable.subscribe({
@@ -449,10 +474,10 @@ export function setQueryCache(
 export function useQuery(
   queryKey: QueryKey,
   querySource: QuerySource,
-  opts: QueryOpts = { fetchMode: FetchMode.Default },
+  opts: UseQueryOpts = { fetchMode: FetchMode.Default },
   enabled = true,
 ): UseQueryResult {
-  const client = usePolycentric();
+  const { client } = usePolycentric();
   const cacheKey = queryKey.join('\0');
 
   const entry = useQueryStore((s) => s.queries.get(cacheKey) ?? EMPTY_ENTRY);

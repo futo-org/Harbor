@@ -1,14 +1,12 @@
 import { Text } from '@/src/common/components/primitives/Text';
 import { Sheet } from '@/src/common/components/sheet';
 import { Tabs } from '@/src/common/components/tabs';
-import { Routes } from '@/src/common/constants';
 import type { PostData } from '@/src/common/lib/polycentric-hooks';
 import { Atoms, Spacing } from '@/src/common/theme';
 import { isWeb } from '@/src/common/util/platform';
 import { ProfileRow } from '@/src/features/profile/ProfileRow';
-import { FetchMode } from '@polycentric/react-native';
+import { FetchMode } from '@polycentric/react-native-sdk';
 import { FlashList } from '@shopify/flash-list';
-import { router } from 'expo-router';
 import {
   useCallback,
   useEffect,
@@ -24,17 +22,26 @@ import usePostReactions, {
   type ReactionInfo,
 } from './usePostReactions';
 import { countReactionsFrom, type ReactionCount } from './util';
+import { create } from 'zustand';
 
 const MAX_SKELETONS = 6;
 
 /** Key extractor for the reactions list flashlist */
 const keyExtractor = (item: ReactionInfo) => `${item.identity}-${item.emoji}`;
 
-type ReactionDetailsSheetProps = {
-  post: PostData;
+export const useReactionDetailsSheetStore = create<{
+  /** A post snapshot from opening. Kept after closing so the native dismiss
+   * animation has content. */
+  post: PostData | null;
   open: boolean;
-  onClose: () => void;
-};
+  openFor: (post: PostData) => void;
+  close: () => void;
+}>((set) => ({
+  post: null,
+  open: false,
+  openFor: (post) => set({ post, open: true }),
+  close: () => set({ open: false }),
+}));
 
 /** All of the data for a single tab in the sheet. */
 type TabData = {
@@ -113,19 +120,23 @@ function tabLabel(tab: TabData): string {
 /**
  * Sheet that lists the reactions for a post.
  */
-export default function ReactionDetailsSheet({
-  post,
-  open,
-  onClose,
-}: ReactionDetailsSheetProps) {
+export function ReactionDetailsSheet() {
+  const post = useReactionDetailsSheetStore((s) => s.post);
+  const open = useReactionDetailsSheetStore((s) => s.open);
+  const onClose = useReactionDetailsSheetStore((s) => s.close);
   const insets = useSafeAreaInsets();
-  const { isLoading, groups, all } = usePostReactions(open ? post : undefined);
+  const { isLoading, groups, all } = usePostReactions(
+    open && post ? post : undefined,
+  );
 
-  const reactionCounts = useMemo(() => countReactionsFrom(post), [post]);
+  const reactionCounts = useMemo(
+    () => (post ? countReactionsFrom(post) : []),
+    [post],
+  );
 
   const tabData = useMemo(
-    () => deriveTabs(groups, all, reactionCounts, post.upvoteCount),
-    [groups, all, reactionCounts, post.upvoteCount],
+    () => deriveTabs(groups, all, reactionCounts, post?.upvoteCount),
+    [groups, all, reactionCounts, post?.upvoteCount],
   );
 
   const [selectedEmoji, setSelectedEmoji] = useState<string | null>(null);
@@ -140,10 +151,8 @@ export default function ReactionDetailsSheet({
       <ProfileRow
         identity={item.identity}
         fetchMode={FetchMode.OfflineFirst}
-        onPress={() => {
-          onClose();
-          router.navigate(Routes.tabs.profile(item.identity));
-        }}
+        linkToProfile
+        onPress={() => onClose()}
         trailing={
           <Text fontSize="lg" lineHeight="lg">
             {item.emoji}

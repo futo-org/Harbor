@@ -1,4 +1,4 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import { blobUrls, usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { resolveImageSources } from '@/src/common/components/ImageViewer';
 import { Atoms, useTheme } from '@/src/common/theme';
 import {
@@ -6,7 +6,7 @@ import {
   MIN_ASPECT_RATIO,
 } from '@/src/common/lib/images/attachmentLayout';
 import { MAX_ATTACHMENTS } from '@/src/common/lib/images/useImageAttachments';
-import type { v2 } from '@polycentric/react-native';
+import type { v2 } from '@polycentric/react-native-sdk';
 import { memo, useMemo } from 'react';
 import { Image } from '@/src/common/components/Image';
 import { Pressable, View } from 'react-native';
@@ -31,16 +31,16 @@ export const ImageGrid = memo(function ImageGrid({
   onOpenImage: (index: number) => void;
 }) {
   const { theme } = useTheme();
-  const client = usePolycentric();
+  const polycentric = usePolycentric();
   const capped = useMemo(() => images.slice(0, MAX_ATTACHMENTS), [images]);
   const sources = useMemo(
     () =>
       resolveImageSources(
         capped,
-        (digest) => client.blobUrls(digest),
+        (digest) => blobUrls(polycentric, digest),
         IMAGE_TARGET,
       ),
-    [client, capped],
+    [polycentric, capped],
   );
 
   if (sources.length === 0) return null;

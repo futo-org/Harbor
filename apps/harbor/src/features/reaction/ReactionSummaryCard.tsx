@@ -29,9 +29,9 @@ export function ReactionSummaryCard({
   groups: Map<string, ReactionGroup>;
   maxLines: number;
 }) {
-  const client = usePolycentric();
+  const { actor } = usePolycentric();
   const styles = useStyles();
-  const myIdentity = client.activeIdentityKey ?? undefined;
+  const myIdentity = actor?.identity;
 
   const { lines, morePeopleCount } = useMemo(
     () =>

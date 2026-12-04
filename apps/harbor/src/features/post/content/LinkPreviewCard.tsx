@@ -1,10 +1,14 @@
 import { Text } from '@/src/common/components/primitives';
 import { memo, useMemo } from 'react';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import {
+  proxiedImageUrls,
+  usePolycentric,
+} from '@/src/common/lib/polycentric-hooks';
 import { Atoms, useTheme } from '@/src/common/theme';
-import type { v2 } from '@polycentric/react-native';
+import type { v2 } from '@polycentric/react-native-sdk';
 import { Image } from '@/src/common/components/Image';
 import { urlHost } from '@/src/common/util/anywhere-url';
+import { isWeb } from '@/src/common/util/platform';
 import { Linking, Pressable, View } from 'react-native';
 
 /** Open-Graph standard image ratio (1200×630). */
@@ -13,9 +17,9 @@ const OG_ASPECT = 1.91;
 export const COMPACT_IMAGE_WIDTH = 96;
 
 /**
- * Open-Graph style preview card for a `Link` attached to a post.
- * Tapping opens the URL; the tap is stopped from also triggering the surrounding
- * post-card press (same pattern as ImageGrid).
+ * Open-Graph style preview card for a `Link` attached to a post. On web it's
+ * an anchor opening the URL in a new tab; on native a press opens it. Either
+ * way the press doesn't reach the surrounding post card.
  *
  * Metadata fields are best-effort — proto3 leaves unset strings empty, so each
  * is rendered only when present.
@@ -31,13 +35,13 @@ export const LinkPreviewCard = memo(function LinkPreviewCard({
   compact?: boolean;
 }) {
   const { theme } = useTheme();
-  const client = usePolycentric();
+  const polycentric = usePolycentric();
 
   // Load the thumbnail through the server image proxy rather
   // than hotlinking the third-party host directly.
   const imageUris = useMemo(
-    () => (link.image ? client.imageProxyUrls(link.image) : []),
-    [client, link.image],
+    () => (link.image ? proxiedImageUrls(polycentric, link.image) : []),
+    [polycentric, link.image],
   );
 
   const host = urlHost(link.url) ?? link.url;
@@ -70,22 +74,12 @@ export const LinkPreviewCard = memo(function LinkPreviewCard({
         {host}
       </Text>
       {link.title ? (
-        <Text
-          variant="secondary"
-          fontWeight="bold"
-          numberOfLines={2}
-          style={Atoms.mt_xs}
-        >
+        <Text fontWeight="bold" numberOfLines={2} style={Atoms.mt_xs}>
           {link.title}
         </Text>
       ) : null}
       {link.description ? (
-        <Text
-          variant="secondary"
-          color="muted"
-          numberOfLines={2}
-          style={Atoms.mt_xs}
-        >
+        <Text color="muted" numberOfLines={2} style={Atoms.mt_xs}>
           {link.description}
         </Text>
       ) : null}
@@ -94,10 +88,18 @@ export const LinkPreviewCard = memo(function LinkPreviewCard({
 
   return (
     <Pressable
-      onPress={(e) => {
-        e.stopPropagation?.();
-        void Linking.openURL(link.url).catch(() => {});
-      }}
+      // The Pressable keeps the click from the post card and lets the browser
+      // follow the link.
+      href={isWeb ? link.url : undefined}
+      hrefAttrs={isWeb ? { target: '_blank' } : undefined}
+      onPress={
+        isWeb
+          ? undefined
+          : (e) => {
+              e.stopPropagation?.();
+              void Linking.openURL(link.url).catch(() => {});
+            }
+      }
       style={({ pressed }) => [
         Atoms.rounded_md,
         Atoms.mt_md,

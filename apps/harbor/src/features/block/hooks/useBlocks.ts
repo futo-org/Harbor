@@ -1,8 +1,9 @@
 import {
   COLLECTION,
   v2,
+  type PolycentricActor,
   type PolycentricClient,
-} from '@polycentric/react-native';
+} from '@polycentric/react-native-sdk';
 import {
   decodeBundle,
   type DecodedBundle,
@@ -14,8 +15,8 @@ type BlocksState = {
   blocks: Map<string, boolean>;
 
   isBlocked: (identity: string) => boolean;
-  addBlock: (client: PolycentricClient, identity: string) => Promise<void>;
-  removeBlock: (client: PolycentricClient, identity: string) => Promise<void>;
+  addBlock: (actor: PolycentricActor, identity: string) => Promise<void>;
+  removeBlock: (actor: PolycentricActor, identity: string) => Promise<void>;
   refresh: (client: PolycentricClient) => Promise<void>;
 };
 
@@ -45,7 +46,7 @@ const useBlocks = create<BlocksState>((set, get) => {
       return !!get().blocks.get(identity);
     },
 
-    async addBlock(client, identity) {
+    async addBlock(actor, identity) {
       const blocks = get().blocks;
 
       const content = v2.Content.create({
@@ -56,7 +57,7 @@ const useBlocks = create<BlocksState>((set, get) => {
       });
 
       try {
-        await client.createEvent({ collection: COLLECTION.GRAPH, content });
+        await actor.createEvent({ collection: COLLECTION.GRAPH, content });
       } catch (err) {
         console.error(err);
         return;
@@ -64,18 +65,19 @@ const useBlocks = create<BlocksState>((set, get) => {
 
       setBlocks(new Map(blocks).set(identity, true));
 
+      // Blocked content is filtered on the device, so their posts leave the
+      // feeds now, without waiting on the servers.
+      invalidateAllQueries(actor.client);
+
       // A failed push does not reject; the next sync pushes the event again.
-      await client.sync().catch((err) => console.error(err));
-      invalidateAllQueries(client);
+      await actor.sync().catch((err) => console.error(err));
     },
 
-    async removeBlock(client, identity) {
-      const self = client.activeIdentityKey;
-      if (!self) return;
-
+    async removeBlock(actor, identity) {
       const blocks = get().blocks;
 
-      const bundles = client.listValidEvents(self, COLLECTION.GRAPH);
+      const self = actor.identity;
+      const bundles = actor.client.listValidEvents(self, COLLECTION.GRAPH);
 
       const targets = bundles
         .map((bundle) => decodeBundle(bundle, 'block'))
@@ -97,7 +99,7 @@ const useBlocks = create<BlocksState>((set, get) => {
               delete: { eventKey: event.key },
             },
           });
-          await client.createEvent({
+          await actor.createEvent({
             collection: COLLECTION.GRAPH,
             content: deleteContent,
           });
@@ -109,16 +111,17 @@ const useBlocks = create<BlocksState>((set, get) => {
       }
 
       if (targets.length > 0) {
-        await client.sync().catch((err) => console.error(err));
-        invalidateAllQueries(client);
+        await actor.sync().catch((err) => console.error(err));
+        invalidateAllQueries(actor.client);
       }
     },
 
     async refresh(client) {
-      if (!client.activeIdentityKey) return;
+      const actor = client.currentActor;
+      if (!actor) return;
 
       const blocks = new Map<string, boolean>(
-        client.blockedIdentities().map((identity) => [identity, true]),
+        actor.blockedIdentities().map((identity) => [identity, true]),
       );
 
       if (!hasSameIdentities(blocks, get().blocks)) setBlocks(blocks);

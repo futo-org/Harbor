@@ -67,7 +67,7 @@ export function platformClaimParts(
  * profile has the token, publish the claim, then have the servers verify it.
  */
 export default function useVerifyPlatformClaim() {
-  const client = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const createClaim = useCreateClaim();
   const [isPending, setPending] = useState(false);
 
@@ -83,6 +83,7 @@ export default function useVerifyPlatformClaim() {
       if (isPending) {
         throw 'Already pending';
       }
+      const actor = requireActor();
       setPending(true);
       try {
         const url = normalizeProfileUrl(profileUrl);
@@ -93,8 +94,7 @@ export default function useVerifyPlatformClaim() {
 
         // Check the profile before publishing anything. The token is the
         // author's identity key (see the bot's claims.ts).
-        const token = client.activeIdentityKey;
-        if (!token) throw new Error('No active identity');
+        const token = actor.identity;
         await verifierApi.checkTextClaim(platform.slug, claimFields, token);
 
         const { schema, values } = platformClaimParts(
@@ -107,10 +107,10 @@ export default function useVerifyPlatformClaim() {
         // Verify needs the claim published; roll it back on failure so
         // retries don't pile up claims.
         try {
-          await publishVerifierBotTargets(client, ref.id);
+          await publishVerifierBotTargets(actor, ref.id);
           await verifierApi.requestTextVerify(platform.slug, ref.id);
         } catch (e) {
-          await deleteClaim(client, ref.id).catch(() => {});
+          await deleteClaim(actor, ref.id).catch(() => {});
           invalidateQuery(client, ['claims-list', ref.identity]);
           throw e;
         }

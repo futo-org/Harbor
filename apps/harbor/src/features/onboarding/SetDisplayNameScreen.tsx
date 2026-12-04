@@ -2,6 +2,10 @@ import { CharCount } from '@/src/common/components/composites/CharCount';
 import { Button, Text, TextInput } from '@/src/common/components/primitives';
 import { Atoms } from '@/src/common/theme';
 import { useSignup } from '@/src/features/onboarding/signup/SignupContext';
+import {
+  AGREE_AND_CONTINUE,
+  TermsAgreement,
+} from '@/src/features/onboarding/TermsAgreement';
 import { MAX_NAME_LENGTH } from '@/src/features/profile/lib/decodeProfile';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -36,23 +40,22 @@ export default function SetDisplayNameScreen() {
             placeholder="Enter display name"
             value={data.displayName}
             onChangeText={handleChangeText}
-            error={error ? true : false}
+            error={!!error}
             maxLength={MAX_NAME_LENGTH}
             autoCapitalize="words"
             autoFocus
             disabled={submitting}
           />
           <CharCount count={data.displayName.length} max={MAX_NAME_LENGTH} />
-          {error && (
-            <Text variant="secondary" color="danger">
-              {error}
-            </Text>
-          )}
+          {error && <Text color="danger">{error}</Text>}
         </View>
       </View>
+      <View style={[Atoms.mt_auto, Atoms.mb_md]}>
+        <TermsAgreement action={AGREE_AND_CONTINUE} />
+      </View>
       <Button
-        style={[Atoms.mt_auto, Atoms.mb_md]}
-        title={submitting ? 'Creating identity...' : 'Continue'}
+        style={Atoms.mb_md}
+        title={submitting ? 'Creating identity...' : AGREE_AND_CONTINUE}
         variant="primary"
         disabled={!canContinue || submitting}
         fullWidth

@@ -52,7 +52,9 @@ function withTwemoji(text: string): ReactNode {
   );
 }
 
-function renderChildren(children: ReactNode): ReactNode {
+/** Gives emoji runs the Twemoji font on native; web's font stack has it. */
+export function renderWithTwemoji(children: ReactNode): ReactNode {
+  if (isWeb) return children;
   if (typeof children === 'string') return withTwemoji(children);
   if (!Array.isArray(children)) return children;
   return Children.map(children, (child) =>
@@ -60,7 +62,7 @@ function renderChildren(children: ReactNode): ReactNode {
   );
 }
 
-export type TextVariant = 'title' | 'subtitle' | 'body' | 'secondary' | 'small';
+export type TextVariant = 'title' | 'subtitle' | 'body' | 'small';
 
 interface TextProps extends RNTextProps {
   variant?: TextVariant;
@@ -125,7 +127,7 @@ export function Text({
       ]}
       {...props}
     >
-      {isWeb ? children : renderChildren(children)}
+      {renderWithTwemoji(children)}
     </UITextView>
   );
 }
@@ -134,7 +136,6 @@ export const VARIANT_CONFIG = {
   title: { size: 'lg', defaultWeight: 'bold' },
   subtitle: { size: 'lg', defaultWeight: 'semibold' },
   body: { size: 'md', defaultWeight: 'regular' },
-  secondary: { size: 'md', defaultWeight: 'regular' },
   small: { size: 'xs', defaultWeight: 'semibold' },
 } as const satisfies Record<
   TextVariant,

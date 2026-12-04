@@ -8,7 +8,8 @@ use chrono::Utc;
 use sea_orm::DatabaseConnection;
 
 use crate::config;
-use crate::cron::{AdvisoryLock, Cron};
+use crate::cron::Cron;
+use crate::db::AdvisoryLock;
 use crate::db::{Connection, DbConn};
 use crate::service::content::content_filestore::{ContentFilestore, DateTime};
 use crate::service::content::repository::{Mutation, Query};
@@ -46,6 +47,7 @@ pub(crate) fn start(
 }
 
 /// Prune blobs.
+#[allow(clippy::collapsible_if)]
 pub(crate) async fn run(
     db: &mut DbConn,
     filestore: &ContentFilestore,
@@ -87,7 +89,7 @@ pub(crate) async fn run(
         }
     };
 
-    let unused_blobs = match Query::list_unused_blobs(&mut tx, grace_period)
+    let mut unused_blobs = match Query::list_unused_blobs(&mut tx, grace_period)
         .await
     {
         Ok(unused_blobs) => unused_blobs,
@@ -100,27 +102,27 @@ pub(crate) async fn run(
         }
     };
 
-    let mut delete_from_index = Vec::with_capacity(unused_blobs.len());
-    for (key, digest) in unused_blobs {
+    let mut i = 0;
+    while let Some((key, digest)) = unused_blobs.get(i) {
         tracing::info!(%key, "pruning unused blob");
 
         processed += 1;
-        if !dry_run && let Err(error) = filestore.delete_blob(&digest).await {
-            tracing::warn!(%key, %error, "failed to delete unused blob");
-            failed += 1;
-        } else {
-            deleted += 1;
-            delete_from_index.push(key)
+        if !dry_run {
+            if let Err(error) = filestore.delete_blob(digest).await {
+                tracing::warn!(%key, %error, "failed to delete unused blob");
+                failed += 1;
+                unused_blobs.swap_remove(i); // NOTE: not incrementing i.
+                continue;
+            }
         }
+        deleted += 1;
+        i += 1;
     }
 
     let next_run = next_run(&mut tx).await;
 
-    if !delete_from_index.is_empty() {
-        if !dry_run
-            && let Err(error) =
-                Mutation::remove_blobs_from_index(&mut tx, delete_from_index)
-                    .await
+    if !dry_run && !unused_blobs.is_empty() {
+        if let Err(error) = Mutation::remove_blobs(&mut tx, unused_blobs).await
         {
             tracing::warn!(%error, "failed remove unused blobs from database (already removed from content storage)");
             if let Err(error) = tx.rollback().await {

@@ -1,0 +1,9 @@
+or {
+  `useAnimatedReaction($prepare, $react, $deps)`,
+  `useAnimatedStyle($updater, $deps)`,
+  `useAnimatedProps($updater, $deps)`,
+  `useDerivedValue($updater, $deps)`,
+  `useAnimatedScrollHandler($handlers, $deps)`
+} as $call where {
+  register_diagnostic(span=$call, message="Reanimated ignores dependency arrays on native and warns about them; worklet closures are tracked automatically. Drop the array.")
+}

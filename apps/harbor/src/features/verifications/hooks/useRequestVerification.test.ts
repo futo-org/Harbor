@@ -1,12 +1,15 @@
-// `@polycentric/react-native`'s barrel pulls in native uniffi init at import
+// `@polycentric/react-native-sdk`'s barrel pulls in native uniffi init at import
 // time, which can't run under jest — expose just what the hooks need.
-jest.mock('@polycentric/react-native', () => ({
-  v2: jest.requireActual('../../../../../../packages/js-core/src/proto/v2'),
+jest.mock('@polycentric/react-native-sdk', () => ({
+  v2: jest.requireActual('../../../../../../packages/js/js-sdk/src/proto/v2'),
   COLLECTION: { VERIFICATIONS: 8 },
   SyncStrategy: { PARTIAL_PUSH: 'partial-push' },
 }));
 
-const mockClient = {
+const mockClient = {};
+const mockActor = {
+  identity: 'me',
+  client: mockClient,
   createEvent: jest.fn(
     async (_args: { collection: number; content: v2.Content }) => ({}),
   ),
@@ -14,8 +17,11 @@ const mockClient = {
 };
 
 jest.mock('@/src/common/lib/polycentric-hooks', () => ({
-  usePolycentric: () => mockClient,
-  useCurrentIdentity: () => ({ identityKey: 'me' }),
+  usePolycentric: () => ({
+    client: mockClient,
+    actor: mockActor,
+    requireActor: () => mockActor,
+  }),
   hexToBytes: (hex: string) => Uint8Array.from(Buffer.from(hex, 'hex')),
 }));
 
@@ -24,7 +30,7 @@ jest.mock('@/src/common/query/hooks/useQuery', () => ({
 }));
 
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
-import { v2 } from '@polycentric/react-native';
+import { v2 } from '@polycentric/react-native-sdk';
 import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
@@ -67,8 +73,8 @@ describe('useRequestVerification', () => {
   it('publishes a target aiming the claim at the identity', async () => {
     await submit();
 
-    expect(mockClient.createEvent).toHaveBeenCalledTimes(1);
-    const { collection, content } = mockClient.createEvent.mock.calls[0][0];
+    expect(mockActor.createEvent).toHaveBeenCalledTimes(1);
+    const { collection, content } = mockActor.createEvent.mock.calls[0][0];
     expect(collection).toBe(8);
     if (content.contentBody.oneofKind !== 'verificationTarget') {
       throw new Error('expected a verificationTarget');
@@ -78,7 +84,7 @@ describe('useRequestVerification', () => {
     expect(target.claimEventKey?.sequence).toBe(3n);
     expect(target.claimEventKey?.identity).toBe('me');
 
-    expect(mockClient.sync).toHaveBeenCalledWith('partial-push');
+    expect(mockActor.sync).toHaveBeenCalledWith('partial-push');
   });
 
   it("refreshes the claim's verifiers", async () => {
@@ -91,10 +97,14 @@ describe('useRequestVerification', () => {
   });
 
   it('still resolves when the push to servers fails', async () => {
-    mockClient.sync.mockRejectedValueOnce(new Error('offline'));
+    mockActor.sync.mockRejectedValueOnce(new Error('offline'));
+    // Suppress the console error that we expect from cluttering the output
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
 
     await expect(submit()).resolves.toBeUndefined();
-    expect(mockClient.createEvent).toHaveBeenCalledTimes(1);
+    expect(mockActor.createEvent).toHaveBeenCalledTimes(1);
     expect(invalidateQuery).toHaveBeenCalled();
+
+    error.mockRestore();
   });
 });

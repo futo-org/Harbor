@@ -1,4 +1,4 @@
-import { COLLECTION, type PolycentricClient, v2 } from '@polycentric/js-core';
+import { COLLECTION, type PolycentricActor, v2 } from '@polycentric/js-sdk';
 import type { ClaimField } from './models.js';
 import { Result } from './result.js';
 
@@ -74,11 +74,11 @@ export function parseClaimId(claimId: string): v2.EventKey | undefined {
  * isn't a well-formed verification claim.
  */
 export async function fetchClaim(
-  client: PolycentricClient,
+  actor: PolycentricActor,
   eventKey: v2.EventKey,
 ): Promise<Result<DecodedClaim>> {
   const findBundle = async (attempt: number) => {
-    const bundles = await client.listEvents({
+    const bundles = await actor.client.listEvents({
       identity: eventKey.identity,
       collection: COLLECTION.VERIFICATIONS,
       // Unique key so each attempt queries the servers instead of a cache.
@@ -89,6 +89,7 @@ export async function fetchClaim(
         attempt.toString(),
         Date.now().toString(),
       ],
+      queryOpts: { servers: actor.servers, authAs: actor.login },
     });
     return bundles.find((b) => {
       if (!b.signedEvent) return false;
@@ -176,7 +177,7 @@ export async function fetchClaim(
  * event.
  */
 export async function publishVerify(
-  client: PolycentricClient,
+  actor: PolycentricActor,
   claimEventKey: v2.EventKey,
 ): Promise<string> {
   const content = v2.Content.create({
@@ -185,7 +186,7 @@ export async function publishVerify(
       verificationVerify: { claimEventKey },
     },
   });
-  const { eventKey } = await client.createEvent({
+  const { eventKey } = await actor.createEvent({
     collection: COLLECTION.VERIFICATIONS,
     content,
   });

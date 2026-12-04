@@ -1,12 +1,15 @@
 // The barrel pulls in native uniffi init at import time — expose just what
 // the hook needs.
-jest.mock('@polycentric/react-native', () => ({
-  v2: jest.requireActual('../../../../../../packages/js-core/src/proto/v2'),
+jest.mock('@polycentric/react-native-sdk', () => ({
+  v2: jest.requireActual('../../../../../../packages/js/js-sdk/src/proto/v2'),
   COLLECTION: { VERIFICATIONS: 8 },
   SyncStrategy: { PARTIAL_PUSH: 'partial-push' },
 }));
 
-const mockClient = {
+const mockClient = {};
+const mockActor = {
+  identity: 'me',
+  client: mockClient,
   createEvent: jest.fn(
     async (_args: { collection: number; content: V2.Content }) => ({}),
   ),
@@ -14,7 +17,11 @@ const mockClient = {
 };
 
 jest.mock('@/src/common/lib/polycentric-hooks', () => ({
-  usePolycentric: () => mockClient,
+  usePolycentric: () => ({
+    client: mockClient,
+    actor: mockActor,
+    requireActor: () => mockActor,
+  }),
   hexToBytes: (hex: string) => Buffer.from(hex, 'hex'),
 }));
 
@@ -30,14 +37,14 @@ jest.mock('expo-router', () => ({
 }));
 
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
-import type { v2 as V2 } from '@polycentric/react-native';
+import type { v2 as V2 } from '@polycentric/react-native-sdk';
 import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
 import type { DecodedClaim } from './useClaimById';
 import useClaimActions, { deleteClaim } from './useClaimActions';
 
-const { v2 } = jest.requireMock('@polycentric/react-native') as {
+const { v2 } = jest.requireMock('@polycentric/react-native-sdk') as {
   v2: typeof V2;
 };
 
@@ -75,7 +82,7 @@ function renderHook(): { current: ReturnType<typeof useClaimActions> } {
 
 /** The Content created by the first createEvent call, which must be a verification. */
 function createdContent(): V2.Content {
-  const { collection, content } = mockClient.createEvent.mock.calls[0][0];
+  const { collection, content } = mockActor.createEvent.mock.calls[0][0];
   expect(collection).toBe(8);
   return content;
 }
@@ -87,7 +94,7 @@ beforeEach(() => {
 
 describe('deleteClaim', () => {
   it('creates a Delete event referencing the claim and pushes it', async () => {
-    await deleteClaim(mockClient as never, CLAIM_ID);
+    await deleteClaim(mockActor as never, CLAIM_ID);
 
     const content = createdContent();
     if (content.contentBody.oneofKind !== 'delete') {
@@ -97,16 +104,20 @@ describe('deleteClaim', () => {
       identity: 'me',
       sequence: 7n,
     });
-    expect(mockClient.sync).toHaveBeenCalledWith('partial-push');
+    expect(mockActor.sync).toHaveBeenCalledWith('partial-push');
   });
 
   it('does not throw when the push fails', async () => {
-    mockClient.sync.mockRejectedValueOnce(new Error('offline'));
+    mockActor.sync.mockRejectedValueOnce(new Error('offline'));
+    // Suppress the console warning that we expect from cluttering the output
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
 
     await expect(
-      deleteClaim(mockClient as never, CLAIM_ID),
+      deleteClaim(mockActor as never, CLAIM_ID),
     ).resolves.toBeUndefined();
-    expect(mockClient.createEvent).toHaveBeenCalled();
+    expect(mockActor.createEvent).toHaveBeenCalled();
+
+    warn.mockRestore();
   });
 });
 

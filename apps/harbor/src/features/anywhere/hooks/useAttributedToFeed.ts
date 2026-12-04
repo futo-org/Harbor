@@ -1,12 +1,12 @@
 import { shouldExtend } from '@/src/common/lib/polycentric-hooks';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 import {
-  FeedSort,
+  AttributedToSort,
   Query,
   QueryStatus,
   UpdateMode,
   v2,
-} from '@polycentric/react-native';
+} from '@polycentric/react-native-sdk';
 import { useMemo } from 'react';
 
 const PAGE_SIZE = 20;
@@ -53,7 +53,7 @@ export function useAttributedToFeed() {
     ['attributed-to-feed', 'top'],
     (_status, data) =>
       new Query.GetAttributedToFeed({
-        sortBy: FeedSort.Top,
+        sortBy: AttributedToSort.TopComments,
         limit: PAGE_SIZE,
         backwardToken: undefined,
         forwardToken: extractToken(data),

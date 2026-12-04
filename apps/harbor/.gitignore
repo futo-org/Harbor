@@ -29,6 +29,9 @@ expo-env.d.ts
 # Metro
 .metro-health-check*
 
+# Storybook, written by withStorybook on Metro start
+.rnstorybook/storybook.requires.ts
+
 # debug
 npm-debug.*
 yarn-debug.*

@@ -168,9 +168,9 @@ jest.mock('@/src/common/query/hooks/useQuery', () => ({
   RefreshStrategy: { Lazy: 'lazy' },
 }));
 
-jest.mock('@polycentric/react-native', () => {
+jest.mock('@polycentric/react-native-sdk', () => {
   const actual = jest.requireActual(
-    '../../../../../packages/js-core/src/proto/v2',
+    '../../../../../packages/js/js-sdk/src/proto/v2',
   );
 
   // Stands in for the rs-common-generated vocabulary, which is only reachable
@@ -206,8 +206,9 @@ jest.mock('@polycentric/react-native', () => {
 jest.mock('@/src/common/lib/polycentric-hooks', () => ({
   shouldExtend: () => true,
   extractFeedToken: () => undefined,
-  usePolycentricContext: () => ({
-    client: { activeIdentityKey: 'test-identity' },
+  usePolycentric: () => ({
+    client: {},
+    actor: { identity: 'test-identity' },
   }),
   decodeV2PostBundle: jest.fn(),
 }));

@@ -24,9 +24,10 @@ import {
   type TextInputKeyPressEvent,
   View,
 } from 'react-native';
+import { ComposerQuote } from './ComposerQuote';
 import ComposerPostEmbed from './ComposerPostEmbed';
 import { LinkPreviewCard } from '@/src/features/post/content/LinkPreviewCard';
-import type { v2 } from '@polycentric/react-native';
+import type { v2 } from '@polycentric/react-native-sdk';
 import { MAX_POST_LENGTH, type useComposer } from './hooks/useComposer';
 import { isAndroid, isWeb } from '@/src/common/util/platform';
 
@@ -57,7 +58,8 @@ type Attachment = ReturnType<typeof useComposer>['attachments'][number];
 type ComposerFieldsProps = {
   isReply: boolean;
   replyTo?: PostData | null;
-  quote?: PostData | null;
+  /** Event being quoted */
+  quote?: v2.EventKey;
   error: string | null;
   currentIdentityKey: string | null;
   placeholder: string;
@@ -186,9 +188,7 @@ export function ComposerFields({
             { marginBottom: 10 },
           ]}
         >
-          <Text variant="secondary" color="danger">
-            {error}
-          </Text>
+          <Text color="danger">{error}</Text>
         </View>
       )}
 
@@ -307,7 +307,7 @@ export function ComposerFields({
             onRemove={onRemoveLinkPreview}
           />
           {/* Quote preview */}
-          {!!quote && <ComposerPostEmbed post={quote} intentText="Quoting" />}
+          {!!quote && <ComposerQuote eventKey={quote} />}
           {/* Tap-to-focus filler for the space below the content */}
           <Pressable
             style={Atoms.flex_grow_1}
@@ -390,9 +390,7 @@ function ComposerLinkPreview({
           ]}
         >
           <ActivityIndicator size="small" color={theme.colors.muted} />
-          <Text variant="secondary" color="muted">
-            Loading preview…
-          </Text>
+          <Text color="muted">Loading preview…</Text>
         </View>
       )}
       <Pressable

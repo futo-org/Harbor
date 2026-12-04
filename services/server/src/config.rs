@@ -26,6 +26,9 @@ pub struct Config {
     pub trusted_moderator: Option<String>,
     /// Valkey URL for live sync (`HARBOR_VALKEY_URL`). `None` turns it off.
     pub valkey_url: Option<String>,
+    /// Whether `put_events` requires an auth token
+    /// (`HARBOR_PUT_EVENTS_REQUIRE_AUTH`).
+    pub put_events_require_auth: bool,
     /// Gravity constant used in the reaction_count_decay function.
     ///
     /// Essentially the higher the number the larger the impact of the decay.
@@ -39,14 +42,14 @@ pub struct Config {
     /// This is used in computing the dynamic gravity value, using the formula:
     /// `G = #R * feeds_gravity_per_reaction`. Where G is the computed gravity
     /// value and #R is the number of reactions made in the last
-    /// `dynamic_feeds_gravity_hours` hours.
+    /// `dynamic_feeds_gravity_consideration_time`.
     ///
     /// If `feeds_gravity` is set dynamic gravity is ignored (including this
     /// setting).
     pub dynamic_feeds_gravity_per_reaction: f64,
     /// The number of hours in which to consider the reactions to compute the
     /// dynamic gravity value. See `dynamic_feeds_gravity_per_reaction`.
-    pub dynamic_feeds_gravity_hours: usize,
+    pub dynamic_feeds_gravity_consideration_time: Duration,
     /// How often the decayed reaction counts should be updated.
     pub feed_count_update_frequency: Duration,
     /// How much time events should be considered before their decayed reaction
@@ -63,6 +66,8 @@ pub struct Config {
     ///
     /// Defaults to true.
     pub blob_prune_dry_run: bool,
+    /// Grace duration for when a deleted identity's data is not yet deleted.
+    pub identity_prune_grace: Duration,
     /// The commit this server was built from (`HARBOR_COMMIT`), set by the
     /// chart. Served on `/version`. `None` outside the cluster.
     pub commit: Option<String>,
@@ -108,6 +113,10 @@ pub fn init() -> &'static Config {
                 .ok()
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty()),
+            put_events_require_auth: std::env::var(
+                "HARBOR_PUT_EVENTS_REQUIRE_AUTH",
+            )
+            .is_ok_and(|s| matches!(s.trim(), "1" | "true")),
             feeds_gravity: std::env::var("HARBOR_FEEDS_GRAVITY")
                 .ok()
                 .and_then(|s| s.trim().parse().ok()),
@@ -117,12 +126,12 @@ pub fn init() -> &'static Config {
             .ok()
             .and_then(|s| s.trim().parse().ok())
             .unwrap_or(0.0005),
-            dynamic_feeds_gravity_hours: std::env::var(
-                "HARBOR_FEEDS_GRAVITY_HOURS",
-            )
-            .ok()
-            .and_then(|s| s.trim().parse().ok())
-            .unwrap_or(24),
+            dynamic_feeds_gravity_consideration_time: Duration::from_hours(
+                std::env::var("HARBOR_FEEDS_GRAVITY_HOURS")
+                    .ok()
+                    .and_then(|s| s.trim().parse().ok())
+                    .unwrap_or(24),
+            ),
             feed_count_update_frequency: Duration::from_secs(
                 std::env::var(
                     "HARBOR_FEEDS_GRAVITY_COUNTS_UPDATE_FREQUENCY_SECS",
@@ -146,7 +155,13 @@ pub fn init() -> &'static Config {
             blob_prune_dry_run: std::env::var("HARBOR_BLOB_PRUNE_DRY_RUN")
                 .ok()
                 .and_then(|s| s.trim().parse().ok())
-                .unwrap_or(true),
+                .unwrap_or(false),
+            identity_prune_grace: Duration::from_hours(
+                std::env::var("HARBOR_DELETED_IDENTITY_PRUNE_GRACE_HOURS")
+                    .ok()
+                    .and_then(|s| s.trim().parse().ok())
+                    .unwrap_or(24), // 1 day.
+            ),
             commit: std::env::var("HARBOR_COMMIT")
                 .ok()
                 .map(|s| s.trim().to_string())

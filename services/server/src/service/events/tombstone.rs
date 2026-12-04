@@ -239,7 +239,6 @@ async fn is_tombstone_authorized<Auth>(
 
     match authorize_event_signer(
         &mut ctx.db,
-        &ctx.proof_cache,
         &key.identity,
         signer,
         key.collection,
@@ -264,10 +263,8 @@ mod tests {
 
     async fn mock_ctx() -> PublicContext {
         let db = MockDatabase::new(DbBackend::Postgres).into_connection();
-        let kafka_producer = common_kafka::build_producer()
+        ServiceContext::new_test(db)
             .await
-            .expect("failed to build Kafka producer");
-        ServiceContext::new(db.clone(), db, kafka_producer)
             .public_ro(&tonic::Request::new(()))
             .await
             .unwrap()

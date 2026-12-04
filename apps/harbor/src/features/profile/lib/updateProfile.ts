@@ -6,8 +6,9 @@ import {
   COLLECTION,
   type CreateEventArgs,
   v2,
+  type PolycentricActor,
   type PolycentricClient,
-} from '@polycentric/react-native';
+} from '@polycentric/react-native-sdk';
 
 type UpdateProfileInput = {
   name: string;
@@ -22,7 +23,7 @@ type UpdateProfileInput = {
 };
 
 /** Assemble the full profile update in-memory but don't persist it. */
-export async function beginProfileUpdate(
+export async function draftProfileUpdate(
   client: PolycentricClient,
   { name, description, avatarUri, avatar, banner, alias }: UpdateProfileInput,
 ): Promise<CreateEventArgs> {
@@ -60,9 +61,9 @@ export async function beginProfileUpdate(
 
 /** Update the active identity's profile locally. */
 export async function updateProfile(
-  client: PolycentricClient,
+  actor: PolycentricActor,
   input: UpdateProfileInput,
 ): Promise<void> {
-  const args = await beginProfileUpdate(client, input);
-  await client.createEvent(args);
+  const args = await draftProfileUpdate(actor.client, input);
+  await actor.createEvent(args);
 }

@@ -1,22 +1,33 @@
 // The barrel pulls in native uniffi init at import time — expose just what
 // the hook needs.
-jest.mock('@polycentric/react-native', () => ({
+jest.mock('@polycentric/react-native-sdk', () => ({
   ServerAlreadyAddedError: class ServerAlreadyAddedError extends Error {},
 }));
 
 const mockClient = {
-  servers: ['https://default.example'],
-  identityManager: {
+  seedServers: ['https://default.example'],
+};
+const mockActor = {
+  identity: 'me',
+  identityMutator: {
     addServer: jest.fn(async () => undefined),
     removeServer: jest.fn(async () => undefined),
   },
 };
 let mockIdentity: { servers?: string[] } | null = null;
+let mockIdentityKey: string | null = 'me';
 
 jest.mock('@/src/common/lib/polycentric-hooks', () => ({
   DEFAULT_SEED_SERVERS: ['https://seed-a.example', 'https://seed-b.example'],
-  usePolycentric: () => mockClient,
-  useCurrentIdentity: () => ({ identity: mockIdentity }),
+  usePolycentric: () => ({
+    client: mockClient,
+    actor: mockActor,
+    requireActor: () => mockActor,
+  }),
+  useCurrentIdentity: () => ({
+    identity: mockIdentity,
+    identityKey: mockIdentityKey,
+  }),
 }));
 
 jest.mock('@/src/common/query/hooks/useQuery', () => ({
@@ -34,7 +45,7 @@ jest.mock('@/src/common/lib/dialogs/alert', () => ({
 }));
 
 import { invalidateAllQueries } from '@/src/common/query/hooks/useQuery';
-import { ServerAlreadyAddedError } from '@polycentric/react-native';
+import { ServerAlreadyAddedError } from '@polycentric/react-native-sdk';
 import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
@@ -55,11 +66,12 @@ function renderHook(): { current: ReturnType<typeof useServerSettings> } {
 beforeEach(() => {
   jest.clearAllMocks();
   mockIdentity = null;
+  mockIdentityKey = 'me';
   mockConfirm.mockResolvedValue(true);
 });
 
 describe('server list', () => {
-  it('falls back to the client servers when the identity has none', () => {
+  it('falls back to the seed servers when the identity has none', () => {
     const hook = renderHook();
     expect(hook.current.servers).toEqual(['https://default.example']);
   });
@@ -91,7 +103,7 @@ describe('addServer', () => {
     });
 
     expect(added).toBe(true);
-    expect(mockClient.identityManager.addServer).toHaveBeenCalledWith(
+    expect(mockActor.identityMutator.addServer).toHaveBeenCalledWith(
       'https://new.example',
     );
     expect(invalidateAllQueries).toHaveBeenCalledWith(mockClient);
@@ -108,12 +120,12 @@ describe('addServer', () => {
     });
 
     expect(added).toBe(false);
-    expect(mockClient.identityManager.addServer).not.toHaveBeenCalled();
+    expect(mockActor.identityMutator.addServer).not.toHaveBeenCalled();
   });
 
   it('ignores a second add while one is in flight', async () => {
     let finishFirst: () => void = () => {};
-    mockClient.identityManager.addServer.mockReturnValueOnce(
+    mockActor.identityMutator.addServer.mockReturnValueOnce(
       new Promise<undefined>((resolve) => {
         finishFirst = () => resolve(undefined);
       }),
@@ -131,7 +143,7 @@ describe('addServer', () => {
       second = await hook.current.addServer('https://other.example');
     });
     expect(second).toBe(false);
-    expect(mockClient.identityManager.addServer).toHaveBeenCalledTimes(1);
+    expect(mockActor.identityMutator.addServer).toHaveBeenCalledTimes(1);
 
     await act(async () => {
       finishFirst();
@@ -141,7 +153,7 @@ describe('addServer', () => {
   });
 
   it('reports an already-added server without treating it as an error', async () => {
-    mockClient.identityManager.addServer.mockRejectedValueOnce(
+    mockActor.identityMutator.addServer.mockRejectedValueOnce(
       new ServerAlreadyAddedError('dup'),
     );
     const hook = renderHook();
@@ -157,9 +169,11 @@ describe('addServer', () => {
   });
 
   it('surfaces other failures via toast and addError', async () => {
-    mockClient.identityManager.addServer.mockRejectedValueOnce(
+    mockActor.identityMutator.addServer.mockRejectedValueOnce(
       new Error('offline'),
     );
+    // Suppress the console error that we expect from cluttering the output
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
     const hook = renderHook();
 
     let added = true;
@@ -170,12 +184,16 @@ describe('addServer', () => {
     expect(added).toBe(false);
     expect(mockToast.error).toHaveBeenCalledWith('Could not add server');
     expect(hook.current.addError?.message).toBe('offline');
+
+    error.mockRestore();
   });
 
   it('clears a previous error on the next attempt', async () => {
-    mockClient.identityManager.addServer.mockRejectedValueOnce(
+    mockActor.identityMutator.addServer.mockRejectedValueOnce(
       new Error('offline'),
     );
+    // Suppress the console error that we expect from cluttering the output
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
     const hook = renderHook();
 
     await act(async () => {
@@ -187,6 +205,8 @@ describe('addServer', () => {
       await hook.current.addServer('https://new.example');
     });
     expect(hook.current.addError).toBeNull();
+
+    error.mockRestore();
   });
 });
 
@@ -203,7 +223,7 @@ describe('removeServer', () => {
         message: 'Remove https://default.example?',
       }),
     );
-    expect(mockClient.identityManager.removeServer).toHaveBeenCalledWith(
+    expect(mockActor.identityMutator.removeServer).toHaveBeenCalledWith(
       'https://default.example',
     );
     expect(invalidateAllQueries).toHaveBeenCalledWith(mockClient);
@@ -218,13 +238,15 @@ describe('removeServer', () => {
       await hook.current.removeServer('https://default.example');
     });
 
-    expect(mockClient.identityManager.removeServer).not.toHaveBeenCalled();
+    expect(mockActor.identityMutator.removeServer).not.toHaveBeenCalled();
   });
 
   it('surfaces failures via toast', async () => {
-    mockClient.identityManager.removeServer.mockRejectedValueOnce(
+    mockActor.identityMutator.removeServer.mockRejectedValueOnce(
       new Error('offline'),
     );
+    // Suppress the console error that we expect from cluttering the output
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
     const hook = renderHook();
 
     await act(async () => {
@@ -233,5 +255,7 @@ describe('removeServer', () => {
 
     expect(mockToast.error).toHaveBeenCalledWith('offline');
     expect(hook.current.isBusy).toBe(false);
+
+    error.mockRestore();
   });
 });

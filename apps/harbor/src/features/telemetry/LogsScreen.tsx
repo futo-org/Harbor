@@ -215,7 +215,7 @@ export default function LogsScreen() {
                   Atoms.p_xl,
                 ]}
               >
-                <Text variant="secondary" color="muted">
+                <Text color="muted">
                   {entries.length === 0
                     ? 'No logs recorded yet.'
                     : 'No matching logs.'}

@@ -7,8 +7,9 @@ import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import {
   COLLECTION,
   v2,
+  type PolycentricActor,
   type PolycentricClient,
-} from '@polycentric/react-native';
+} from '@polycentric/react-native-sdk';
 import { create } from 'zustand';
 import {
   feedQueryKeys,
@@ -19,8 +20,8 @@ import {
 type RepostsState = {
   reposts: Map<string, string>;
   hasReposted: (targetId: string) => boolean;
-  addRepost: (client: PolycentricClient, post: PostData) => Promise<void>;
-  removeRepost: (client: PolycentricClient, targetId: string) => Promise<void>;
+  addRepost: (actor: PolycentricActor, post: PostData) => Promise<void>;
+  removeRepost: (actor: PolycentricActor, targetId: string) => Promise<void>;
   refresh: (client: PolycentricClient) => Promise<void>;
 };
 
@@ -67,7 +68,7 @@ const useReposts = create<RepostsState>((set, get) => ({
    * Create the Repost event for `post.id`, optimistically record the mapping,
    * then sync. Reverts the mapping on error.
    */
-  async addRepost(client, post) {
+  async addRepost(actor, post) {
     const reposts = get().reposts;
     if (reposts.has(post.id)) return;
 
@@ -79,7 +80,7 @@ const useReposts = create<RepostsState>((set, get) => ({
       },
     });
 
-    const { eventKey } = await client.createEvent({
+    const { eventKey } = await actor.createEvent({
       collection: COLLECTION.FEED,
       content: repostContent,
     });
@@ -87,15 +88,15 @@ const useReposts = create<RepostsState>((set, get) => ({
     const repostIdHex = eventKeyId(eventKey);
 
     set({ reposts: new Map(reposts).set(post.id, repostIdHex) });
-    const self = client.activeIdentityKey ?? '';
+    const self = actor.identity;
     alterPostRepostCount(threadQueryKey(post.id), post.id, 1);
     alterPostRepostCount(feedQueryKeys.following(self), post.id, 1);
     alterPostRepostCount(feedQueryKeys.identity(post.identity), post.id, 1);
     alterPostRepostCount(feedQueryKeys.explore(self), post.id, 1);
 
     try {
-      await client.sync();
-      invalidateFeeds(client, client.activeIdentityKey ?? post.identity);
+      await actor.sync();
+      invalidateFeeds(actor.client, actor.identity);
     } catch (err) {
       console.error(err);
     }
@@ -104,12 +105,11 @@ const useReposts = create<RepostsState>((set, get) => ({
    * Tombstone the repost event for `targetId`, optimistically removing the
    * mapping. Reverts on error.
    */
-  async removeRepost(client, targetId) {
-    const self = client.activeIdentityKey;
-    if (!self) return;
+  async removeRepost(actor, targetId) {
+    const self = actor.identity;
 
     const reposts = get().reposts;
-    const bundles = client.listValidEvents(self, COLLECTION.FEED);
+    const bundles = actor.client.listValidEvents(self, COLLECTION.FEED);
 
     // Tombstone every Repost for `targetId` (a single identity may have
     // multiple events across signing keys)
@@ -156,7 +156,7 @@ const useReposts = create<RepostsState>((set, get) => ({
             delete: { eventKey: event.key },
           },
         });
-        await client.createEvent({
+        await actor.createEvent({
           collection: COLLECTION.FEED,
           content: deleteContent,
         });
@@ -167,15 +167,15 @@ const useReposts = create<RepostsState>((set, get) => ({
     }
 
     if (targets.length > 0) {
-      await client.sync();
-      invalidateFeeds(client, self);
+      await actor.sync();
+      invalidateFeeds(actor.client, self);
     }
   },
   /**
    * Read live repost events from the local outbox and rebuild the map.
    */
   async refresh(client) {
-    const identity = client.activeIdentityKey;
+    const identity = client.currentActor?.identity;
     if (!identity) return;
     const bundles = client.listValidEvents(identity, COLLECTION.FEED);
     const reposts = new Map<string, string>();

@@ -1,7 +1,7 @@
-// `@polycentric/react-native`'s barrel pulls in native uniffi init at import
+// `@polycentric/react-native-sdk`'s barrel pulls in native uniffi init at import
 // time, which can't run under jest — expose just what the hooks need.
-jest.mock('@polycentric/react-native', () => ({
-  v2: jest.requireActual('../../../../../../packages/js-core/src/proto/v2'),
+jest.mock('@polycentric/react-native-sdk', () => ({
+  v2: jest.requireActual('../../../../../../packages/js/js-sdk/src/proto/v2'),
   COLLECTION: { VERIFICATIONS: 8 },
   SyncStrategy: { PARTIAL_PUSH: 'partial-push' },
 }));
@@ -12,10 +12,13 @@ jest.mock('@noble/hashes/sha2.js', () => ({
 }));
 
 let mockSequence = 0;
-const mockClient = {
+const mockClient = {};
+const mockActor = {
+  identity: 'me',
+  client: mockClient,
   createEvent: jest.fn(
     async (_args: { collection: number; content: v2.Content }) => {
-      const { v2 } = jest.requireMock('@polycentric/react-native');
+      const { v2 } = jest.requireMock('@polycentric/react-native-sdk');
       const signer = v2.PublicKey.create({ key: new Uint8Array([1, 2, 3]) });
       const eventKey = v2.EventKey.create({
         identity: 'me',
@@ -30,15 +33,18 @@ const mockClient = {
 };
 
 jest.mock('@/src/common/lib/polycentric-hooks', () => ({
-  usePolycentric: () => mockClient,
-  useCurrentIdentity: () => ({ identityKey: 'me' }),
+  usePolycentric: () => ({
+    client: mockClient,
+    actor: mockActor,
+    requireActor: () => mockActor,
+  }),
   hexToBytes: (hex: string) => Buffer.from(hex, 'hex'),
 }));
 
 jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => ({
   getKeyFingerprint: (key?: unknown) => (key ? 'fingerprint' : undefined),
   eventKeyId: (key: unknown) => {
-    const { v2 } = jest.requireMock('@polycentric/react-native');
+    const { v2 } = jest.requireMock('@polycentric/react-native-sdk');
     return Buffer.from(v2.EventKey.toBinary(key)).toString('hex');
   },
 }));
@@ -53,7 +59,7 @@ jest.mock('../claims/create/ClaimCreateContext', () => ({
 }));
 
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
-import type { v2 } from '@polycentric/react-native';
+import type { v2 } from '@polycentric/react-native-sdk';
 import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
@@ -93,7 +99,7 @@ async function submit(
 
 /** Content created by the nth createEvent call, which must be a verification. */
 function createdContent(call: number): v2.Content {
-  const { collection, content } = mockClient.createEvent.mock.calls[call][0];
+  const { collection, content } = mockActor.createEvent.mock.calls[call][0];
   expect(collection).toBe(8);
   return content;
 }
@@ -108,7 +114,7 @@ describe('useCreateClaim', () => {
   it('creates a claim event and returns its ref', async () => {
     const ref = await submit({ job_title: 'Developer' });
 
-    expect(mockClient.createEvent).toHaveBeenCalledTimes(1);
+    expect(mockActor.createEvent).toHaveBeenCalledTimes(1);
     const content = createdContent(0);
     if (content.contentBody.oneofKind !== 'verificationClaim') {
       throw new Error('expected a verificationClaim');
@@ -116,7 +122,7 @@ describe('useCreateClaim', () => {
     const fields = content.contentBody.verificationClaim.fields;
     expect(new TextDecoder().decode(fields.job_title)).toBe('Developer');
 
-    expect(mockClient.sync).toHaveBeenCalledWith('partial-push');
+    expect(mockActor.sync).toHaveBeenCalledWith('partial-push');
     expect(invalidateQuery).toHaveBeenCalledWith(mockClient, [
       'claims-list',
       'me',
@@ -142,7 +148,7 @@ describe('useCreateClaim', () => {
   });
 
   it('puts the images on the claim', async () => {
-    const { v2 } = jest.requireMock('@polycentric/react-native');
+    const { v2 } = jest.requireMock('@polycentric/react-native-sdk');
     const images = [
       v2.ImageSet.create({
         images: [v2.Image.create({ width: 512, height: 384 })],
@@ -161,7 +167,7 @@ describe('useCreateClaim', () => {
     mockRequestFrom = 'them';
     await submit({ job_title: 'Developer' });
 
-    expect(mockClient.createEvent).toHaveBeenCalledTimes(2);
+    expect(mockActor.createEvent).toHaveBeenCalledTimes(2);
     const content = createdContent(1);
     if (content.contentBody.oneofKind !== 'verificationTarget') {
       throw new Error('expected a verificationTarget');
@@ -175,6 +181,6 @@ describe('useCreateClaim', () => {
   it('does not publish a target without requestFrom', async () => {
     await submit({ job_title: 'Developer' });
 
-    expect(mockClient.createEvent).toHaveBeenCalledTimes(1);
+    expect(mockActor.createEvent).toHaveBeenCalledTimes(1);
   });
 });

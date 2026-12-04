@@ -1,9 +1,9 @@
 // Shown on docs/content/developer/examples.md under "Reading".
 
-import type { PolycentricClient } from '@polycentric/js-core';
+import type { PolycentricClient } from '@polycentric/js-sdk';
 // #region profile
-import { v2 } from '@polycentric/js-core';
-import { Query } from '@polycentric/rs-core-wasm';
+import { v2 } from '@polycentric/js-sdk';
+import { Query } from '@polycentric/js-wasm';
 
 // #endregion profile
 
@@ -15,7 +15,7 @@ export async function readProfile(
   const bytes = await client.core.awaitQuery(
     new Query.GetProfile({ identity: identityKey }),
     undefined,
-    undefined,
+    { servers: client.resolveServersFor(client.currentActor) },
   );
   if (bytes) {
     const profile = v2.GetProfileResponse.fromBinary(new Uint8Array(bytes));
@@ -45,7 +45,7 @@ export async function readIdentityFeed(
       omitLabels: [],
     }),
     undefined,
-    undefined,
+    { servers: client.resolveServersFor(client.currentActor) },
   );
   if (bytes) {
     const feed = v2.GetFeedResponse.fromBinary(new Uint8Array(bytes));
@@ -73,7 +73,7 @@ export async function readEvent(
       sequence: postKey.sequence,
     }),
     undefined,
-    undefined,
+    { servers: client.resolveServersFor(client.currentActor) },
   );
   const bundle = bytes && v2.EventBundle.fromBinary(new Uint8Array(bytes));
   // #endregion single-event

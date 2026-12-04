@@ -535,7 +535,7 @@ fn post_about(url: &str, title: &str, text: &str) -> Post {
 /// A page of the attributed-to feed as `(link, post_count)`, and its page
 /// info.
 async fn attributed_to_feed(
-    sort_by: SortPostsBy,
+    sort_by: SortAttributedToBy,
     page_params: PageParams,
 ) -> (Vec<(Link, i64)>, PageInfo) {
     let resp = connect_feeds()
@@ -570,7 +570,9 @@ async fn top_attributions() -> Vec<(Link, i64)> {
         limit: Some(100),
         ..Default::default()
     };
-    attributed_to_feed(SortPostsBy::Top, first_page).await.0
+    attributed_to_feed(SortAttributedToBy::TopComments, first_page)
+        .await
+        .0
 }
 
 #[tokio::test]
@@ -593,7 +595,8 @@ async fn attributed_to_feed_latest_first_pages_through_urls() {
     };
     for _ in 0..200 {
         let (items, page_info) =
-            attributed_to_feed(SortPostsBy::Latest, page_params.clone()).await;
+            attributed_to_feed(SortAttributedToBy::Latest, page_params.clone())
+                .await;
         assert!(items.len() <= 1, "pages hold at most `limit` targets");
         seen.extend(items.into_iter().map(|(link, _)| link.url));
         if seen.contains(&older) || !page_info.has_next_page {
@@ -628,7 +631,11 @@ async fn attributed_to_feed_pages_through_urls_of_the_same_post() {
     author.post(post, current_timestamp() + 1);
     author.submit_events().await;
 
-    for sort_by in [SortPostsBy::Latest, SortPostsBy::Top] {
+    for sort_by in [
+        SortAttributedToBy::Latest,
+        SortAttributedToBy::TopComments,
+        SortAttributedToBy::TopVotes,
+    ] {
         let mut seen = Vec::new();
         let mut page_params = PageParams {
             limit: Some(1),
@@ -692,7 +699,7 @@ async fn attributed_to_feed_filters_by_application() {
                 limit: Some(100),
                 ..Default::default()
             }),
-            sort_by: Some(SortPostsBy::Latest as i32),
+            sort_by: Some(SortAttributedToBy::Latest as i32),
             only_applications: only.into_iter().cloned().collect(),
             omit_applications: omit.into_iter().cloned().collect(),
             ..Default::default()
@@ -760,6 +767,141 @@ async fn top_attributions_orders_urls_by_commenters() {
         top[spammed_at].0.title, "Latest title",
         "described as its latest post describes it",
     );
+}
+
+#[tokio::test]
+async fn top_attributions_by_votes_orders_urls_by_net_votes() {
+    let liked = format!("https://example.com/{}", random_string());
+    let unvoted = format!("https://example.com/{}", random_string());
+    let disliked = format!("https://example.com/{}", random_string());
+
+    // Most liked is posted first, so decay works against the expected order.
+    let now = current_timestamp();
+    let mut author = TestClient::new().await;
+    author.post(post_about(&liked, "Liked", "one"), now + 1);
+    author.post(post_about(&unvoted, "Unvoted", "two"), now + 2);
+    author.post(post_about(&disliked, "Disliked", "three"), now + 3);
+    author.thumbs_down_to(&disliked, now + 4);
+    author.thumbs_up_to(&liked, now + 5);
+    author.submit_events().await;
+    // `liked` ends up with 3 upvotes and 1 downvote.
+    for n in 0..2 {
+        let mut voter = TestClient::new().await;
+        if n == 0 {
+            voter.thumbs_up_to(&liked, now + 6);
+        } else {
+            voter.thumbs_down_to(&liked, now + 6);
+        }
+        voter.submit_events().await;
+    }
+    let mut voter = TestClient::new().await;
+    voter.thumbs_up_to(&liked, now + 7);
+    voter.submit_events().await;
+
+    // Wait for the stats worker to count the votes.
+    for _ in 0..100 {
+        let (liked, disliked) =
+            (attributed_to_stats(&liked), attributed_to_stats(&disliked));
+        let (liked, disliked) = (liked.await, disliked.await);
+        if (liked.upvote_count, liked.downvote_count) == (3, 1)
+            && disliked.downvote_count == 1
+        {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+
+    // Other tests post too, so walk every page.
+    let mut seen = Vec::new();
+    let mut page_params = PageParams {
+        limit: Some(100),
+        ..Default::default()
+    };
+    for _ in 0..200 {
+        let (items, page_info) = attributed_to_feed(
+            SortAttributedToBy::TopVotes,
+            page_params.clone(),
+        )
+        .await;
+        seen.extend(items.into_iter().map(|(link, _)| link.url));
+        if !page_info.has_next_page {
+            break;
+        }
+        page_params.forward_token = Some(page_info.end_cursor);
+    }
+
+    let position = |url: &str| {
+        seen.iter()
+            .position(|seen| seen == url)
+            .unwrap_or_else(|| panic!("{url} is not in the feed"))
+    };
+    assert!(
+        position(&liked) < position(&unvoted),
+        "more upvotes than downvotes should come before no votes",
+    );
+    assert!(
+        position(&unvoted) < position(&disliked),
+        "no votes should come before more downvotes than upvotes",
+    );
+}
+
+#[tokio::test]
+async fn top_attributions_by_votes_pages_in_order() {
+    let urls: Vec<String> = (0..3)
+        .map(|_| format!("https://example.com/{}", random_string()))
+        .collect();
+
+    let now = current_timestamp();
+    let mut author = TestClient::new().await;
+    for (n, url) in urls.iter().enumerate() {
+        author.post(post_about(url, "Title", "text"), now + 1 + n as u64);
+    }
+    author.submit_events().await;
+    // `urls[0]` gets 3 upvotes, `urls[1]` 2 and `urls[2]` 1.
+    for voters in 0..3 {
+        let mut voter = TestClient::new().await;
+        for url in &urls[..urls.len() - voters] {
+            voter.thumbs_up_to(url, now + 4);
+        }
+        voter.submit_events().await;
+    }
+
+    // Wait for the stats worker to count the votes.
+    for _ in 0..100 {
+        let mut counts = Vec::new();
+        for url in &urls {
+            counts.push(attributed_to_stats(url).await.upvote_count);
+        }
+        if counts == [3, 2, 1] {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+
+    // One target per page, until ours have all been seen.
+    let mut seen = Vec::new();
+    let mut page_params = PageParams {
+        limit: Some(1),
+        ..Default::default()
+    };
+    for _ in 0..500 {
+        let (items, page_info) = attributed_to_feed(
+            SortAttributedToBy::TopVotes,
+            page_params.clone(),
+        )
+        .await;
+        assert!(items.len() <= 1, "pages hold at most `limit` targets");
+        seen.extend(items.into_iter().map(|(link, _)| link.url));
+        if urls.iter().all(|url| seen.contains(url)) || !page_info.has_next_page
+        {
+            break;
+        }
+        page_params.forward_token = Some(page_info.end_cursor);
+    }
+
+    let ours: Vec<&String> =
+        seen.iter().filter(|url| urls.contains(url)).collect();
+    assert_eq!(ours, urls.iter().collect::<Vec<_>>());
 }
 
 #[tokio::test]
@@ -1108,6 +1250,25 @@ async fn identity_feed_include_reply_to_identity() {
     );
 }
 
+pub(crate) async fn identity_feed(
+    identity: String,
+    expected_events: &[ExpectEvent<'_>],
+    expected_hints: Vec<ExpectHint>,
+) {
+    let response = connect_feeds()
+        .await
+        .get_identity_feed(GetIdentityFeedRequest {
+            identity,
+            page_params: None,
+            omit_labels: Vec::new(),
+        })
+        .await
+        .expect("failed to call get_identity_feed")
+        .into_inner();
+    expect_events(&response.event_bundles, expected_events);
+    expect_hints(&response.event_hints, expected_hints);
+}
+
 #[tokio::test]
 async fn thread_no_labels_returns_post() {
     let mut event = connect_event_sync().await;
@@ -1352,6 +1513,26 @@ async fn thread_omit_labels_not_matching_keeps_post() {
         .expect(
             "Labels event should still be present in event_hints for non-matching omit",
         );
+}
+
+pub(crate) async fn post_thread(
+    post_key: EventKey,
+    expected_events: &[ExpectEvent<'_>],
+    expected_hints: Vec<ExpectHint>,
+) {
+    let response = connect_feeds()
+        .await
+        .get_post_thread(GetPostThreadRequest {
+            event_key: Some(post_key),
+            limit: 0,
+            omit_labels: Vec::new(),
+        })
+        .await
+        .expect("failed to call get_post_thread")
+        .into_inner();
+
+    expect_events(&response.thread, expected_events);
+    expect_hints(&response.event_hints, expected_hints);
 }
 
 #[tokio::test]
@@ -1974,7 +2155,7 @@ async fn following_feed_pagination() {
     assert!(!page_info.as_ref().unwrap().has_previous_page);
 }
 
-async fn following_feed(for_identity: &str, expected: &[EventKey]) {
+pub(crate) async fn following_feed(for_identity: &str, expected: &[EventKey]) {
     eprintln!("for_identity: {for_identity:?}");
     let request = async {
         let mut feeds = connect_feeds().await;
@@ -2397,7 +2578,10 @@ async fn recommended_feed_includes_metadata() {
     );
 }
 
-async fn recommended_feed(for_identity: &str, expected: &[EventKey]) {
+pub(crate) async fn recommended_feed(
+    for_identity: &str,
+    expected: &[EventKey],
+) {
     eprintln!("for_identity: {for_identity:?}");
     let request = async {
         let mut feeds = connect_feeds().await;

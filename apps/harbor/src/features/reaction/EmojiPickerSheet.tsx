@@ -44,11 +44,10 @@ const CATEGORY_BUTTON_COUNT = emojiCategories.length + 0.5;
  * Emoji picker sheet with a search input, a category rail and a scrollable
  * grid, using `FlashList` over the emoji set from `pickerEmojis`. While a
  * search query is entered the rail is hidden and the grid shows the matches.
- * Mounted once at the root; opened per post via `useEmojiPickerStore`.
  */
 export function EmojiPickerSheet() {
   const { theme } = useTheme();
-  const client = usePolycentric();
+  const { actor } = usePolycentric();
   const post = useEmojiPickerStore((state) => state.post);
   const open = useEmojiPickerStore((state) => state.open);
   const close = useEmojiPickerStore((state) => state.close);
@@ -115,9 +114,9 @@ export function EmojiPickerSheet() {
   const onSelect = useCallback(
     (emoji: string) => {
       close();
-      if (post) toggleReaction(client, post, emoji);
+      if (post && actor) toggleReaction(actor, post, emoji);
     },
-    [close, post, toggleReaction, client],
+    [close, post, toggleReaction, actor],
   );
 
   const renderItem = useCallback(

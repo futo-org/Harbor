@@ -1,15 +1,26 @@
-use ::entity::{ban, content, event, identity_audit_log, moderator};
+use std::collections::HashSet;
+use std::time::Duration;
+
+use ::entity::{
+    ban, content, content_identity, event, event_proof, identity_audit_log,
+    identity_document, moderator,
+};
+use polycentric_common::merkle;
 use polycentric_common::models::collections;
+use prost::Message;
+use sea_orm::sea_query::{Expr, SelectStatement};
 use sea_orm::*;
 
 use crate::data::EventWithContentRow;
-use crate::db::{Connection, DbTx};
+use crate::db::{AdvisoryLock, Connection, DbTx, interval};
 use crate::service::events::TargetEventKey;
 use crate::service::feeds::repository::content_join;
 use crate::service::identity::chain;
 use crate::service::proto::{ContentDigest, Identity, PublicKey};
 
 const IDENTITY_COLLECTION: i16 = collections::IDENTITY as i16;
+/// Events read, and proofs written, per query when rebuilding proofs.
+const EVENT_PAGE: u64 = 1000;
 
 #[derive(Debug, Clone)]
 pub struct AuthorizedKey {
@@ -56,20 +67,64 @@ impl Query {
         Ok(keys)
     }
 
-    /// Fetch an identity's IDENTITY-collection events and return its
-    /// validated chain head, or `None` when no valid genesis exists. The
-    /// chain walk itself is the pure `chain::validated_chain_head`.
+    /// The identity's latest valid document, read from `identity_document`.
     #[tracing::instrument(skip_all)]
     pub async fn latest_valid_identity_content<C: Connection>(
         db: &mut C,
         identity: &str,
     ) -> Result<Option<Identity>, DbErr> {
-        let rows = Self::list_identity_events_for_identities(
-            db,
-            vec![identity.to_string()],
-        )
-        .await?;
-        Ok(chain::validated_chain_head(identity, &rows))
+        let head: RelationDef =
+            identity_document::Entity::belongs_to(event::Entity)
+                .from(identity_document::Column::EventId)
+                .to(event::Column::Id)
+                .into();
+        let document: RelationDef =
+            content::Entity::belongs_to(content_identity::Entity)
+                .from(content::Column::Id)
+                .to(content_identity::Column::ContentId)
+                .into();
+        let row = identity_document::Entity::find_by_id(identity)
+            .select_also(content_identity::Entity)
+            .join(JoinType::InnerJoin, head)
+            .join(JoinType::InnerJoin, content_join())
+            .join(JoinType::InnerJoin, document)
+            .one(db)
+            .await?;
+        let Some((_, Some(content))) = row else {
+            return Ok(None);
+        };
+        Identity::decode(content.identity_bytes.as_slice())
+            .map(Some)
+            .map_err(|err| {
+                DbErr::Custom(format!("undecodable identity document: {err}"))
+            })
+    }
+
+    /// Whether a proof is stored for the event with `signature`.
+    #[tracing::instrument(skip_all)]
+    pub async fn has_event_proof<C: Connection>(
+        db: &mut C,
+        signature: &[u8],
+    ) -> Result<bool, DbErr> {
+        event_proof::Entity::find()
+            .filter(event_proof::Column::Signature.eq(signature))
+            .exists(db)
+            .await
+    }
+
+    /// Stored proofs for the events with `signatures`.
+    #[tracing::instrument(skip_all)]
+    pub async fn event_proofs<C: Connection>(
+        db: &mut C,
+        signatures: Vec<Vec<u8>>,
+    ) -> Result<Vec<event_proof::Model>, DbErr> {
+        if signatures.is_empty() {
+            return Ok(Vec::new());
+        }
+        event_proof::Entity::find()
+            .filter(event_proof::Column::Signature.is_in(signatures))
+            .all(db)
+            .await
     }
 
     /// True when `public_key` is a rotation key on the latest identity state.
@@ -211,6 +266,66 @@ impl Query {
             .all(db)
             .await
     }
+
+    /// Returns identities that have data that needs to be pruned.
+    #[tracing::instrument(skip_all)]
+    pub async fn identities_to_be_pruned<C: Connection>(
+        db: &mut C,
+        grace_period: Duration,
+    ) -> Result<Vec<String>, DbErr> {
+        let mut query = SelectStatement::new();
+        query
+            .expr(Expr::col(
+                identity_audit_log::Column::Identity.as_column_ref(),
+            ))
+            .from(identity_audit_log::Entity)
+            // Only deleted action.
+            .and_where(
+                Expr::col(identity_audit_log::Column::Action.as_column_ref())
+                    .eq(Expr::Constant(
+                        identity_audit_log::Action::Deleted.into(),
+                    )),
+            )
+            // Grace period has passed.
+            .and_where(
+                Expr::col(
+                    identity_audit_log::Column::Timestamp.as_column_ref(),
+                )
+                .lte(Expr::current_timestamp().sub(interval(grace_period))),
+            )
+            // Data hasn't been removed later.
+            .and_where(Expr::not_exists({
+                let mut q = SelectStatement::new();
+                const DATA_REMOVED_AUDIT_LOG: &str = "data_removed_audit_log";
+                q.expr(Expr::Constant(true.into()))
+                    .from_as(identity_audit_log::Entity, DATA_REMOVED_AUDIT_LOG)
+                    .and_where(
+                        Expr::col((
+                            DATA_REMOVED_AUDIT_LOG,
+                            identity_audit_log::Column::Action,
+                        ))
+                        .eq(Expr::Constant(
+                            identity_audit_log::Action::DataRemoved.into(),
+                        )),
+                    )
+                    .and_where(
+                        Expr::col((
+                            DATA_REMOVED_AUDIT_LOG,
+                            identity_audit_log::Column::Identity,
+                        ))
+                        .eq(Expr::col(
+                            identity_audit_log::Column::Identity
+                                .as_column_ref(),
+                        )),
+                    );
+                q
+            }));
+        db.query_all(&query)
+            .await?
+            .into_iter()
+            .map(|row| row.try_get_by(0))
+            .collect()
+    }
 }
 
 pub struct Mutation;
@@ -267,12 +382,16 @@ impl Mutation {
         // Collect the events and content we're going to delete this batch.
         let res = db
             .execute_raw(Statement::from_sql_and_values(
-                DbBackend::Postgres,
-                "CREATE TEMP TABLE erase_events ON COMMIT DROP AS
-                 SELECT id
-                 FROM events
-                 WHERE events.identity = $1
-                 LIMIT $2",
+                DbBackend::Postgres, "
+                CREATE TEMP TABLE erase_events ON COMMIT DROP AS (
+                  SELECT *
+                  FROM (
+                    SELECT id FROM events WHERE events.identity = $1
+                    UNION ALL
+                    SELECT id FROM deleted_event WHERE deleted_event.identity = $1
+                  )
+                  LIMIT $2
+                )",
                 [identity.into(), limit.into()],
             ))
             .await?;
@@ -356,12 +475,121 @@ impl Mutation {
         Ok(())
     }
 
-    /// Moves all events of `identity` to the [`deleted_event`] table.
+    /// Rebuilds the identity's document and its revoked keys' event proofs.
     #[tracing::instrument(skip_all)]
-    pub async fn delete_identity<C: Connection>(
-        db: &mut C,
+    pub async fn rebuild_identity_document(
+        db: &mut DbTx<'_>,
         identity: &str,
     ) -> Result<(), DbErr> {
+        Self::delete_identity_document(db, identity).await?;
+
+        let rows = Query::list_identity_events_for_identities(
+            db,
+            vec![identity.to_string()],
+        )
+        .await?;
+        let Some((event_id, document)) =
+            chain::validated_chain_head(identity, &rows)
+        else {
+            return Ok(());
+        };
+        identity_document::Entity::insert(identity_document::ActiveModel {
+            identity: ActiveValue::Set(identity.to_string()),
+            event_id: ActiveValue::Set(event_id),
+        })
+        .exec_without_returning(db)
+        .await?;
+
+        let collections: HashSet<i32> = document
+            .revocation_bounds
+            .iter()
+            .flat_map(|bound| &bound.targets)
+            .map(|target| target.collection)
+            .collect();
+        for collection in collections {
+            // Page through the collection, keeping only what the tree needs.
+            let mut ids = Vec::new();
+            let mut after = 0;
+            let mut events = Vec::new();
+            loop {
+                let page = event::Entity::find()
+                    .filter(event::Column::Collection.eq(collection as i16))
+                    .filter(event::Column::Identity.eq(identity))
+                    .filter(event::Column::Id.gt(after))
+                    .order_by_asc(event::Column::Id)
+                    .limit(EVENT_PAGE)
+                    .all(db)
+                    .await?;
+                let Some(last) = page.last() else {
+                    break;
+                };
+                after = last.id;
+                for event in page {
+                    // Events that do not decode are not leaves.
+                    let Some(order) = merkle::canonical_key(
+                        &event.event_bytes,
+                        &event.signature,
+                    ) else {
+                        continue;
+                    };
+                    let signer = PublicKey {
+                        key_type: event.public_key_type as i32,
+                        key: event.public_key,
+                    };
+                    ids.push(event.id);
+                    events.push((signer, order));
+                }
+            }
+            let proofs: Vec<_> =
+                merkle::revocation_proofs(&document, collection, &events)
+                    .into_iter()
+                    .map(|(event, proof)| event_proof::ActiveModel {
+                        event_id: ActiveValue::Set(ids[event]),
+                        identity: ActiveValue::Set(identity.to_string()),
+                        signature: ActiveValue::Set(events[event].1.2.clone()),
+                        target_signature: ActiveValue::Set(
+                            proof.target_signature,
+                        ),
+                        leaf_index: ActiveValue::Set(proof.leaf_index as i64),
+                        audit_path: ActiveValue::Set(proof.audit_path.concat()),
+                    })
+                    .collect();
+            for chunk in proofs.chunks(EVENT_PAGE as usize) {
+                event_proof::Entity::insert_many(chunk.to_vec())
+                    .exec_without_returning(db)
+                    .await?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Deletes the identity's document and event proofs. Holds the
+    /// identity's document lock until the transaction ends.
+    #[tracing::instrument(skip_all)]
+    pub async fn delete_identity_document(
+        db: &mut DbTx<'_>,
+        identity: &str,
+    ) -> Result<(), DbErr> {
+        AdvisoryLock::identity_document(identity).lock(db).await?;
+        event_proof::Entity::delete_many()
+            .filter(event_proof::Column::Identity.eq(identity))
+            .exec(db)
+            .await?;
+        identity_document::Entity::delete_by_id(identity)
+            .exec(db)
+            .await?;
+        Ok(())
+    }
+
+    /// Moves all events of `identity` to the [`deleted_event`] table and
+    /// deletes its document and event proofs.
+    #[tracing::instrument(skip_all)]
+    pub async fn delete_identity(
+        db: &mut DbTx<'_>,
+        identity: &str,
+    ) -> Result<(), DbErr> {
+        Self::delete_identity_document(db, identity).await?;
+
         // NOTE: SeaORM's `InsertStatement` type at the time of writing doesn't
         // support getting the columns from a delete statement, only from a
         // select one, so this has to be written manually.
@@ -394,14 +622,29 @@ impl Mutation {
         db: &mut C,
         identity: String,
         action: identity_audit_log::Action,
-        caller_identity: Option<String>,
-        caller_public_key: Option<String>,
+        by: PerformedBy,
     ) -> Result<(), DbErr> {
-        debug_assert!(caller_identity.is_some() || caller_public_key.is_some());
+        let (by, caller_identity, caller_public_key) = match by {
+            PerformedBy::System => {
+                (identity_audit_log::PerformedBy::System, None, None)
+            }
+            PerformedBy::AdminCli => {
+                (identity_audit_log::PerformedBy::AdminCli, None, None)
+            }
+            PerformedBy::Identity {
+                identity,
+                public_key,
+            } => (
+                identity_audit_log::PerformedBy::Identity,
+                Some(identity),
+                Some(public_key),
+            ),
+        };
         let model = identity_audit_log::ActiveModel {
             id: ActiveValue::NotSet,
             identity: ActiveValue::Set(identity),
             action: ActiveValue::Set(action),
+            by: ActiveValue::Set(by),
             by_identity: ActiveValue::Set(caller_identity),
             by_public_key: ActiveValue::Set(caller_public_key),
             timestamp: ActiveValue::NotSet,
@@ -413,6 +656,16 @@ impl Mutation {
     }
 }
 
+/// See [`identity_audit_log::PerformedBy`].
+pub(crate) enum PerformedBy {
+    System,
+    AdminCli,
+    Identity {
+        identity: String,
+        public_key: String,
+    },
+}
+
 /// Deletes the events listed in the `erase_events` temp table, the cache
 /// rows and tallies derived from them, and the content only they used.
 #[tracing::instrument(skip_all)]
@@ -421,9 +674,16 @@ async fn erase_collected(db: &mut DbTx<'_>) -> Result<ErasedBatch, DbErr> {
         "CREATE TEMP TABLE erase_content ON COMMIT DROP AS
          SELECT DISTINCT content.id
          FROM erase_events
-         INNER JOIN events ON events.id = erase_events.id
-         INNER JOIN content ON events.content_digest_type = content.digest_type
-           AND events.content_digest_bytes = content.digest_bytes",
+         LEFT JOIN events ON events.id = erase_events.id
+         LEFT JOIN deleted_event ON deleted_event.id = erase_events.id
+         INNER JOIN content ON
+           (
+               events.content_digest_type = content.digest_type
+               AND events.content_digest_bytes = content.digest_bytes
+           ) OR (
+               deleted_event.content_digest_type = content.digest_type
+               AND deleted_event.content_digest_bytes = content.digest_bytes
+           )",
     )
     .await?;
     db.execute_unprepared("ANALYZE erase_events; ANALYZE erase_content")
@@ -551,8 +811,12 @@ async fn erase_collected(db: &mut DbTx<'_>) -> Result<ErasedBatch, DbErr> {
     .await?;
 
     // Actually delete the events.
-    let events = db
+    let mut events = db
         .execute_unprepared("DELETE FROM events USING erase_events WHERE events.id = erase_events.id")
+        .await?
+        .rows_affected();
+    events += db
+        .execute_unprepared("DELETE FROM deleted_event USING erase_events WHERE deleted_event.id = erase_events.id")
         .await?
         .rows_affected();
 
@@ -560,10 +824,20 @@ async fn erase_collected(db: &mut DbTx<'_>) -> Result<ErasedBatch, DbErr> {
     // above.
     db.execute_unprepared(
         "DELETE FROM erase_content
-             USING content, events
-             WHERE content.id = erase_content.id
-               AND events.content_digest_type = content.digest_type
-               AND events.content_digest_bytes = content.digest_bytes",
+        USING content
+        WHERE content.id = erase_content.id AND (
+          EXISTS (
+            SELECT TRUE
+            FROM events
+            WHERE events.content_digest_type = content.digest_type
+              AND events.content_digest_bytes = content.digest_bytes
+          ) OR EXISTS (
+            SELECT TRUE
+            FROM deleted_event
+            WHERE deleted_event.content_digest_type = content.digest_type
+              AND deleted_event.content_digest_bytes = content.digest_bytes
+          )
+        )",
     )
     .await?;
     let (content, blobs) = delete_content_rows(db).await?;
@@ -607,21 +881,35 @@ const CACHE_EVENT_ID_COLUMNS: &[(&str, &str)] = &[
     ("quote", "event_id"),
     ("reply", "event_id"),
     ("profile", "event_id"),
+    ("event_proof", "event_id"),
+    ("calendar_event_rsvp", "event_id"),
+    ("calendar_event_rsvp", "on_event"),
 ];
 
 /// Cache tables and the columns in them that hold identities.
 const CACHE_EVENT_IDENTITY_COLUMNS: &[(&str, &str)] = &[
     ("notification", "from_identity"),
     ("notification", "to_identity"),
+    ("notification_read_marker", "identity"),
     ("moderator", "identity"),
     ("pairing_session", "issuer_identity"),
     ("pairing_session_claimer", "issuer_identity"),
+    ("follow", "followee"),
+    // NOTE: not including the ban or identity_audit_log tables here, we want to
+    // keep that.
+    // NOTE: for the profile, quote, reaction, reply and repost table the rows
+    // are deleted using the event id. This also true for identities in the
+    // follower column of the follow table, but not for the followee column
+    // (hence it's included above).
 ];
 
-const CONTENT_CHILD_TABLES: [&str; 17] = [
+const CONTENT_CHILD_TABLES: [&str; 20] = [
     "content_attributed_to_reaction",
     "content_blob",
     "content_block",
+    "content_calendar_event",
+    "content_calendar_event_host",
+    "content_calendar_event_rsvp",
     "content_delete",
     "content_follow",
     "content_identity",
@@ -674,7 +962,7 @@ async fn delete_content_rows(
     }
     let content = db
         .execute_unprepared(
-            "DELETE FROM content c USING erase_content x WHERE c.id = x.id",
+            "DELETE FROM content WHERE id IN (SELECT id FROM erase_content)",
         )
         .await?
         .rows_affected();

@@ -1,8 +1,9 @@
 import {
   COLLECTION,
   v2,
+  type PolycentricActor,
   type PolycentricClient,
-} from '@polycentric/react-native';
+} from '@polycentric/react-native-sdk';
 import {
   decodeBundle,
   type DecodedBundle,
@@ -14,8 +15,8 @@ import { create } from 'zustand';
 type FollowsState = {
   follows: Map<string, boolean>;
   isFollowing: (identity: string) => boolean;
-  addFollow: (client: PolycentricClient, identity: string) => Promise<void>;
-  removeFollow: (client: PolycentricClient, identity: string) => Promise<void>;
+  addFollow: (actor: PolycentricActor, identity: string) => Promise<void>;
+  removeFollow: (actor: PolycentricActor, identity: string) => Promise<void>;
   refresh: (client: PolycentricClient) => Promise<void>;
 };
 
@@ -27,8 +28,8 @@ const useFollows = create<FollowsState>((set, get) => ({
   /**
    * Creates the Follow event and syncs
    */
-  async addFollow(client, identity) {
-    const self = client.activeIdentityKey ?? '';
+  async addFollow(actor, identity) {
+    const self = actor.identity;
     const follows = get().follows;
 
     const content = v2.Content.create({
@@ -40,7 +41,7 @@ const useFollows = create<FollowsState>((set, get) => ({
 
     // Create local event and immediately apply the new follow state
     try {
-      await client.createEvent({ collection: COLLECTION.GRAPH, content });
+      await actor.createEvent({ collection: COLLECTION.GRAPH, content });
       set({ follows: new Map(follows).set(identity, true) });
     } catch (err) {
       console.error(err);
@@ -49,8 +50,8 @@ const useFollows = create<FollowsState>((set, get) => ({
 
     // Sync to remotes and invalidate following feed
     try {
-      await client.sync();
-      invalidateQuery(client, feedQueryKeys.following(self));
+      await actor.sync();
+      invalidateQuery(actor.client, feedQueryKeys.following(self));
     } catch (err) {
       console.error(err);
     }
@@ -58,11 +59,10 @@ const useFollows = create<FollowsState>((set, get) => ({
   /**
    * Creates a Delete event for the last know Follow event and sync
    */
-  async removeFollow(client, identity) {
-    const self = client.activeIdentityKey;
-    if (!self) return;
+  async removeFollow(actor, identity) {
+    const self = actor.identity;
 
-    const bundles = client.listValidEvents(self, COLLECTION.GRAPH);
+    const bundles = actor.client.listValidEvents(self, COLLECTION.GRAPH);
 
     // Tombstone every active Follow event this identity wrote that targets
     // `identity`. A single identity may have multiple follow events across
@@ -84,7 +84,7 @@ const useFollows = create<FollowsState>((set, get) => ({
             delete: { eventKey: event.key },
           },
         });
-        await client.createEvent({
+        await actor.createEvent({
           collection: COLLECTION.GRAPH,
           content: deleteContent,
         });
@@ -102,8 +102,8 @@ const useFollows = create<FollowsState>((set, get) => ({
 
     // Sync to remotes and invalidate following feed
     try {
-      await client.sync();
-      invalidateQuery(client, feedQueryKeys.following(self));
+      await actor.sync();
+      invalidateQuery(actor.client, feedQueryKeys.following(self));
     } catch (err) {
       console.error(err);
     }
@@ -112,7 +112,7 @@ const useFollows = create<FollowsState>((set, get) => ({
    * Returns the synced and valid (post tombstoned) Follow events
    */
   async refresh(client) {
-    const identity = client.activeIdentityKey;
+    const identity = client.currentActor?.identity;
     if (!identity) return;
 
     const bundles = client.listValidEvents(identity, COLLECTION.GRAPH);

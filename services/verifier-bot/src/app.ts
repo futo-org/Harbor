@@ -20,6 +20,7 @@ import {
   routeLabels,
 } from './metrics.js';
 import { platforms } from './platforms/platforms.js';
+import { ensureProfile } from './profile.js';
 import {
   decodeObject,
   handleBinaryOrJson,
@@ -28,13 +29,8 @@ import {
 } from './utility.js';
 import { OAuthVerifier, TextVerifier } from './verifier.js';
 
-import {
-  COLLECTION,
-  type PolycentricClient,
-  SyncStrategy,
-  v2,
-} from '@polycentric/js-core';
-import { createPolycentricNodeClient } from '@polycentric/js-node';
+import type { PolycentricActor } from '@polycentric/js-sdk';
+import { createPolycentricNodeClient } from '@polycentric/node-sdk';
 
 const oauthSecrets = new Map<
   string,
@@ -104,7 +100,7 @@ function retrieveOAuthRedirect(key: string | undefined): string | undefined {
   return undefined;
 }
 
-async function loadClient(): Promise<PolycentricClient> {
+async function loadActor(): Promise<PolycentricActor> {
   // Comma-delimited list of servers.
   const servers = (
     process.env.HARBOR_VERIFIER_BOT_SERVERS || 'https://east.polycentric.dev'
@@ -127,62 +123,34 @@ async function loadClient(): Promise<PolycentricClient> {
     seedServers: servers,
   });
 
-  // First run: no identity yet — create and sync one.
-  if (!client.activeIdentityKey) {
+  let actor: PolycentricActor;
+
+  if (client.currentActor) {
+    actor = client.currentActor;
+  } else {
+    // First run: no identity yet — create and sync one.
     console.log('Creating new bot identity');
-    await createIdentity(client);
+    actor = await createIdentity(client);
   }
 
   try {
-    await client.sync();
+    await actor.sync();
   } catch (e) {
     console.warn('Initial sync failed:', e);
   }
 
-  return client;
-}
-
-/** Publish the bot's profile (name shown next to its verifications) once. */
-async function ensureProfile(client: PolycentricClient): Promise<void> {
-  if (!client.activeIdentityKey) return;
-  try {
-    const existing = await client.listEvents({
-      identity: client.activeIdentityKey,
-      collection: COLLECTION.PROFILE,
-    });
-    if (existing.length > 0) return;
-
-    const content = v2.Content.create({
-      contentBody: {
-        oneofKind: 'profileUpdate',
-        profileUpdate: {
-          name: process.env.HARBOR_VERIFIER_BOT_PROFILE_NAME || 'Verifier',
-          description:
-            process.env.HARBOR_VERIFIER_BOT_PROFILE_DESCRIPTION ||
-            'Automated verifier of platform claims.',
-        },
-      },
-    });
-    await client.createEvent({ collection: COLLECTION.PROFILE, content });
-    await client.sync(SyncStrategy.PARTIAL_PUSH);
-    console.log('Published bot profile');
-  } catch (e) {
-    // Non-fatal: verifying still works, the bot just shows unnamed.
-    console.warn('Failed to publish bot profile:', e);
-  }
+  return actor;
 }
 
 (async () => {
-  const client = await loadClient();
+  const actor = await loadActor();
   console.log(
-    `Identity loaded (identityKey: ${
-      client.activeIdentityKey
-    }, key: ${Buffer.from(
-      client.currentKeyPair?.publicKey.key ?? new Uint8Array(),
+    `Identity loaded (identityKey: ${actor.identity}, key: ${Buffer.from(
+      actor.keyPair.publicKey.key,
     ).toString('base64')})`,
   );
 
-  await ensureProfile(client);
+  await ensureProfile(actor);
 
   const app = express();
   app.use(express.json());
@@ -239,7 +207,7 @@ async function ensureProfile(client: PolycentricClient): Promise<void> {
   // need this to recognise (and trust) verifications produced by this bot.
   app.get('/identity', (_req, res) => {
     try {
-      res.status(200).json({ identity: client.activeIdentityKey });
+      res.status(200).json({ identity: actor.identity });
     } catch (e: unknown) {
       const requestId: string = new ObjectId().toString();
       console.error(`[500 ERROR] (${requestId}) GET /identity \n${String(e)}`);
@@ -390,7 +358,7 @@ async function ensureProfile(client: PolycentricClient): Promise<void> {
         handleBinaryOrJson,
         async (req, res) => {
           try {
-            const verifyResult = await verifier.requestVerify(client, req);
+            const verifyResult = await verifier.requestVerify(actor, req);
 
             const contentType = req.headers['content-type'];
             if (verifyResult.success) {

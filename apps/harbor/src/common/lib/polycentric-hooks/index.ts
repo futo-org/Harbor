@@ -18,6 +18,13 @@ export {
   type ProfileEditState,
 } from '../../../features/profile/hooks/useProfileEdit';
 
+// Images and other media
+export {
+  type MediaSource,
+  blobUrls,
+  proxiedImageUrls,
+} from './media';
+
 // Helpers
 export {
   decodeBundle,

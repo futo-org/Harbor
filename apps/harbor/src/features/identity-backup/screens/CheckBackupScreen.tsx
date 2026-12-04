@@ -1,5 +1,5 @@
 import { Button, Screen, ScreenHeader, Text } from '@/src/common/components';
-import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { Atoms, Spacing, useTheme } from '@/src/common/theme';
 import {
   decodeIdentityBackup,
@@ -10,12 +10,12 @@ import {
   type PickedBackupFile,
 } from '@/src/features/identity-backup/components/BackupFilePicker';
 import { BackupStatus } from '@/src/features/identity-backup/components/BackupStatus';
-import type { PolycentricClient } from '@polycentric/react-native';
+import type { PolycentricClient } from '@polycentric/react-native-sdk';
 import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { v2 } from '@polycentric/react-native';
+import type { v2 } from '@polycentric/react-native-sdk';
 
 /** State for the current stage in the check backup flow */
 type CheckState =
@@ -76,12 +76,12 @@ export default function CheckBackupScreen() {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
 
-  const { client, currentIdentity } = usePolycentricContext();
+  const { client, actor } = usePolycentric();
 
   const [state, setState] = useState<CheckState>({ stage: 'input' });
 
   const onPicked = (file: PickedBackupFile) => {
-    setState(checkBackup(client, currentIdentity?.identityKey, file.contents));
+    setState(checkBackup(client, actor?.identity, file.contents));
   };
 
   const stage = state.stage;

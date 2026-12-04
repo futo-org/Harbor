@@ -1,7 +1,7 @@
 import { Button, Text } from '@/src/common/components';
 import {
-  usePolycentric,
   usePolycentricContext,
+  usePolycentric,
 } from '@/src/common/lib/polycentric-hooks';
 import { Atoms } from '@/src/common/theme';
 import {
@@ -29,7 +29,7 @@ type RecoverState =
  * Sign in to an identity using a backup file.
  */
 export default function RecoverIdentityScreen() {
-  const client = usePolycentric();
+  const { client } = usePolycentric();
   const { refreshCurrentIdentity } = usePolycentricContext();
   const { to } = useOnboardingLinks();
 
@@ -60,7 +60,7 @@ export default function RecoverIdentityScreen() {
         'recovery',
       );
 
-      await client.loginManager.recoverIdentity(pendingLogin.keyPair, backup);
+      await client.loginManager.recoverIdentity(pendingLogin.actor, backup);
     } catch (err: unknown) {
       console.warn('Recovery failed:', err);
 

@@ -1,5 +1,5 @@
 # Stage 1: Base, Node
-FROM node:26-trixie-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS base
+FROM node:26-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 
@@ -7,8 +7,8 @@ ENV PATH="$PNPM_HOME:$PATH"
 FROM base AS build
 WORKDIR /app
 
-# CI populates packages/js-*/dist, packages/react-native/lib, and the
-# packages/rs-core-wasm wasm build from upstream artifacts and sets this
+# CI populates packages/js/{js-sdk,node-sdk,drivers/js-*}/dist, packages/js/react-native-sdk/lib, and the
+# packages/js/drivers/js-wasm wasm build from upstream artifacts and sets this
 # to skip the redundant `pnpm run build`. Local builds leave it unset
 # and fall through to a full workspace build.
 ARG SKIP_WORKSPACE_BUILD=
@@ -19,11 +19,14 @@ COPY patches patches
 COPY apps apps
 COPY packages packages
 COPY tools tools
+# js-sdk needs the following to generate the protobuf types
+COPY buf.yaml buf.gen.yaml ./
+COPY protos protos
 # --ignore-scripts: the only dependency allowed to run install scripts is
 # better-sqlite3 (see onlyBuiltDependencies), and it reaches this image only
-# through @polycentric/js-node, which polycentric-app does not depend on.
+# through @polycentric/node-sdk, which polycentric-app does not depend on.
 RUN pnpm install --frozen-lockfile --ignore-scripts
-RUN if [ -z "$SKIP_WORKSPACE_BUILD" ]; then pnpm run build; fi
+RUN if [ -z "$SKIP_WORKSPACE_BUILD" ]; then pnpm -C packages/js/js-sdk generate && pnpm run build; fi
 # Non symlinked packages and node_modules
 RUN pnpm --filter polycentric-app --prod --legacy deploy /deploy
 # Inlined by `expo export` (app.config.ts reads APP_VERSION). Declared after
@@ -41,6 +44,10 @@ FROM base AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=8080
+# server.js renders pages with the server the bundle was built for, unless
+# the container sets another
+ARG EXPO_PUBLIC_HARBOR_SEED_SERVERS
+ENV EXPO_PUBLIC_HARBOR_SEED_SERVERS=${EXPO_PUBLIC_HARBOR_SEED_SERVERS}
 
 COPY --from=build /deploy .
 

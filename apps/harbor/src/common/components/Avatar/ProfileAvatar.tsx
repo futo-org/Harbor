@@ -1,21 +1,26 @@
 import { type ComponentProps, useMemo } from 'react';
 import { Avatar, resolveAvatarSize, useAvatarSizeRequest } from './Avatar';
 import {
+  blobUrls,
   identiconUrl,
   pickImageVariant,
   usePolycentric,
 } from '../../lib/polycentric-hooks';
 import Icon from '@/src/common/components/Icon';
 import { useFallbackUri } from '@/src/common/components/Image';
+import { Routes } from '@/src/common/constants';
 import { Atoms } from '@/src/common/theme';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';
 import { useProfileModeration } from '@/src/features/profile/hooks/useProfileModeration';
 import { FollowingBadge } from '@/src/features/follow/FollowingBadge';
+import { Link } from 'expo-router';
 import { View } from 'react-native';
 
 type ProfileAvatarProps = {
   identityKey: string;
-} & Omit<ComponentProps<typeof Avatar>, 'source'>;
+  /** Links the avatar to the profile. */
+  linkToProfile?: boolean;
+} & Omit<ComponentProps<typeof Avatar>, 'source' | 'href' | 'role'>;
 
 /**
  * Following badge diameter for an avatar of `size` logical pixels. Capped so
@@ -34,17 +39,18 @@ function badgeSize(size: number) {
 export function ProfileAvatar({
   identityKey,
   size = 'md',
+  linkToProfile = false,
   ...rest
 }: ProfileAvatarProps) {
   const profile = useProfile(identityKey);
   const { obscured } = useProfileModeration(identityKey);
-  const client = usePolycentric();
+  const polycentric = usePolycentric();
   const { minPixels } = useAvatarSizeRequest(size, 0.1);
 
   const candidates = useMemo(() => {
     const variant = pickImageVariant(profile.avatar, minPixels);
     const blobUris = variant?.blob?.digest
-      ? client.blobUrls(variant.blob.digest)
+      ? blobUrls(polycentric, variant.blob.digest)
       : [];
     // Until the profile has resolved we don't know whether an avatar
     // exists, so render the empty circle
@@ -53,7 +59,7 @@ export function ProfileAvatar({
     // Leave size as default for identicons, so that we don't
     // spam requests as the user zooms in/out.
     return [...blobUris, identiconUrl(identityKey)];
-  }, [profile.avatar, profile.isLoading, client, identityKey, minPixels]);
+  }, [profile.avatar, profile.isLoading, polycentric, identityKey, minPixels]);
 
   const { uri, onError } = useFallbackUri(candidates);
 
@@ -63,17 +69,27 @@ export function ProfileAvatar({
   // inside the square's corner by r * (1 - 1/sqrt 2).
   const overhang = Math.round(badge / 2 - (pixels / 2) * (1 - Math.SQRT1_2));
 
+  const avatar = (
+    <Avatar
+      {...rest}
+      size={size}
+      // A warned profile shows the empty circle, not a blur.
+      source={uri && !obscured ? { uri } : undefined}
+      // The identity, not the URL
+      recyclingKey={identityKey}
+      onError={uri ? () => onError(uri) : undefined}
+    />
+  );
+
   return (
     <View style={{ width: pixels, height: pixels }}>
-      <Avatar
-        {...rest}
-        size={size}
-        // A warned profile shows the empty circle, not a blur.
-        source={uri && !obscured ? { uri } : undefined}
-        // The identity, not the URL
-        recyclingKey={identityKey}
-        onError={uri ? () => onError(uri) : undefined}
-      />
+      {linkToProfile ? (
+        <Link href={Routes.tabs.profile(identityKey)} asChild>
+          {avatar}
+        </Link>
+      ) : (
+        avatar
+      )}
       {obscured ? (
         <View
           pointerEvents="none"

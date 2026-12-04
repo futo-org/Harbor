@@ -1,13 +1,10 @@
-import {
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import {
   eventKeyId,
   getKeyFingerprint,
 } from '@/src/common/lib/polycentric-hooks/helpers';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
-import { COLLECTION, SyncStrategy, v2 } from '@polycentric/react-native';
+import { COLLECTION, SyncStrategy, v2 } from '@polycentric/react-native-sdk';
 import { useState } from 'react';
 import { useClaimCreateOptions } from '../claims/create/ClaimCreateContext';
 import { encodeFieldValue, serializeSchema } from '../utils/schemas';
@@ -23,8 +20,7 @@ export interface ClaimRef {
 }
 
 export default function useCreateClaim() {
-  const client = usePolycentric();
-  const { identityKey } = useCurrentIdentity();
+  const { client, requireActor } = usePolycentric();
   // When set, the fresh claim is targeted at this identity for verification.
   const { requestFrom } = useClaimCreateOptions();
 
@@ -36,14 +32,18 @@ export default function useCreateClaim() {
       schema,
       values,
       images = [],
+      alsoRequestFrom = [],
     }: {
       schema: v2.VerificationSchema;
       values: Record<string, string>;
       images?: v2.ImageSet[];
+      // More identities to request verification from, e.g. an event's hosts.
+      alsoRequestFrom?: string[];
     }): Promise<ClaimRef> => {
       if (isPending) {
         throw 'Already pending';
       }
+      const actor = requireActor();
       setPending(true);
 
       try {
@@ -66,34 +66,39 @@ export default function useCreateClaim() {
           },
         });
 
-        const { eventKey, signer } = await client.createEvent({
+        const { eventKey, signer } = await actor.createEvent({
           collection: COLLECTION.VERIFICATIONS,
           content,
         });
 
         try {
-          await client.sync(SyncStrategy.PARTIAL_PUSH);
+          await actor.sync(SyncStrategy.PARTIAL_PUSH);
         } catch (err) {
           console.error(err);
         }
 
         // The same sync below delivers both events.
-        if (requestFrom) {
-          await publishVerificationTarget(client, eventKey, [requestFrom]);
+        const targets = [
+          ...new Set([
+            ...(requestFrom ? [requestFrom] : []),
+            ...alsoRequestFrom,
+          ]),
+        ];
+
+        if (targets.length > 0) {
+          await publishVerificationTarget(actor, eventKey, targets);
         }
 
         // Delivery to servers is best-effort — the claim is already saved
         // locally and will be pushed on the next sync if this fails.
         try {
-          await client.sync(SyncStrategy.PARTIAL_PUSH);
+          await actor.sync(SyncStrategy.PARTIAL_PUSH);
         } catch (e) {
           console.warn('Failed to push claim to servers:', e);
         }
 
         // Refresh the creator's claim list so the new claim shows up.
-        if (identityKey) {
-          invalidateQuery(client, ['claims-list', identityKey]);
-        }
+        invalidateQuery(client, ['claims-list', actor.identity]);
 
         return {
           id: eventKeyId(eventKey),

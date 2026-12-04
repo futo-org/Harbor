@@ -1,4 +1,4 @@
-import { v2, type PolycentricClient } from '@polycentric/react-native';
+import { v2, type PolycentricActor } from '@polycentric/react-native-sdk';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { loadBoundedImage, type DecodedImageRef } from './loadBoundedImage';
 import { isWeb } from '@/src/common/util/platform';
@@ -103,33 +103,28 @@ export async function encodeImageVariants(
 
 /**
  * Encode an image from `uri` into variants (see `encodeImageVariants`), commit
- * every variant locally, then upload them all to the client's servers, and
+ * every variant locally, then upload them all to the actor's servers, and
  * return the assembled `ImageSet`. Runtime failures reject with
  * `ImageImportError` tagged with the failing stage.
  */
 export async function processAndUploadImage(
-  client: PolycentricClient,
+  actor: PolycentricActor,
   uri: string,
   options: ProcessAndUploadOptions = {},
 ): Promise<v2.ImageSet> {
-  const identity = client.activeIdentityKey;
-  if (!identity) {
-    throw new ImageImportError('persist', new Error('No active identity'));
-  }
-
   const variants = await encodeImageVariants(uri, options);
 
   await runStage('persist', () =>
     Promise.all(
       variants.map(({ digest, bytes }) =>
-        client.fileStore.put(identity, digest, bytes),
+        actor.client.fileStore.put(actor.identity, digest, bytes),
       ),
     ),
   );
 
   await runStage('upload', () =>
     Promise.all(
-      variants.map(({ blob, bytes }) => client.uploadBlob(blob, bytes)),
+      variants.map(({ blob, bytes }) => actor.uploadBlob(blob, bytes)),
     ),
   );
 

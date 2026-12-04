@@ -65,7 +65,7 @@ export async function oauthSignIn(
  * claim for the authenticated account, then have the server verify it.
  */
 export default function useOAuthVerifyPlatformClaim() {
-  const client = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const createClaim = useCreateClaim();
   const [isPending, setPending] = useState(false);
 
@@ -75,6 +75,7 @@ export default function useOAuthVerifyPlatformClaim() {
       if (isPending) {
         throw 'Already pending';
       }
+      const actor = requireActor();
       setPending(true);
       try {
         const { server, username, token } = await oauthSignIn(platform);
@@ -99,7 +100,7 @@ export default function useOAuthVerifyPlatformClaim() {
         // Verify needs the claim published; roll it back on failure so
         // retries don't pile up claims.
         try {
-          await publishVerifierBotTargets(client, ref.id);
+          await publishVerifierBotTargets(actor, ref.id);
           await verifierApi.requestOAuthVerify(
             server,
             platform.slug,
@@ -107,7 +108,7 @@ export default function useOAuthVerifyPlatformClaim() {
             token,
           );
         } catch (e) {
-          await deleteClaim(client, ref.id).catch(() => {});
+          await deleteClaim(actor, ref.id).catch(() => {});
           invalidateQuery(client, ['claims-list', ref.identity]);
           throw e;
         }

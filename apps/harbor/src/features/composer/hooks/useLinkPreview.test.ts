@@ -6,6 +6,7 @@ import { useLinkPreview, type UseLinkPreviewResult } from './useLinkPreview';
 // --- Mocks ----------------------------------------------------------------
 
 const mockClient = {
+  resolveServersFor: () => ['https://server.test'],
   urlInfo: jest.fn(async (url) => {
     switch (url) {
       case 'https://undefined.com':
@@ -48,7 +49,7 @@ const mockClient = {
 };
 
 jest.mock('@/src/common/lib/polycentric-hooks', () => ({
-  usePolycentric: () => mockClient,
+  usePolycentric: () => ({ client: mockClient, actor: null }),
 }));
 
 // Controllable per test; reset to enabled in beforeEach (previews on is the
@@ -62,7 +63,7 @@ jest.mock('@/src/common/link-previews', () => ({
   }),
 }));
 
-jest.mock('@polycentric/react-native', () => ({
+jest.mock('@polycentric/react-native-sdk', () => ({
   v2: {
     // Metadata + the url we requested; return it verbatim so tests can assert
     // on the resolved `url`.
@@ -141,7 +142,9 @@ describe('useLinkPreview', () => {
       link = await result.current.resolveLinkForPost();
     });
 
-    expect(mockClient.urlInfo).toHaveBeenCalledWith('https://example.com');
+    expect(mockClient.urlInfo).toHaveBeenCalledWith('https://example.com', [
+      'https://server.test',
+    ]);
     expect(link).toMatchObject({ url: 'https://example.com' });
   });
 
@@ -389,7 +392,9 @@ describe('useLinkPreview', () => {
           jest.advanceTimersByTime(1000);
         });
 
-        expect(mockClient.urlInfo).toHaveBeenCalledWith(test.url);
+        expect(mockClient.urlInfo).toHaveBeenCalledWith(test.url, [
+          'https://server.test',
+        ]);
         if (test.preview) {
           expect(result.current.linkPreview).not.toBeNull();
           expect(result.current.linkPreview?.title).toBe(test.title);

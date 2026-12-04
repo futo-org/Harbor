@@ -3,7 +3,6 @@ import Icon from '@/src/common/components/Icon';
 import { Sheet } from '@/src/common/components/sheet';
 import {
   publicKeyToString,
-  useCurrentIdentity,
   usePolycentric,
 } from '@/src/common/lib/polycentric-hooks';
 import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
@@ -18,12 +17,12 @@ import {
   FetchMode,
   IdentityManager,
   type v2,
-} from '@polycentric/react-native';
+} from '@polycentric/react-native-sdk';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { isWeb } from '@/src/common/util/platform';
-import EventInfoSheet from '@/src/features/core/event-info/EventInfoSheet';
+import { useEventInfoSheetStore } from '@/src/features/core/event-info/EventInfoSheet';
 import { useIdentityState } from './hooks/useIdentityState';
 
 type KeyEntry = {
@@ -34,15 +33,14 @@ type KeyEntry = {
 
 export function ProfileIdentitySheet({ identityKey }: { identityKey: string }) {
   const { theme } = useTheme();
-  const client = usePolycentric();
-  const { identityKey: selfKey } = useCurrentIdentity();
+  const { actor } = usePolycentric();
   const { state, isLoading } = useIdentityState(identityKey);
   const { servers: ownServers, addServer, isBusy } = useServerSettings();
   const { canRotate } = useCurrentAuthorization();
 
-  const isSelf = selfKey === identityKey;
-  const deviceKey = client.currentKeyPair?.publicKey;
-  const [showInfoSheet, setShowInfoSheet] = useState(false);
+  const isSelf = actor?.identity === identityKey;
+  const deviceKey = actor?.keyPair.publicKey;
+  const openEventInfoSheet = useEventInfoSheetStore((s) => s.openFor);
 
   const keys = useMemo<KeyEntry[]>(() => {
     if (!state) return [];
@@ -67,11 +65,6 @@ export function ProfileIdentitySheet({ identityKey }: { identityKey: string }) {
       <Sheet.Header
         title="Identity"
         onClose={() => router.canGoBack() && router.back()}
-      />
-      <EventInfoSheet
-        source={{ identity: identityKey, collection: COLLECTION.IDENTITY }}
-        open={showInfoSheet}
-        onClose={() => setShowInfoSheet(false)}
       />
       <Sheet.Content style={[Atoms.gap_xl]}>
         <View style={[Atoms.items_center, Atoms.gap_md, { paddingTop: 8 }]}>
@@ -100,7 +93,12 @@ export function ProfileIdentitySheet({ identityKey }: { identityKey: string }) {
             </Text>
             <CopyableValue value={identityKey} label="identity key" />
             <Pressable
-              onPress={() => setShowInfoSheet(true)}
+              onPress={() =>
+                openEventInfoSheet({
+                  identity: identityKey,
+                  collection: COLLECTION.IDENTITY,
+                })
+              }
               accessibilityRole="button"
               accessibilityLabel="Identity info"
               style={[
@@ -134,9 +132,7 @@ export function ProfileIdentitySheet({ identityKey }: { identityKey: string }) {
             {isLoading && keys.length === 0 ? (
               <ActivityIndicator style={Atoms.self_start} />
             ) : keys.length === 0 ? (
-              <Text variant="secondary" color="muted">
-                No identity document found
-              </Text>
+              <Text color="muted">No identity document found</Text>
             ) : (
               keys.map((entry) => (
                 <SigningKeyRow key={entry.id} entry={entry} isSelf={isSelf} />
@@ -152,9 +148,7 @@ export function ProfileIdentitySheet({ identityKey }: { identityKey: string }) {
           {isLoading && !state ? (
             <ActivityIndicator style={Atoms.self_start} />
           ) : servers.length === 0 ? (
-            <Text variant="secondary" color="muted">
-              No servers listed
-            </Text>
+            <Text color="muted">No servers listed</Text>
           ) : (
             servers.map((server) => {
               const shared = ownServers.includes(server);
@@ -224,7 +218,6 @@ function CopyableValue({ value, label }: { value: string; label: string }) {
   return (
     <View style={[Atoms.flex_row, Atoms.items_center, Atoms.gap_sm]}>
       <Text
-        variant="secondary"
         monospace
         style={[
           Atoms.flex_1,

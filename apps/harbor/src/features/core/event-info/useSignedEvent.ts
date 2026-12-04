@@ -1,6 +1,6 @@
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import { bytesToHex } from '@/src/common/lib/polycentric-hooks/helpers';
-import { v2 } from '@polycentric/react-native';
+import { type PolycentricClient, v2 } from '@polycentric/react-native-sdk';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** No sequence means the latest event. */
@@ -20,13 +20,16 @@ export type SignedEventResult = {
   refetch: () => Promise<v2.EventBundle | null>;
 };
 
-export function lookupQuery(lookup: EventLookup) {
+export function lookupQuery(client: PolycentricClient, lookup: EventLookup) {
+  const servers = client.resolveServersFor(client.currentActor);
+
   return {
     identity: lookup.identity,
     collection: lookup.collection,
     signedBy: lookup.signedBy ?? null,
     sequenceGt: lookup.sequence != null ? lookup.sequence - 1n : null,
     sequenceLt: lookup.sequence != null ? lookup.sequence + 1n : null,
+    queryOpts: { servers },
   };
 }
 
@@ -59,7 +62,7 @@ export function decodeEvent(
 const found = new Map<string, v2.EventBundle>();
 
 export function useSignedEvent(source: EventSource | null): SignedEventResult {
-  const client = usePolycentric();
+  const { client } = usePolycentric();
   const [fetched, setFetched] = useState<{
     key: string;
     bundle: v2.EventBundle | null;
@@ -75,7 +78,7 @@ export function useSignedEvent(source: EventSource | null): SignedEventResult {
   const fetch = useCallback(async () => {
     const params = lookupRef.current;
     if (!key || !params) return null;
-    const bundles = await client.listEvents(lookupQuery(params));
+    const bundles = await client.listEvents(lookupQuery(client, params));
     const bundle = pickEvent(bundles, params.sequence);
     if (bundle && params.sequence != null) found.set(key, bundle);
     return bundle;

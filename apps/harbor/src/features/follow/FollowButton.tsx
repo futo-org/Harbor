@@ -8,7 +8,7 @@ type FollowButtonProps = {
 };
 
 export default function FollowButton({ identity }: FollowButtonProps) {
-  const client = usePolycentric();
+  const { actor } = usePolycentric();
   const { isFollowing, addFollow, removeFollow } = useFollows();
 
   const following = isFollowing(identity);
@@ -21,10 +21,11 @@ export default function FollowButton({ identity }: FollowButtonProps) {
       icon={following ? 'personCheck' : 'personAdd'}
       onPress={() =>
         withIdentity(() => {
+          if (!actor) return;
           if (following) {
-            void removeFollow(client, identity);
+            void removeFollow(actor, identity);
           } else {
-            void addFollow(client, identity);
+            void addFollow(actor, identity);
           }
         })
       }

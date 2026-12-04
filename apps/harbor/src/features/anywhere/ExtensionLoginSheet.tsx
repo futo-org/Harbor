@@ -77,7 +77,7 @@ export function ExtensionLoginSheet() {
           <ProfileAvatar identityKey={identityKey} />
           <Username identity={identityKey} fontWeight="bold" />
         </View>
-        <Text variant="secondary" color="muted">
+        <Text color="muted">
           The Harbor Anywhere browser extension will be able to post and react
           as this identity.
         </Text>
@@ -148,7 +148,7 @@ function ExtensionPairing({
   return (
     <View style={[Atoms.items_center, Atoms.gap_lg]}>
       <EmojiFingerprint publicKey={claimer} bare />
-      <Text variant="secondary" style={Atoms.text_center}>
+      <Text style={Atoms.text_center}>
         Approve only if Harbor Anywhere shows the same emoji.
       </Text>
       <View style={[Atoms.flex_row, Atoms.gap_sm]}>

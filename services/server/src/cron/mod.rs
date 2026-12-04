@@ -4,46 +4,54 @@ use std::future::Future;
 use std::ops::ControlFlow;
 use std::time::Duration;
 
-use sea_orm::sea_query::{Expr, PgFunc, SelectStatement};
-use sea_orm::{DatabaseConnection, DbErr};
+use sea_orm::DatabaseConnection;
 use tokio::time::{MissedTickBehavior, interval, sleep};
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
-use crate::db::{Connection, DbTx};
 use crate::service::content::content_filestore::ContentFilestore;
 
 pub(crate) mod blob_index;
 pub(crate) mod blob_prune;
 mod gravity;
+pub(crate) mod identity_prune;
 
 /// Start all cron jobs.
 pub(crate) fn start_jobs(
     db: DatabaseConnection,
     filestore: ContentFilestore,
 ) -> Cron {
-    let cron = Cron {
-        tasks: TaskTracker::new(),
-        cancel: CancellationToken::new(),
-    };
-
+    let cron = Cron::new();
     gravity::update(&cron, db.clone());
-    blob_prune::start(&cron, db, filestore);
-
+    blob_prune::start(&cron, db.clone(), filestore.clone());
+    identity_prune::start(&cron, db, filestore);
     cron
 }
 
 /// Cron jobs.
+#[derive(Clone)]
 pub(crate) struct Cron {
     tasks: TaskTracker,
     cancel: CancellationToken,
 }
 
 impl Cron {
+    pub(crate) fn new() -> Cron {
+        Cron {
+            tasks: TaskTracker::new(),
+            cancel: CancellationToken::new(),
+        }
+    }
+
     /// Cancel all jobs and wait for all jobs to stop.
-    pub(crate) async fn wait(self) {
-        self.tasks.close();
+    pub(crate) async fn cancel_and_wait(self) {
         self.cancel.cancel();
+        self.close_and_wait().await;
+    }
+
+    /// Close the cron job for new jobs and wait for all existing jobs to stop.
+    pub(crate) async fn close_and_wait(self) {
+        self.tasks.close();
         self.tasks.wait().await;
     }
 
@@ -55,16 +63,14 @@ impl Cron {
     {
         let mut interval = interval(period);
         interval.set_missed_tick_behavior(MissedTickBehavior::Skip);
-        let cancel = self.cancel.clone();
-        self.tasks
-            .spawn(cancel.run_until_cancelled_owned(async move {
-                loop {
-                    interval.tick().await;
-                    if let ControlFlow::Break(()) = f().await {
-                        break;
-                    }
+        self.spawn(async move {
+            loop {
+                interval.tick().await;
+                if let ControlFlow::Break(()) = f().await {
+                    break;
                 }
-            }));
+            }
+        });
     }
 
     /// Run `f` then sleep for the returned duration and call `f` again.
@@ -73,68 +79,25 @@ impl Cron {
         F: FnMut() -> Fut + Send + 'static,
         Fut: Future<Output = ControlFlow<(), Duration>> + Send + 'static,
     {
+        self.spawn(async move {
+            loop {
+                let duration = match f().await {
+                    ControlFlow::Continue(duration) => duration,
+                    ControlFlow::Break(()) => break,
+                };
+                sleep(duration).await;
+            }
+        });
+    }
+
+    /// Spawn a future.
+    ///
+    /// Uses the task tracer and supports cancelation.
+    fn spawn<Fut>(&self, fut: Fut)
+    where
+        Fut: Future<Output = ()> + Send + 'static,
+    {
         let cancel = self.cancel.clone();
-        self.tasks
-            .spawn(cancel.run_until_cancelled_owned(async move {
-                loop {
-                    let duration = match f().await {
-                        ControlFlow::Continue(duration) => duration,
-                        ControlFlow::Break(()) => break,
-                    };
-                    sleep(duration).await;
-                }
-            }));
-    }
-}
-
-/// Postgres lock.
-struct AdvisoryLock(i64);
-
-const GRAVITY: i64 = 1 << 32;
-const BLOB_PRUNE: i64 = 2 << 32;
-
-impl AdvisoryLock {
-    pub(crate) const fn gravity() -> AdvisoryLock {
-        AdvisoryLock(GRAVITY)
-    }
-
-    pub(crate) fn blob_prune() -> AdvisoryLock {
-        AdvisoryLock(BLOB_PRUNE)
-    }
-
-    /// Lock the key and run `f`.
-    ///
-    /// In production/staging we run multiple instances of the server
-    /// simultaneously, this means the varios cron jobs are run concurrently.
-    /// For some jobs that's fine, but for others it's a problem or even just
-    /// wasteful.
-    ///
-    /// To prevent concurrent jobs doing the same things we use Postgres
-    /// advisory locks. We lock a key, and as long as all keys are created using
-    /// the same method, we can ensure that only a single job of the same kind
-    /// runs concurrently.
-    ///
-    /// However if other code, not this cron system, starts using advisory locks
-    /// we might have an issue with two unrelated components using the same
-    /// locks.
-    ///
-    /// We could use row level locking as well, but then we lock all out all
-    /// other users of the rows, which is not ideal for rows that are accessed a
-    /// lot (especially if it's not needed).
-    pub(crate) async fn try_lock(
-        self,
-        tx: &mut DbTx<'_>,
-    ) -> Result<bool, DbErr> {
-        let mut query = SelectStatement::new();
-        query.expr(PgFunc::try_advisory_lock(Expr::Constant(self.0.into())));
-        if tx
-            .query_one(&query)
-            .await?
-            .map_or(Ok(false), |r| r.try_get_by(0))?
-        {
-            Ok(true)
-        } else {
-            Ok(false)
-        }
+        self.tasks.spawn(cancel.run_until_cancelled_owned(fut));
     }
 }

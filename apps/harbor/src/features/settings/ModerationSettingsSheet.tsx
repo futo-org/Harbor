@@ -45,9 +45,7 @@ function ModerationLabelRow({
       ]}
     >
       <View style={[Atoms.flex_col, Atoms.flex_1]}>
-        <Text variant="secondary" fontWeight="semibold">
-          {entry.name}
-        </Text>
+        <Text fontWeight="semibold">{entry.name}</Text>
         <Text variant="small" fontWeight="regular" color="secondary">
           {entry.description}
         </Text>

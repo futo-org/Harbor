@@ -11,10 +11,10 @@ import { HARBOR_APPLICATION } from '@/src/common/util/application';
 import { urlHost } from '@/src/common/util/anywhere-url';
 import { isBrowserExtension } from '@/src/common/util/platform';
 import { Username } from '@/src/features/profile/Username';
-import { v2 } from '@polycentric/react-native';
-import { type ExternalPathString, Link, router } from 'expo-router';
-import { createContext, useCallback, useContext, useMemo } from 'react';
-import { Pressable, View } from 'react-native';
+import { v2 } from '@polycentric/react-native-sdk';
+import { type ExternalPathString, Link } from 'expo-router';
+import { createContext, useContext, useMemo } from 'react';
+import { View } from 'react-native';
 
 /** The address of the page a list's posts are all about, if it is such a list. */
 export const AnywhereUrlContext = createContext<string | undefined>(undefined);
@@ -77,12 +77,7 @@ function CommentedOnSubheader({ link }: { link: v2.Link }) {
 
   return (
     // One text run, so a long title wraps under "Commented on".
-    <Text
-      variant="secondary"
-      color="muted"
-      fontWeight="regular"
-      style={Atoms.flex_shrink_1}
-    >
+    <Text color="muted" fontWeight="regular" style={Atoms.flex_shrink_1}>
       Commented on{' '}
       <Link
         className="underlineOnHover"
@@ -90,7 +85,7 @@ function CommentedOnSubheader({ link }: { link: v2.Link }) {
         // Opens the page's posts, not the post it is on.
         onPress={(e) => e.stopPropagation()}
       >
-        <Text variant="secondary" color="accent" fontWeight="regular">
+        <Text color="accent" fontWeight="regular">
           {/* A page with no known title is shown by its address. */}
           {link.title && host ? `${link.title} · ${host}` : link.url}
         </Text>
@@ -109,14 +104,14 @@ function ApplicationSubheader({
   url?: string;
 }) {
   const label = (
-    <Text variant="secondary" color="muted" fontWeight="regular">
+    <Text color="muted" fontWeight="regular">
       {name}
     </Text>
   );
 
   return (
     <View style={[Atoms.flex_row, Atoms.align_center, Atoms.flex_shrink_0]}>
-      <Text variant="secondary" color="muted" fontWeight="regular">
+      <Text color="muted" fontWeight="regular">
         {prefix}
       </Text>
       {url ? (
@@ -143,16 +138,10 @@ function ReplyingToSubheader({ parentId }: { parentId: string }) {
     }
   }, [parentId]);
 
-  const handlePress = useCallback(() => {
-    if (!parentIdentity) return;
-    router.navigate(Routes.tabs.profile(parentIdentity));
-  }, [parentIdentity]);
-
   if (!parentIdentity) return null;
 
   return (
-    <Pressable
-      onPress={handlePress}
+    <View
       style={[
         Atoms.flex_row,
         Atoms.align_center,
@@ -161,15 +150,10 @@ function ReplyingToSubheader({ parentId }: { parentId: string }) {
         Atoms.max_w_full,
       ]}
     >
-      <Text
-        variant="secondary"
-        color="muted"
-        fontWeight="regular"
-        style={Atoms.flex_shrink_0}
-      >
+      <Text color="muted" fontWeight="regular" style={Atoms.flex_shrink_0}>
         Replying to{' '}
       </Text>
-      <Username identity={parentIdentity} variant="secondary" color="accent" />
-    </Pressable>
+      <Username identity={parentIdentity} color="accent" linkToProfile />
+    </View>
   );
 }

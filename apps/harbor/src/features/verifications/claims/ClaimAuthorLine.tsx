@@ -38,16 +38,15 @@ export function ClaimAuthorLine({
         <ProfileAvatar identityKey={identity} size={avatarSize} />
         <Username
           identity={identity}
-          variant="secondary"
           fontWeight="bold"
           style={hovered && Atoms.text_underline}
         />
         <IdentityHandle identity={identity} />
       </Pressable>
-      <Text variant="secondary" color="muted" fontWeight="bold">
+      <Text color="muted" fontWeight="bold">
         ·
       </Text>
-      <Text variant="secondary" color="muted" style={Atoms.flex_shrink_0}>
+      <Text color="muted" style={Atoms.flex_shrink_0}>
         <TimeAgo since={createdAt} />
       </Text>
     </View>
