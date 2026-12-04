@@ -13,8 +13,9 @@ use crate::service::proto::{
     GetAttributedToFeedRequest, GetAttributedToFeedResponse,
     GetAttributedToStatsRequest, GetAttributedToStatsResponse,
     GetAttributionFeedRequest, GetExploreFeedRequest, GetFeedResponse,
-    GetFollowingFeedRequest, GetIdentityFeedRequest, GetPostRequest,
-    GetPostResponse, GetPostThreadRequest, GetPostThreadResponse,
+    GetFollowingFeedRequest, GetIdentityFeedRequest, GetPostQuotesRequest,
+    GetPostRepostsRequest, GetPostRequest, GetPostResponse,
+    GetPostThreadRequest, GetPostThreadResponse,
 };
 
 pub mod common;
@@ -92,6 +93,20 @@ impl FeedsService for FeedsServiceImpl {
         Ok(Response::new(
             get_post_thread::handle(ctx, request.into_inner()).await?,
         ))
+    }
+
+    async fn get_post_quotes(
+        &self,
+        _: Request<GetPostQuotesRequest>,
+    ) -> Result<Response<GetFeedResponse>, Status> {
+        Err(Status::unimplemented("todo"))
+    }
+
+    async fn get_post_reposts(
+        &self,
+        _: Request<GetPostRepostsRequest>,
+    ) -> Result<Response<GetFeedResponse>, Status> {
+        Err(Status::unimplemented("todo"))
     }
 
     async fn get_attribution_feed(
