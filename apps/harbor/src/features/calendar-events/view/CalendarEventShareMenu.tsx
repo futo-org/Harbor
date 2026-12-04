@@ -1,7 +1,7 @@
-import { Text } from '@/src/common/components';
 import DropdownMenu from '@/src/common/components/DropdownMenu';
 import Icon from '@/src/common/components/Icon';
-import { openCompose } from '@/src/common/constants';
+import { Text } from '@/src/common/components/primitives/Text';
+import { openCompose } from '@/src/common/constants/routes';
 import { canShareUrl, nativeShareUrl } from '@/src/common/util/nativeShareUrl';
 import PostActionButton from '@/src/features/post/toolbar/PostActionButton';
 import {

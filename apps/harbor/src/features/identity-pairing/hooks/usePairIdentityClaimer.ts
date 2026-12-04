@@ -1,12 +1,12 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { decodeBundle } from '@/src/common/lib/polycentric-hooks/helpers';
-import { redirectIfLoggedInAs } from '@/src/features/onboarding/redirectIfLoggedInAs';
 import type {
   PairingSession,
   PendingLogin,
   v2,
 } from '@polycentric/react-native-sdk';
 import { useCallback, useEffect, useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { decodeBundle } from '@/src/common/lib/polycentric-hooks/helpers';
+import { redirectIfLoggedInAs } from '@/src/features/onboarding/redirectIfLoggedInAs';
 
 export type PairIdentityClaimerHookResult = {
   stage: ClaimerStage;

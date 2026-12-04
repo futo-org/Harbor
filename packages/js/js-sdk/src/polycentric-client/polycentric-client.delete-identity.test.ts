@@ -1,14 +1,13 @@
-import { describe, expect, it, vi } from 'vitest';
 import type { PolycentricCoreLike } from '@polycentric/js-wasm';
-
-import { PolycentricClient } from './polycentric-client';
+import { describe, expect, it, vi } from 'vitest';
 import { StorageHandle } from '../data-store/storage-handle';
-import * as Proto from '../proto/v2';
 import {
   MemoryFileStoreDriver,
   MemoryStorageDriver,
 } from '../memory-storage/memory-storage';
 import type { EventRow } from '../platform-interfaces/event-repository';
+import * as Proto from '../proto/v2';
+import { PolycentricClient } from './polycentric-client';
 
 const IDENTITY = 'ab'.repeat(32);
 const OTHER = 'cd'.repeat(32);

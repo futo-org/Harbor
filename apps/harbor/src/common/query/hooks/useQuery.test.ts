@@ -6,7 +6,8 @@ jest.mock('@polycentric/react-native-sdk', () => ({
   },
   QueryStatus: { Loading: 'Loading', Success: 'Success', Error: 'Error' },
 }));
-jest.mock('../../components/toast', () => ({
+jest.mock('../../components/toast/useToast', () => ({
+  ...jest.requireActual('../../components/toast/useToast'),
   toast: { warning: jest.fn() },
 }));
 jest.mock('../../lib/polycentric-hooks/context', () => ({

@@ -5,9 +5,6 @@ import type {
   LoginId,
   LoginStatus,
 } from '../platform-interfaces/login-repository';
-import type { PolycentricClient } from './polycentric-client';
-import type { PolycentricActor } from './polycentric-actor';
-import type { KeyPair, LocalBundle } from './types';
 import * as Proto from '../proto/v2';
 import { KeyType, PrivateKey, PublicKey } from '../proto/v2';
 import { bytesToHex } from '../utils/hex';
@@ -18,6 +15,9 @@ import {
   type PublishArgs,
 } from './identity-manager';
 import type { IdentityUpdate } from './identity-mutator';
+import type { PolycentricActor } from './polycentric-actor';
+import type { PolycentricClient } from './polycentric-client';
+import type { KeyPair, LocalBundle } from './types';
 
 export type SignupOpts = {
   /** When specified, use these servers instead of the client's seed servers. */

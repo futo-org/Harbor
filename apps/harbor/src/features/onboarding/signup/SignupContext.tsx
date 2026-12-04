@@ -1,16 +1,16 @@
-import { router, usePathname } from 'expo-router';
-import { useState } from 'react';
-import { create } from 'zustand';
-import { useOnboardingLinks } from '@/src/features/onboarding/hooks/useOnboardingLinks';
 import type {
   PolycentricActor,
   PolycentricClient,
 } from '@polycentric/react-native-sdk';
-import { getNextStep, isLastStep, type SignupRoute } from './flow';
-import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks';
-import { draftProfileUpdate } from '@/src/features/profile/lib/updateProfile';
+import { router, usePathname } from 'expo-router';
+import { useState } from 'react';
+import { create } from 'zustand';
+import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
+import { useOnboardingLinks } from '@/src/features/onboarding/hooks/useOnboardingLinks';
 import { profileQueryKey } from '@/src/features/profile/hooks/useProfile';
+import { draftProfileUpdate } from '@/src/features/profile/lib/updateProfile';
+import { getNextStep, isLastStep, type SignupRoute } from './flow';
 
 type ModerationLevel = 1 | 2 | 3;
 

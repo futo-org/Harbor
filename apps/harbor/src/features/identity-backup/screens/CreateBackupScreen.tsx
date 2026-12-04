@@ -1,8 +1,20 @@
-import { Button, Screen, ScreenHeader, Text } from '@/src/common/components';
-import { showAlert } from '@/src/common/lib/dialogs';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import {
+  type PolycentricActor,
+  SyncStrategy,
+} from '@polycentric/react-native-sdk';
+import { router } from 'expo-router';
+import { type ReactNode, useEffect, useState } from 'react';
+import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Screen } from '@/src/common/components/layout/Layout';
+import { ScreenHeader } from '@/src/common/components/layout/ScreenHeader';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { showAlert } from '@/src/common/lib/dialogs/alert';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { useCurrentAuthorization } from '@/src/common/lib/polycentric-hooks/useCurrentAuthorization';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import {
   assembleIdentityBackup,
   backupFileName,
@@ -10,14 +22,6 @@ import {
 } from '@/src/features/identity-backup/backup';
 import { BackupStatus } from '@/src/features/identity-backup/components/BackupStatus';
 import { saveBackupFile } from '@/src/features/identity-backup/saveBackupFile';
-import {
-  SyncStrategy,
-  type PolycentricActor,
-} from '@polycentric/react-native-sdk';
-import { router } from 'expo-router';
-import { type ReactNode, useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type NewBackupState =
   | { stage: 'warning'; allowContinue: boolean }

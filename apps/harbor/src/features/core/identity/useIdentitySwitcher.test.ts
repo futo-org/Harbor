@@ -3,7 +3,7 @@ import type {
   LoginOverview,
   LoginStatus,
   PolycentricClient,
-} from '@polycentric/react-native';
+} from '@polycentric/react-native-sdk';
 import {
   deriveIdentityRows,
   useIdentitySwitcherStore,

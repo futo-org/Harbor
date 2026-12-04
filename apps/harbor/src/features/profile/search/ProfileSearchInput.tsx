@@ -1,9 +1,11 @@
-import { ProfileRow } from '@/src/features/profile/ProfileRow';
-import { Text, TextInput } from '@/src/common/components/primitives';
-import { Atoms, useTheme } from '@/src/common/theme';
 import { FetchMode } from '@polycentric/react-native-sdk';
 import { Fragment, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { ProfileRow } from '@/src/features/profile/ProfileRow';
 import {
   type ProfileSuggestion,
   useProfileSuggestions,

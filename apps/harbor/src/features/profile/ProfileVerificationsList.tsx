@@ -1,13 +1,13 @@
-import { List } from '@/src/common/components/List';
+import { RefreshControl } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { List } from '@/src/common/components/List/List';
 import { ListEmpty } from '@/src/common/components/ListEmpty';
-import { Spacing } from '@/src/common/theme';
+import { Spacing } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import { ClaimListItem } from '@/src/features/verifications/claims/ClaimListItem';
 import { ClaimSkeletonList } from '@/src/features/verifications/claims/ClaimSkeleton';
 import type { DecodedClaim } from '@/src/features/verifications/hooks/useClaimById';
 import { useClaimsList } from '@/src/features/verifications/hooks/useClaimsList';
-import { RefreshControl } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useProfileContext } from './ProfileContext';
 
 // The profile's Verifications tab: the claims the identity has made.

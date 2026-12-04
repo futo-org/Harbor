@@ -1,7 +1,7 @@
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { KEY_TYPE } from '../constants';
 import { InvalidKeyLengthError, InvalidSignatureError } from '../errors';
-import type { ICryptoManager } from '../platform-interfaces';
+import type { ICryptoManager } from '../platform-interfaces/crypto-manager';
 
 const ED25519_PRIVATE_KEY_LENGTH = 32;
 const ED25519_PUBLIC_KEY_LENGTH = 32;
@@ -12,8 +12,10 @@ export class CryptoManager implements ICryptoManager {
     keyType: number,
   ): Promise<{ privateKey: Uint8Array; publicKey: Uint8Array }> {
     this.assertEd25519(keyType);
+
     const privateKey = ed25519.utils.randomSecretKey();
     const publicKey = ed25519.getPublicKey(privateKey);
+
     return { privateKey, publicKey };
   }
 
@@ -22,11 +24,13 @@ export class CryptoManager implements ICryptoManager {
     keyType: number,
   ): Promise<Uint8Array> {
     this.assertEd25519(keyType);
+
     if (privateKey.length !== ED25519_PRIVATE_KEY_LENGTH) {
       throw new InvalidKeyLengthError(
         `Invalid private key length. Expected ${ED25519_PRIVATE_KEY_LENGTH} bytes, got ${privateKey.length}.`,
       );
     }
+
     return ed25519.getPublicKey(privateKey);
   }
 
@@ -36,11 +40,13 @@ export class CryptoManager implements ICryptoManager {
     keyType: number,
   ): Promise<Uint8Array> {
     this.assertEd25519(keyType);
+
     if (privateKey.length !== ED25519_PRIVATE_KEY_LENGTH) {
       throw new InvalidKeyLengthError(
         `Invalid private key length for signing. Expected ${ED25519_PRIVATE_KEY_LENGTH} bytes, got ${privateKey.length}.`,
       );
     }
+
     return ed25519.sign(message, privateKey);
   }
 
@@ -51,16 +57,19 @@ export class CryptoManager implements ICryptoManager {
     keyType: number,
   ): Promise<boolean> {
     this.assertEd25519(keyType);
+
     if (signature.length !== ED25519_SIGNATURE_LENGTH) {
       throw new InvalidSignatureError(
         `Invalid signature length. Expected ${ED25519_SIGNATURE_LENGTH} bytes, got ${signature.length}.`,
       );
     }
+
     if (publicKey.length !== ED25519_PUBLIC_KEY_LENGTH) {
       throw new InvalidKeyLengthError(
         `Invalid public key length for verification. Expected ${ED25519_PUBLIC_KEY_LENGTH} bytes, got ${publicKey.length}.`,
       );
     }
+
     return ed25519.verify(signature, message, publicKey);
   }
 

@@ -1,39 +1,40 @@
-import { Fab } from '@/src/common/components';
-import Icon from '@/src/common/components/Icon';
-import { Screen } from '@/src/common/components/layout';
-import { TopbarSettingsButton } from '@/src/common/components/layout/topbar/SettingsButton';
-import { PagerView } from '@/src/common/components/PagerView';
-import { TabFilterSheet } from '@/src/common/components/tabs';
-import { openCompose } from '@/src/common/constants';
-import { useEagerLoad } from '@/src/common/lib/navigation/useEagerLoad';
-import { emitFocusedRefresh } from '@/src/common/lib/navigation/useFocusedRefresh';
-import { useHead } from '@/src/common/lib/head/useHead';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { isWeb } from '@/src/common/util/platform';
 import { View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
-import { SuggestedFollowList } from '../follow/SuggestedFollowList';
-import { SearchBar } from '../search/SearchBar';
-import { FeedPage } from './FeedPage';
-import {
-  EXPLORE_TABS,
-  EXPLORE_TAB_VALUES,
-  FeedTabs,
-  SORT_OPTIONS,
-  type ExploreTab,
-} from './FeedTabs';
-import type { FeedSortOption } from './hooks/feedCache';
-import { useExploreFeed } from './hooks/useExploreFeed';
-import {
-  useFeedSettingsHydrated,
-  useFeedSettingsStore,
-} from './hooks/useFeedSettingsStore';
-import { useExploreTab } from './hooks/useExploreTab';
+import { Fab } from '@/src/common/components/composites/Fab';
+import Icon from '@/src/common/components/Icon';
+import { Screen } from '@/src/common/components/layout/Layout';
+import { TopbarSettingsButton } from '@/src/common/components/layout/topbar/SettingsButton';
+import { PagerView } from '@/src/common/components/PagerView/PagerView';
+import { TabFilterSheet } from '@/src/common/components/tabs/TabFilterSheet';
+import { openCompose } from '@/src/common/constants/routes';
+import { useHead } from '@/src/common/lib/head/useHead';
+import { useEagerLoad } from '@/src/common/lib/navigation/useEagerLoad';
+import { emitFocusedRefresh } from '@/src/common/lib/navigation/useFocusedRefresh';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
 import {
   exploreHead,
   explorePeopleHead,
   homeHead,
 } from '@/src/features/feed/head';
+import { SuggestedFollowList } from '../follow/SuggestedFollowList';
+import { SearchBar } from '../search/SearchBar';
+import { FeedPage } from './FeedPage';
+import {
+  EXPLORE_TAB_VALUES,
+  EXPLORE_TABS,
+  type ExploreTab,
+  FeedTabs,
+  SORT_OPTIONS,
+} from './FeedTabs';
+import type { FeedSortOption } from './hooks/feedCache';
+import { useExploreFeed } from './hooks/useExploreFeed';
+import { useExploreTab } from './hooks/useExploreTab';
+import {
+  useFeedSettingsHydrated,
+  useFeedSettingsStore,
+} from './hooks/useFeedSettingsStore';
 
 function ExplorePage({
   sort,

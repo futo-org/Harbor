@@ -11,8 +11,10 @@ const mockClient = {
   currentActor: null,
   resolveServersFor: () => ['https://seed'],
 };
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentric: () => ({ client: mockClient, actor: null }),
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
   useCurrentIdentity: () => ({ identity: mockSelf }),
 }));
 

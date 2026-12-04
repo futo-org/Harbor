@@ -1,5 +1,5 @@
-import { Atoms } from '@/src/common/theme';
 import { Pressable } from 'react-native';
+import { Atoms } from '@/src/common/theme/tokens';
 import Icon from '../../Icon';
 
 export const CLEAR_BUTTON_SPACE = 40;

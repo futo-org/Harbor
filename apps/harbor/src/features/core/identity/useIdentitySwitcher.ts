@@ -1,15 +1,17 @@
-import { toast } from '@/src/common/components/toast';
-import { Routes } from '@/src/common/constants';
-import { bytesToHex, usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import type {
-  LoginId,
-  LoginOverview,
-  LoginStatus,
-  PolycentricClient,
-} from '@polycentric/react-native';
+import {
+  type LoginId,
+  type LoginOverview,
+  type LoginStatus,
+  type PolycentricClient,
+  v2,
+} from '@polycentric/react-native-sdk';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { create } from 'zustand';
+import { toast } from '@/src/common/components/toast/useToast';
+import { Routes } from '@/src/common/constants/routes';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { bytesToHex } from '@/src/common/lib/polycentric-hooks/helpers';
 
 /** The data backing a row to display in the switcher. */
 export type IdentityRow = {
@@ -115,10 +117,18 @@ export const useIdentitySwitcherStore = create<IdentitySwitcherState>(
         void (async () => {
           try {
             // Derive active login
-            const identity = client.activeIdentityKey;
-            const publicKey = client.currentKeyPair?.publicKey;
-            const active =
-              identity && publicKey ? { identity, publicKey } : null;
+            const login = client.currentActor?.login;
+
+            let active: LoginId | null = null;
+            if (login) {
+              active = {
+                identity: login.identity,
+                publicKey: v2.PublicKey.create({
+                  keyType: login.publicKey.keyType,
+                  key: new Uint8Array(login.publicKey.key),
+                }),
+              };
+            }
 
             // Get all logins
             const logins = await client.storage.logins.listLogins();
@@ -156,7 +166,7 @@ export const useIdentitySwitcherStore = create<IdentitySwitcherState>(
           router.replace(Routes.tabs.feed.index);
 
           // Sync in the background
-          client.sync().catch((e) => {
+          client.currentActor?.sync().catch((e) => {
             console.warn('Sync after identity switch failed:', e);
           });
         } catch (e) {
@@ -178,7 +188,7 @@ export function useIdentitySwitcher(): {
   open: () => void;
   close: () => void;
 } {
-  const client = usePolycentric();
+  const { client } = usePolycentric();
   const isOpen = useIdentitySwitcherStore((state) => state.mode !== 'closed');
   const openWith = useIdentitySwitcherStore((state) => state.openWith);
   const close = useIdentitySwitcherStore((state) => state.close);

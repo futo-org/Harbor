@@ -17,16 +17,18 @@ const mockActor = {
 let mockIdentity: { servers?: string[] } | null = null;
 let mockIdentityKey: string | null = 'me';
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
   DEFAULT_SEED_SERVERS: ['https://seed-a.example', 'https://seed-b.example'],
+  useCurrentIdentity: () => ({
+    identity: mockIdentity,
+    identityKey: mockIdentityKey,
+  }),
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentric: () => ({
     client: mockClient,
     actor: mockActor,
     requireActor: () => mockActor,
-  }),
-  useCurrentIdentity: () => ({
-    identity: mockIdentity,
-    identityKey: mockIdentityKey,
   }),
 }));
 
@@ -35,7 +37,7 @@ jest.mock('@/src/common/query/hooks/useQuery', () => ({
 }));
 
 const mockToast = { success: jest.fn(), error: jest.fn(), info: jest.fn() };
-jest.mock('@/src/common/components/toast', () => ({
+jest.mock('@/src/common/components/toast/useToast', () => ({
   useToast: () => mockToast,
 }));
 
@@ -44,11 +46,11 @@ jest.mock('@/src/common/lib/dialogs/alert', () => ({
   confirm: (...args: unknown[]) => mockConfirm(...(args as [])),
 }));
 
-import { invalidateAllQueries } from '@/src/common/query/hooks/useQuery';
 import { ServerAlreadyAddedError } from '@polycentric/react-native-sdk';
 import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
+import { invalidateAllQueries } from '@/src/common/query/hooks/useQuery';
 import { useServerSettings } from './useServerSettings';
 
 function renderHook(): { current: ReturnType<typeof useServerSettings> } {

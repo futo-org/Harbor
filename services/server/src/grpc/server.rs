@@ -52,12 +52,14 @@ pub fn build_grpc_router(
     let feeds_service = service::feeds::rpc::build_feeds_service(ctx.clone());
     let events_service =
         service::events::rpc::build_events_service(ctx.clone());
-    let content_service =
-        service::content::rpc::build_content_service(ctx.clone(), filestore);
+    let content_service = service::content::rpc::build_content_service(
+        ctx.clone(),
+        filestore.clone(),
+    );
     let pairing_service =
         service::identity::pairing::rpc::build_pairing_service(ctx.clone());
     let identity_service =
-        service::identity::rpc::build_identity_service(ctx.clone());
+        service::identity::rpc::build_identity_service(ctx.clone(), filestore);
     let server_info_service =
         service::server::rpc::build_server_service(server_config);
     let search_service =

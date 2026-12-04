@@ -1,16 +1,16 @@
 import {
   COLLECTION,
-  v2,
   type PolycentricActor,
   type PolycentricClient,
+  v2,
 } from '@polycentric/react-native-sdk';
+import { create } from 'zustand';
 import {
-  decodeBundle,
   type DecodedBundle,
+  decodeBundle,
 } from '@/src/common/lib/polycentric-hooks/helpers';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { feedQueryKeys } from '../../feed/hooks/feedCache';
-import { create } from 'zustand';
 
 type FollowsState = {
   follows: Map<string, boolean>;

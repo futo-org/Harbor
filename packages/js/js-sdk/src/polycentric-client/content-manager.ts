@@ -1,7 +1,7 @@
 import { sha256 } from '@noble/hashes/sha2.js';
+import * as Proto from '../proto/v2';
 import type { PolycentricActor } from './polycentric-actor';
 import type { PolycentricClient } from './polycentric-client';
-import * as Proto from '../proto/v2';
 
 export class ContentManager {
   constructor(private readonly client: PolycentricClient) {}

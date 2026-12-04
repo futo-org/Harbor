@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 import { Keyboard, Platform } from 'react-native';
 import {
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
   Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
 } from 'react-native-reanimated';
 
 interface UseKeyboardOffsetOptions {

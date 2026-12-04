@@ -1,14 +1,3 @@
-import { usePressAnimation } from '@/src/common/lib/animation';
-import { useWebHover } from '@/src/common/lib/useWebHover';
-import {
-  Atoms,
-  BorderRadius,
-  useTheme,
-  type BorderRadiusToken,
-  type TextColor,
-} from '@/src/common/theme';
-import { isWeb } from '@/src/common/util/platform';
-import { type IconName, type IconRenderFn, renderIcon } from '../Icon';
 import {
   Animated,
   Pressable,
@@ -18,6 +7,17 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
+import { usePressAnimation } from '@/src/common/lib/animation/usePressAnimation';
+import { useWebHover } from '@/src/common/lib/useWebHover';
+import type { TextColor } from '@/src/common/theme/colors';
+import { useTheme } from '@/src/common/theme/provider';
+import {
+  Atoms,
+  BorderRadius,
+  type BorderRadiusToken,
+} from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
+import { type IconName, type IconRenderFn, renderIcon } from '../Icon';
 
 type IconButtonSize = 'sm' | 'md' | 'lg';
 type IconButtonVariant = 'filled' | 'ghost';

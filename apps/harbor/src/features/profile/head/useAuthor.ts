@@ -2,9 +2,9 @@ import {
   hasModerationLabelValue,
   toHeadImage,
 } from '@/src/common/lib/head/content';
-import type { Author } from './index';
 import { useIdentityHandle } from '@/src/features/profile/hooks/useIdentityHandle';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';
+import type { Author } from './index';
 
 /**
  * The profile as the document head names it, from what the client has loaded.

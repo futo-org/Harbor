@@ -1,4 +1,4 @@
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/provider', () => ({
   useTheme: () => ({
     theme: {
       atoms: {
@@ -6,11 +6,13 @@ jest.mock('@/src/common/theme', () => ({
       },
     },
   }),
+}));
+jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
   Spacing: new Proxy({}, { get: () => 0 }),
 }));
 
-jest.mock('@/src/common/components', () => {
+jest.mock('@/src/common/components/layout/Layout', () => {
   const react = require('react');
   const rn = require('react-native');
   const passthrough = ({ children }: { children?: unknown }) =>
@@ -19,8 +21,20 @@ jest.mock('@/src/common/components', () => {
   Screen.PrimaryColumn = passthrough;
   return {
     Screen,
+  };
+});
+jest.mock('@/src/common/components/layout/ScreenHeader', () => {
+  const react = require('react');
+  const rn = require('react-native');
+  return {
     ScreenHeader: ({ title }: { title: string }) =>
       react.createElement(rn.Text, null, title),
+  };
+});
+jest.mock('@/src/common/components/composites/ListItemGroup', () => {
+  const react = require('react');
+  const rn = require('react-native');
+  return {
     ListItemGroup: ({
       label,
       children,
@@ -34,9 +48,31 @@ jest.mock('@/src/common/components', () => {
         react.createElement(rn.Text, null, label),
         children,
       ),
+  };
+});
+jest.mock('@/src/common/components/primitives/ListItem', () => {
+  const react = require('react');
+  const rn = require('react-native');
+  const passthrough = ({ children }: { children?: unknown }) =>
+    react.createElement(rn.View, null, children);
+  const Screen = passthrough as unknown as { PrimaryColumn: unknown };
+  Screen.PrimaryColumn = passthrough;
+  return {
     ListItem: passthrough,
+  };
+});
+jest.mock('@/src/common/components/primitives/LinkButton', () => {
+  const react = require('react');
+  const rn = require('react-native');
+  return {
     LinkButton: ({ title }: { title: string }) =>
       react.createElement(rn.Text, null, title),
+  };
+});
+jest.mock('@/src/common/components/primitives/Text', () => {
+  const react = require('react');
+  const rn = require('react-native');
+  return {
     Text: ({ children }: { children?: unknown }) =>
       react.createElement(rn.Text, null, children),
   };

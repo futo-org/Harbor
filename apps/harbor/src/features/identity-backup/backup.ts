@@ -1,13 +1,13 @@
+import { ed25519 } from '@noble/curves/ed25519.js';
 import {
   bytesToHex,
   hexToBytes,
+  IdentityManager,
+  KeyType,
   type PolycentricActor,
   type PolycentricClient,
   v2,
-  KeyType,
-  IdentityManager,
 } from '@polycentric/react-native-sdk';
-import { ed25519 } from '@noble/curves/ed25519.js';
 
 /**
  * Encode a backup for storage.

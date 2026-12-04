@@ -1,8 +1,8 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { InMemorySpanExporter } from '@opentelemetry/sdk-trace';
-import { emitLog } from './logging';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { persistLogs, useLogStore } from '../hooks/useLogStore';
 import { buildFeedback } from './feedback';
+import { emitLog } from './logging';
 import { createTracerProvider, recordFeedbackSpan } from './tracing';
 
 jest.mock('@opentelemetry/exporter-trace-otlp-http', () => ({

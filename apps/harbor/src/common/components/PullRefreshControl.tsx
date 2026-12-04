@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentProps } from 'react';
+import { type ComponentProps, useEffect, useState } from 'react';
 import { RefreshControl } from 'react-native';
 
 type PullRefreshControlProps = Omit<

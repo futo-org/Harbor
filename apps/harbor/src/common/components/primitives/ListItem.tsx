@@ -1,7 +1,8 @@
-import { usePressAnimation } from '@/src/common/lib/animation';
-import { useWebHover } from '@/src/common/lib/useWebHover';
-import { Spacing, useTheme, type SpacingToken } from '@/src/common/theme';
 import { Animated, Pressable, View } from 'react-native';
+import { usePressAnimation } from '@/src/common/lib/animation/usePressAnimation';
+import { useWebHover } from '@/src/common/lib/useWebHover';
+import { useTheme } from '@/src/common/theme/provider';
+import { Spacing, type SpacingToken } from '@/src/common/theme/tokens';
 
 interface ListItemProps {
   children?: React.ReactNode;

@@ -1,8 +1,8 @@
 import type { IStorageDriver, LoginId } from '@polycentric/js-sdk';
 import { DatabaseError, v2 as Proto } from '@polycentric/js-sdk';
 import { IndexedDBDatabase } from './database';
-import { IndexedDBLoginRepository } from './login-repository';
 import { IndexedDBEventRepository } from './event-repository';
+import { IndexedDBLoginRepository } from './login-repository';
 
 /**
  * Stored representation of the active login in the `loginState` store.

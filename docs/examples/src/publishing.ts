@@ -1,4 +1,5 @@
 // Shown on docs/content/developer/examples.md under "Publishing content".
+// biome-ignore-all assist/source/organizeImports: the #region markers split the imports between snippets
 
 import type { PolycentricActor } from '@polycentric/js-sdk';
 // #region post

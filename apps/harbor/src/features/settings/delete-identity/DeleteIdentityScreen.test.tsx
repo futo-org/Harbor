@@ -1,4 +1,4 @@
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/provider', () => ({
   useTheme: () => ({
     theme: {
       atoms: new Proxy(
@@ -10,6 +10,8 @@ jest.mock('@/src/common/theme', () => ({
       ),
     },
   }),
+}));
+jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
   Spacing: new Proxy({}, { get: () => 0 }),
 }));
@@ -22,15 +24,18 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
-jest.mock('@/src/common/components', () => {
+jest.mock('@/src/common/components/primitives/Text', () => {
   const react = require('react');
   const rn = require('react-native');
-  const Screen = ({ children }: { children?: unknown }) =>
-    react.createElement(rn.View, null, children);
-  Screen.PrimaryColumn = Screen;
   return {
     Text: ({ children }: { children?: unknown }) =>
       react.createElement(rn.Text, null, children),
+  };
+});
+jest.mock('@/src/common/components/primitives/Button', () => {
+  const react = require('react');
+  const rn = require('react-native');
+  return {
     Button: ({
       title,
       onPress,
@@ -45,7 +50,22 @@ jest.mock('@/src/common/components', () => {
         { onPress, disabled },
         react.createElement(rn.Text, null, title),
       ),
+  };
+});
+jest.mock('@/src/common/components/layout/Layout', () => {
+  const react = require('react');
+  const rn = require('react-native');
+  const Screen = ({ children }: { children?: unknown }) =>
+    react.createElement(rn.View, null, children);
+  Screen.PrimaryColumn = Screen;
+  return {
     Screen,
+  };
+});
+jest.mock('@/src/common/components/layout/ScreenHeader', () => {
+  const react = require('react');
+  const rn = require('react-native');
+  return {
     ScreenHeader: ({ title }: { title: string; message?: string }) =>
       react.createElement(rn.Text, null, title),
   };
@@ -82,7 +102,7 @@ const mockConfirm = jest.fn(
 const mockShowAlert = jest.fn(
   async (_options: { title: string; message?: string }) => 0,
 );
-jest.mock('@/src/common/lib/dialogs', () => ({
+jest.mock('@/src/common/lib/dialogs/alert', () => ({
   confirm: (options: { title: string; message?: string }) =>
     mockConfirm(options),
   showAlert: (options: { title: string; message?: string }) =>
@@ -113,7 +133,7 @@ const mockActor = {
   ),
 };
 let mockSignedIn = true;
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentric: () => ({
     client: mockClient,
     actor: mockSignedIn ? mockActor : null,
@@ -124,7 +144,6 @@ jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
 }));
 
 import { act, fireEvent, render } from '@testing-library/react-native';
-import * as React from 'react';
 import DeleteIdentityScreen from './DeleteIdentityScreen';
 
 const allDeleted = () => SERVERS.map((server) => ({ server, deleted: true }));

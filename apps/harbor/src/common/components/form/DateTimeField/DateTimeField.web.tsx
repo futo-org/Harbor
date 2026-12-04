@@ -1,4 +1,3 @@
-import { Atoms, BorderRadius, Spacing, useTheme } from '@/src/common/theme';
 import * as DropdownMenuPrimitive from '@rn-primitives/dropdown-menu';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -8,9 +7,11 @@ import {
   type ScrollViewInstance,
   View,
 } from 'react-native';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, BorderRadius, Spacing } from '@/src/common/theme/tokens';
 import DropdownMenu from '../../DropdownMenu';
 import Icon from '../../Icon';
-import { Text } from '../../primitives';
+import { Text } from '../../primitives/Text';
 import { CLEAR_BUTTON_SPACE, ClearButton } from './ClearButton';
 import type { DateTimeFieldProps } from './DateTimeField';
 import {
@@ -38,7 +39,6 @@ export function DateTimeField(props: DateTimeFieldProps) {
         align="start"
         side="bottom"
         sideOffset={Spacing.xs}
-        style={{ minWidth: 0 }}
         // Stop the popover stealing focus back when it closes
         onCloseAutoFocus={(event) => event.preventDefault()}
       >

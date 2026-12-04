@@ -1,5 +1,5 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SeverityNumber } from '@opentelemetry/api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { setTelemetryIdentity } from '../lib/identity';
 import {
   emitLog,
@@ -7,8 +7,8 @@ import {
   levelOf,
   toLogEntry,
 } from '../lib/logging';
-import { MAX_LOG_ENTRIES, persistLogs, useLogStore } from './useLogStore';
 import { formatLogArgs, formatLogs } from '../utils/format';
+import { MAX_LOG_ENTRIES, persistLogs, useLogStore } from './useLogStore';
 
 jest.mock('@opentelemetry/exporter-trace-otlp-http', () => ({
   OTLPTraceExporter: jest.fn(),

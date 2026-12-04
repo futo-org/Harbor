@@ -1,25 +1,25 @@
-import SCENE_SPLASH from '@/src/common/assets/images/harbor-scene-splash.svg';
-import Icon from '@/src/common/components/Icon';
-import { Button, IconButton, Text } from '@/src/common/components/primitives';
-import { Sheet } from '@/src/common/components/sheet';
-import { Routes } from '@/src/common/constants';
-import {
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
-import { Atoms, Spacing } from '@/src/common/theme';
-import { isWeb } from '@/src/common/util/platform';
-import {
-  ProfileRow,
-  ProfileRowSkeletonList,
-} from '@/src/features/profile/ProfileRow';
-import { FetchMode } from '@polycentric/react-native';
+import { FetchMode } from '@polycentric/react-native-sdk';
 import { FlashList } from '@shopify/flash-list';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { type ReactNode, useCallback } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import SCENE_SPLASH from '@/src/common/assets/images/harbor-scene-splash.svg';
+import Icon from '@/src/common/components/Icon';
+import { Button } from '@/src/common/components/primitives/Button';
+import { IconButton } from '@/src/common/components/primitives/IconButton';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { Routes } from '@/src/common/constants/routes';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
+import {
+  ProfileRow,
+  ProfileRowSkeletonList,
+} from '@/src/features/profile/ProfileRow';
 import {
   type IdentityRow,
   useIdentitySwitcherStore,
@@ -37,7 +37,7 @@ const keyExtractor = (row: IdentityRow) => row.identity;
 export function IdentitySwitcherSheet() {
   const insets = useSafeAreaInsets();
 
-  const client = usePolycentric();
+  const { client } = usePolycentric();
   const { identityKey: activeIdentity } = useCurrentIdentity();
 
   const mode = useIdentitySwitcherStore((state) => state.mode);

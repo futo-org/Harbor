@@ -1,10 +1,11 @@
-import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
-import { ProfileAvatar } from '@/src/common/components/primitives';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, BorderRadius, useTheme } from '@/src/common/theme';
-import { Username } from '@/src/features/profile/Username';
-import Icon from '@/src/common/components/Icon';
 import { Pressable, View } from 'react-native';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import Icon from '@/src/common/components/Icon';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
+import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
+import { Username } from '@/src/features/profile/Username';
 import { useIdentitySwitcher } from './useIdentitySwitcher';
 
 type IdentityFooterProps = {

@@ -1,7 +1,7 @@
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
 import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useOrderedThread } from './useOrderedThread';
 
 function post(id: string, parentId?: string): PostData {

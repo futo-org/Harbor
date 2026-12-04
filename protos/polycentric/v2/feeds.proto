@@ -71,6 +71,20 @@ message GetPostThreadRequest {
   repeated string omit_labels = 3;
 }
 
+message GetPostQuotesRequest {
+  // Parent post to return quotes for.
+  EventKey event_key = 1;
+  optional PageParams page_params = 2;
+  // Label values for which the requester does not want to see content.
+  repeated string omit_labels = 3;
+}
+
+message GetPostRepostsRequest {
+  // Parent post to get reposts for.
+  EventKey event_key = 1;
+  optional PageParams page_params = 2;
+}
+
 message GetAttributionFeedRequest {
   // Attribution to match posts against. A post is included when any of
   // its `attributed_to` entries is similar to this one — for a link,
@@ -146,6 +160,10 @@ service FeedsService {
   rpc GetPost(GetPostRequest) returns (GetPostResponse);
   // Replies to a post.
   rpc GetPostThread(GetPostThreadRequest) returns (GetPostThreadResponse);
+  // Quotes of a post.
+  rpc GetPostQuotes(GetPostQuotesRequest) returns (GetFeedResponse);
+  // Reposters of a post.
+  rpc GetPostReposts(GetPostRepostsRequest) returns (GetFeedResponse);
   // Posts attributed to the same target (e.g. all posts about a URL)
   rpc GetAttributionFeed(GetAttributionFeedRequest) returns (GetFeedResponse);
   // Targets recent posts are attributed to (e.g. URLs), with post counts

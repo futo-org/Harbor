@@ -24,19 +24,22 @@ const mockActor = {
   sync: jest.fn(async () => undefined),
 };
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => {
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
+  usePolycentric: () => ({
+    client: mockClient,
+    actor: mockSignedIn ? mockActor : null,
+    requireActor: () => {
+      if (!mockSignedIn) throw new Error('No active identity');
+      return mockActor;
+    },
+  }),
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => {
   const helpers = jest.requireActual(
     '@/src/common/lib/polycentric-hooks/helpers',
   );
   return {
-    usePolycentric: () => ({
-      client: mockClient,
-      actor: mockSignedIn ? mockActor : null,
-      requireActor: () => {
-        if (!mockSignedIn) throw new Error('No active identity');
-        return mockActor;
-      },
-    }),
+    ...jest.requireActual('@/src/common/lib/polycentric-hooks/helpers'),
     decodeBundle: helpers.decodeBundle,
     eventKeyId: helpers.eventKeyId,
   };
@@ -46,11 +49,11 @@ jest.mock('@/src/common/query/hooks/useQuery', () => ({
   invalidateQuery: jest.fn(),
 }));
 
-import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import type { v2 as V2 } from '@polycentric/react-native-sdk';
 import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
+import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import type { DecodedClaim } from './useClaimById';
 import useRemoveVerifier, { removeVerifier } from './useRemoveVerifier';
 

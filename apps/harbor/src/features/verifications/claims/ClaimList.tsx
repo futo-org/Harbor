@@ -1,9 +1,9 @@
-import { List } from '@/src/common/components/List';
-import { Spacing } from '@/src/common/theme';
-import { isWeb } from '@/src/common/util/platform';
 import type { ReactElement } from 'react';
 import { RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { List } from '@/src/common/components/List/List';
+import { Spacing } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
 import type { DecodedClaim } from '../hooks/useClaimById';
 import { ClaimActionRow } from './ClaimActionRow';
 import { ClaimListItem } from './ClaimListItem';

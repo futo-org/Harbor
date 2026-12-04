@@ -1,5 +1,6 @@
 import { COLLECTION, KEY_TYPE, SyncStrategy } from '../constants';
 import { ServerAlreadyAddedError } from '../errors';
+import type * as Proto from '../proto/v2';
 import {
   IdentityManager,
   type IdentityState,
@@ -7,7 +8,6 @@ import {
 } from './identity-manager';
 import type { PolycentricActor } from './polycentric-actor';
 import type { PolycentricClient } from './polycentric-client';
-import type * as Proto from '../proto/v2';
 
 /** Information about a published identity event. */
 export interface IdentityUpdate {

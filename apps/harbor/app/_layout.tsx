@@ -1,46 +1,45 @@
-import { Toaster } from '@/src/common/components/toast';
 import { hideBootSkeleton } from '@/src/common/components/layout/BootSkeleton';
 import { NavDrawer } from '@/src/common/components/layout/nav/drawer/NavDrawer';
-import { AppUpdater } from '@/src/features/core/apk-update';
-import { installErrorReporter } from '@/src/features/telemetry/lib/error-reporter';
-import { installConsoleCapture } from '@/src/features/telemetry/lib/console';
-import { AuthGateSheet } from '@/src/features/core/identity/AuthGateSheet';
-import { IdentitySwitcherSheet } from '@/src/features/core/identity/IdentitySwitcherSheet';
-import { ExtensionLoginSheet } from '@/src/features/anywhere/ExtensionLoginSheet';
-import { useExtensionNavigation } from '@/src/features/anywhere/hooks/useExtensionNavigation';
-import { extensionScreenLayout } from '@/src/features/anywhere/browser-extension/lib/extension-screen-layout';
-import { EmojiPickerSheet } from '@/src/features/reaction/EmojiPickerSheet';
-import { ModerationWarningSheet } from '@/src/features/moderation/ModerationWarningSheet';
-import { ReportSheet } from '@/src/features/moderation/ReportSheet';
-import { EventInfoSheet } from '@/src/features/core/event-info/EventInfoSheet';
-import { ReactionDetailsSheet } from '@/src/features/reaction/ReactionDetailsSheet';
-import { ClaimLinkShareSheet } from '@/src/features/verifications/claims/link/ClaimLinkShareSheet';
-import { LoggedOutShareNotice } from '@/src/features/share-intake/LoggedOutShareNotice';
-import { LinkPreviewsProvider } from '@/src/common/link-previews';
-import {
-  PolycentricProvider,
-  usePolycentricContext,
-} from '@/src/common/lib/polycentric-hooks';
-import { renderScreenWithSplashHide } from '@/src/common/lib/renderScreenWithSplashHide';
+import { Toaster } from '@/src/common/components/toast/Toaster';
+import { Routes } from '@/src/common/constants/routes';
 import { useResyncTitleOnPopstate } from '@/src/common/lib/navigation/useResyncTitleOnPopstate';
-import { Routes } from '@/src/common/constants';
-import ModerationStatusPrefetch from '@/src/features/moderation/ModerationStatusPrefetch';
-import { TelemetryIdentitySync } from '@/src/features/telemetry/TelemetryIdentitySync';
-import { Atoms, ThemeProvider, useTheme } from '@/src/common/theme';
+import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
+import { PolycentricProvider } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { renderScreenWithSplashHide } from '@/src/common/lib/renderScreenWithSplashHide';
+import { LinkPreviewsProvider } from '@/src/common/link-previews/provider';
+import { ThemeProvider, useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { APP_VARIANT } from '@/src/common/util/application';
 import { isBrowserExtension, isWeb } from '@/src/common/util/platform';
+import { extensionScreenLayout } from '@/src/features/anywhere/browser-extension/lib/extension-screen-layout';
+import { ExtensionLoginSheet } from '@/src/features/anywhere/ExtensionLoginSheet';
+import { useExtensionNavigation } from '@/src/features/anywhere/hooks/useExtensionNavigation';
+import { AppUpdater } from '@/src/features/core/apk-update/AppUpdater';
+import { EventInfoSheet } from '@/src/features/core/event-info/EventInfoSheet';
+import { AuthGateSheet } from '@/src/features/core/identity/AuthGateSheet';
+import ModerationStatusPrefetch from '@/src/features/moderation/ModerationStatusPrefetch';
+import { ModerationWarningSheet } from '@/src/features/moderation/ModerationWarningSheet';
+import { ReportSheet } from '@/src/features/moderation/ReportSheet';
+import { EmojiPickerSheet } from '@/src/features/reaction/EmojiPickerSheet';
+import { ReactionDetailsSheet } from '@/src/features/reaction/ReactionDetailsSheet';
+import { LoggedOutShareNotice } from '@/src/features/share-intake/LoggedOutShareNotice';
+import { installConsoleCapture } from '@/src/features/telemetry/lib/console';
+import { installErrorReporter } from '@/src/features/telemetry/lib/error-reporter';
+import { TelemetryIdentitySync } from '@/src/features/telemetry/TelemetryIdentitySync';
+import { ClaimLinkShareSheet } from '@/src/features/verifications/claims/link/ClaimLinkShareSheet';
 import '@/src/common/util/react-native-screens-feature-flags';
 import { TrueSheetProvider } from '@lodev09/react-native-true-sheet';
 import { PortalHost } from '@rn-primitives/portal';
-import { Stack } from 'expo-router';
 import { NavigationBar } from 'expo-navigation-bar';
+import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
-  SafeAreaProvider,
   initialWindowMetrics,
+  SafeAreaProvider,
 } from 'react-native-safe-area-context';
+import { IdentitySwitcherSheet } from '@/src/features/core/identity/IdentitySwitcherSheet';
 
 // Otherwise expo-router hides the splash as soon as navigation mounts, before
 // the providers below have anything to show; the root stack hides it once a

@@ -1,15 +1,15 @@
 import {
   COLLECTION,
-  v2,
   type PolycentricActor,
   type PolycentricClient,
+  v2,
 } from '@polycentric/react-native-sdk';
+import { create } from 'zustand';
 import {
-  decodeBundle,
   type DecodedBundle,
+  decodeBundle,
 } from '@/src/common/lib/polycentric-hooks/helpers';
 import { invalidateAllQueries } from '@/src/common/query/hooks/useQuery';
-import { create } from 'zustand';
 
 type BlocksState = {
   blocks: Map<string, boolean>;

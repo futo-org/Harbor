@@ -1,6 +1,6 @@
-import { APP_NAME } from '@/src/common/constants';
-import { type HeadImage, toHeadImage } from '@/src/common/lib/head/content';
+import { APP_NAME } from '@/src/common/constants/constants';
 import { type Head, plural, toDescription } from '@/src/common/lib/head';
+import { type HeadImage, toHeadImage } from '@/src/common/lib/head/content';
 import { truncateText } from '@/src/common/util/truncateText';
 import type { Author } from '@/src/features/profile/head';
 import type { DecodedClaim } from '@/src/features/verifications/hooks/useClaimById';

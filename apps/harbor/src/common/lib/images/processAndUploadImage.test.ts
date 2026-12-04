@@ -1,5 +1,5 @@
-import { processAndUploadImage } from './processAndUploadImage';
 import { ImageImportError } from './ImageImportError';
+import { processAndUploadImage } from './processAndUploadImage';
 
 // --- Mocks ----------------------------------------------------------------
 

@@ -1,14 +1,14 @@
-import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
-import { Text } from '@/src/common/components';
-import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
-import type { AvatarSizePreset } from '@/src/common/components/primitives';
-import { TimeAgo } from '@/src/common/components/TimeAgo';
-import { Routes } from '@/src/common/constants';
-import { useWebHover } from '@/src/common/lib/useWebHover';
-import { Atoms } from '@/src/common/theme';
-import { Username } from '@/src/features/profile/Username';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
+import type { AvatarSizePreset } from '@/src/common/components/Avatar/Avatar';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TimeAgo } from '@/src/common/components/TimeAgo';
+import { Routes } from '@/src/common/constants/routes';
+import { useWebHover } from '@/src/common/lib/useWebHover';
+import { Atoms } from '@/src/common/theme/tokens';
+import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
+import { Username } from '@/src/features/profile/Username';
 
 /** The post-style author line: inline avatar, name, id, and time. */
 export function ClaimAuthorLine({

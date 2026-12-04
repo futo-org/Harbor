@@ -1,8 +1,8 @@
 import {
+  createServer,
   type IncomingMessage,
   type Server,
   type ServerResponse,
-  createServer,
 } from 'node:http';
 import { type Fields, hostOf, log } from './log.js';
 import {

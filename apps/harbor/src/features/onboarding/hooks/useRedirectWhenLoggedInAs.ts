@@ -1,6 +1,6 @@
-import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks';
-import { redirectIfLoggedInAs } from '@/src/features/onboarding/redirectIfLoggedInAs';
 import { useEffect } from 'react';
+import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
+import { redirectIfLoggedInAs } from '@/src/features/onboarding/redirectIfLoggedInAs';
 
 /**
  * Redirects to the home page if the user already has a login for the

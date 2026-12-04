@@ -3,8 +3,8 @@
 // from the same pool, so it never changes. See README.md.
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
-import versions from './versions.json' with { type: 'json' };
 import { listUnicodeEmojis } from './shared/listUnicodeEmojis.ts';
+import versions from './versions.json' with { type: 'json' };
 
 const FINGERPRINT_CATEGORIES = new Set([
   'smileys-emotion',

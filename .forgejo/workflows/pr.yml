@@ -265,7 +265,7 @@ jobs:
   js-packages-lint:
     name: Lint JS packages
     needs: changes
-    if: fromJSON(needs.changes.outputs.plan).flags.js_sdk_lint
+    if: fromJSON(needs.changes.outputs.plan).flags.js_packages_lint
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 15
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
@@ -276,7 +276,7 @@ jobs:
         with:
           install-args: --filter polycentric
       - name: Biome
-        run: pnpm exec biome check packages/js/js-sdk --diagnostic-level=error
+        run: pnpm exec biome check packages/js --diagnostic-level=error
 
   js-services-lint:
     name: Lint JS services
@@ -351,6 +351,8 @@ jobs:
         run: pnpm --filter polycentric-app lint:cycles
       - name: Browser extension typecheck
         run: pnpm --filter harbor-browser-extension typecheck
+      - name: Browser extension tests
+        run: pnpm --filter harbor-browser-extension test
       - name: Store listing exports
         run: node apps/harbor/marketing/source/export.mjs --check
 
@@ -1135,9 +1137,7 @@ jobs:
       - web-build
       - web-image
       - browser-extension
-      # Runs on every app PR, so the on-prem mac runner going offline would
-      # block merging until Forgejo abandons the job.
-      # - browser-extension-safari
+      - browser-extension-safari
       - server-integration
       - moderation-integration
       - scraper-integration

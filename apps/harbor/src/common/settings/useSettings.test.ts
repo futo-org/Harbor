@@ -1,4 +1,4 @@
-import { defaultModeration, migrateSettings } from './index';
+import { defaultModeration, migrateSettings } from './useSettings';
 
 describe('defaultModeration', () => {
   it('warns on every label outside the app stores', () => {

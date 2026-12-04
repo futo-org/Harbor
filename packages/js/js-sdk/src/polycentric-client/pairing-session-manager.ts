@@ -1,9 +1,9 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { randomBytes } from '@noble/hashes/utils.js';
-import type { PolycentricActor } from './polycentric-actor';
-import type { PolycentricClient } from './polycentric-client';
 import * as Proto from '../proto/v2';
 import { IdentityManager } from './identity-manager';
+import type { PolycentricActor } from './polycentric-actor';
+import type { PolycentricClient } from './polycentric-client';
 
 /**
  * Default expiration time for a pairing session.
