@@ -1,8 +1,8 @@
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { KEY_TYPE } from '../constants';
-import type { PolycentricClient } from './polycentric-client';
 import * as Proto from '../proto/v2';
 import { bytesEqual } from '../utils/bytes';
+import type { PolycentricClient } from './polycentric-client';
 
 /**
  * Resolved identity state from the latest Identity document.

@@ -1,25 +1,24 @@
+import { sha256 } from '@noble/hashes/sha2.js';
+import type { EventPushIssues, Login, PushResult } from '@polycentric/js-wasm';
+import { Query } from '@polycentric/js-wasm/generated';
+import { COLLECTION, SyncStrategy } from '../constants';
+import { createServerJwt, DEFAULT_EXPIRY_SECONDS } from '../crypto/server-jwt';
+import * as Proto from '../proto/v2';
+import { bytesToHex, toDigestKey } from '../utils/hex';
 import { ContentManager } from './content-manager';
-import { IdentityMutator } from './identity-mutator';
 import type { ServerPushResult } from './event-service';
+import { IdentityMutator } from './identity-mutator';
 import type { PolycentricClient } from './polycentric-client';
 import type {
   BuildEventArgs,
   BuiltEvent,
   CommitEventArgs,
-  CreateEventArgs,
   CreatedEvent,
+  CreateEventArgs,
   IdentityDeletionResult,
   KeyPair,
   LocalBundle,
 } from './types';
-import { COLLECTION, SyncStrategy } from '../constants';
-import { sha256 } from '@noble/hashes/sha2.js';
-import * as Proto from '../proto/v2';
-import { bytesToHex, toDigestKey } from '../utils/hex';
-import { createServerJwt, DEFAULT_EXPIRY_SECONDS } from '../crypto/server-jwt';
-
-import type { EventPushIssues, Login, PushResult } from '@polycentric/js-wasm';
-import { Query } from '@polycentric/js-wasm/generated';
 
 /**
  * Performs actions on behalf of its snapshotted identity using

@@ -1,8 +1,8 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PolycentricCoreLike } from '@polycentric/js-wasm';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as Proto from '../proto/v2';
 import { PolycentricClient } from './polycentric-client';
 import type { KeyPair } from './types';
-import * as Proto from '../proto/v2';
 
 const lastSeen = Proto.EventKey.create({
   collection: 5,
