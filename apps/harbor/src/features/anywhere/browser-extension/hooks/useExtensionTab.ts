@@ -2,12 +2,7 @@ import { router, usePathname } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Routes } from '@/src/common/constants/routes';
 import { isWeb } from '@/src/common/util/platform';
-import { isFromExtension } from '../lib/extension-origin';
-
-/** Posted to the browser extension once the app can receive the tab. */
-const READY_MESSAGE = 'harbor-browser-extension:ready';
-/** Posted by the browser extension when the active tab's page changes. */
-const TAB_MESSAGE = 'harbor-browser-extension:url';
+import { onShellMessage, postToShell } from '../../lib/messaging';
 
 /** The browser tab the extension is open beside. */
 export type ExtensionTab = {
@@ -20,47 +15,50 @@ export type ExtensionTab = {
   sitePath?: string;
 };
 
-const text = (value: unknown) => (value ? String(value) : undefined);
+/** The page the extension reports, or that the tab's page awaits the user's approval. */
+type ExtensionTabState = { tab?: ExtensionTab; isPending?: boolean };
 
 /**
  * The tab the extension reports. Kept in state, not route params: the
  * router's decoding corrupts escaped addresses.
  */
-export function useExtensionTab(): ExtensionTab | undefined {
-  const [tab, setTab] = useState<ExtensionTab>();
+export function useExtensionTab(): ExtensionTabState {
+  const [state, setState] = useState<ExtensionTabState>({});
 
   // The panel stays mounted under a thread opened from it.
-  const current = useRef({ tab, focused: true });
+  const current = useRef({ state, focused: true });
   current.current = {
-    tab,
+    state,
     focused: usePathname() === Routes.tabs.anywhere.browserExtension.panel,
   };
 
   useEffect(() => {
     if (!isWeb || window.parent === window) return;
-    const onMessage = (event: MessageEvent) => {
-      if (!isFromExtension(event)) return;
-      if (event.data?.type !== TAB_MESSAGE) return;
-      const next = {
-        url: String(event.data.url ?? ''),
-        title: String(event.data.title ?? ''),
-        description: text(event.data.description),
-        image: text(event.data.image),
-        sitePath: text(event.data.sitePath),
-      };
-      const { tab: last, focused } = current.current;
+    const unsubscribe = onShellMessage((message) => {
+      if (message.type !== 'url' && message.type !== 'pending') return;
+      const next: ExtensionTabState =
+        message.type === 'pending'
+          ? { isPending: true }
+          : {
+              tab: {
+                url: message.url ?? '',
+                title: message.title ?? '',
+                description: message.description,
+                image: message.image,
+                sitePath: message.sitePath,
+              },
+            };
+      const { state: last, focused } = current.current;
       if (JSON.stringify(next) === JSON.stringify(last)) return;
-      setTab(next);
+      setState(next);
       // A thread opened from here belongs to the page that was left.
-      if (!focused && next.url !== (last?.url ?? '')) {
+      if (!focused && (next.tab?.url ?? '') !== (last.tab?.url ?? '')) {
         router.dismissTo(Routes.tabs.anywhere.browserExtension.panel);
       }
-    };
-    window.addEventListener('message', onMessage);
-    // The extension's origin differs per browser and install.
-    window.parent.postMessage({ type: READY_MESSAGE }, '*');
-    return () => window.removeEventListener('message', onMessage);
+    });
+    postToShell({ type: 'ready' });
+    return unsubscribe;
   }, []);
 
-  return tab;
+  return state;
 }

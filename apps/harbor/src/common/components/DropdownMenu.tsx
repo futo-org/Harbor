@@ -7,14 +7,18 @@ import { Atoms } from '../theme/tokens';
 
 function DropdownMenuContent({
   style,
+  portalHost,
   ...props
 }: DropdownMenuPrimitive.ContentProps &
-  RefAttributes<DropdownMenuPrimitive.ContentRef>) {
+  RefAttributes<DropdownMenuPrimitive.ContentRef> & {
+    // For menus in screens presented above the root PortalHost (iOS modals)
+    portalHost?: string;
+  }) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
 
   return (
-    <DropdownMenuPrimitive.Portal>
+    <DropdownMenuPrimitive.Portal hostName={portalHost}>
       <DropdownMenuPrimitive.Overlay style={StyleSheet.absoluteFill}>
         <DropdownMenuPrimitive.Content
           // Typed as nullable, but flattening these objects never returns null
@@ -23,7 +27,6 @@ function DropdownMenuContent({
               theme.atoms.box.secondary.border,
               Atoms.border,
               Atoms.rounded_lg,
-              { minWidth: 225 },
               Atoms.outline_none,
               theme.atoms.box.secondary.bg,
               Atoms.overflow_hidden,
@@ -67,8 +70,10 @@ function DropdownMenuItem({
   );
 }
 
-function DropdownMenu({ children }: DropdownMenuPrimitive.RootProps) {
-  return <DropdownMenuPrimitive.Root>{children}</DropdownMenuPrimitive.Root>;
+// The root is a View around the trigger on native: position the menu with its
+// `style`, not the trigger's
+function DropdownMenu(props: DropdownMenuPrimitive.RootProps) {
+  return <DropdownMenuPrimitive.Root {...props} />;
 }
 DropdownMenu.Trigger = DropdownMenuPrimitive.Trigger;
 DropdownMenu.Content = DropdownMenuContent;

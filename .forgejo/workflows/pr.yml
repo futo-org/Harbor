@@ -351,6 +351,8 @@ jobs:
         run: pnpm --filter polycentric-app lint:cycles
       - name: Browser extension typecheck
         run: pnpm --filter harbor-browser-extension typecheck
+      - name: Browser extension tests
+        run: pnpm --filter harbor-browser-extension test
       - name: Store listing exports
         run: node apps/harbor/marketing/source/export.mjs --check
 
@@ -1135,9 +1137,7 @@ jobs:
       - web-build
       - web-image
       - browser-extension
-      # Runs on every app PR, so the on-prem mac runner going offline would
-      # block merging until Forgejo abandons the job.
-      # - browser-extension-safari
+      - browser-extension-safari
       - server-integration
       - moderation-integration
       - scraper-integration
