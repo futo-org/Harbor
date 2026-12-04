@@ -236,7 +236,7 @@ async fn trust_moderator(identity: &str) -> Result<(), String> {
 }
 
 async fn put_events(bundles: Vec<EventBundle>) -> Result<(), String> {
-    let mut client = EventSyncServiceClient::new(channel(&server_endpoint()).await?);
+    let mut client = EventSyncServiceClient::new(channel(&server_endpoint(), None).await?);
     let errors = client
         .put_events(PutEventsRequest {
             event_bundles: bundles,
@@ -254,7 +254,7 @@ async fn put_events(bundles: Vec<EventBundle>) -> Result<(), String> {
 
 /// Whether a labels event under `identity` applies `label` to `target`.
 async fn label_exists(identity: &str, target: &EventKey, label: &str) -> Result<bool, String> {
-    let bundles = EventSyncServiceClient::new(channel(&server_endpoint()).await?)
+    let bundles = EventSyncServiceClient::new(channel(&server_endpoint(), None).await?)
         .list_events(ListEventsRequest {
             filters: Some(ListEventsFilters {
                 collection: Some(collections::LABELS),

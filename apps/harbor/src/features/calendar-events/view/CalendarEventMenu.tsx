@@ -6,7 +6,6 @@ import { Text } from '@/src/common/components/primitives/Text';
 import { toast } from '@/src/common/components/toast/useToast';
 import { Routes } from '@/src/common/constants/routes';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
@@ -25,9 +24,8 @@ type CalendarEventMenuProps = { event: CalendarEventData };
 /** Links for everyone. Delete for the creator, report for everyone else */
 export function CalendarEventMenu({ event }: CalendarEventMenuProps) {
   const { theme } = useTheme();
-  const client = usePolycentric();
-  const { identityKey } = useCurrentIdentity();
-  const isHost = identityKey === event.identity;
+  const { actor, requireActor } = usePolycentric();
+  const isHost = actor?.identity === event.identity;
   const openReportSheet = useReportSheetStore((s) => s.openFor);
   const openClaimLinkShareSheet = useClaimLinkShareSheetStore(
     (s) => s.openWith,
@@ -41,7 +39,8 @@ export function CalendarEventMenu({ event }: CalendarEventMenuProps) {
         style: 'destructive',
         onPress: async () => {
           try {
-            await deleteCalendarEvent(client, event.id);
+            const actor = requireActor();
+            await deleteCalendarEvent(actor, event.id);
             toast.success('Event deleted');
             if (router.canGoBack()) router.back();
             else router.navigate(Routes.tabs.calendarEvents);

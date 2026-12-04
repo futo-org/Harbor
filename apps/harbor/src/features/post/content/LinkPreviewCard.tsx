@@ -4,6 +4,7 @@ import { Linking, Pressable, View } from 'react-native';
 import { Image } from '@/src/common/components/Image/Image';
 import { Text } from '@/src/common/components/primitives/Text';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { proxiedImageUrls } from '@/src/common/lib/polycentric-hooks/media';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 import { urlHost } from '@/src/common/util/anywhere-url';
@@ -33,13 +34,13 @@ export const LinkPreviewCard = memo(function LinkPreviewCard({
   compact?: boolean;
 }) {
   const { theme } = useTheme();
-  const client = usePolycentric();
+  const polycentric = usePolycentric();
 
   // Load the thumbnail through the server image proxy rather
   // than hotlinking the third-party host directly.
   const imageUris = useMemo(
-    () => (link.image ? client.imageProxyUrls(link.image) : []),
-    [client, link.image],
+    () => (link.image ? proxiedImageUrls(polycentric, link.image) : []),
+    [polycentric, link.image],
   );
 
   const host = urlHost(link.url) ?? link.url;

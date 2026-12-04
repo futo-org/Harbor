@@ -48,7 +48,7 @@ const CATEGORY_BUTTON_COUNT = emojiCategories.length + 0.5;
  */
 export function EmojiPickerSheet() {
   const { theme } = useTheme();
-  const client = usePolycentric();
+  const { actor } = usePolycentric();
   const post = useEmojiPickerStore((state) => state.post);
   const open = useEmojiPickerStore((state) => state.open);
   const close = useEmojiPickerStore((state) => state.close);
@@ -115,9 +115,9 @@ export function EmojiPickerSheet() {
   const onSelect = useCallback(
     (emoji: string) => {
       close();
-      if (post) toggleReaction(client, post, emoji);
+      if (post && actor) toggleReaction(actor, post, emoji);
     },
-    [close, post, toggleReaction, client],
+    [close, post, toggleReaction, actor],
   );
 
   const renderItem = useCallback(

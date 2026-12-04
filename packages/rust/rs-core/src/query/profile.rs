@@ -88,18 +88,20 @@ pub fn get_profile(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetProfileArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetProfileArgs { identity } = args;
 
     let local_bytes = local_profile_bytes(query_client, &identity);
 
     let client = query_client.client().clone();
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
         let identity = identity.clone();
         let client = client.clone();
         async move {
-            let response = ProfileServiceClient::new(channel(&server_url).await?)
+            let response = ProfileServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                 .get_profile(GetProfileRequest { identity })
                 .await
                 .map_err(|e| format!("get_profile [{server_url}]: {e}"))?

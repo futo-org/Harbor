@@ -7,7 +7,7 @@ import { Screen } from '@/src/common/components/layout/Layout';
 import { ScreenHeader } from '@/src/common/components/layout/ScreenHeader';
 import { Button } from '@/src/common/components/primitives/Button';
 import { Text } from '@/src/common/components/primitives/Text';
-import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import {
@@ -79,12 +79,12 @@ export default function CheckBackupScreen() {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
 
-  const { client, currentIdentity } = usePolycentricContext();
+  const { client, actor } = usePolycentric();
 
   const [state, setState] = useState<CheckState>({ stage: 'input' });
 
   const onPicked = (file: PickedBackupFile) => {
-    setState(checkBackup(client, currentIdentity?.identityKey, file.contents));
+    setState(checkBackup(client, actor?.identity, file.contents));
   };
 
   const stage = state.stage;

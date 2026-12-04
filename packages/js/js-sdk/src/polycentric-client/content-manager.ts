@@ -1,6 +1,7 @@
 import { sha256 } from '@noble/hashes/sha2.js';
-import type { PolycentricClient } from '../polycentric-client';
 import * as Proto from '../proto/v2';
+import type { PolycentricActor } from './polycentric-actor';
+import type { PolycentricClient } from './polycentric-client';
 
 export class ContentManager {
   constructor(private readonly client: PolycentricClient) {}
@@ -23,11 +24,13 @@ export class ContentManager {
   }
 
   /**
-   * Download any blobs in the array that we don't have locally.
+   * Download any blobs in the array that we don't have locally from the
+   * actor's servers.
    * This is used so that blobs of an identity will eventually
    * persist on other devices in that identity.
    */
-  async pullBlobs(identity: string, blobs: Proto.Blob[]): Promise<void> {
+  async pullBlobs(actor: PolycentricActor, blobs: Proto.Blob[]): Promise<void> {
+    const { identity, servers } = actor;
     const digests = blobs.map((b) => b.digest).filter((d) => !!d);
 
     if (digests.length === 0) return;
@@ -36,7 +39,7 @@ export class ContentManager {
       digests.map(async (digest) => {
         try {
           if (await this.client.fileStore.has(identity, digest)) return;
-          const bytes = await this.client.fetchBlobBytes(digest);
+          const bytes = await this.client.fetchBlobBytes(servers, digest);
           if (!bytes) return;
           await this.client.fileStore.put(identity, digest, bytes);
         } catch (err) {

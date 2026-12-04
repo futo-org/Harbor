@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '@/src/common/components/Icon';
 import { NavDots } from '@/src/common/components/ImageViewer/components/NavDots';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { blobUrls } from '@/src/common/lib/polycentric-hooks/media';
 import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { ThemeOverride } from '@/src/common/theme/provider';
 import { Atoms, Spacing } from '@/src/common/theme/tokens';
@@ -44,14 +45,15 @@ export function ImageViewer({
   onClose: () => void;
   onIndexChange?: (index: number) => void;
 }) {
-  const client = usePolycentric();
-  const styles = useStyles();
+  const polycentric = usePolycentric();
   const insets = useSafeAreaInsets();
+  const styles = useStyles();
 
-  const sources = useMemo(
-    () => resolveImageSources(images, (digest) => client.blobUrls(digest)),
-    [client, images],
-  );
+  const sources = useMemo(() => {
+    return resolveImageSources(images, (digest) =>
+      blobUrls(polycentric, digest),
+    );
+  }, [polycentric, images]);
 
   const [index, setIndex] = useState(initialIndex);
   const count = sources.length;

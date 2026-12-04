@@ -54,7 +54,7 @@ type ClaimerState =
 export function usePairIdentityClaimer(
   info: v2.PairingInfo | null | undefined,
 ): PairIdentityClaimerHookResult {
-  const client = usePolycentric();
+  const { client } = usePolycentric();
   const [state, setState] = useState<ClaimerState>({ stage: 'unstarted' });
 
   useEffect(() => {
@@ -213,7 +213,11 @@ export function usePairIdentityClaimer(
           if (await redirectIfLoggedIn(client)) return;
           if (canceled) return;
 
-          const claimServers = serversForClaim(session, info, client.servers);
+          const claimServers = serversForClaim(
+            session,
+            info,
+            client.seedServers,
+          );
           await client.loginManager.claim(pendingLogin, claimServers);
           if (canceled) return;
 

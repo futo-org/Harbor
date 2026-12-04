@@ -10,14 +10,26 @@ import {
 import { invalidateAllQueries } from '@/src/common/query/hooks/useQuery';
 
 export function useServerSettings() {
-  const client = usePolycentric();
-  const { identity } = useCurrentIdentity();
+  const { client, requireActor } = usePolycentric();
+  const { identity, identityKey } = useCurrentIdentity();
   const toast = useToast();
+
+  // The server list we render needs to be reactive on the server list state,
+  // so we read from useCurrentIdentity().
+  // However, we perform our actions on snapshotted actor, so we need to ensure
+  // they are not out of sync before we make changes.
+  const requireMatchingActor = () => {
+    const actor = requireActor();
+    if (actor.identity !== identityKey) {
+      throw new Error('Active identity changed');
+    }
+    return actor;
+  };
 
   // Servers come from the identity document; identities that have never
   // configured a list fall back to the client's default servers. An
   // explicitly empty list stays empty.
-  const servers = identity?.servers ?? client.servers;
+  const servers = identity?.servers ?? client.seedServers;
   const suggestedServers = DEFAULT_SEED_SERVERS.filter(
     (server) => !servers.includes(server),
   );
@@ -30,7 +42,7 @@ export function useServerSettings() {
     setIsBusy(true);
     setAddError(null);
     try {
-      await client.identityManager.addServer(url);
+      await requireMatchingActor().identityMutator.addServer(url);
       invalidateAllQueries(client);
       toast.success('Server added');
       return true;
@@ -57,7 +69,7 @@ export function useServerSettings() {
     if (!ok) return;
     setIsBusy(true);
     try {
-      await client.identityManager.removeServer(server);
+      await requireMatchingActor().identityMutator.removeServer(server);
       invalidateAllQueries(client);
       toast.success('Server removed');
     } catch (err) {

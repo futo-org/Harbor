@@ -67,7 +67,7 @@ type IssuerState = StageState & {
 };
 
 export function usePairIdentityIssuer(): PairIdentityIssuerHookResult {
-  const client = usePolycentric();
+  const { client, requireActor } = usePolycentric();
 
   const initialState: IssuerState = {
     canceled: false,
@@ -108,6 +108,7 @@ export function usePairIdentityIssuer(): PairIdentityIssuerHookResult {
 
   const approve = async (claimer: string, asRotation: boolean) => {
     if (stateRef.current.stage !== 'polling') return;
+    const actor = requireActor();
 
     stateRef.current = {
       ...stateRef.current,
@@ -117,14 +118,13 @@ export function usePairIdentityIssuer(): PairIdentityIssuerHookResult {
 
     updateView();
 
-    await client.sync(SyncStrategy.PARTIAL_PULL);
+    await actor.sync(SyncStrategy.PARTIAL_PULL);
     if (stateRef.current.canceled) return;
 
     // Check for prior authorization.
-    const identityKey = client.activeIdentityKey;
-    if (!identityKey) throw new Error('No active identity');
+    const identityManager = client.identityManager;
+    const identityState = identityManager.resolveIdentity(actor.identity);
 
-    const identityState = client.identityManager.resolveIdentity(identityKey);
     if (!identityState)
       throw new Error('No identity chain available for this identity.');
 
@@ -143,13 +143,14 @@ export function usePairIdentityIssuer(): PairIdentityIssuerHookResult {
 
     if (!alreadyAuthorized) {
       if (asRotation) {
-        await client.identityManager.addRotationKey(key);
+        await actor.identityMutator.addRotationKey(key);
       } else {
-        await client.identityManager.addSigningKey(key);
+        await actor.identityMutator.addSigningKey(key);
       }
     }
 
     const session = await client.pairingSessionManager.updatePairingSession(
+      actor,
       stateRef.current.session.pairingInfo.server,
       stateRef.current.session.digestBytes,
       stateRef.current.session.issuerState.sequence + BigInt(1),
@@ -196,13 +197,17 @@ export function usePairIdentityIssuer(): PairIdentityIssuerHookResult {
     };
 
     const createAndWatchSession = async () => {
-      const server = client.servers.at(0);
+      const actor = requireActor();
+
+      const server = actor.servers.at(0);
       if (!server) {
         throw new Error('No servers configured');
       }
 
-      const session =
-        await client.pairingSessionManager.createPairingSession(server);
+      const session = await client.pairingSessionManager.createPairingSession(
+        actor,
+        server,
+      );
       if (stateRef.current.canceled) return;
       if (stateRef.current.stage !== 'creating') return;
 

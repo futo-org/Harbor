@@ -1,4 +1,9 @@
-import { COLLECTION, SyncStrategy, v2 } from '@polycentric/react-native-sdk';
+import {
+  COLLECTION,
+  type PolycentricActor,
+  SyncStrategy,
+  v2,
+} from '@polycentric/react-native-sdk';
 import { useState } from 'react';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import {
@@ -9,11 +14,9 @@ import {
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import type { DecodedClaim } from './useClaimById';
 
-type Client = ReturnType<typeof usePolycentric>;
-
 // Remove a requested verifier from the current identity's own claim.
 export default function useRemoveVerifier(claim: DecodedClaim) {
-  const client = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const [isPending, setPending] = useState(false);
 
   return {
@@ -22,9 +25,10 @@ export default function useRemoveVerifier(claim: DecodedClaim) {
       if (isPending) {
         throw 'Already pending';
       }
+      const actor = requireActor();
       setPending(true);
       try {
-        await removeVerifier(client, claim.id, verifier);
+        await removeVerifier(actor, claim.id, verifier);
 
         invalidateQuery(client, ['verification-targets', claim.id]);
         invalidateQuery(client, ['claims-list', claim.identity]);
@@ -41,14 +45,13 @@ export default function useRemoveVerifier(claim: DecodedClaim) {
  * that names `verifier`. Pushed to servers best-effort.
  */
 export async function removeVerifier(
-  client: Client,
+  actor: PolycentricActor,
   claimId: string,
   verifier: string,
 ): Promise<void> {
-  const self = client.activeIdentityKey;
-  if (!self) return;
+  const self = actor.identity;
 
-  const targets = client
+  const targets = actor.client
     .listValidEvents(self, COLLECTION.VERIFICATIONS)
     .map((bundle) => decodeBundle(bundle, 'verificationTarget'))
     .filter(
@@ -67,14 +70,14 @@ export async function removeVerifier(
     const deleteContent = v2.Content.create({
       contentBody: { oneofKind: 'delete', delete: { eventKey: event.key } },
     });
-    await client.createEvent({
+    await actor.createEvent({
       collection: COLLECTION.VERIFICATIONS,
       content: deleteContent,
     });
   }
 
   try {
-    await client.sync(SyncStrategy.PARTIAL_PUSH);
+    await actor.sync(SyncStrategy.PARTIAL_PUSH);
   } catch (e) {
     console.warn('Failed to push verifier removal to servers:', e);
   }

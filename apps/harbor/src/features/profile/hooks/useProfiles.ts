@@ -9,7 +9,7 @@ import { profileQueryKey } from './useProfile';
 export function useProfiles(
   identities: readonly string[],
 ): Map<string, DecodedProfile | null> {
-  const client = usePolycentric();
+  const { client } = usePolycentric();
 
   // Key on contents, not array identity, so a re-render with an equal list
   // doesn't churn subscriptions.

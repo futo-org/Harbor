@@ -5,6 +5,7 @@ import Icon from '@/src/common/components/Icon';
 import { Image } from '@/src/common/components/Image/Image';
 import { resolveImageSources } from '@/src/common/components/ImageViewer/resolveImageSources';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { blobUrls } from '@/src/common/lib/polycentric-hooks/media';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 
@@ -22,18 +23,18 @@ export function CalendarEventCover({
   style,
 }: CalendarEventCoverProps) {
   const { theme } = useTheme();
-  const client = usePolycentric();
+  const polycentric = usePolycentric();
 
   const source = useMemo(
     () =>
       image
         ? resolveImageSources(
             [image],
-            (digest) => client.blobUrls(digest),
+            (digest) => blobUrls(polycentric, digest),
             targetSize,
           )[0]
         : undefined,
-    [client, image, targetSize],
+    [polycentric, image, targetSize],
   );
 
   return (

@@ -5,6 +5,7 @@ import {
   identiconUrl,
   pickImageVariant,
 } from '../../lib/polycentric-hooks/helpers';
+import { blobUrls } from '../../lib/polycentric-hooks/media';
 import { useAvatarSizeRequest } from './Avatar';
 import AvatarEdit from './AvatarEdit';
 
@@ -24,20 +25,20 @@ export function ProfileEditAvatar({
   ...rest
 }: ProfileEditAvatarProps) {
   const profile = useProfile(identityKey);
-  const client = usePolycentric();
+  const polycentric = usePolycentric();
   const { minPixels } = useAvatarSizeRequest(size);
 
   const uri = useMemo(() => {
     const variant = pickImageVariant(profile.avatar, minPixels);
     if (variant?.blob?.digest) {
-      const url = client.blobUrl(variant.blob.digest);
+      const url = blobUrls(polycentric, variant.blob.digest)[0];
       if (url) return url;
     }
 
     // Leave size as default for identicons, so that we don't
     // spam requests as the user zooms in/out.
     return identiconUrl(identityKey);
-  }, [profile.avatar, client, identityKey, minPixels]);
+  }, [profile.avatar, polycentric, identityKey, minPixels]);
 
   return <AvatarEdit {...rest} size={size} defaultUri={uri} />;
 }

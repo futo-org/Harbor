@@ -1,7 +1,8 @@
 import { act, render } from '@testing-library/react-native';
 
-// Identity the mocked client reports as active; tests reassign it.
-let mockActiveIdentityKey: string | null = 'me';
+// Identity of the mocked current actor, or null for no actor; tests
+// reassign it.
+let mockActorIdentity: string | null = 'me';
 const mockAcknowledgeNotifications = jest.fn(async () => {});
 const mockInvalidateQuery = jest.fn();
 // What the mocked useQuery returns; tests reassign it.
@@ -11,9 +12,14 @@ const mockSetQueryCache = jest.fn();
 
 jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentric: () => ({
-    activeIdentityKey: mockActiveIdentityKey,
-    acknowledgeNotifications: mockAcknowledgeNotifications,
-    core: { invalidateQuery: mockInvalidateQuery },
+    actor:
+      mockActorIdentity === null
+        ? null
+        : {
+            identity: mockActorIdentity,
+            acknowledgeNotifications: mockAcknowledgeNotifications,
+            client: { core: { invalidateQuery: mockInvalidateQuery } },
+          },
   }),
 }));
 
@@ -55,7 +61,7 @@ function Probe({ enabled = true }: { enabled?: boolean }) {
 }
 
 beforeEach(() => {
-  mockActiveIdentityKey = 'me';
+  mockActorIdentity = 'me';
   mockQueryResult = { data: undefined };
   mockUseQuery.mockClear();
   mockSetQueryCache.mockClear();
@@ -65,7 +71,7 @@ beforeEach(() => {
 
 describe('useUnreadNotificationCount', () => {
   it('disables the subscription without an active identity', async () => {
-    mockActiveIdentityKey = null;
+    mockActorIdentity = null;
 
     await render(<Probe />);
 
@@ -94,7 +100,7 @@ describe('useUnreadNotificationCount', () => {
 
   it('subscribes under the new identity after a switch', async () => {
     const { rerender } = await render(<Probe />);
-    mockActiveIdentityKey = 'you';
+    mockActorIdentity = 'you';
 
     await rerender(<Probe />);
 
@@ -122,7 +128,7 @@ describe('useAcknowledgeNotifications', () => {
   });
 
   it('does nothing without an active identity', async () => {
-    mockActiveIdentityKey = null;
+    mockActorIdentity = null;
     await render(<Probe />);
 
     await act(() => acknowledge(lastSeen));

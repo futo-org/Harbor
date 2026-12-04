@@ -1,27 +1,4 @@
 export type { EventPushIssues } from '@polycentric/js-wasm';
-export { ContentManager } from './client-internal/content-manager';
-export type {
-  ContentCreatedPayload,
-  ServerPushResult,
-} from './client-internal/event-service';
-export { EventService } from './client-internal/event-service';
-export type {
-  IdentityDraft,
-  IdentityState,
-  IdentityUpdate,
-  PublishArgs,
-} from './client-internal/identity-manager';
-export { IdentityManager } from './client-internal/identity-manager';
-export type {
-  PendingLogin,
-  SignupInfo,
-} from './client-internal/login-manager';
-export { LoginManager } from './client-internal/login-manager';
-export type { PairingSession } from './client-internal/pairing-session-manager';
-export {
-  PAIRING_SESSION_TTL_MILLIS,
-  PairingSessionManager,
-} from './client-internal/pairing-session-manager';
 export type { Collection } from './constants';
 export {
   COLLECTION,
@@ -76,15 +53,45 @@ export type {
 } from './platform-interfaces/login-repository';
 export { LoginRepositoryError } from './platform-interfaces/login-repository';
 export type { IStorageDriver } from './platform-interfaces/storage-driver';
+export { ContentManager } from './polycentric-client/content-manager';
 export type {
+  ContentCreatedPayload,
+  ServerPushResult,
+} from './polycentric-client/event-service';
+export { EventService } from './polycentric-client/event-service';
+export type {
+  IdentityDraft,
+  IdentityState,
+  KeyAuthorization,
+  PublishArgs,
+} from './polycentric-client/identity-manager';
+export { IdentityManager } from './polycentric-client/identity-manager';
+export type { IdentityUpdate } from './polycentric-client/identity-mutator';
+export { IdentityMutator } from './polycentric-client/identity-mutator';
+export type {
+  PendingLogin,
+  SignupInfo,
+} from './polycentric-client/login-manager';
+export { LoginManager } from './polycentric-client/login-manager';
+export type { PairingSession } from './polycentric-client/pairing-session-manager';
+export {
+  PAIRING_SESSION_TTL_MILLIS,
+  PairingSessionManager,
+} from './polycentric-client/pairing-session-manager';
+export { PolycentricActor } from './polycentric-client/polycentric-actor';
+export { PolycentricClient } from './polycentric-client/polycentric-client';
+export type {
+  BuildEventArgs,
+  BuiltEvent,
+  CommitEventArgs,
   CreatedEvent,
   CreateEventArgs,
   IdentityDeletionResult,
   KeyPair,
+  LocalBundle,
   NewBlob,
   PolycentricClientConfig,
-} from './polycentric-client';
-export { PolycentricClient } from './polycentric-client';
+} from './polycentric-client/types';
 export type * as v1Types from './proto/polycentric';
 export * as v1 from './proto/polycentric';
 // Re-export commonly used v1 types (namespaced v2 types don't conflict)

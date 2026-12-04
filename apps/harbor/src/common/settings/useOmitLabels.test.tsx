@@ -210,8 +210,9 @@ jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => ({
   decodePostBundle: jest.fn(),
 }));
 jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
-  usePolycentricContext: () => ({
-    client: { activeIdentityKey: 'test-identity' },
+  usePolycentric: () => ({
+    client: {},
+    actor: { identity: 'test-identity' },
   }),
 }));
 

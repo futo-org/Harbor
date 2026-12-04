@@ -10,7 +10,7 @@ import { ProfileRow } from '@/src/features/profile/ProfileRow';
 
 export default function BlockedUsersSheet() {
   const { theme } = useTheme();
-  const client = usePolycentric();
+  const { actor } = usePolycentric();
   const blocks = useBlocks((s) => s.blocks);
   const removeBlock = useBlocks((s) => s.removeBlock);
 
@@ -45,7 +45,9 @@ export default function BlockedUsersSheet() {
                   title="Unblock"
                   variant="secondary"
                   size="sm"
-                  onPress={() => void removeBlock(client, identity)}
+                  onPress={() => {
+                    if (actor) void removeBlock(actor, identity);
+                  }}
                 />
               }
             />

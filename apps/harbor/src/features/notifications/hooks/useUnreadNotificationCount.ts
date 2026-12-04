@@ -27,8 +27,8 @@ export function unreadNotificationsBadgeLabel(count: number): string | null {
  * stream while `enabled`.
  */
 export default function useUnreadNotificationCount(enabled = true): number {
-  const client = usePolycentric();
-  const identity = client.activeIdentityKey ?? '';
+  const { actor } = usePolycentric();
+  const identity = actor?.identity ?? '';
 
   const query = useQuery(
     queryKey(identity),
@@ -53,17 +53,17 @@ export default function useUnreadNotificationCount(enabled = true): number {
 export function useAcknowledgeNotifications(): (
   lastSeen: v2.EventKey,
 ) => Promise<void> {
-  const client = usePolycentric();
-  const identity = client.activeIdentityKey ?? '';
+  const { actor } = usePolycentric();
+  const identity = actor?.identity;
 
   return useCallback(
     async (lastSeen: v2.EventKey) => {
       if (!identity) return;
       const key = queryKey(identity);
       setQueryCache(key, { data: encodeCount(0) });
-      await client.acknowledgeNotifications(lastSeen);
-      client.core.invalidateQuery(key);
+      await actor.acknowledgeNotifications(lastSeen);
+      actor.client.core.invalidateQuery(key);
     },
-    [client, identity],
+    [actor, identity],
   );
 }

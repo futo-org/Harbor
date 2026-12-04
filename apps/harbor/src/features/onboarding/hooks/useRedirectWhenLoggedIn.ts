@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { redirectIfLoggedIn } from '@/src/features/onboarding/redirectIfLoggedIn';
 
 /**
@@ -7,12 +7,12 @@ import { redirectIfLoggedIn } from '@/src/features/onboarding/redirectIfLoggedIn
  * Useful in onboarding screens.
  */
 export function useRedirectWhenLoggedIn(enabled: boolean) {
-  const { client, isReady } = usePolycentricContext();
+  const { client } = usePolycentric();
   const alreadyCheckedRef = useRef(false);
 
   useEffect(() => {
-    if (!enabled || alreadyCheckedRef.current || !isReady) return;
+    if (!enabled || alreadyCheckedRef.current) return;
     alreadyCheckedRef.current = true;
     void redirectIfLoggedIn(client);
-  }, [enabled, isReady, client]);
+  }, [enabled, client]);
 }

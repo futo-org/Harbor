@@ -14,7 +14,6 @@ import { Text } from '@/src/common/components/primitives/Text';
 import { Sheet } from '@/src/common/components/sheet/Sheet';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { publicKeyToString } from '@/src/common/lib/polycentric-hooks/helpers';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { useCurrentAuthorization } from '@/src/common/lib/polycentric-hooks/useCurrentAuthorization';
 import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
 import { useTheme } from '@/src/common/theme/provider';
@@ -35,14 +34,13 @@ type KeyEntry = {
 
 export function ProfileIdentitySheet({ identityKey }: { identityKey: string }) {
   const { theme } = useTheme();
-  const client = usePolycentric();
-  const { identityKey: selfKey } = useCurrentIdentity();
+  const { actor } = usePolycentric();
   const { state, isLoading } = useIdentityState(identityKey);
   const { servers: ownServers, addServer, isBusy } = useServerSettings();
   const { canRotate } = useCurrentAuthorization();
 
-  const isSelf = selfKey === identityKey;
-  const deviceKey = client.currentKeyPair?.publicKey;
+  const isSelf = actor?.identity === identityKey;
+  const deviceKey = actor?.keyPair.publicKey;
   const openEventInfoSheet = useEventInfoSheetStore((s) => s.openFor);
 
   const keys = useMemo<KeyEntry[]>(() => {

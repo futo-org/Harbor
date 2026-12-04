@@ -3,15 +3,12 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import type { KeyPair } from '../polycentric-client';
 import * as Proto from '../proto/v2';
 import { EventService } from './event-service';
+import type { PolycentricActor } from './polycentric-actor';
 
-const keyPair: KeyPair = {
-  keyType: Proto.KeyType.ED25519,
-  privateKey: { keyType: Proto.KeyType.ED25519, key: new Uint8Array(32) },
-  publicKey: { keyType: Proto.KeyType.ED25519, key: new Uint8Array(32) },
-};
+/** The service only passes the actor along, so any object will do. */
+const actor = { identity: 'identity' } as unknown as PolycentricActor;
 
 type Listener = (payload: unknown) => void;
 
@@ -24,11 +21,11 @@ type EventCase = {
 };
 
 const eventCases: Record<string, EventCase> = {
-  keyPairChanged: {
-    on: (e, l) => e.onKeyPairChanged(l),
-    off: (e, l) => e.offKeyPairChanged(l),
-    emit: (e) => e.emitKeyPairChanged(keyPair),
-    payload: keyPair,
+  actorChanged: {
+    on: (e, l) => e.onActorChanged(l),
+    off: (e, l) => e.offActorChanged(l),
+    emit: (e) => e.emitActorChanged(actor),
+    payload: actor,
   },
   contentCreated: {
     on: (e, l) => e.onContentCreated(l),

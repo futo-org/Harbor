@@ -1,6 +1,7 @@
 import {
   COLLECTION,
   type CreateEventArgs,
+  type PolycentricActor,
   type PolycentricClient,
   v2,
 } from '@polycentric/react-native-sdk';
@@ -60,9 +61,9 @@ export async function draftProfileUpdate(
 
 /** Update the active identity's profile locally. */
 export async function updateProfile(
-  client: PolycentricClient,
+  actor: PolycentricActor,
   input: UpdateProfileInput,
 ): Promise<void> {
-  const args = await draftProfileUpdate(client, input);
-  await client.createEvent(args);
+  const args = await draftProfileUpdate(actor.client, input);
+  await actor.createEvent(args);
 }

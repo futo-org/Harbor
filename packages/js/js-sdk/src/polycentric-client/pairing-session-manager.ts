@@ -1,8 +1,9 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { randomBytes } from '@noble/hashes/utils.js';
-import type { KeyPair, PolycentricClient } from '../polycentric-client';
 import * as Proto from '../proto/v2';
 import { IdentityManager } from './identity-manager';
+import type { PolycentricActor } from './polycentric-actor';
+import type { PolycentricClient } from './polycentric-client';
 
 /**
  * Default expiration time for a pairing session.
@@ -41,11 +42,12 @@ export interface PairingSession {
 export class PairingSessionManager {
   constructor(private readonly client: PolycentricClient) {}
 
-  /** Sign a serialized `IssuerPairingState`. */
+  /** Sign a serialized `IssuerPairingState` as `issuer`. */
   private async signIssuerState(
+    issuer: PolycentricActor,
     issuerState: Proto.IssuerPairingState,
   ): Promise<Proto.SignedIssuerState> {
-    const keyPair = this.requireKeyPair();
+    const keyPair = issuer.keyPair;
 
     const stateBytes = Proto.IssuerPairingState.toBinary(issuerState);
     const signature = await this.client.crypto.sign(
@@ -63,11 +65,12 @@ export class PairingSessionManager {
    * response doesn't reflect the state we pushed.
    */
   private async putState(
+    issuer: PolycentricActor,
     server: string,
     digestBytes: Uint8Array,
     sequence: bigint,
   ): Promise<PairingSession> {
-    const { issuerIdentity } = this.digestFrom(digestBytes, true);
+    const { issuerIdentity } = this.digestFrom(digestBytes, issuer);
 
     // Get latest identity state to push
     const chain = this.client.resolveIdentityChain(issuerIdentity);
@@ -83,12 +86,13 @@ export class PairingSessionManager {
       sequence,
     });
 
-    const signedState = await this.signIssuerState(issuerState);
+    const signedState = await this.signIssuerState(issuer, issuerState);
 
     // Push the new state and handle response
     const responseBytes = await this.client.core.putPairingSession(
       server,
       Proto.SignedIssuerState.toBinary(signedState).buffer as ArrayBuffer,
+      issuer.login,
     );
 
     return this.decodeSession(server, responseBytes);
@@ -97,29 +101,33 @@ export class PairingSessionManager {
   /**
    * Start a new pairing session and register it on `server`.
    */
-  async createPairingSession(server: string): Promise<PairingSession> {
+  async createPairingSession(
+    issuer: PolycentricActor,
+    server: string,
+  ): Promise<PairingSession> {
     const digestBytes = Proto.PairingSessionDigest.toBinary(
       Proto.PairingSessionDigest.create({
-        issuerIdentity: this.requireIdentityKey(),
-        issuerSigner: this.requireKeyPair().publicKey,
+        issuerIdentity: issuer.identity,
+        issuerSigner: issuer.keyPair.publicKey,
         nonce: randomBytes(NONCE_BYTES),
         initialTimestamp: BigInt(Date.now()),
         ttlMillis: BigInt(PAIRING_SESSION_TTL_MILLIS),
       }),
     );
 
-    return await this.putState(server, digestBytes, 1n);
+    return await this.putState(issuer, server, digestBytes, 1n);
   }
 
   /**
    * Publish a new state for an existing session.
    */
   async updatePairingSession(
+    issuer: PolycentricActor,
     server: string,
     digestBytes: Uint8Array,
     sequence: bigint,
   ): Promise<PairingSession> {
-    return await this.putState(server, digestBytes, sequence);
+    return await this.putState(issuer, server, digestBytes, sequence);
   }
 
   /** Fetch a pairing session using `info`. */
@@ -170,26 +178,14 @@ export class PairingSessionManager {
     );
   }
 
-  /** Get the current key pair or throw. */
-  private requireKeyPair(): KeyPair {
-    if (!this.client.currentKeyPair) throw new Error('No active key pair');
-    return this.client.currentKeyPair;
-  }
-
-  /** Get the active identity key or throw. */
-  private requireIdentityKey(): string {
-    if (!this.client.activeIdentityKey) throw new Error('No active identity');
-    return this.client.activeIdentityKey;
-  }
-
   /**
    * Decode a `PairingSessionState` message received from a server.
-   * Use `assertIssuer === true` when updating a state to ensure that the
-   * polycentric client's identity and keypair match the pairing session's.
+   * Pass `issuer` when updating a state to ensure that the actor's identity
+   * and key pair match the pairing session's.
    */
   private digestFrom(
     digestBytes: Uint8Array,
-    assertIssuer = false,
+    issuer?: PolycentricActor,
   ): Required<Proto.PairingSessionDigest> {
     const decoded = Proto.PairingSessionDigest.fromBinary(digestBytes);
 
@@ -201,21 +197,21 @@ export class PairingSessionManager {
     // All fields are known to be present in this copy.
     const digest = { ...decoded, issuerSigner };
 
-    if (assertIssuer) {
-      if (digest.issuerIdentity !== this.requireIdentityKey()) {
+    if (issuer) {
+      if (digest.issuerIdentity !== issuer.identity) {
         throw new Error(
-          `Pairing session specifies a different identity than the active identity key`,
+          "Pairing session specifies a different identity than the actor's identity",
         );
       }
 
       const signerMatches = IdentityManager.keysEqual(
         issuerSigner,
-        this.requireKeyPair().publicKey,
+        issuer.keyPair.publicKey,
       );
 
       if (!signerMatches) {
         throw new Error(
-          'Pairing session pins a different signer than the active key pair',
+          "Pairing session pins a different signer than the actor's key pair",
         );
       }
     }

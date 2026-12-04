@@ -4,7 +4,7 @@
 use crate::query::event::merge::EventDedupKey;
 use polycentric_common::models::protos_v2 as proto;
 
-#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, uniffi::Record)]
 pub struct PublicKey {
     pub key_type: i32,
     pub key: Vec<u8>,

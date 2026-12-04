@@ -1,5 +1,5 @@
 import {
-  type PolycentricClient,
+  type PolycentricActor,
   SyncStrategy,
 } from '@polycentric/react-native-sdk';
 import { router } from 'expo-router';
@@ -37,16 +37,11 @@ type NewBackupState =
 /**
  * Rotate the identity's recovery key and prepare a backup for export.
  */
-async function createNewBackup(client: PolycentricClient) {
-  const identity = client.activeIdentityKey;
-  const myPublicKey = client.currentKeyPair?.publicKey;
-  if (!identity || !myPublicKey)
-    throw new Error('Must be signed in to create a backup');
+async function createNewBackup(actor: PolycentricActor) {
+  await actor.sync(SyncStrategy.PARTIAL_PULL);
 
-  await client.sync(SyncStrategy.PARTIAL_PULL);
-
-  const privateKey = await client.identityManager.rotateRecoveryKey();
-  const backup = assembleIdentityBackup(client, privateKey);
+  const privateKey = await actor.identityMutator.rotateRecoveryKey();
+  const backup = assembleIdentityBackup(actor, privateKey);
 
   return {
     backupData: encodeIdentityBackup(backup),
@@ -83,10 +78,14 @@ export default function CreateBackupScreen() {
     return () => clearTimeout(timeout);
   }, [state.stage]);
 
-  const client = usePolycentric();
-  const [hadExisting] = useState(
-    () => !!client.identityManager.resolveIdentity()?.recoveryKey,
-  );
+  const { client, actor, requireActor } = usePolycentric();
+  const [hadExisting] = useState(() => {
+    const identityKey = actor?.identity;
+    if (!identityKey) return false;
+
+    const identityState = client.identityManager.resolveIdentity(identityKey);
+    return !!identityState?.recoveryKey;
+  });
 
   const onContinue = () => {
     switch (state.stage) {
@@ -95,7 +94,7 @@ export default function CreateBackupScreen() {
 
         void (async () => {
           try {
-            const newBackup = await createNewBackup(client);
+            const newBackup = await createNewBackup(requireActor());
             setState({
               stage: 'ready',
               saveAttempted: false,

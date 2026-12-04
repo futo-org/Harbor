@@ -17,13 +17,11 @@ export function IdentitySettingsSheet({
   identityKey: string;
 }) {
   const { theme } = useTheme();
-  const client = usePolycentric();
+  const { actor } = usePolycentric();
 
   const [nameExpanded, setNameExpanded] = useState(false);
 
-  const signingKey = client.currentKeyPair?.publicKey
-    ? publicKeyToString(client.currentKeyPair.publicKey)
-    : '';
+  const signingKey = actor ? publicKeyToString(actor.keyPair.publicKey) : '';
 
   return (
     <Sheet detents={[1]} dismissible>

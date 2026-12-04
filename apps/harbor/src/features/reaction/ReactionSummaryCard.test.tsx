@@ -7,7 +7,7 @@ import { ReactionSummaryCard } from './ReactionSummaryCard';
 import type { ReactionGroup } from './usePostReactions';
 
 jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
-  usePolycentric: () => ({ activeIdentityKey: 'me' }),
+  usePolycentric: () => ({ client: {}, actor: { identity: 'me' } }),
 }));
 jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
   useUsername: (identity: string) =>

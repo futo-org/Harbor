@@ -15,7 +15,7 @@ type PostReactionButtonProps = {
 };
 
 function PostReactionButton({ post }: PostReactionButtonProps) {
-  const client = usePolycentric();
+  const { actor } = usePolycentric();
   const { hasIdentity } = useCurrentIdentity();
 
   const triggerRef = useRef<TriggerRef>(null);
@@ -30,7 +30,7 @@ function PostReactionButton({ post }: PostReactionButtonProps) {
 
   const onEmojiSelect = (emoji: string) => {
     triggerRef.current?.close();
-    toggleReaction(client, post, emoji);
+    if (actor) toggleReaction(actor, post, emoji);
   };
 
   const onShowMore = () => {

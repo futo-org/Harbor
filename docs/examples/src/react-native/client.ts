@@ -19,7 +19,7 @@ export async function createReactNativeClient() {
   // #endregion rn-client
 
   // #region rn-identity
-  if (!client.activeIdentityKey) {
+  if (!client.currentActor) {
     await createIdentity(client, 'http://localhost:3000');
   }
   // #endregion rn-identity

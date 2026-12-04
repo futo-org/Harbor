@@ -6,7 +6,10 @@ jest.mock('@polycentric/react-native-sdk', () => ({
   SyncStrategy: { PARTIAL_PUSH: 'partial-push' },
 }));
 
-const mockClient = {
+const mockClient = {};
+const mockActor = {
+  identity: 'me',
+  client: mockClient,
   createEvent: jest.fn(
     async (_args: { collection: number; content: V2.Content }) => ({}),
   ),
@@ -14,7 +17,11 @@ const mockClient = {
 };
 
 jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
-  usePolycentric: () => mockClient,
+  usePolycentric: () => ({
+    client: mockClient,
+    actor: mockActor,
+    requireActor: () => mockActor,
+  }),
 }));
 jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => ({
   hexToBytes: (hex: string) => Buffer.from(hex, 'hex'),
@@ -77,7 +84,7 @@ function renderHook(): { current: ReturnType<typeof useClaimActions> } {
 
 /** The Content created by the first createEvent call, which must be a verification. */
 function createdContent(): V2.Content {
-  const { collection, content } = mockClient.createEvent.mock.calls[0][0];
+  const { collection, content } = mockActor.createEvent.mock.calls[0][0];
   expect(collection).toBe(8);
   return content;
 }
@@ -89,7 +96,7 @@ beforeEach(() => {
 
 describe('deleteClaim', () => {
   it('creates a Delete event referencing the claim and pushes it', async () => {
-    await deleteClaim(mockClient as never, CLAIM_ID);
+    await deleteClaim(mockActor as never, CLAIM_ID);
 
     const content = createdContent();
     if (content.contentBody.oneofKind !== 'delete') {
@@ -99,18 +106,18 @@ describe('deleteClaim', () => {
       identity: 'me',
       sequence: 7n,
     });
-    expect(mockClient.sync).toHaveBeenCalledWith('partial-push');
+    expect(mockActor.sync).toHaveBeenCalledWith('partial-push');
   });
 
   it('does not throw when the push fails', async () => {
-    mockClient.sync.mockRejectedValueOnce(new Error('offline'));
+    mockActor.sync.mockRejectedValueOnce(new Error('offline'));
     // Suppress the console warning that we expect from cluttering the output
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
 
     await expect(
-      deleteClaim(mockClient as never, CLAIM_ID),
+      deleteClaim(mockActor as never, CLAIM_ID),
     ).resolves.toBeUndefined();
-    expect(mockClient.createEvent).toHaveBeenCalled();
+    expect(mockActor.createEvent).toHaveBeenCalled();
 
     warn.mockRestore();
   });

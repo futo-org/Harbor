@@ -5,6 +5,7 @@ import { Image } from '@/src/common/components/Image/Image';
 import { Text } from '@/src/common/components/primitives/Text';
 import { Routes } from '@/src/common/constants/routes';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { proxiedImageUrls } from '@/src/common/lib/polycentric-hooks/media';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 import { urlHost } from '@/src/common/util/anywhere-url';
@@ -20,7 +21,7 @@ const THUMBNAIL_SIZE = 80;
 /** A commented-on web page in a list; opens its comments. */
 export function AnywhereRow({ link: known, postCount }: AnywhereFeedItem) {
   const { theme } = useTheme();
-  const client = usePolycentric();
+  const polycentric = usePolycentric();
   const unfurled = useAnywhereLink(
     known.title && known.image ? undefined : known.url,
     known,
@@ -28,8 +29,8 @@ export function AnywhereRow({ link: known, postCount }: AnywhereFeedItem) {
   const link = unfurled.link ?? known;
   // Through the server's image proxy, as link previews are.
   const imageUris = useMemo(
-    () => (link.image ? client.imageProxyUrls(link.image) : []),
-    [client, link.image],
+    () => (link.image ? proxiedImageUrls(polycentric, link.image) : []),
+    [polycentric, link.image],
   );
 
   return (

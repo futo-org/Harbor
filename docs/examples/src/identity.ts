@@ -8,20 +8,21 @@ import { SyncStrategy } from '@polycentric/js-sdk';
 
 export async function ensureIdentity(client: PolycentricClient) {
   // #region create-identity
-  if (!client.activeIdentityKey) {
-    const { login, genesisEvent, identityContent, serializedContent } =
+  if (!client.currentActor) {
+    const { actor, login, genesisEvent, identityContent, serializedContent } =
       await client.loginManager.beginSignup();
-    await client.commitEvent({
-      owner: login.identity,
+
+    await actor.commitEvent({
       signedEvent: genesisEvent,
       content: identityContent,
       contentBytes: serializedContent.contentBytes,
     });
+
     await client.loginManager.finishSignup(login);
-    await client.loginAs(login);
-    await client.sync(SyncStrategy.PARTIAL_PUSH);
+    await client.loginAs(actor);
+    await actor.sync(SyncStrategy.PARTIAL_PUSH);
   }
 
-  console.log('identity:', client.activeIdentityKey);
+  console.log('identity:', client.currentActor?.identity);
   // #endregion create-identity
 }

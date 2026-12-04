@@ -2,6 +2,7 @@ import {
   bytesToHex,
   createServerJwt,
   IdentityManager,
+  type KeyAuthorization,
 } from '@polycentric/react-native-sdk';
 import { useEffect } from 'react';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
@@ -13,38 +14,49 @@ import {
 
 /** Mirrors the active identity into the telemetry layer, which runs outside React. */
 export function TelemetryIdentitySync() {
-  const client = usePolycentric();
+  const { client } = usePolycentric();
   const { identityKey } = useCurrentIdentity();
 
   useEffect(() => {
     setTelemetryAuthTokenProvider(async (audience) => {
-      const keyPair = client.currentKeyPair;
-      const iss = client.activeIdentityKey;
-      if (!keyPair || !iss) return null;
-      return createServerJwt({ keyPair, iss, aud: audience });
+      const actor = client.currentActor;
+      if (!actor) return null;
+
+      return createServerJwt({
+        keyPair: actor.keyPair,
+        iss: actor.identity,
+        aud: audience,
+      });
     });
     return () => setTelemetryAuthTokenProvider(null);
   }, [client]);
 
   useEffect(() => {
-    const publicKey = client.currentKeyPair?.publicKey;
-    const state = identityKey ? client.identityManager.resolveIdentity() : null;
-    const canRotate =
-      !!publicKey &&
-      !!state?.rotationKeys.some((k) =>
-        IdentityManager.keysEqual(k, publicKey),
-      );
-    const canSign =
-      canRotate ||
-      (!!publicKey &&
-        !!state?.signingKeys.some((k) =>
-          IdentityManager.keysEqual(k, publicKey),
-        ));
+    const actor = client.currentActor;
+    if (!actor) {
+      setTelemetryIdentity({
+        identityKey: null,
+        signingKey: null,
+        canRotate: false,
+        canSign: false,
+      });
+
+      return;
+    }
+
+    const publicKey = actor.keyPair.publicKey;
+    const state = client.identityManager.resolveIdentity(actor.identity);
+
+    let auth: KeyAuthorization | null = null;
+    if (state) {
+      auth = IdentityManager.checkAuthorization(state, publicKey);
+    }
+
     setTelemetryIdentity({
       identityKey,
-      signingKey: publicKey ? bytesToHex(publicKey.key) : null,
-      canSign,
-      canRotate,
+      signingKey: bytesToHex(publicKey.key),
+      canSign: auth === 'rotation' || auth === 'signing',
+      canRotate: auth === 'rotation',
     });
   }, [client, identityKey]);
 

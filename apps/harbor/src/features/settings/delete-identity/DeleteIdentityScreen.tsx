@@ -1,3 +1,4 @@
+import type { PolycentricActor } from '@polycentric/react-native-sdk';
 import { reloadAppAsync } from 'expo';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -12,10 +13,7 @@ import { confirm, showAlert } from '@/src/common/lib/dialogs/alert';
 import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
 import { getPushToken } from '@/src/common/lib/notifications/registerPushToken';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
-import {
-  DEFAULT_NOTIFICATION_SERVERS,
-  useCurrentIdentity,
-} from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { DEFAULT_NOTIFICATION_SERVERS } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
@@ -34,11 +32,10 @@ export default function DeleteIdentityScreen() {
   usePageTitle('Delete Identity');
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
-  const client = usePolycentric();
-  const { identityKey } = useCurrentIdentity();
+  const { client, actor } = usePolycentric();
+  const identity = actor?.identity;
 
-  const [identity] = useState(identityKey);
-  const [servers] = useState(() => client.identityServerHistory());
+  const [servers] = useState(() => actor?.identityServerHistory() ?? []);
   const [isDeleting, setIsDeleting] = useState(false);
   const remoteDone = useRef(false);
 
@@ -47,10 +44,10 @@ export default function DeleteIdentityScreen() {
       ? router.back()
       : router.navigate(Routes.tabs.settings.index);
 
-  const deleteRemote = async (): Promise<boolean> => {
+  const deleteRemote = async (actor: PolycentricActor): Promise<boolean> => {
     if (remoteDone.current) return true;
 
-    const results = await client.deleteRemoteIdentity();
+    const results = await actor.deleteRemoteIdentity();
     const failed = results
       .filter((result) => !result.deleted)
       .map((result) => serverHost(result.server));
@@ -69,11 +66,11 @@ export default function DeleteIdentityScreen() {
     return true;
   };
 
-  const removePushSubscriptions = async () => {
+  const removePushSubscriptions = async (actor: PolycentricActor) => {
     try {
       const token = await getPushToken();
       if (!token) return;
-      await client.clearDevicePushSubscriptions(DEFAULT_NOTIFICATION_SERVERS, {
+      await actor.clearDevicePushSubscriptions(DEFAULT_NOTIFICATION_SERVERS, {
         service: 'expo',
         token,
       });
@@ -83,7 +80,7 @@ export default function DeleteIdentityScreen() {
   };
 
   const onDelete = async () => {
-    if (!identity || isDeleting) return;
+    if (!actor || isDeleting) return;
 
     const confirmed = await confirm({
       title: 'Delete your identity?',
@@ -96,9 +93,9 @@ export default function DeleteIdentityScreen() {
 
     setIsDeleting(true);
     try {
-      if (!(await deleteRemote())) return;
-      await removePushSubscriptions();
-      await client.deleteLocalIdentity(identity);
+      if (!(await deleteRemote(actor))) return;
+      await removePushSubscriptions(actor);
+      await client.deleteLocalIdentity(actor.identity);
       await restartApp();
     } catch (err) {
       console.error('Identity deletion failed:', err);

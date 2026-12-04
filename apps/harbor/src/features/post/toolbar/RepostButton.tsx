@@ -14,7 +14,7 @@ import PostActionButton from './PostActionButton';
 type RepostButtonProps = { post: PostData };
 
 export default function RepostButton({ post }: RepostButtonProps) {
-  const client = usePolycentric();
+  const { actor } = usePolycentric();
   const { hasIdentity } = useCurrentIdentity();
   const hasReposted = useReposts((s) => s.hasReposted(post.id));
   const addRepost = useReposts((s) => s.addRepost);
@@ -22,10 +22,11 @@ export default function RepostButton({ post }: RepostButtonProps) {
   const count = (post.repostCount ?? 0) + (post.quoteCount ?? 0);
 
   const onRepostPress = async () => {
+    if (!actor) return;
     if (hasReposted) {
-      await removeRepost(client, post.id);
+      await removeRepost(actor, post.id);
     } else {
-      await addRepost(client, post);
+      await addRepost(actor, post);
     }
   };
 

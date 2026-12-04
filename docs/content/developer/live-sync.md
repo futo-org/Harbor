@@ -173,14 +173,14 @@ server don't all return at once. The merged value is the highest head per
 `(collection, signer)` across servers, since each server can miss events the
 others have.
 
-`PolycentricClient.startLiveSync()` in js-sdk subscribes for the active
-identity and follows identity switches. On every value it compares the heads
-with the local store and, when a server is ahead, runs
-`sync(SyncStrategy.PARTIAL_PULL)`. Pulls run one at a time, and heads that
-arrive during a pull cause a single follow-up pull. The device that wrote the
-event sees its own heads come back and pulls nothing. Harbor starts live sync
-in `PolycentricProvider`, and the existing `pulled` event refreshes its
-stores.
+`PolycentricClient.startLiveSync()` in js-sdk subscribes through the current
+actor's `subscribeHeads()` and resubscribes when the actor changes. On every
+value the actor compares the heads with the local store and, when a server is
+ahead, runs the same partial pull as `sync(SyncStrategy.PARTIAL_PULL)`. Pulls
+run one at a time, and heads that arrive during a pull cause a single
+follow-up pull. The device that wrote the event sees its own heads come back
+and pulls nothing. Harbor starts live sync in `PolycentricProvider`, and the
+existing `pulled` event refreshes its stores.
 
 ## Scaling
 

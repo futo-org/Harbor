@@ -24,7 +24,7 @@ export function ReportSheet() {
   const { theme } = useTheme();
   const { isPending, submit } = useReportAction();
   const toast = useToast();
-  const client = usePolycentric();
+  const { actor } = usePolycentric();
   const addBlock = useBlocks((s) => s.addBlock);
   const { author, canBlock } = useReportedAuthor(eventId);
 
@@ -73,8 +73,8 @@ export function ReportSheet() {
       additionalInfo,
     });
 
-    const block = canBlock && blockAuthor && author;
-    if (block) void addBlock(client, author);
+    const block = canBlock && blockAuthor && actor && author;
+    if (block) void addBlock(actor, author);
     toast.success(block ? 'Report sent and user blocked' : 'Report sent');
     onClose();
   };

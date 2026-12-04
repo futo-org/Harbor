@@ -34,7 +34,7 @@ type MenuItem = {
  */
 export default function ProfileMenu({ onSharePress }: ProfileMenuProps) {
   const { theme } = useTheme();
-  const client = usePolycentric();
+  const { actor } = usePolycentric();
   const { identityKey, isSelf } = useProfileContext();
   const { isModerator } = useModerationStatus();
   const isBlocked = useBlocks((s) => s.isBlocked(identityKey ?? ''));
@@ -82,8 +82,9 @@ export default function ProfileMenu({ onSharePress }: ProfileMenuProps) {
       icon: isBlocked ? 'personAdd' : 'personRemove',
       label: isBlocked ? 'Unblock user' : 'Block user',
       onPress: () => {
-        if (isBlocked) void removeBlock(client, identityKey);
-        else void addBlock(client, identityKey);
+        if (!actor) return;
+        if (isBlocked) void removeBlock(actor, identityKey);
+        else void addBlock(actor, identityKey);
       },
     });
   }

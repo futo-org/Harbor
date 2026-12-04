@@ -33,7 +33,7 @@ export default function useBanStatus(
   targetIdentity: string,
   enabled: boolean,
 ): BanStatusState {
-  const client = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const { moderatedServers: servers } = useModerationStatus();
 
   const queryKey = ['is_banned', targetIdentity, ...servers];
@@ -53,7 +53,8 @@ export default function useBanStatus(
   );
 
   const setBanned = async (server: string, next: boolean) => {
-    await client.setBanStatus(server, targetIdentity, next);
+    const actor = requireActor();
+    await actor.setBanStatus(server, targetIdentity, next);
     // Patch the shared cache so the toggle shows immediately, and drop
     // the stale rust-side entry so the next fan-out re-asks the servers.
     const updated = new Map(bannedByServer).set(server, next);

@@ -1,5 +1,5 @@
 import { Query, QueryStatus, UpdateMode } from '@polycentric/react-native-sdk';
-import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { extractFeedToken } from '@/src/common/lib/polycentric-hooks/helpers';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 import { useOmitLabels } from '@/src/common/settings/useOmitLabels';
@@ -20,10 +20,10 @@ export function useExploreFeed(options?: {
   perServerLimit?: number;
   enabled?: boolean;
 }): FeedHookResult {
-  const { client } = usePolycentricContext();
+  const { actor } = usePolycentric();
   const enabled = options?.enabled ?? true;
   const sort = options?.sort ?? 'top';
-  const identity = client.activeIdentityKey ?? '';
+  const identity = actor?.identity ?? '';
   const queryKey = feedQueryKeys.explore(identity, sort);
   const omitLabels = useOmitLabels();
 

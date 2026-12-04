@@ -135,7 +135,11 @@ fn merge_calendar_event(
 }
 
 /// Dedupe by event key and drop invalid or blocked events
-fn merge_calendar_events(client: &PolycentricClient, events: &mut Vec<CalendarEventBundle>) {
+fn merge_calendar_events(
+    client: &PolycentricClient,
+    events: &mut Vec<CalendarEventBundle>,
+    for_identity: Option<&str>,
+) {
     let mut merged: Vec<CalendarEventBundle> = Vec::with_capacity(events.len());
     let mut index: HashMap<EventDedupKey, usize> = HashMap::new();
     for event in events.drain(..) {
@@ -154,16 +158,28 @@ fn merge_calendar_events(client: &PolycentricClient, events: &mut Vec<CalendarEv
         }
     }
 
-    let blocked = client.blocked_identities();
+    let blocked = for_identity.map(|identity| client.blocked_identities_for(identity));
     merged.retain(|event| {
         let Some(bundle) = event.event_bundle.as_ref() else {
             return false;
         };
-        let valid = bundle
-            .signed_event
-            .as_ref()
-            .is_some_and(|se| client.validate_event(se, &bundle.event_proofs).is_ok());
-        valid && !is_blocked_bundle(&blocked, bundle)
+
+        let mut keep = true;
+
+        // Keep only bundles that validate
+        keep = keep
+            && bundle
+                .signed_event
+                .as_ref()
+                .is_some_and(|se| client.validate_event(se, &bundle.event_proofs).is_ok());
+
+        // Keep only bundles from unblocked identities
+        keep = keep
+            && blocked
+                .as_ref()
+                .is_none_or(|blocked| !is_blocked_bundle(blocked, bundle));
+
+        keep
     });
     *events = merged;
 }
@@ -189,6 +205,7 @@ fn start_at(event: &CalendarEventBundle) -> Option<u64> {
 fn merge_events_responses<T: CalendarEventsResponse>(
     values: &[Vec<u8>],
     client: &Arc<Mutex<PolycentricClient>>,
+    for_identity: Option<&str>,
     sort: impl Fn(&mut [CalendarEventBundle]),
 ) -> Vec<u8> {
     let mut merged = T::default();
@@ -206,9 +223,12 @@ fn merge_events_responses<T: CalendarEventsResponse>(
     merge_event_hints(merged.hints_mut());
     {
         let c = client.lock_recover();
-        merge_calendar_events(&c, merged.events_mut());
+        merge_calendar_events(&c, merged.events_mut(), for_identity);
         retain_validated_hints(&c, merged.hints_mut());
-        retain_unblocked_hints(&c.blocked_identities(), merged.hints_mut());
+
+        if let Some(identity) = for_identity {
+            retain_unblocked_hints(&c.blocked_identities_for(identity), merged.hints_mut());
+        }
     }
     sort(merged.events_mut());
 
@@ -231,7 +251,7 @@ pub fn list_calendar_events(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: ListCalendarEventsArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let ListCalendarEventsArgs {
         identity,
@@ -251,28 +271,31 @@ pub fn list_calendar_events(
     };
     let client = query_client.client().clone();
 
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
         let filters = filters.clone();
         let client = client.clone();
+        let auth_as = auth_as.clone();
 
         let (backward_token, backward_offset) =
             FakeCursorToken::extract(&backward_token, &server_url);
         let (forward_token, forward_offset) = FakeCursorToken::extract(&forward_token, &server_url);
 
         async move {
-            let mut response = CalendarServiceClient::new(channel(&server_url).await?)
-                .list_calendar_events(ListCalendarEventsRequest {
-                    filters: Some(filters),
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                    latest_first,
-                })
-                .await
-                .map_err(|e| format!("list_calendar_events [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                CalendarServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .list_calendar_events(ListCalendarEventsRequest {
+                        filters: Some(filters),
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                        latest_first,
+                    })
+                    .await
+                    .map_err(|e| format!("list_calendar_events [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,
@@ -288,16 +311,22 @@ pub fn list_calendar_events(
         }
     };
 
+    let auth_identity = opts.auth_identity();
     let merge_fn = move |values: &[Vec<u8>],
                          _previous: Option<&Vec<u8>>,
                          client: &Arc<Mutex<PolycentricClient>>| {
-        merge_events_responses::<ListCalendarEventsResponse>(values, client, |events| {
-            if latest_first {
-                events.sort_by_cached_key(|event| Reverse(start_at(event)));
-            } else {
-                events.sort_by_cached_key(start_at);
-            }
-        })
+        merge_events_responses::<ListCalendarEventsResponse>(
+            values,
+            client,
+            auth_identity.as_deref(),
+            |events| {
+                if latest_first {
+                    events.sort_by_cached_key(|event| Reverse(start_at(event)));
+                } else {
+                    events.sort_by_cached_key(start_at);
+                }
+            },
+        )
     };
 
     Arc::new(query_client.fetch(query_key, query_fn, merge_fn, opts))
@@ -308,7 +337,7 @@ pub fn search_calendar_events(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: SearchCalendarEventsArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let SearchCalendarEventsArgs {
         query,
@@ -318,27 +347,30 @@ pub fn search_calendar_events(
     } = args;
     let client = query_client.client().clone();
 
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
         let query = query.clone();
         let client = client.clone();
+        let auth_as = auth_as.clone();
 
         let (backward_token, backward_offset) =
             FakeCursorToken::extract(&backward_token, &server_url);
         let (forward_token, forward_offset) = FakeCursorToken::extract(&forward_token, &server_url);
 
         async move {
-            let mut response = CalendarServiceClient::new(channel(&server_url).await?)
-                .search_calendar_events(SearchCalendarEventsRequest {
-                    query,
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                })
-                .await
-                .map_err(|e| format!("search_calendar_events [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                CalendarServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .search_calendar_events(SearchCalendarEventsRequest {
+                        query,
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                    })
+                    .await
+                    .map_err(|e| format!("search_calendar_events [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,
@@ -354,11 +386,17 @@ pub fn search_calendar_events(
         }
     };
 
+    let auth_identity = opts.auth_identity();
     let merge_fn = move |values: &[Vec<u8>],
                          _previous: Option<&Vec<u8>>,
                          client: &Arc<Mutex<PolycentricClient>>| {
         // Keep each server's ranking
-        merge_events_responses::<SearchCalendarEventsResponse>(values, client, |_| {})
+        merge_events_responses::<SearchCalendarEventsResponse>(
+            values,
+            client,
+            auth_identity.as_deref(),
+            |_| {},
+        )
     };
 
     Arc::new(query_client.fetch(query_key, query_fn, merge_fn, opts))
@@ -369,22 +407,25 @@ pub fn get_calendar_event(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetCalendarEventArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let request = GetCalendarEventRequest {
         event_key: Some(args.event_key.into()),
     };
     let client = query_client.client().clone();
 
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
         let request = request.clone();
         let client = client.clone();
+        let auth_as = auth_as.clone();
         async move {
-            let response = CalendarServiceClient::new(channel(&server_url).await?)
-                .get_calendar_event(request)
-                .await
-                .map_err(|e| format!("get_calendar_event [{server_url}]: {e}"))?
-                .into_inner();
+            let response =
+                CalendarServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .get_calendar_event(request)
+                    .await
+                    .map_err(|e| format!("get_calendar_event [{server_url}]: {e}"))?
+                    .into_inner();
             let bytes = response.encode_to_vec();
 
             copy_hints(&client, response.event_hints);
@@ -393,6 +434,7 @@ pub fn get_calendar_event(
         }
     };
 
+    let auth_identity = opts.auth_identity();
     let merge_fn = move |values: &[Vec<u8>],
                          _previous: Option<&Vec<u8>>,
                          client: &Arc<Mutex<PolycentricClient>>| {
@@ -408,9 +450,12 @@ pub fn get_calendar_event(
         merge_event_hints(&mut hints);
         {
             let c = client.lock_recover();
-            merge_calendar_events(&c, &mut events);
+            merge_calendar_events(&c, &mut events, auth_identity.as_deref());
             retain_validated_hints(&c, &mut hints);
-            retain_unblocked_hints(&c.blocked_identities(), &mut hints);
+
+            if let Some(identity) = auth_identity.as_deref() {
+                retain_unblocked_hints(&c.blocked_identities_for(identity), &mut hints);
+            }
         }
 
         GetCalendarEventResponse {
@@ -428,7 +473,7 @@ pub fn list_calendar_event_attendees(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: ListCalendarEventAttendeesArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let ListCalendarEventAttendeesArgs {
         event_key,
@@ -440,28 +485,31 @@ pub fn list_calendar_event_attendees(
     let event_key: polycentric_common::models::protos_v2::EventKey = event_key.into();
     let client = query_client.client().clone();
 
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
         let event_key = event_key.clone();
         let client = client.clone();
+        let auth_as = auth_as.clone();
 
         let (backward_token, backward_offset) =
             FakeCursorToken::extract(&backward_token, &server_url);
         let (forward_token, forward_offset) = FakeCursorToken::extract(&forward_token, &server_url);
 
         async move {
-            let mut response = CalendarServiceClient::new(channel(&server_url).await?)
-                .list_calendar_event_attendees(ListCalendarEventAttendeesRequest {
-                    event_key: Some(event_key),
-                    status,
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                })
-                .await
-                .map_err(|e| format!("list_calendar_event_attendees [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                CalendarServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .list_calendar_event_attendees(ListCalendarEventAttendeesRequest {
+                        event_key: Some(event_key),
+                        status,
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                    })
+                    .await
+                    .map_err(|e| format!("list_calendar_event_attendees [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,
@@ -477,6 +525,7 @@ pub fn list_calendar_event_attendees(
         }
     };
 
+    let auth_identity = opts.auth_identity();
     let merge_fn = move |values: &[Vec<u8>],
                          _previous: Option<&Vec<u8>>,
                          client: &Arc<Mutex<PolycentricClient>>| {
@@ -497,11 +546,13 @@ pub fn list_calendar_event_attendees(
             retain_validated_bundles(&c, &mut merged.event_bundles);
             retain_validated_hints(&c, &mut merged.event_hints);
 
-            let blocked = c.blocked_identities();
-            merged
-                .event_bundles
-                .retain(|bundle| !is_blocked_bundle(&blocked, bundle));
-            retain_unblocked_hints(&blocked, &mut merged.event_hints);
+            if let Some(identity) = auth_identity.as_deref() {
+                let blocked = c.blocked_identities_for(identity);
+                merged
+                    .event_bundles
+                    .retain(|bundle| !is_blocked_bundle(&blocked, bundle));
+                retain_unblocked_hints(&blocked, &mut merged.event_hints);
+            }
         }
 
         // Newest first, one per identity. Servers can be behind

@@ -1,6 +1,6 @@
 import {
   IdentityManager,
-  type PolycentricClient,
+  type PolycentricActor,
 } from '@polycentric/react-native-sdk';
 import { useMemo, useState } from 'react';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
@@ -18,42 +18,42 @@ export interface CurrentAuthorizationHookResult extends CurrentAuthorization {
   refresh: () => void;
 }
 
-function findAuthorization(client: PolycentricClient): CurrentAuthorization {
-  const myIdentity = client.activeIdentityKey;
-  const myKey = client.currentKeyPair?.publicKey;
-  if (!myIdentity || !myKey) return { canRotate: false, canSign: false };
+function findAuthorization(
+  actor: PolycentricActor | null,
+): CurrentAuthorization {
+  if (!actor) return { canRotate: false, canSign: false };
+  const myKey = actor.keyPair.publicKey;
 
-  const identityState = client.identityManager.resolveIdentity();
-  if (!identityState) return { canRotate: false, canSign: false };
-
-  const canRotate = identityState.rotationKeys.some((k) =>
-    IdentityManager.keysEqual(k, myKey),
+  const identityState = actor.client.identityManager.resolveIdentity(
+    actor.identity,
   );
 
-  const canSign =
-    canRotate ||
-    identityState.signingKeys.some((k) => IdentityManager.keysEqual(k, myKey));
+  if (!identityState) return { canRotate: false, canSign: false };
+
+  const auth = IdentityManager.checkAuthorization(identityState, myKey);
+  const canRotate = auth === 'rotation';
+  const canSign = auth === 'rotation' || auth === 'signing';
 
   return { canRotate, canSign };
 }
 
 export function useCurrentAuthorization(): CurrentAuthorizationHookResult {
-  const client = usePolycentric();
+  const { actor } = usePolycentric();
 
   // TODO: this should be reactive instead of having a `refresh()` function.
   // However, `resolveIdentity()` goes through rs-core to get the
   // latest identity state.
   // It's not clear what the dependency list should be for it to refresh properly.
   const [authorization, setAuthorization] = useState(() =>
-    findAuthorization(client),
+    findAuthorization(actor),
   );
 
   return useMemo(() => {
     return {
       ...authorization,
       refresh: () => {
-        setAuthorization(findAuthorization(client));
+        setAuthorization(findAuthorization(actor));
       },
     };
-  }, [client, authorization]);
+  }, [actor, authorization]);
 }

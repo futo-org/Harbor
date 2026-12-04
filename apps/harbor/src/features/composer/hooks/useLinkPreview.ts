@@ -28,7 +28,7 @@ export type UseLinkPreviewResult = {
  * user types another url.
  */
 export function useLinkPreview(text: string): UseLinkPreviewResult {
-  const client = usePolycentric();
+  const { client, actor } = usePolycentric();
   const { enabled } = useLinkPreviews();
 
   const [linkPreview, setLinkPreview] = useState<v2.Link | null>(null);
@@ -101,22 +101,24 @@ export function useLinkPreview(text: string): UseLinkPreviewResult {
     }
     let cancelled = false;
     setLinkPreviewLoading(true);
-    void client.urlInfo(previewUrl).then((info) => {
-      if (cancelled) return;
-      // The endpoint returns metadata only; attach the URL we requested.
-      // The title is required, if we can't extract that we don't use the link
-      // preview.
-      setLinkPreview(
-        info && info?.title
-          ? v2.Link.create({ ...info, url: previewUrl })
-          : null,
-      );
-      setLinkPreviewLoading(false);
-    });
+    void client
+      .urlInfo(previewUrl, client.resolveServersFor(actor))
+      .then((info) => {
+        if (cancelled) return;
+        // The endpoint returns metadata only; attach the URL we requested.
+        // The title is required, if we can't extract that we don't use the link
+        // preview.
+        setLinkPreview(
+          info && info?.title
+            ? v2.Link.create({ ...info, url: previewUrl })
+            : null,
+        );
+        setLinkPreviewLoading(false);
+      });
     return () => {
       cancelled = true;
     };
-  }, [previewUrl, client, enabled]);
+  }, [previewUrl, client, actor, enabled]);
 
   // Start the next draft with a clean preview slate: no target, and an empty
   // baseline so its first link diffs as new.
@@ -147,14 +149,17 @@ export function useLinkPreview(text: string): UseLinkPreviewResult {
     const targetUrl = settlePreviewUrl();
     if (!targetUrl) return null;
     if (linkPreview && linkPreview.url === targetUrl) return linkPreview;
-    const info = await client.urlInfo(targetUrl);
+    const info = await client.urlInfo(
+      targetUrl,
+      client.resolveServersFor(actor),
+    );
     // Metadata-only response; populate the URL we requested.
     // The title is required, if we can't extract that we don't use the link
     // preview.
     return info && info?.title
       ? v2.Link.create({ ...info, url: targetUrl })
       : null;
-  }, [enabled, settlePreviewUrl, linkPreview, client]);
+  }, [enabled, settlePreviewUrl, linkPreview, client, actor]);
 
   return {
     linkPreview,

@@ -6,7 +6,10 @@ jest.mock('@polycentric/react-native-sdk', () => ({
   SyncStrategy: { PARTIAL_PUSH: 'partial-push' },
 }));
 
-const mockClient = {
+const mockClient = {};
+const mockActor = {
+  identity: 'me',
+  client: mockClient,
   createEvent: jest.fn(
     async (_args: { collection: number; content: v2.Content }) => ({}),
   ),
@@ -14,10 +17,11 @@ const mockClient = {
 };
 
 jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
-  usePolycentric: () => mockClient,
-}));
-jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
-  useCurrentIdentity: () => ({ identityKey: 'me' }),
+  usePolycentric: () => ({
+    client: mockClient,
+    actor: mockActor,
+    requireActor: () => mockActor,
+  }),
 }));
 jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => ({
   hexToBytes: (hex: string) => Uint8Array.from(Buffer.from(hex, 'hex')),
@@ -78,8 +82,8 @@ describe('useVerifyClaim', () => {
   it('publishes a verify referencing the claim', async () => {
     await verify();
 
-    expect(mockClient.createEvent).toHaveBeenCalledTimes(1);
-    const { collection, content } = mockClient.createEvent.mock.calls[0][0];
+    expect(mockActor.createEvent).toHaveBeenCalledTimes(1);
+    const { collection, content } = mockActor.createEvent.mock.calls[0][0];
     expect(collection).toBe(8);
     if (content.contentBody.oneofKind !== 'verificationVerify') {
       throw new Error('expected a verificationVerify');
@@ -88,7 +92,7 @@ describe('useVerifyClaim', () => {
     expect(verifyBody.claimEventKey?.sequence).toBe(3n);
     expect(verifyBody.claimEventKey?.identity).toBe('them');
 
-    expect(mockClient.sync).toHaveBeenCalledWith('partial-push');
+    expect(mockActor.sync).toHaveBeenCalledWith('partial-push');
     expect(mockToast.success).toHaveBeenCalled();
   });
 
@@ -106,12 +110,12 @@ describe('useVerifyClaim', () => {
   });
 
   it('still resolves when the push to servers fails', async () => {
-    mockClient.sync.mockRejectedValueOnce(new Error('offline'));
+    mockActor.sync.mockRejectedValueOnce(new Error('offline'));
     // Suppress the console warning that we expect from cluttering the output
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
 
     await expect(verify()).resolves.toBeUndefined();
-    expect(mockClient.createEvent).toHaveBeenCalledTimes(1);
+    expect(mockActor.createEvent).toHaveBeenCalledTimes(1);
     expect(invalidateQuery).toHaveBeenCalled();
 
     warn.mockRestore();

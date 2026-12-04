@@ -347,11 +347,17 @@ const CONFIRMATION_CHIPS: Record<
 
 /** Asks the author's servers and ours for this event. */
 function ServerConfirmations({ lookup }: { lookup: EventLookup }) {
-  const client = usePolycentric();
+  const { client, actor } = usePolycentric();
   const { state } = useIdentityState(lookup.identity);
   const servers = useMemo(
-    () => Array.from(new Set([...(state?.servers ?? []), ...client.servers])),
-    [state?.servers, client.servers],
+    () =>
+      Array.from(
+        new Set([
+          ...(state?.servers ?? []),
+          ...client.resolveServersFor(actor),
+        ]),
+      ),
+    [state?.servers, client, actor],
   );
   const [results, setResults] = useState<Record<string, Confirmation>>({});
 
@@ -365,7 +371,7 @@ function ServerConfirmations({ lookup }: { lookup: EventLookup }) {
     for (const server of servers) {
       void client
         .listEvents({
-          ...lookupQuery(lookup),
+          ...lookupQuery(client, lookup),
           // Per-server key, or the page cache answers for all of them.
           queryKey: ['event-info', 'confirm', server, keyId],
           queryOpts: { servers: [server] },
@@ -494,7 +500,7 @@ function usePreviousSignatureLookup(
   previousLookup: EventLookup | null,
   previousSigned: v2.SignedEvent | null,
 ): EventLookup | null {
-  const client = usePolycentric();
+  const { client } = usePolycentric();
   const key = event.key as v2.EventKey;
   const target = bytesToHex(event.previousSignature);
   const [resolved, setResolved] = useState<{
@@ -524,7 +530,7 @@ function usePreviousSignatureLookup(
     void Promise.all(
       candidates.map(async (candidate) => {
         const bundles = await client
-          .listEvents(lookupQuery(candidate))
+          .listEvents(lookupQuery(client, candidate))
           .catch(() => []);
         return bundles.some(
           (b) =>
