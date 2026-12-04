@@ -1,9 +1,8 @@
-import {
-  type LoginId,
-  type LoginOverview,
-  type LoginStatus,
-  type PolycentricClient,
-  v2,
+import type {
+  LoginId,
+  LoginOverview,
+  LoginStatus,
+  PolycentricClient,
 } from '@polycentric/react-native-sdk';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
@@ -117,18 +116,10 @@ export const useIdentitySwitcherStore = create<IdentitySwitcherState>(
         void (async () => {
           try {
             // Derive active login
-            const login = client.currentActor?.login;
-
-            let active: LoginId | null = null;
-            if (login) {
-              active = {
-                identity: login.identity,
-                publicKey: v2.PublicKey.create({
-                  keyType: login.publicKey.keyType,
-                  key: new Uint8Array(login.publicKey.key),
-                }),
-              };
-            }
+            const actor = client.currentActor;
+            const active: LoginId | null = actor
+              ? { identity: actor.identity, publicKey: actor.keyPair.publicKey }
+              : null;
 
             // Get all logins
             const logins = await client.storage.logins.listLogins();

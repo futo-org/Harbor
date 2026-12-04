@@ -3,6 +3,7 @@ import { COLLECTION, SyncStrategy } from '../constants';
 import type {
   LoginDetails,
   LoginId,
+  LoginOverview,
   LoginStatus,
 } from '../platform-interfaces/login-repository';
 import * as Proto from '../proto/v2';
@@ -39,6 +40,31 @@ export type PendingLogin = LoginDetails & {
   keyPair: KeyPair;
   actor: PolycentricActor;
 };
+
+/**
+ * Derive the new status that a login should have based on its existing status
+ * and the power derived from resolving the latest identity state.
+ * Returns `null` when no status update should be made.
+ */
+export function deriveKeyStatus(
+  status: LoginStatus,
+  power: KeyAuthorization | null,
+): LoginStatus | null {
+  if (status === 'pendingDeletion') return null;
+
+  let target: LoginStatus;
+  if (power === 'rotation') {
+    target = 'liveRotationKey';
+  } else if (power === 'signing') {
+    target = 'liveSigningKey';
+  } else if (status === 'liveRotationKey' || status === 'liveSigningKey') {
+    target = 'revoked';
+  } else {
+    return null;
+  }
+
+  return target === status ? null : target;
+}
 
 export class LoginManager {
   constructor(private readonly client: PolycentricClient) {}
@@ -434,5 +460,56 @@ export class LoginManager {
       loginId.publicKey,
       status,
     );
+  }
+
+  /**
+   * Update the status of every local login from the latest identity state
+   * known to rs-core.
+   * Errors from resolving an identity or updating a login status are logged.
+   */
+  async refreshLoginStatuses(): Promise<void> {
+    // Group logins by identity
+    const logins = await this.client.storage.logins.listLogins();
+
+    const loginsForIdentity: Map<string, LoginOverview[]> = new Map();
+    for (const login of logins) {
+      const group = loginsForIdentity.get(login.identity);
+
+      if (group) {
+        group.push(login);
+      } else {
+        loginsForIdentity.set(login.identity, [login]);
+      }
+    }
+
+    // Update login statuses from the latest identity state
+    for (const [identity, group] of loginsForIdentity) {
+      try {
+        const state = this.client.identityManager.resolveIdentity(identity);
+        if (!state) continue;
+
+        for (const login of group) {
+          try {
+            const power = IdentityManager.checkAuthorization(
+              state,
+              login.publicKey,
+            );
+
+            const next = deriveKeyStatus(login.status, power);
+            if (!next) continue;
+
+            await this.client.storage.logins.changeLoginStatus(
+              identity,
+              login.publicKey,
+              next,
+            );
+          } catch (e) {
+            console.warn('refreshLoginStatuses: updating login failed:', e);
+          }
+        }
+      } catch (e) {
+        console.warn('refreshLoginStatuses: resolving identity failed:', e);
+      }
+    }
   }
 }

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { redirectIfLoggedInAs } from '@/src/features/onboarding/redirectIfLoggedInAs';
 
 /**
@@ -9,13 +9,13 @@ import { redirectIfLoggedInAs } from '@/src/features/onboarding/redirectIfLogged
  * Useful in onboarding screens.
  */
 export function useRedirectWhenLoggedInAs(identity: string | undefined) {
-  const { client, isReady } = usePolycentricContext();
+  const { client } = usePolycentric();
 
   useEffect(() => {
-    if (!identity || !isReady) return;
+    if (!identity) return;
 
     redirectIfLoggedInAs(client, identity).catch((err: unknown) => {
       console.warn('failed to check for an existing login:', err);
     });
-  }, [identity, isReady, client]);
+  }, [identity, client]);
 }

@@ -82,6 +82,11 @@ export class PolycentricClient {
     // Restore active login and hydrate rs-core
     await this.loginManager.restore();
 
+    // Load all local identities and refresh login statuses in the background.
+    this.refreshLocalIdentities().catch((e) => {
+      console.error('refreshing local identities failed:', e);
+    });
+
     // Start background task to ensure blobs are migrated.
     this.fileStore.migrate({ storage: this.storageDriver }).catch((e) => {
       console.error('migrating blobs failed:', e);
@@ -154,6 +159,30 @@ export class PolycentricClient {
     );
 
     this.copyBundles(bundles);
+  }
+
+  /**
+   * Copy the identity and profile events of every local identity to rs-core,
+   * then use them to update the login statuses.
+   * Errors from copying events are thrown.
+   * Errors from updating a login status are logged.
+   */
+  async refreshLocalIdentities(): Promise<void> {
+    const rows = await this.storage.events.getProfiles();
+
+    const bundles: LocalBundle[] = rows.map(
+      ({ eventBytes, eventSignature, contentBytes }) => ({
+        signedEvent: Proto.SignedEvent.create({
+          eventBytes,
+          signature: eventSignature,
+        }),
+        contentBytes,
+      }),
+    );
+
+    this.copyBundles(bundles);
+
+    await this.loginManager.refreshLoginStatuses();
   }
 
   /**

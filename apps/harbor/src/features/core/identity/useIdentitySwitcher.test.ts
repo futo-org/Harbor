@@ -9,9 +9,6 @@ import {
   useIdentitySwitcherStore,
 } from './useIdentitySwitcher';
 
-jest.mock('@polycentric/react-native-sdk', () => ({
-  v2: jest.requireActual('../../../../../../packages/js/js-sdk/src/proto/v2'),
-}));
 jest.mock('@/src/common/components/toast/useToast', () => ({
   toast: { error: jest.fn() },
 }));
@@ -138,8 +135,7 @@ describe('deriveIdentityRows', () => {
 
 describe('useIdentitySwitcherStore', () => {
   const client = {
-    activeIdentityKey: null,
-    currentKeyPair: null,
+    currentActor: null,
     storage: { logins: { listLogins: async () => [] } },
   } as unknown as PolycentricClient;
 
