@@ -9,12 +9,17 @@ import {
   useIdentitySwitcherStore,
 } from './useIdentitySwitcher';
 
-jest.mock('@/src/common/components/toast', () => ({
+jest.mock('@polycentric/react-native-sdk', () => ({
+  v2: jest.requireActual('../../../../../../packages/js/js-sdk/src/proto/v2'),
+}));
+jest.mock('@/src/common/components/toast/useToast', () => ({
   toast: { error: jest.fn() },
 }));
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => ({
   bytesToHex: (bytes: Uint8Array) =>
     Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(''),
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentric: jest.fn(),
 }));
 
