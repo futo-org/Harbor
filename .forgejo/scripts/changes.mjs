@@ -232,6 +232,10 @@ const flags = {
     docs_examples: docs || jsSdk || rnSdk || rsCore,
     docs_preview: docs && pr,
   }),
+
+  // TODO: Remove these overrides once #2598 is done.
+  kotlin_sdk_lint: false,
+  kotlin_sdk_build: false,
 };
 
 // Matrix rows ---------------------------------------------------------------
