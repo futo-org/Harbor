@@ -13,8 +13,10 @@ use crate::{
     api::CoreError,
     client::PolycentricClient,
     query::{
-        channel,
+        GrpcChannel,
+        auth::Login,
         event::{key::EventKey as FfiEventKey, merge::decode_event},
+        transport::channel,
     },
 };
 
@@ -29,10 +31,13 @@ pub struct EventPushIssues {
     pub warnings: Vec<String>,
 }
 
-/// Wrapper for executing a list_heads RPC
-pub async fn request_heads(identity: &str, server: &str) -> Result<Vec<EventKey>, CoreError> {
-    let mut rpc_client =
-        EventSyncServiceClient::new(channel(server).await.map_err(CoreError::Network)?);
+/// Wrapper for executing a list_heads RPC.
+pub async fn request_heads(
+    server: &str,
+    identity: &str,
+    auth_as: Option<&Login>,
+) -> Result<Vec<EventKey>, CoreError> {
+    let mut rpc_client = EventSyncServiceClient::new(channel(server, auth_as).await?);
 
     let request = ListHeadsRequest {
         identity: identity.to_string(),
@@ -123,27 +128,35 @@ const PUSH_BATCH_SIZE: usize = 200;
 /// Send event bundles to server, [`PUSH_BATCH_SIZE`] per request and in
 /// order. The responses are returned as one, as if for a single request.
 pub async fn push_bundles(
-    server: &str,
+    server_url: &str,
     bundles: Vec<EventBundle>,
+    auth_as: Option<&Login>,
 ) -> Result<PutEventsResponse, CoreError> {
-    push(server, bundles, None).await
+    let chan = channel(server_url, auth_as).await?;
+    push(bundles, chan, None).await
 }
 
 /// As [`push_bundles`], authenticated with `token` (a JWT).
-pub async fn push_bundles_as(
-    server: &str,
+pub async fn push_bundles_with_token(
+    server_url: &str,
     bundles: Vec<EventBundle>,
     token: &str,
 ) -> Result<PutEventsResponse, CoreError> {
-    push(server, bundles, Some(token)).await
+    let chan = channel(server_url, None).await?;
+    push(bundles, chan, Some(token)).await
 }
 
+/// Push `bundles` to a server using the channel passed in.
+/// `auth_token` is added to the request as a header when non-null.
+///
+/// Authentication may be handled by passing in a channel with an auth
+/// interceptor set up or by specifying the token to add.
 async fn push(
-    server: &str,
     mut bundles: Vec<EventBundle>,
-    token: Option<&str>,
+    chan: GrpcChannel,
+    auth_token: Option<&str>,
 ) -> Result<PutEventsResponse, CoreError> {
-    let bearer = token
+    let bearer = auth_token
         .map(|token| {
             format!("Bearer {token}")
                 .parse::<tonic::metadata::MetadataValue<_>>()
@@ -151,8 +164,7 @@ async fn push(
         })
         .transpose()?;
 
-    let mut rpc_client =
-        EventSyncServiceClient::new(channel(server).await.map_err(CoreError::Network)?);
+    let mut rpc_client = EventSyncServiceClient::new(chan);
 
     let mut merged = PutEventsResponse::default();
     let mut sent = 0;

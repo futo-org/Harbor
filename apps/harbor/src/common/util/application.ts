@@ -1,7 +1,7 @@
-import { publicEnv } from '@/src/common/util/env';
-import { isBrowserExtension } from '@/src/common/util/platform';
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
+import { publicEnv } from '@/src/common/util/env';
+import { isBrowserExtension, isIOS } from '@/src/common/util/platform';
 
 /** Build variant. Web reads it at runtime since one image serves every environment. */
 export const APP_VARIANT: string =
@@ -9,9 +9,9 @@ export const APP_VARIANT: string =
   Constants.expoConfig?.extra?.variant ??
   'production';
 
-/** Installed from Google Play or the App Store (`APP_DISTRIBUTION` in eas.json). */
+/** Installed from Google Play (`APP_DISTRIBUTION` in eas.json) or the App Store. */
 export const IS_STORE_BUILD =
-  Constants.expoConfig?.extra?.distribution === 'store';
+  isIOS || Constants.expoConfig?.extra?.distribution === 'store';
 
 /** Same shape as the native ids in app.config.ts, with a `.web` suffix. */
 export function webApplicationId(variant: string): string {

@@ -1,5 +1,5 @@
-import { isAndroid, isWeb } from '@/src/common/util/platform';
 import { Share } from 'react-native';
+import { isAndroid, isWeb } from '@/src/common/util/platform';
 
 export const canShareUrl =
   !isWeb || (typeof navigator !== 'undefined' && !!navigator.share);

@@ -1,4 +1,4 @@
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/provider', () => ({
   useTheme: () => ({
     theme: {
       atoms: {
@@ -7,11 +7,13 @@ jest.mock('@/src/common/theme', () => ({
       },
     },
   }),
+}));
+jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
   BorderRadius: { full: 999 },
 }));
 
-jest.mock('@/src/common/components/primitives', () => ({
+jest.mock('@/src/common/components/primitives/Text', () => ({
   Text: ({ children }: { children?: unknown }) => {
     const react = require('react');
     const { Text } = require('react-native');

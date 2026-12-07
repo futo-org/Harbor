@@ -19,11 +19,14 @@ COPY patches patches
 COPY apps apps
 COPY packages packages
 COPY tools tools
+# js-sdk needs the following to generate the protobuf types
+COPY buf.yaml buf.gen.yaml ./
+COPY protos protos
 # --ignore-scripts: the only dependency allowed to run install scripts is
 # better-sqlite3 (see onlyBuiltDependencies), and it reaches this image only
 # through @polycentric/node-sdk, which polycentric-app does not depend on.
 RUN pnpm install --frozen-lockfile --ignore-scripts
-RUN if [ -z "$SKIP_WORKSPACE_BUILD" ]; then pnpm run build; fi
+RUN if [ -z "$SKIP_WORKSPACE_BUILD" ]; then pnpm -C packages/js/js-sdk generate && pnpm run build; fi
 # Non symlinked packages and node_modules
 RUN pnpm --filter polycentric-app --prod --legacy deploy /deploy
 # Inlined by `expo export` (app.config.ts reads APP_VERSION). Declared after

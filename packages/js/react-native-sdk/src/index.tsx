@@ -5,45 +5,44 @@ import './uniffi-init';
 
 export * from '@polycentric/js-sdk';
 export * as types from '@polycentric/js-sdk';
-
+export { createPolycentricClient } from './create-polycentric-client';
 export {
+  type CreatePolycentricClientConfig,
+  createIdentity,
+} from './create-polycentric-client.shared';
+export type {
+  EventKey,
+  LabelSet,
+  Logger,
+  PostLabel,
+  PublicKey,
+  QueryObservable,
+  QueryObserver,
+  QueryOpts,
+  QueryResultFfi,
+} from './generated/rn/polycentric_core';
+export {
+  AttributedToSort,
   EmitMode,
   FeedSort,
   FetchMode,
   isModerationLabel,
   labelsChanged,
   labelsFromFeedResponse,
-  labelsFromNotificationsResponse,
-  labelsFromSearchResponse,
-  labelsFromThreadResponse,
   labelsFromGetPostResponse,
   labelsFromGetProfileResponse,
-  labelsFromVerificationClaimsResponse,
-  labelsFromTargetedVerificationClaimsResponse,
   labelsFromGetVerificationClaimResponse,
+  labelsFromNotificationsResponse,
+  labelsFromSearchResponse,
+  labelsFromTargetedVerificationClaimsResponse,
+  labelsFromThreadResponse,
+  labelsFromVerificationClaimsResponse,
+  moderationLabels,
   PolycentricCore,
   Query,
   QueryStatus,
   SearchPostsSort,
   SearchUsersSort,
-  UpdateMode,
   setLogger,
-  moderationLabels,
+  UpdateMode,
 } from './generated/rn/polycentric_core';
-export type {
-  EventKey,
-  Logger,
-  PublicKey,
-  QueryObservable,
-  QueryObserver,
-  QueryResultFfi,
-  QueryOpts,
-  LabelSet,
-  PostLabel,
-} from './generated/rn/polycentric_core';
-
-export {
-  createPolycentricClient,
-  createIdentity,
-} from './create-polycentric-client';
-export type { CreatePolycentricClientConfig } from './create-polycentric-client';

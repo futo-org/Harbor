@@ -265,7 +265,7 @@ jobs:
   js-packages-lint:
     name: Lint JS packages
     needs: changes
-    if: fromJSON(needs.changes.outputs.plan).flags.js_sdk_lint
+    if: fromJSON(needs.changes.outputs.plan).flags.js_packages_lint
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 15
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
@@ -276,7 +276,7 @@ jobs:
         with:
           install-args: --filter polycentric
       - name: Biome
-        run: pnpm exec biome check packages/js/js-sdk --diagnostic-level=error
+        run: pnpm exec biome check packages/js --diagnostic-level=error
 
   js-services-lint:
     name: Lint JS services
@@ -351,29 +351,12 @@ jobs:
         run: pnpm --filter polycentric-app lint:cycles
       - name: Browser extension typecheck
         run: pnpm --filter harbor-browser-extension typecheck
+      - name: Browser extension tests
+        run: pnpm --filter harbor-browser-extension test
       - name: Store listing exports
         run: node apps/harbor/marketing/source/export.mjs --check
 
   # The uniffi bindings are checked in the android job, which generates them.
-  generated-code:
-    name: Check generated code
-    needs: changes
-    if: fromJSON(needs.changes.outputs.plan).flags.generated_code
-    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
-    timeout-minutes: 15
-    container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.forgejo/actions/setup-pnpm
-        with:
-          install-args: --filter polycentric
-      - name: js-sdk protos
-        run: |
-          pnpm -C packages/js/js-sdk generate
-          stale=$(git status --porcelain)
-          [ -z "$stale" ] ||
-            { echo "$stale"; echo "::error::Generated protos are stale; run 'pnpm -C packages/js/js-sdk generate' and commit the result"; exit 1; }
-
   # Unit tests ---------------------------------------------------------------
 
   rust-packages:
@@ -447,6 +430,8 @@ jobs:
       - uses: ./.forgejo/actions/setup-pnpm
         with:
           install-args: --filter @polycentric/js-sdk...
+      - name: Generate js-sdk protos
+        run: pnpm -C packages/js/js-sdk generate
       - name: js-sdk
         run: pnpm --filter @polycentric/js-sdk test:ci
 
@@ -481,6 +466,9 @@ jobs:
       - uses: ./.forgejo/actions/setup-pnpm
         with:
           install-args: --filter polycentric-app...
+      # Some tests load js-sdk's generated protos, which are gitignored.
+      - name: Generate js-sdk protos
+        run: pnpm -C packages/js/js-sdk generate
       - name: Tests
         run: pnpm --filter polycentric-app test:ci
 
@@ -1128,7 +1116,6 @@ jobs:
       - charts-lint
       - docs-lint
       - app-lint
-      - generated-code
       - rust-packages
       - rust-services
       - js-packages
@@ -1150,9 +1137,7 @@ jobs:
       - web-build
       - web-image
       - browser-extension
-      # Runs on every app PR, so the on-prem mac runner going offline would
-      # block merging until Forgejo abandons the job.
-      # - browser-extension-safari
+      - browser-extension-safari
       - server-integration
       - moderation-integration
       - scraper-integration

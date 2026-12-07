@@ -1,12 +1,12 @@
+import { useAliasResolutionStore } from '@/src/features/profile/alias/useAliasResolutionStore';
+import type { ProfileHookResult } from '@/src/features/profile/hooks/useProfile';
+import { applyTextChange } from '../utils/applyTextChange';
+import { useComposerStore } from './useComposerStore';
 import {
   createMentionStore,
   findMentionContext,
   selectMentionQuery,
 } from './useMentionStore';
-import type { ProfileHookResult } from '@/src/features/profile/hooks/useProfile';
-import { useAliasResolutionStore } from '@/src/features/profile/alias/useAliasResolutionStore';
-import { useComposerStore } from './useComposerStore';
-import { applyTextChange } from '../utils/applyTextChange';
 
 const IDENTITY = 'a'.repeat(64);
 

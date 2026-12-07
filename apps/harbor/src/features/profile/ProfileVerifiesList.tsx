@@ -1,14 +1,14 @@
-import { List } from '@/src/common/components/List';
+import { useMemo } from 'react';
+import { RefreshControl } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { List } from '@/src/common/components/List/List';
 import { ListEmpty } from '@/src/common/components/ListEmpty';
-import { Spacing } from '@/src/common/theme';
+import { Spacing } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import { ClaimListItem } from '@/src/features/verifications/claims/ClaimListItem';
 import { ClaimSkeletonList } from '@/src/features/verifications/claims/ClaimSkeleton';
 import { useRequestedVerifications } from '@/src/features/verifications/hooks/useRequestedVerifications';
 import type { ClaimWithStatus } from '@/src/features/verifications/utils/claim-status';
-import { useMemo } from 'react';
-import { RefreshControl } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useProfileContext } from './ProfileContext';
 
 /**

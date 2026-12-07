@@ -1,12 +1,13 @@
-import { Text } from '@/src/common/components';
-import { Screen } from '@/src/common/components/layout';
-import Topbar from '@/src/common/components/layout/Topbar';
-import { ScrollView } from '@/src/common/components/ScrollView';
-import { Tabs } from '@/src/common/components/tabs';
-import { Atoms, useTheme } from '@/src/common/theme';
 import { v2 } from '@polycentric/react-native-sdk';
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import { Screen } from '@/src/common/components/layout/Layout';
+import Topbar from '@/src/common/components/layout/Topbar';
+import { Text } from '@/src/common/components/primitives/Text';
+import { ScrollView } from '@/src/common/components/ScrollView';
+import { Tabs } from '@/src/common/components/tabs/Tabs';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import useReports, { REPORTS_PER_SERVER } from '../hooks/useReports';
 import { ReportItem } from './ReportItem';
 
@@ -61,7 +62,7 @@ export default function ReportsScreen() {
                 />
               </View>
             ) : reports.length === 0 ? (
-              <Text variant="secondary" color="muted" style={Atoms.p_lg}>
+              <Text color="muted" style={Atoms.p_lg}>
                 No reports here.
               </Text>
             ) : (

@@ -1,12 +1,12 @@
-import { Text } from '@/src/common/components';
-import { Screen } from '@/src/common/components/layout';
-import { Atoms } from '@/src/common/theme';
-import { useHead } from '@/src/common/lib/head/useHead';
-import { ThreadList } from '@/src/features/post/ThreadList';
-import { usePostById } from '@/src/features/post/hooks/usePostById';
-import { usePostHead } from '@/src/features/post/head/usePostHead';
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
+import { Screen } from '@/src/common/components/layout/Layout';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useHead } from '@/src/common/lib/head/useHead';
+import { Atoms } from '@/src/common/theme/tokens';
+import { usePostHead } from '@/src/features/post/head/usePostHead';
+import { usePostById } from '@/src/features/post/hooks/usePostById';
+import { ThreadList } from '@/src/features/post/ThreadList';
 
 export default function FeedPostScreen() {
   const {

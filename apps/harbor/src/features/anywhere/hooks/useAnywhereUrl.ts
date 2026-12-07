@@ -1,5 +1,5 @@
-import { anywhereUrlFromSegments } from '@/src/common/util/anywhere-url';
 import { useLocalSearchParams } from 'expo-router';
+import { anywhereUrlFromSegments } from '@/src/common/util/anywhere-url';
 
 /** The web address the current `/anywhere/u/<domain>/<path>` route is for. */
 export function useAnywhereUrl(): string | undefined {

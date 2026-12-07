@@ -1,16 +1,16 @@
-import { twemojiFontFamily } from '@/src/common/assets/twemojiFontFamily';
 import { UITextView } from '@bsky.app/react-native-uitextview';
 import { Children, type ReactNode } from 'react';
-import { StyleSheet, type TextProps as RNTextProps } from 'react-native';
+import { type TextProps as RNTextProps, StyleSheet } from 'react-native';
+import { twemojiFontFamily } from '@/src/common/assets/twemojiFontFamily';
+import { splitEmoji } from '@/src/common/emoji/splitEmoji';
+import type { TextColor } from '@/src/common/theme/colors';
+import { useTheme } from '@/src/common/theme/provider';
 import {
   type FontSizeToken,
   type FontWeightToken,
   type LineHeightToken,
-  type TextColor,
   typography,
-  useTheme,
-} from '@/src/common/theme';
-import { splitEmoji } from '@/src/common/emoji/splitEmoji';
+} from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 
 // Twemoji draws the emoji (see `app/+html.tsx`).
@@ -62,7 +62,7 @@ export function renderWithTwemoji(children: ReactNode): ReactNode {
   );
 }
 
-export type TextVariant = 'title' | 'subtitle' | 'body' | 'secondary' | 'small';
+export type TextVariant = 'title' | 'subtitle' | 'body' | 'small';
 
 interface TextProps extends RNTextProps {
   variant?: TextVariant;
@@ -136,7 +136,6 @@ export const VARIANT_CONFIG = {
   title: { size: 'lg', defaultWeight: 'bold' },
   subtitle: { size: 'lg', defaultWeight: 'semibold' },
   body: { size: 'md', defaultWeight: 'regular' },
-  secondary: { size: 'md', defaultWeight: 'regular' },
   small: { size: 'xs', defaultWeight: 'semibold' },
 } as const satisfies Record<
   TextVariant,

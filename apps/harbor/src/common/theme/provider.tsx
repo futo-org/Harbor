@@ -1,21 +1,26 @@
-import { isWeb } from '@/src/common/util/platform';
 import {
   DefaultTheme,
   ThemeProvider as NavigationThemeProvider,
 } from 'expo-router';
+import * as SystemUI from 'expo-system-ui';
 import {
   createContext,
+  type PropsWithChildren,
   useCallback,
   useContext,
   useEffect,
   useMemo,
-  type PropsWithChildren,
   useSyncExternalStore,
 } from 'react';
 import { Appearance, useColorScheme } from 'react-native';
-import * as SystemUI from 'expo-system-ui';
-import { useSettings } from '@/src/common/settings';
-import { themes, type Theme, type ThemePreference } from './themes';
+import { useSettings } from '@/src/common/settings/useSettings';
+import { isWeb } from '@/src/common/util/platform';
+import {
+  type Theme,
+  type ThemePreference,
+  type ThemeScheme,
+  themes,
+} from './themes';
 
 export type ThemeContextValue = {
   theme: Theme;
@@ -57,6 +62,7 @@ export function ThemeProvider({ children }: PropsWithChildren) {
   // default preference doesn't briefly override a stored 'system'.
   useEffect(() => {
     if (isWeb || !hydrated) return;
+
     Appearance.setColorScheme(
       themePreference === 'system' ? 'unspecified' : themePreference,
     );
@@ -102,8 +108,24 @@ export function ThemeProvider({ children }: PropsWithChildren) {
 
 export function useTheme() {
   const ctx = useContext(Context);
+
   if (!ctx) {
     throw new Error('useTheme must be used within ThemeProvider');
   }
+
   return ctx;
+}
+
+export function ThemeOverride({
+  scheme,
+  children,
+}: PropsWithChildren<{ scheme: ThemeScheme }>) {
+  const parent = useTheme();
+
+  const value = useMemo(
+    () => ({ ...parent, theme: themes[scheme] }),
+    [parent, scheme],
+  );
+
+  return <Context.Provider value={value}>{children}</Context.Provider>;
 }

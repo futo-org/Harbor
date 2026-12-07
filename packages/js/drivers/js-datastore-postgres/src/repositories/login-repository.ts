@@ -1,4 +1,3 @@
-import { DrizzleQueryError, sql } from 'drizzle-orm';
 import type {
   ILoginRepository,
   KeyType,
@@ -7,6 +6,7 @@ import type {
   LoginStatus,
 } from '@polycentric/js-sdk';
 import { LoginRepositoryError, v2 as Proto } from '@polycentric/js-sdk';
+import { DrizzleQueryError, sql } from 'drizzle-orm';
 import { all, type PgDb } from '../database.js';
 
 interface LoginRow {

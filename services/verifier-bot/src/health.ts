@@ -5,8 +5,8 @@
 import {
   healthCheckDuration,
   healthCheckLastSuccess,
-  healthCheckUp,
   healthChecks,
+  healthCheckUp,
 } from './metrics.js';
 import { Result } from './result.js';
 import { slug } from './utility.js';

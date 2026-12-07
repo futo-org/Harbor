@@ -1,10 +1,10 @@
-import { Text } from '@/src/common/components';
-import Icon from '@/src/common/components/Icon';
-import { TimeAgo } from '@/src/common/components/TimeAgo';
-import { Atoms } from '@/src/common/theme';
-import { Username } from '@/src/features/profile/Username';
 import { v2 } from '@polycentric/react-native-sdk';
 import { View } from 'react-native';
+import Icon from '@/src/common/components/Icon';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TimeAgo } from '@/src/common/components/TimeAgo';
+import { Atoms } from '@/src/common/theme/tokens';
+import { Username } from '@/src/features/profile/Username';
 import { REPORT_OPTIONS } from '../hooks/useReportOptions';
 import type { ServerReport } from '../hooks/useReports';
 import { serverHost } from '../serverHost';
@@ -36,9 +36,7 @@ export function ReportHeader({
           <TimeAgo since={report.latestReportedAt} />
         </Text>
       </View>
-      {report.additionalInfo ? (
-        <Text variant="secondary">{report.additionalInfo}</Text>
-      ) : null}
+      {report.additionalInfo ? <Text>{report.additionalInfo}</Text> : null}
       <View style={[Atoms.flex_row, Atoms.items_center, Atoms.gap_xs]}>
         <Icon name="shieldAccount" size={14} color="muted" />
         <Text variant="small" color="muted">

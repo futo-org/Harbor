@@ -1,23 +1,23 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import {
+  COLLECTION,
+  type EventKey,
+  FetchMode,
+  Query,
+  QueryStatus,
+  v2,
+} from '@polycentric/react-native-sdk';
+import { useMemo } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import {
   decodeBundle,
   eventKeyId,
   type PostData,
 } from '@/src/common/lib/polycentric-hooks/helpers';
 import {
+  type QueryKey,
   RefreshStrategy,
   useQuery,
-  type QueryKey,
 } from '@/src/common/query/hooks/useQuery';
-import {
-  COLLECTION,
-  FetchMode,
-  Query,
-  QueryStatus,
-  v2,
-  type EventKey,
-} from '@polycentric/react-native-sdk';
-import { useMemo } from 'react';
 import useReactions from './useReactions';
 
 /** Info for a single reaction event */
@@ -151,7 +151,7 @@ export function usePostReactions(
     enabled?: boolean;
   },
 ): PostReactionsResult {
-  const client = usePolycentric();
+  const { actor } = usePolycentric();
 
   const eventKey: EventKey = useMemo(() => {
     if (!post) return DUMMY_EVENT_KEY;
@@ -185,7 +185,7 @@ export function usePostReactions(
     [query.data, post?.id],
   );
 
-  const myIdentity = client.activeIdentityKey ?? undefined;
+  const myIdentity = actor?.identity;
   const myEmoji =
     myIdentity !== undefined && myReaction?.positive && myReaction.emoji
       ? myReaction.emoji

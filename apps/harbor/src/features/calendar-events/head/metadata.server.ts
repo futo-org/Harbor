@@ -1,10 +1,10 @@
-import { Routes } from '@/src/common/constants';
 import { COLLECTION, v2 } from '@polycentric/react-native-sdk';
+import { Routes } from '@/src/common/constants/routes';
+import type { Head } from '@/src/common/lib/head';
 import { findByKey, hasModerationLabel } from '@/src/common/lib/head/content';
 import { unaryCall } from '@/src/common/lib/head/unary-call.server';
-import type { Head } from '@/src/common/lib/head';
-import { createAuthoredMetadata } from '@/src/features/profile/head/create-authored-metadata.server';
 import type { Author } from '@/src/features/profile/head';
+import { createAuthoredMetadata } from '@/src/features/profile/head/create-authored-metadata.server';
 import { calendarEventHead } from './index';
 
 /** Null if the event is gone or has a moderation label */

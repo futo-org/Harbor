@@ -1,14 +1,15 @@
+import { type Href, router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, type TextInputInstance, View } from 'react-native';
 import Icon from '@/src/common/components/Icon';
-import { TextInput } from '@/src/common/components/primitives';
-import { Routes } from '@/src/common/constants';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
+import { Routes } from '@/src/common/constants/routes';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { parseAnywhereUrl } from '@/src/common/util/anywhere-url';
 import { isAndroid, isIOS, isWeb } from '@/src/common/util/platform';
 import { SearchField } from '@/src/features/search/SearchField';
-import { type Href, router } from 'expo-router';
 import { useAnywhereHomeRoute } from './hooks/useAnywhereHomeRoute';
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, type TextInputInstance, View } from 'react-native';
 
 /** Shows the open page's address, and opens the one entered. */
 export function AnywhereUrlField({ url = '' }: { url?: string }) {

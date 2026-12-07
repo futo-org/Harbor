@@ -1,8 +1,11 @@
-import { IconButton, Text, TextInput } from '@/src/common/components';
-import Icon from '@/src/common/components/Icon';
-import { Atoms, useTheme } from '@/src/common/theme';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
+import Icon from '@/src/common/components/Icon';
+import { IconButton } from '@/src/common/components/primitives/IconButton';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 
 interface AddServerFormProps {
   isBusy: boolean;
@@ -64,7 +67,7 @@ export function AddServerForm({ isBusy, error, onSubmit }: AddServerFormProps) {
             Atoms.border,
           ]}
         >
-          <Text variant="secondary" color="danger">
+          <Text color="danger">
             Could not add server.
             <Text fontWeight="bold" color="danger">
               {' '}
@@ -72,7 +75,7 @@ export function AddServerForm({ isBusy, error, onSubmit }: AddServerFormProps) {
             </Text>
           </Text>
           {showErrorLogs && (
-            <Text variant="secondary" color="muted" monospace>
+            <Text color="muted" monospace>
               {error.stack ?? error.message}
             </Text>
           )}

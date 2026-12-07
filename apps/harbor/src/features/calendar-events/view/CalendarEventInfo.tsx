@@ -1,8 +1,10 @@
-import { InlineLink, Text } from '@/src/common/components';
-import Icon, { type IconName } from '@/src/common/components/Icon';
-import { Atoms, BorderRadius, useTheme } from '@/src/common/theme';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
+import Icon, { type IconName } from '@/src/common/components/Icon';
+import { InlineLink } from '@/src/common/components/primitives/InlineLink';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
 import {
   type CalendarEventData,
   formatCalendarEventDate,
@@ -31,9 +33,7 @@ export function CalendarEventInfo({ event }: CalendarEventInfoProps) {
         <Text variant="body" fontWeight="semibold">
           {formatCalendarEventDate(event)}
         </Text>
-        <Text variant="secondary" color="secondary">
-          {formatCalendarEventHours(event)}
-        </Text>
+        <Text color="secondary">{formatCalendarEventHours(event)}</Text>
       </InfoRow>
       {name || address || point ? (
         <InfoRow icon="location">
@@ -49,7 +49,7 @@ export function CalendarEventInfo({ event }: CalendarEventInfoProps) {
             </Text>
           ) : null}
           {address ? (
-            <Text variant="secondary" color="secondary" selectable>
+            <Text color="secondary" selectable>
               {address}
             </Text>
           ) : null}
@@ -64,7 +64,7 @@ export function CalendarEventInfo({ event }: CalendarEventInfoProps) {
           {isWebUrl(url) ? (
             <LinkText href={url}>{url}</LinkText>
           ) : (
-            <Text variant="secondary" color="secondary" selectable>
+            <Text color="secondary" selectable>
               {url}
             </Text>
           )}
@@ -94,7 +94,7 @@ type LinkTextProps = {
 
 function LinkText({ href, children }: LinkTextProps) {
   return (
-    <Text variant="secondary" color="accent">
+    <Text color="accent">
       <InlineLink href={href} target="_blank">
         {children}
       </InlineLink>

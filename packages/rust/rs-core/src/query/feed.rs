@@ -8,8 +8,8 @@ use polycentric_common::models::protos_v2::{
     AttributedTo, AttributedToFeedItem, EventBundle, EventHint, GetAttributedToFeedRequest,
     GetAttributedToFeedResponse, GetAttributedToStatsRequest, GetAttributedToStatsResponse,
     GetAttributionFeedRequest, GetExploreFeedRequest, GetFeedResponse, GetFollowingFeedRequest,
-    GetIdentityFeedRequest, GetPostThreadRequest, GetPostThreadResponse, PageParams, SortPostsBy,
-    attributed_to::To, feeds_service_client::FeedsServiceClient,
+    GetIdentityFeedRequest, GetPostThreadRequest, GetPostThreadResponse, PageParams,
+    SortAttributedToBy, SortPostsBy, attributed_to::To, feeds_service_client::FeedsServiceClient,
 };
 use prost::Message;
 
@@ -117,9 +117,29 @@ pub struct GetAttributedToStatsArgs {
     pub attributed_to: Vec<u8>,
 }
 
+/// Order of the attributed-to feed.
+#[derive(Clone, Copy, Debug, uniffi::Enum)]
+pub enum AttributedToSort {
+    Default,
+    TopComments,
+    Latest,
+    TopVotes,
+}
+
+impl From<AttributedToSort> for SortAttributedToBy {
+    fn from(sort: AttributedToSort) -> Self {
+        match sort {
+            AttributedToSort::Default => SortAttributedToBy::Default,
+            AttributedToSort::TopComments => SortAttributedToBy::TopComments,
+            AttributedToSort::Latest => SortAttributedToBy::Latest,
+            AttributedToSort::TopVotes => SortAttributedToBy::TopVotes,
+        }
+    }
+}
+
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct GetAttributedToFeedArgs {
-    pub sort_by: Option<FeedSort>,
+    pub sort_by: Option<AttributedToSort>,
     pub limit: Option<i32>,
     pub backward_token: Option<String>,
     pub forward_token: Option<String>,
@@ -168,18 +188,27 @@ impl From<FeedSort> for FeedOrder {
     }
 }
 
+type FeedMergeFn = Box<
+    dyn Fn(&[Vec<u8>], Option<&Vec<u8>>, &Arc<Mutex<PolycentricClient>>) -> Vec<u8> + Send + Sync,
+>;
+
 /// Merge function for every feed-RPC observable
-#[allow(clippy::type_complexity)] // It is `MergeFn`'s shape, unboxed.
 fn validated_feed_merge(
     order: FeedOrder,
     window_size: Option<i32>,
-) -> impl Fn(&[Vec<u8>], Option<&Vec<u8>>, &Arc<Mutex<PolycentricClient>>) -> Vec<u8>
-+ Send
-+ Sync
-+ 'static {
-    move |values, previous, client| {
-        do_feed_merge(values, previous, client, true, order, window_size)
-    }
+    for_identity: Option<String>,
+) -> FeedMergeFn {
+    Box::new(move |values, previous, client| {
+        do_feed_merge(
+            values,
+            previous,
+            client,
+            true,
+            order,
+            window_size,
+            for_identity.as_deref(),
+        )
+    })
 }
 
 /// TODO: remove.
@@ -190,7 +219,15 @@ fn merge_feed_responses(
     previous: Option<&Vec<u8>>,
     client: &Arc<Mutex<PolycentricClient>>,
 ) -> Vec<u8> {
-    do_feed_merge(values, previous, client, false, FeedOrder::CreatedAt, None)
+    do_feed_merge(
+        values,
+        previous,
+        client,
+        false,
+        FeedOrder::CreatedAt,
+        None,
+        None,
+    )
 }
 
 fn do_feed_merge(
@@ -200,6 +237,7 @@ fn do_feed_merge(
     validate: bool,
     order: FeedOrder,
     window_size: Option<i32>,
+    for_identity: Option<&str>,
 ) -> Vec<u8> {
     // Every bundle decays against the same moment.
     let now_ms = now_millis();
@@ -223,9 +261,11 @@ fn do_feed_merge(
             retain_validated_hints(&c, &mut response.event_hints);
         }
 
-        let blocked = c.blocked_identities();
-        retain_unblocked_bundles(&blocked, &mut response.event_bundles);
-        retain_unblocked_hints(&blocked, &mut response.event_hints);
+        if let Some(identity) = for_identity {
+            let blocked = c.blocked_identities_for(identity);
+            retain_unblocked_bundles(&blocked, &mut response.event_bundles);
+            retain_unblocked_hints(&blocked, &mut response.event_hints);
+        }
     }
 
     // Rank only what nobody has seen; anything else moves the feed.
@@ -274,18 +314,24 @@ fn anchored_positions(previous: Option<&Vec<u8>>) -> HashMap<EventDedupKey, usiz
 
 /// Merge function for the thread RPC. Blocked posts take their descending
 /// replies with them, as they do server-side.
-fn merge_thread_responses(
-    values: &[Vec<u8>],
-    _previous: Option<&Vec<u8>>,
-    client: &Arc<Mutex<PolycentricClient>>,
-) -> Vec<u8> {
-    let mut response = merge_bundle_response::<GetPostThreadResponse>(values, client);
+#[allow(clippy::type_complexity)] // It is `MergeFn`'s shape, unboxed.
+fn thread_merge(
+    for_identity: Option<String>,
+) -> impl Fn(&[Vec<u8>], Option<&Vec<u8>>, &Arc<Mutex<PolycentricClient>>) -> Vec<u8>
++ Send
++ Sync
++ 'static {
+    move |values, _previous, client| {
+        let mut response = merge_bundle_response::<GetPostThreadResponse>(values, client);
 
-    let blocked = client.lock_recover().blocked_identities();
-    retain_unblocked_thread_bundles(&blocked, &mut response.thread);
-    retain_unblocked_hints(&blocked, &mut response.event_hints);
+        if let Some(identity) = for_identity.as_deref() {
+            let blocked = client.lock_recover().blocked_identities_for(identity);
+            retain_unblocked_thread_bundles(&blocked, &mut response.thread);
+            retain_unblocked_hints(&blocked, &mut response.event_hints);
+        }
 
-    response.encode_to_vec()
+        response.encode_to_vec()
+    }
 }
 
 /// A server missing from the token missed the fan-out it came from;
@@ -316,7 +362,7 @@ pub fn get_identity_feed(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetIdentityFeedArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetIdentityFeedArgs {
         identity,
@@ -328,7 +374,9 @@ pub fn get_identity_feed(
     } = args;
     let client = query_client.client().clone();
 
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
         let identity = identity.clone();
         let omit_labels = omit_labels.clone();
         let client = client.clone();
@@ -343,19 +391,20 @@ pub fn get_identity_feed(
                 return Ok(GetFeedResponse::default().encode_to_vec());
             }
 
-            let mut response = FeedsServiceClient::new(channel(&server_url).await?)
-                .get_identity_feed(GetIdentityFeedRequest {
-                    identity,
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                    omit_labels,
-                })
-                .await
-                .map_err(|e| format!("get_identity_feed [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                FeedsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .get_identity_feed(GetIdentityFeedRequest {
+                        identity,
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                        omit_labels,
+                    })
+                    .await
+                    .map_err(|e| format!("get_identity_feed [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,
@@ -374,7 +423,7 @@ pub fn get_identity_feed(
     Arc::new(query_client.fetch(
         query_key,
         query_fn,
-        validated_feed_merge(FeedOrder::CreatedAt, window_size),
+        validated_feed_merge(FeedOrder::CreatedAt, window_size, opts.auth_identity()),
         opts,
     ))
 }
@@ -386,12 +435,20 @@ fn attributed_url(item: &AttributedToFeedItem) -> Option<&str> {
     }
 }
 
-/// Keep one item per target with its highest count, most posts first. Rows
-/// already emitted keep their place.
+fn attributed_to_feed_merge(sort_by: Option<AttributedToSort>) -> FeedMergeFn {
+    // Items don't carry votes, so keep the server's order for `TopVotes`.
+    let by_post_count = !matches!(sort_by, Some(AttributedToSort::TopVotes));
+    Box::new(move |values, previous, _client| {
+        merge_attributed_to_feed_responses(values, previous, by_post_count)
+    })
+}
+
+/// Keep one item per target with its highest count, most posts first if
+/// `by_post_count`. Rows already emitted keep their place.
 fn merge_attributed_to_feed_responses(
     values: &[Vec<u8>],
     previous: Option<&Vec<u8>>,
-    _client: &Arc<Mutex<PolycentricClient>>,
+    by_post_count: bool,
 ) -> Vec<u8> {
     let mut merged = GetAttributedToFeedResponse::default();
     let mut index: HashMap<String, usize> = HashMap::new();
@@ -432,12 +489,13 @@ fn merge_attributed_to_feed_responses(
 
     merged.items.sort_by_cached_key(|item| {
         let url = attributed_url(item).map(str::to_owned);
+        let position = url
+            .as_ref()
+            .and_then(|url| anchor.get(url).copied())
+            .unwrap_or(usize::MAX);
         (
-            url.as_ref()
-                .and_then(|url| anchor.get(url).copied())
-                .unwrap_or(usize::MAX),
-            Reverse(item.post_count),
-            url,
+            position,
+            by_post_count.then_some((Reverse(item.post_count), url)),
         )
     });
 
@@ -451,7 +509,7 @@ pub fn get_attributed_to_feed(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetAttributedToFeedArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetAttributedToFeedArgs {
         sort_by,
@@ -462,7 +520,9 @@ pub fn get_attributed_to_feed(
         omit_applications,
     } = args;
 
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
         let only_applications = only_applications.clone();
         let omit_applications = omit_applications.clone();
 
@@ -471,21 +531,22 @@ pub fn get_attributed_to_feed(
         let (forward_token, forward_offset) = FakeCursorToken::extract(&forward_token, &server_url);
 
         async move {
-            let mut response = FeedsServiceClient::new(channel(&server_url).await?)
-                .get_attributed_to_feed(GetAttributedToFeedRequest {
-                    identity: None,
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                    sort_by: sort_by.map(|s| SortPostsBy::from(s) as i32),
-                    only_applications,
-                    omit_applications,
-                })
-                .await
-                .map_err(|e| format!("get_attributed_to_feed [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                FeedsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .get_attributed_to_feed(GetAttributedToFeedRequest {
+                        identity: None,
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                        sort_by: sort_by.map(|s| SortAttributedToBy::from(s) as i32),
+                        only_applications,
+                        omit_applications,
+                    })
+                    .await
+                    .map_err(|e| format!("get_attributed_to_feed [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,
@@ -497,12 +558,7 @@ pub fn get_attributed_to_feed(
         }
     };
 
-    Arc::new(query_client.fetch(
-        query_key,
-        query_fn,
-        merge_attributed_to_feed_responses,
-        opts,
-    ))
+    Arc::new(query_client.fetch(query_key, query_fn, attributed_to_feed_merge(sort_by), opts))
 }
 
 /// Servers each hold their own count, so keep the highest of each.
@@ -530,18 +586,20 @@ pub fn get_attributed_to_stats(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetAttributedToStatsArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetAttributedToStatsArgs { attributed_to } = args;
 
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
         let attributed_to = attributed_to.clone();
 
         async move {
             let attributed_to = AttributedTo::decode(&attributed_to[..])
                 .map_err(|e| format!("decode AttributedTo: {e}"))?;
 
-            let response = FeedsServiceClient::new(channel(&server_url).await?)
+            let response = FeedsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                 .get_attributed_to_stats(GetAttributedToStatsRequest {
                     attributed_to: Some(attributed_to),
                 })
@@ -566,7 +624,7 @@ pub fn get_attribution_feed(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetAttributionFeedArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetAttributionFeedArgs {
         attributed_to,
@@ -578,7 +636,9 @@ pub fn get_attribution_feed(
     } = args;
     let client = query_client.client().clone();
 
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
         let attributed_to = attributed_to.clone();
         let omit_labels = omit_labels.clone();
         let client = client.clone();
@@ -596,19 +656,20 @@ pub fn get_attribution_feed(
             let attributed_to = AttributedTo::decode(&attributed_to[..])
                 .map_err(|e| format!("decode AttributedTo: {e}"))?;
 
-            let mut response = FeedsServiceClient::new(channel(&server_url).await?)
-                .get_attribution_feed(GetAttributionFeedRequest {
-                    attributed_to: Some(attributed_to),
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                    omit_labels,
-                })
-                .await
-                .map_err(|e| format!("get_attribution_feed [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                FeedsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .get_attribution_feed(GetAttributionFeedRequest {
+                        attributed_to: Some(attributed_to),
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                        omit_labels,
+                    })
+                    .await
+                    .map_err(|e| format!("get_attribution_feed [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,
@@ -627,7 +688,7 @@ pub fn get_attribution_feed(
     Arc::new(query_client.fetch(
         query_key,
         query_fn,
-        validated_feed_merge(FeedOrder::CreatedAt, window_size),
+        validated_feed_merge(FeedOrder::CreatedAt, window_size, opts.auth_identity()),
         opts,
     ))
 }
@@ -637,7 +698,7 @@ pub fn get_following_feed(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetFollowingFeedArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetFollowingFeedArgs {
         follower_identity,
@@ -651,7 +712,9 @@ pub fn get_following_feed(
     let client = query_client.client().clone();
     let order = sort_by.map_or(FeedOrder::CreatedAt, FeedOrder::from);
 
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
         let follower_identity = follower_identity.clone();
         let omit_labels = omit_labels.clone();
         let client = client.clone();
@@ -666,20 +729,21 @@ pub fn get_following_feed(
                 return Ok(GetFeedResponse::default().encode_to_vec());
             }
 
-            let mut response = FeedsServiceClient::new(channel(&server_url).await?)
-                .get_following_feed(GetFollowingFeedRequest {
-                    follower_identity,
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                    omit_labels,
-                    sort_by: sort_by.map(|s| SortPostsBy::from(s) as i32),
-                })
-                .await
-                .map_err(|e| format!("get_following_feed [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                FeedsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .get_following_feed(GetFollowingFeedRequest {
+                        follower_identity,
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                        omit_labels,
+                        sort_by: sort_by.map(|s| SortPostsBy::from(s) as i32),
+                    })
+                    .await
+                    .map_err(|e| format!("get_following_feed [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,
@@ -698,7 +762,7 @@ pub fn get_following_feed(
     Arc::new(query_client.fetch(
         query_key,
         query_fn,
-        validated_feed_merge(order, window_size),
+        validated_feed_merge(order, window_size, opts.auth_identity()),
         opts,
     ))
 }
@@ -710,7 +774,7 @@ pub fn get_recommended_feed(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetFollowingFeedArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetFollowingFeedArgs {
         follower_identity,
@@ -724,7 +788,9 @@ pub fn get_recommended_feed(
     let client = query_client.client().clone();
     let order = sort_by.map_or(FeedOrder::CreatedAt, FeedOrder::from);
 
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
         let follower_identity = follower_identity.clone();
         let omit_labels = omit_labels.clone();
         let client = client.clone();
@@ -739,20 +805,21 @@ pub fn get_recommended_feed(
                 return Ok(GetFeedResponse::default().encode_to_vec());
             }
 
-            let mut response = FeedsServiceClient::new(channel(&server_url).await?)
-                .get_recommended_feed(GetFollowingFeedRequest {
-                    follower_identity,
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                    omit_labels,
-                    sort_by: sort_by.map(|s| SortPostsBy::from(s) as i32),
-                })
-                .await
-                .map_err(|e| format!("get_recommended_feed [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                FeedsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .get_recommended_feed(GetFollowingFeedRequest {
+                        follower_identity,
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                        omit_labels,
+                        sort_by: sort_by.map(|s| SortPostsBy::from(s) as i32),
+                    })
+                    .await
+                    .map_err(|e| format!("get_recommended_feed [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,
@@ -771,7 +838,7 @@ pub fn get_recommended_feed(
     Arc::new(query_client.fetch(
         query_key,
         query_fn,
-        validated_feed_merge(order, window_size),
+        validated_feed_merge(order, window_size, opts.auth_identity()),
         opts,
     ))
 }
@@ -781,7 +848,7 @@ pub fn get_explore_feed(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetExploreFeedArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetExploreFeedArgs {
         identity,
@@ -795,7 +862,9 @@ pub fn get_explore_feed(
     let client = query_client.client().clone();
     let order = sort_by.map_or(FeedOrder::CreatedAt, FeedOrder::from);
 
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
         let identity = identity.clone();
         let omit_labels = omit_labels.clone();
         let client = client.clone();
@@ -810,20 +879,21 @@ pub fn get_explore_feed(
                 return Ok(GetFeedResponse::default().encode_to_vec());
             }
 
-            let mut response = FeedsServiceClient::new(channel(&server_url).await?)
-                .get_explore_feed(GetExploreFeedRequest {
-                    identity: identity.clone(),
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                    omit_labels,
-                    sort_by: sort_by.map(|s| SortPostsBy::from(s) as i32),
-                })
-                .await
-                .map_err(|e| format!("get_explore_feed [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                FeedsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .get_explore_feed(GetExploreFeedRequest {
+                        identity: identity.clone(),
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                        omit_labels,
+                        sort_by: sort_by.map(|s| SortPostsBy::from(s) as i32),
+                    })
+                    .await
+                    .map_err(|e| format!("get_explore_feed [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,
@@ -842,7 +912,7 @@ pub fn get_explore_feed(
     Arc::new(query_client.fetch(
         query_key,
         query_fn,
-        validated_feed_merge(order, window_size),
+        validated_feed_merge(order, window_size, opts.auth_identity()),
         opts,
     ))
 }
@@ -856,7 +926,7 @@ pub fn get_post_thread(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetPostThreadArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetPostThreadArgs {
         event_key,
@@ -871,11 +941,13 @@ pub fn get_post_thread(
 
     let client = query_client.client().clone();
 
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
         let request = request.clone();
         let client = client.clone();
         async move {
-            let response = FeedsServiceClient::new(channel(&server_url).await?)
+            let response = FeedsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
                 .get_post_thread(request)
                 .await
                 .map_err(|e| format!("get_post_thread [{server_url}]: {e}"))?
@@ -887,7 +959,12 @@ pub fn get_post_thread(
         }
     };
 
-    Arc::new(query_client.fetch(query_key, query_fn, merge_thread_responses, opts))
+    Arc::new(query_client.fetch(
+        query_key,
+        query_fn,
+        thread_merge(opts.auth_identity()),
+        opts,
+    ))
 }
 
 #[cfg(test)]
@@ -1133,6 +1210,7 @@ mod tests {
             false,
             FeedOrder::Upvotes,
             None,
+            None,
         );
         assert_eq!(upvotes(&by_top), vec![9, 4, 0]);
         assert_eq!(created_ats(&by_top), vec![10, 50, 99]);
@@ -1143,6 +1221,7 @@ mod tests {
             &test_client(),
             false,
             FeedOrder::CreatedAt,
+            None,
             None,
         );
         assert_eq!(created_ats(&by_age), vec![99, 50, 10]);
@@ -1168,6 +1247,7 @@ mod tests {
             false,
             FeedOrder::Upvotes,
             None,
+            None,
         );
         assert_eq!(ids(&first), ["x", "y"]);
 
@@ -1179,12 +1259,14 @@ mod tests {
             false,
             FeedOrder::Upvotes,
             None,
+            None,
         );
         assert_eq!(ids(&second), ["x", "y"]);
         assert_eq!(upvotes(&second), vec![5, 9]);
 
         // Unanchored, the fresher count would have taken the lead.
-        let unanchored = do_feed_merge(&pages, None, &client, false, FeedOrder::Upvotes, None);
+        let unanchored =
+            do_feed_merge(&pages, None, &client, false, FeedOrder::Upvotes, None, None);
         assert_eq!(ids(&unanchored), ["y", "x"]);
     }
 
@@ -1209,6 +1291,7 @@ mod tests {
             false,
             FeedOrder::Upvotes,
             None,
+            None,
         );
         assert_eq!(ids(&first), ["a-hot", "a-mid", "a-low"]);
 
@@ -1218,13 +1301,15 @@ mod tests {
             vec![],
         );
         let pages = [a, b];
-        let unanchored = do_feed_merge(&pages, None, &client, false, FeedOrder::Upvotes, None);
+        let unanchored =
+            do_feed_merge(&pages, None, &client, false, FeedOrder::Upvotes, None, None);
         let second = do_feed_merge(
             &pages,
             Some(&first),
             &client,
             false,
             FeedOrder::Upvotes,
+            None,
             None,
         );
 
@@ -1251,6 +1336,7 @@ mod tests {
             false,
             FeedOrder::Upvotes,
             Some(2),
+            None,
         );
 
         assert_eq!(ids(&merged), ["first", "second"]);
@@ -1281,6 +1367,7 @@ mod tests {
             false,
             FeedOrder::Upvotes,
             Some(1),
+            None,
         );
         assert_eq!(ids(&first), ["shown"]);
 
@@ -1292,6 +1379,7 @@ mod tests {
             false,
             FeedOrder::Upvotes,
             Some(3),
+            None,
         );
 
         assert_eq!(ids(&second), ["shown", "late", "waiting"]);
@@ -1316,6 +1404,7 @@ mod tests {
             false,
             FeedOrder::Upvotes,
             None,
+            None,
         );
         assert_eq!(ids(&merged), ["kept"]);
     }
@@ -1336,6 +1425,7 @@ mod tests {
             &test_client(),
             false,
             FeedOrder::Upvotes,
+            None,
             None,
         );
         assert_eq!(ids(&merged), ["high", "low"]);
@@ -1359,6 +1449,7 @@ mod tests {
             false,
             FeedOrder::Upvotes,
             None,
+            None,
         );
         assert_eq!(upvotes(&merged), vec![1, 2]);
     }
@@ -1376,6 +1467,7 @@ mod tests {
             false,
             FeedOrder::Upvotes,
             None,
+            None,
         );
         let ba = do_feed_merge(
             &[b, a],
@@ -1383,6 +1475,7 @@ mod tests {
             &test_client(),
             false,
             FeedOrder::Upvotes,
+            None,
             None,
         );
         assert_eq!(ab, ba);
@@ -1504,7 +1597,7 @@ mod tests {
         let a = attributed_page(&[("a", 5), ("b", 2)]);
         let b = attributed_page(&[("c", 9), ("b", 4), ("d", 1)]);
 
-        let merged = merge_attributed_to_feed_responses(&[a, b], None, &test_client());
+        let merged = merge_attributed_to_feed_responses(&[a, b], None, true);
         assert_eq!(
             attributed_rows(&merged),
             [
@@ -1517,13 +1610,29 @@ mod tests {
     }
 
     #[test]
+    fn attributed_to_votes_keep_the_order_servers_sent() {
+        let page1 = attributed_page(&[("a", 1), ("b", 9)]);
+        let page2 = attributed_page(&[("c", 2), ("d", 5)]);
+
+        let merged = merge_attributed_to_feed_responses(&[page1, page2], None, false);
+        assert_eq!(
+            attributed_rows(&merged),
+            [
+                ("a".to_string(), 1),
+                ("b".to_string(), 9),
+                ("c".to_string(), 2),
+                ("d".to_string(), 5),
+            ]
+        );
+    }
+
+    #[test]
     fn attributed_to_paging_does_not_move_emitted_rows() {
         let page1 = attributed_page(&[("a", 5), ("b", 2)]);
-        let client = test_client();
-        let first = merge_attributed_to_feed_responses(std::slice::from_ref(&page1), None, &client);
+        let first = merge_attributed_to_feed_responses(std::slice::from_ref(&page1), None, true);
 
         let page2 = attributed_page(&[("c", 9), ("b", 7)]);
-        let second = merge_attributed_to_feed_responses(&[page1, page2], Some(&first), &client);
+        let second = merge_attributed_to_feed_responses(&[page1, page2], Some(&first), true);
         assert_eq!(
             attributed_rows(&second),
             [

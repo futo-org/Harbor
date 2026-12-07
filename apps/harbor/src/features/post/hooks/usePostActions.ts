@@ -1,15 +1,15 @@
+import { COLLECTION, SyncStrategy, v2 } from '@polycentric/react-native-sdk';
+import { router, useLocalSearchParams, useSegments } from 'expo-router';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import {
+  getKeyFingerprint,
   hexToBytes,
   type PostData,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
-import { getKeyFingerprint } from '@/src/common/lib/polycentric-hooks/helpers';
+} from '@/src/common/lib/polycentric-hooks/helpers';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
-import { COLLECTION, v2, SyncStrategy } from '@polycentric/react-native-sdk';
-import { router, useLocalSearchParams, useSegments } from 'expo-router';
 import {
-  alterPostReplyCount,
   alterPostQuoteCount,
+  alterPostReplyCount,
   feedQueryKeys,
   threadQueryKey,
 } from '@/src/features/feed/hooks/feedCache';
@@ -31,7 +31,7 @@ type PostActions = {
  * reporting, etc.
  */
 export default function usePostActions(post: PostData): PostActions {
-  const client = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const segments = useSegments();
 
   const { identityId, keyFingerprint, sequence } = useLocalSearchParams<{
@@ -43,6 +43,7 @@ export default function usePostActions(post: PostData): PostActions {
   // Tombstone the event identified by `hexEventKey` (a FEED-collection
   // Delete referencing it).
   const deleteEventAtKey = async (hexEventKey: string) => {
+    const actor = requireActor();
     const eventKey = v2.EventKey.fromBinary(hexToBytes(hexEventKey));
     const deleteContent = v2.Content.create({
       contentBody: {
@@ -50,13 +51,13 @@ export default function usePostActions(post: PostData): PostActions {
         delete: { eventKey },
       },
     });
-    await client.createEvent({
+    await actor.createEvent({
       collection: COLLECTION.FEED,
       content: deleteContent,
     });
 
     // TODO: do we care if push failed?
-    await client.sync(SyncStrategy.PARTIAL_PUSH);
+    await actor.sync(SyncStrategy.PARTIAL_PUSH);
   };
 
   const invalidateFeeds = (

@@ -1,17 +1,18 @@
-import { Text } from '@/src/common/components';
-import DropdownMenu from '@/src/common/components/DropdownMenu';
-import Icon, { type IconName } from '@/src/common/components/Icon';
-import { withIdentity } from '@/src/common/lib/authGate';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
 import { COLLECTION } from '@polycentric/react-native-sdk';
 import { useState } from 'react';
 import { View } from 'react-native';
+import DropdownMenu from '@/src/common/components/DropdownMenu';
+import Icon, { type IconName } from '@/src/common/components/Icon';
+import { Text } from '@/src/common/components/primitives/Text';
+import { withIdentity } from '@/src/common/lib/authGate';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { useEventInfoSheetStore } from '@/src/features/core/event-info/EventInfoSheet';
+import { useReportSheetStore } from '@/src/features/moderation/report-sheet/useReportSheetStore';
 import useBlocks from '../block/hooks/useBlocks';
 import BanSheet from '../moderation/BanSheet';
 import useModerationStatus from '../moderation/hooks/useModerationStatus';
-import { useReportSheetStore } from '../moderation/ReportSheet';
 import { useProfile } from './hooks/useProfile';
 import { useProfileContext } from './ProfileContext';
 
@@ -33,7 +34,7 @@ type MenuItem = {
  */
 export default function ProfileMenu({ onSharePress }: ProfileMenuProps) {
   const { theme } = useTheme();
-  const client = usePolycentric();
+  const { actor } = usePolycentric();
   const { identityKey, isSelf } = useProfileContext();
   const { isModerator } = useModerationStatus();
   const isBlocked = useBlocks((s) => s.isBlocked(identityKey ?? ''));
@@ -81,8 +82,9 @@ export default function ProfileMenu({ onSharePress }: ProfileMenuProps) {
       icon: isBlocked ? 'personAdd' : 'personRemove',
       label: isBlocked ? 'Unblock user' : 'Block user',
       onPress: () => {
-        if (isBlocked) void removeBlock(client, identityKey);
-        else void addBlock(client, identityKey);
+        if (!actor) return;
+        if (isBlocked) void removeBlock(actor, identityKey);
+        else void addBlock(actor, identityKey);
       },
     });
   }
@@ -128,7 +130,6 @@ export default function ProfileMenu({ onSharePress }: ProfileMenuProps) {
                 size={16}
               />
               <Text
-                variant="secondary"
                 fontWeight="bold"
                 color={item.destructive ? 'danger' : undefined}
               >

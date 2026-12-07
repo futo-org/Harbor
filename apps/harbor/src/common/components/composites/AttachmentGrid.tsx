@@ -1,12 +1,3 @@
-import Icon from '@/src/common/components/Icon';
-import { singleImageAspectRatio } from '@/src/common/lib/images/attachmentLayout';
-import type { ImageAttachment } from '@/src/common/lib/images/useImageAttachments';
-import {
-  Atoms,
-  createThemedStyles,
-  Spacing,
-  useTheme,
-} from '@/src/common/theme';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import {
@@ -16,6 +7,12 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import Icon from '@/src/common/components/Icon';
+import { singleImageAspectRatio } from '@/src/common/lib/images/attachmentLayout';
+import type { ImageAttachment } from '@/src/common/lib/images/useImageAttachments';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 
 const ATTACHMENT_GAP = Spacing.sm;
 

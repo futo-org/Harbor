@@ -1,15 +1,16 @@
-import { Text } from '@/src/common/components';
-import DropdownMenu from '@/src/common/components/DropdownMenu';
-import Icon, { type IconName } from '@/src/common/components/Icon';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { Alert } from '@/src/common/util/Alert';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { View } from 'react-native';
-import { useReportSheetStore } from '../../moderation/ReportSheet';
-import type { DecodedClaim } from '../hooks/useClaimById';
+import DropdownMenu from '@/src/common/components/DropdownMenu';
+import Icon, { type IconName } from '@/src/common/components/Icon';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { Alert } from '@/src/common/util/Alert';
+import { useReportSheetStore } from '@/src/features/moderation/report-sheet/useReportSheetStore';
 import useClaimActions from '../hooks/useClaimActions';
+import type { DecodedClaim } from '../hooks/useClaimById';
 import { useClaimLinkShareSheetStore } from './link/ClaimLinkShareSheet';
 import { claimCloneLink } from './link/lib/claim-clone-link';
 import { claimLinkRoute } from './link/lib/claim-link';
@@ -80,24 +81,20 @@ export function ClaimMenu({
             testID="claim-clone"
           >
             <Icon name="copy" color="muted" size={16} />
-            <Text variant="secondary" fontWeight="bold">
-              Clone
-            </Text>
+            <Text fontWeight="bold">Clone</Text>
           </DropdownMenu.Item>
         ) : null}
         {isAuthor ? (
           <DropdownMenu.Item onPress={onDeletePress}>
             <Icon name="trashBin" color="danger" size={16} />
-            <Text variant="secondary" fontWeight="bold" color="danger">
+            <Text fontWeight="bold" color="danger">
               Delete
             </Text>
           </DropdownMenu.Item>
         ) : (
           <DropdownMenu.Item onPress={() => openReportSheet(claim.id)}>
             <Icon name="flag" color="muted" size={16} />
-            <Text variant="secondary" fontWeight="bold">
-              Report
-            </Text>
+            <Text fontWeight="bold">Report</Text>
           </DropdownMenu.Item>
         )}
       </DropdownMenu.Content>

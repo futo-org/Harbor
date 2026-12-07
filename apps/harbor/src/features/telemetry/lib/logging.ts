@@ -10,7 +10,6 @@ import {
   type LogRecordProcessor,
   type ReadableLogRecord,
 } from '@opentelemetry/sdk-logs';
-import { collectDiagnostics } from './diagnostics';
 import {
   type AnyValueJson,
   type LogEntry,
@@ -18,6 +17,7 @@ import {
   type LogRecordJson,
   useLogStore,
 } from '../hooks/useLogStore';
+import { collectDiagnostics } from './diagnostics';
 import { identityAttributes, onTelemetryIdentityChange } from './identity';
 import { createResource } from './tracing';
 

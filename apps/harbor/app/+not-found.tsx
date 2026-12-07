@@ -1,7 +1,9 @@
-import { Button, Screen, Text } from '@/src/common/components';
-import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
-import { Atoms } from '@/src/common/theme';
 import { View } from 'react-native';
+import { Screen } from '@/src/common/components/layout/Layout';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
+import { Atoms } from '@/src/common/theme/tokens';
 
 // Without this route, expo-router renders its own fallback outside the root
 // layout, so the providers never mount and the web boot skeleton never hides

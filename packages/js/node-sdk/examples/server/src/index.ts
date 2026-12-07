@@ -1,6 +1,3 @@
-import { COLLECTION, SyncStrategy, v2 } from '@polycentric/js-sdk';
-import { createPolycentricNodeClient } from '@polycentric/node-sdk';
-import ejs from 'ejs';
 import {
   createServer,
   type IncomingMessage,
@@ -8,6 +5,9 @@ import {
 } from 'node:http';
 import path from 'node:path';
 import { Readable } from 'node:stream';
+import { COLLECTION, SyncStrategy, v2 } from '@polycentric/js-sdk';
+import { createPolycentricNodeClient } from '@polycentric/node-sdk';
+import ejs from 'ejs';
 
 const DB_PATH = path.resolve(process.cwd(), 'polycentric.db');
 const BLOB_DIR = path.resolve(process.cwd(), 'polycentric-blobs');
@@ -39,17 +39,20 @@ interface PostRow {
 }
 
 async function loadFeed(): Promise<PostRow[]> {
-  const identity = client.activeIdentityKey;
-  if (!identity) return [];
+  const actor = client.currentActor;
+  if (!actor) return [];
   let bundles: v2.EventBundle[] = [];
   try {
     bundles = await client.listEvents({
-      identity,
+      identity: actor.identity,
       collection: COLLECTION.FEED,
+      queryOpts: { servers: actor.servers, authAs: actor.login },
     });
   } catch {
     return [];
   }
+
+  const blobServer = actor.servers.at(0);
   const posts: PostRow[] = [];
   for (const bundle of bundles) {
     if (!bundle.signedEvent || !bundle.serializedContent?.contentBytes)
@@ -61,13 +64,11 @@ async function loadFeed(): Promise<PostRow[]> {
       );
       if (content.contentBody.oneofKind !== 'post') continue;
       const post = content.contentBody.post;
-      // Basic functionality for images in posts.
       const imageBlobUrls: string[] = [];
       for (const set of post.media) {
         const first = set.images[0];
-        if (first?.blob?.digest) {
-          const url = client.blobUrl(first.blob.digest);
-          if (url) imageBlobUrls.push(url);
+        if (blobServer && first?.blob?.digest) {
+          imageBlobUrls.push(client.blobUrl(blobServer, first.blob.digest));
         }
       }
       posts.push({
@@ -89,14 +90,13 @@ async function loadFeed(): Promise<PostRow[]> {
 }
 
 async function renderIndex() {
-  const publicKeyHex = client.currentKeyPair
-    ? toHex(client.currentKeyPair.publicKey.key)
-    : '';
+  const actor = client.currentActor;
+  const publicKeyHex = actor ? toHex(actor.keyPair.publicKey.key) : '';
   const posts = await loadFeed();
   return ejs.renderFile(path.join(VIEWS, 'index.ejs'), {
     publicKeyHex,
-    activeIdentityKey: client.activeIdentityKey,
-    servers: client.servers,
+    activeIdentityKey: actor?.identity,
+    servers: client.resolveServersFor(actor),
     posts,
   });
 }
@@ -131,30 +131,30 @@ route('GET', /^\/$/, async (_req, res) => {
 });
 
 route('POST', /^\/identity$/, async (_req, res) => {
-  if (client.activeIdentityKey) {
+  if (client.currentActor) {
     res.statusCode = 303;
     res.setHeader('Location', '/');
     res.end();
     return;
   }
-  const { login, genesisEvent, identityContent, serializedContent } =
+  const { login, genesisEvent, identityContent, serializedContent, actor } =
     await client.loginManager.beginSignup();
-  await client.commitEvent({
-    owner: login.identity,
+  await actor.commitEvent({
     signedEvent: genesisEvent,
     content: identityContent,
     contentBytes: serializedContent.contentBytes,
   });
   await client.loginManager.finishSignup(login);
-  await client.loginAs(login);
-  await client.sync(SyncStrategy.PARTIAL_PUSH);
+  await client.loginAs(actor);
+  await actor.sync(SyncStrategy.PARTIAL_PUSH);
   res.statusCode = 303;
   res.setHeader('Location', '/');
   res.end();
 });
 
 route('POST', /^\/post$/, async (req, res) => {
-  if (!client.activeIdentityKey) {
+  const actor = client.currentActor;
+  if (!actor) {
     res.statusCode = 400;
     res.end('create an identity first');
     return;
@@ -171,8 +171,8 @@ route('POST', /^\/post$/, async (req, res) => {
     oneofKind: 'post',
     post: v2.Post.create({ text }),
   });
-  await client.createEvent({ collection: COLLECTION.FEED, content });
-  await client.sync();
+  await actor.createEvent({ collection: COLLECTION.FEED, content });
+  await actor.sync();
   res.statusCode = 303;
   res.setHeader('Location', '/');
   res.end();
@@ -180,7 +180,7 @@ route('POST', /^\/post$/, async (req, res) => {
 
 route('POST', /^\/sync$/, async (_req, res) => {
   try {
-    await client.sync();
+    await client.currentActor?.sync();
   } catch (err) {
     console.error('sync failed:', err);
   }

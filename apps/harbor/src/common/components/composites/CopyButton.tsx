@@ -1,4 +1,4 @@
-import { Button } from '@/src/common/components/primitives';
+import { Button } from '@/src/common/components/primitives/Button';
 import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
 
 type CopyButtonProps = {

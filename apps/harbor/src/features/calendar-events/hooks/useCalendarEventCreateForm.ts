@@ -1,21 +1,17 @@
-import {
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
 import { useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { createCalendarEvent } from '../lib/calendar-actions';
 import {
   type CalendarEventData,
   type CalendarEventForm,
-  EMPTY_CALENDAR_EVENT_FORM,
   calendarEventFromForm,
+  EMPTY_CALENDAR_EVENT_FORM,
 } from '../lib/calendar-event';
 import { useCoverPhoto } from './useCoverPhoto';
 
 /** State and submit for the create event form */
 export function useCalendarEventCreateForm() {
-  const client = usePolycentric();
-  const { identityKey } = useCurrentIdentity();
+  const { actor, requireActor } = usePolycentric();
   const [form, setForm] = useState(EMPTY_CALENDAR_EVENT_FORM);
   const [error, setError] = useState<string | null>(null);
   const [isPending, setPending] = useState(false);
@@ -36,7 +32,7 @@ export function useCalendarEventCreateForm() {
   const submit = async (): Promise<CalendarEventData | null> => {
     if (isPending) return null;
 
-    const result = calendarEventFromForm(form, identityKey ?? '');
+    const result = calendarEventFromForm(form, actor?.identity ?? '');
 
     if ('error' in result) {
       setError(result.error);
@@ -47,6 +43,7 @@ export function useCalendarEventCreateForm() {
     setPending(true);
 
     try {
+      const actor = requireActor();
       const [image] = await coverPhoto.resolveImageSets();
 
       return await createCalendarEvent(client, {

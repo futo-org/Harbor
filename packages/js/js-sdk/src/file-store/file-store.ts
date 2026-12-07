@@ -1,6 +1,9 @@
 import { assertIdentity, isIdentityKey } from '../data-store/guards';
-import type { IFileStoreDriver, IStorageDriver } from '../platform-interfaces';
-import { FileStoreError } from '../platform-interfaces/file-store-driver';
+import {
+  FileStoreError,
+  type IFileStoreDriver,
+} from '../platform-interfaces/file-store-driver';
+import type { IStorageDriver } from '../platform-interfaces/storage-driver';
 import type * as Proto from '../proto/v2';
 import { toDigestKey } from '../utils/hex';
 
@@ -111,6 +114,7 @@ export class FileStore {
     // Find active identity/owner
     const login = await storage.getActiveLogin();
     const identity = login?.identity;
+
     if (!identity || !isIdentityKey(identity)) {
       await this.driver.put(MIGRATION_MARKER, new Uint8Array());
       return;

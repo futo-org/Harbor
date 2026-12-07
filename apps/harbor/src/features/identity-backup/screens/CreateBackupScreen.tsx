@@ -1,8 +1,20 @@
-import { Button, Screen, ScreenHeader, Text } from '@/src/common/components';
-import { showAlert } from '@/src/common/lib/dialogs';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import {
+  type PolycentricActor,
+  SyncStrategy,
+} from '@polycentric/react-native-sdk';
+import { router } from 'expo-router';
+import { type ReactNode, useEffect, useState } from 'react';
+import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Screen } from '@/src/common/components/layout/Layout';
+import { ScreenHeader } from '@/src/common/components/layout/ScreenHeader';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { showAlert } from '@/src/common/lib/dialogs/alert';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { useCurrentAuthorization } from '@/src/common/lib/polycentric-hooks/useCurrentAuthorization';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import {
   assembleIdentityBackup,
   backupFileName,
@@ -10,14 +22,6 @@ import {
 } from '@/src/features/identity-backup/backup';
 import { BackupStatus } from '@/src/features/identity-backup/components/BackupStatus';
 import { saveBackupFile } from '@/src/features/identity-backup/saveBackupFile';
-import {
-  SyncStrategy,
-  type PolycentricClient,
-} from '@polycentric/react-native-sdk';
-import { router } from 'expo-router';
-import { type ReactNode, useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type NewBackupState =
   | { stage: 'warning'; allowContinue: boolean }
@@ -33,16 +37,11 @@ type NewBackupState =
 /**
  * Rotate the identity's recovery key and prepare a backup for export.
  */
-async function createNewBackup(client: PolycentricClient) {
-  const identity = client.activeIdentityKey;
-  const myPublicKey = client.currentKeyPair?.publicKey;
-  if (!identity || !myPublicKey)
-    throw new Error('Must be signed in to create a backup');
+async function createNewBackup(actor: PolycentricActor) {
+  await actor.sync(SyncStrategy.PARTIAL_PULL);
 
-  await client.sync(SyncStrategy.PARTIAL_PULL);
-
-  const privateKey = await client.identityManager.rotateRecoveryKey();
-  const backup = assembleIdentityBackup(client, privateKey);
+  const privateKey = await actor.identityMutator.rotateRecoveryKey();
+  const backup = assembleIdentityBackup(actor, privateKey);
 
   return {
     backupData: encodeIdentityBackup(backup),
@@ -79,10 +78,14 @@ export default function CreateBackupScreen() {
     return () => clearTimeout(timeout);
   }, [state.stage]);
 
-  const client = usePolycentric();
-  const [hadExisting] = useState(
-    () => !!client.identityManager.resolveIdentity()?.recoveryKey,
-  );
+  const { client, actor, requireActor } = usePolycentric();
+  const [hadExisting] = useState(() => {
+    const identityKey = actor?.identity;
+    if (!identityKey) return false;
+
+    const identityState = client.identityManager.resolveIdentity(identityKey);
+    return !!identityState?.recoveryKey;
+  });
 
   const onContinue = () => {
     switch (state.stage) {
@@ -91,7 +94,7 @@ export default function CreateBackupScreen() {
 
         void (async () => {
           try {
-            const newBackup = await createNewBackup(client);
+            const newBackup = await createNewBackup(requireActor());
             setState({
               stage: 'ready',
               saveAttempted: false,
@@ -255,7 +258,7 @@ function BackupInfo({
               Atoms.border,
             ]}
           >
-            <Text variant="secondary" color="danger">
+            <Text color="danger">
               The backup cannot be fully deactivated once it is created. Be
               absolutely sure to store it securely so that it will never leak or
               be discovered by anyone else.
@@ -268,7 +271,7 @@ function BackupInfo({
           </Text>
 
           {hasExisting ? (
-            <Text variant="secondary" color="warning">
+            <Text color="warning">
               You already have an existing backup. Do not continue unless you
               have lost access to it.
             </Text>
@@ -299,7 +302,7 @@ function BackupInfo({
           </Text>
 
           {hasExisting ? (
-            <Text variant="secondary" color="warning">
+            <Text color="warning">
               The backup file below is now the active one. Save this instead of
               any older backup, but still do not share your old backup file with
               anyone.

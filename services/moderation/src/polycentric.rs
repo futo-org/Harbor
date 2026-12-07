@@ -141,7 +141,7 @@ impl PolycentricClient {
     /// Push the events `server` is missing, based on the chain heads it
     /// reports. Returns how many bundles were sent.
     async fn push_missing(&self, server: &str) -> Result<usize, String> {
-        let heads = core_sync::request_heads(&self.identity, server)
+        let heads = core_sync::request_heads(server, &self.identity, None)
             .await
             .map_err(|e| e.to_string())?;
 
@@ -156,9 +156,10 @@ impl PolycentricClient {
         }
 
         let count = bundles.len();
-        let response = core_sync::push_bundles_as(server, bundles, &self.auth_token(server))
-            .await
-            .map_err(|e| e.to_string())?;
+        let response =
+            core_sync::push_bundles_with_token(server, bundles, &self.auth_token(server))
+                .await
+                .map_err(|e| e.to_string())?;
         if !response.errors.is_empty() {
             let messages: Vec<&str> = response.errors.iter().map(|e| e.message.as_str()).collect();
             return Err(format!("server rejected events: {messages:?}"));
@@ -168,7 +169,7 @@ impl PolycentricClient {
     }
 
     async fn fetch_identity_state(&self, server: &str) -> Result<usize, String> {
-        let chan = channel(server).await?;
+        let chan = channel(server, None).await?;
         let mut client = EventSyncServiceClient::new(chan);
 
         let mut bundles = Vec::new();
@@ -209,7 +210,7 @@ impl PolycentricClient {
     pub async fn latest_profile_key(&self, identity: &str) -> Result<Option<EventKey>, String> {
         let mut last_error = None;
         for server in &self.servers {
-            let chan = match channel(server).await {
+            let chan = match channel(server, None).await {
                 Ok(chan) => chan,
                 Err(e) => {
                     last_error = Some(e);
@@ -390,7 +391,7 @@ fn max_identity_sequence(bundles: &[EventBundle]) -> u64 {
 /// Push a request to a single server, treating any per-event error the
 /// server reports for our event as a failure.
 async fn put_events(server: &str, request: PutEventsRequest, token: &str) -> Result<(), String> {
-    let response = core_sync::push_bundles_as(server, request.event_bundles, token)
+    let response = core_sync::push_bundles_with_token(server, request.event_bundles, token)
         .await
         .map_err(|e| e.to_string())?;
     let errors = response.errors;

@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { ContentImageViewerScreen } from '@/src/common/components/ImageViewer';
+import { ContentImageViewerScreen } from '@/src/common/components/ImageViewer/ContentImageViewerScreen';
 import { Routes } from '@/src/common/constants/routes';
 import { openWithReturn } from '@/src/common/lib/navigation/openWithReturn';
 import { type DecodedClaim, useClaimById } from '../hooks/useClaimById';

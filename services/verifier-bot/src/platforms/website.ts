@@ -1,11 +1,11 @@
-import { Result } from '../result.js';
 import type { ClaimField, Platform } from '../models.js';
+import { Result } from '../result.js';
+import { createCookieEnabledAxios } from '../utility.js';
 import {
   TextVerifier,
   type TextVerifierGetClaimFieldsTestData,
   type TextVerifierVerificationTestData,
 } from '../verifier.js';
-import { createCookieEnabledAxios } from '../utility.js';
 
 class WebsiteTextVerifier extends TextVerifier {
   protected testDataVerification: TextVerifierVerificationTestData[] = [

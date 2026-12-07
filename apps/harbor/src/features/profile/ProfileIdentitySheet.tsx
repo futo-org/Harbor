@@ -1,18 +1,3 @@
-import { IconButton, ProfileAvatar, Text } from '@/src/common/components';
-import Icon from '@/src/common/components/Icon';
-import { Sheet } from '@/src/common/components/sheet';
-import {
-  publicKeyToString,
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
-import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
-import { useCurrentAuthorization } from '@/src/common/lib/polycentric-hooks/useCurrentAuthorization';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { useProfile } from '@/src/features/profile/hooks/useProfile';
-import { Username } from '@/src/features/profile/Username';
-import { ServerRow } from '@/src/features/settings/servers/ServerRow';
-import { useServerSettings } from '@/src/features/settings/servers/useServerSettings';
 import {
   COLLECTION,
   FetchMode,
@@ -22,8 +7,23 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import Icon from '@/src/common/components/Icon';
+import { IconButton } from '@/src/common/components/primitives/IconButton';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { publicKeyToString } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useCurrentAuthorization } from '@/src/common/lib/polycentric-hooks/useCurrentAuthorization';
+import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import { useEventInfoSheetStore } from '@/src/features/core/event-info/EventInfoSheet';
+import { useProfile } from '@/src/features/profile/hooks/useProfile';
+import { Username } from '@/src/features/profile/Username';
+import { ServerRow } from '@/src/features/settings/servers/ServerRow';
+import { useServerSettings } from '@/src/features/settings/servers/useServerSettings';
 import { useIdentityState } from './hooks/useIdentityState';
 
 type KeyEntry = {
@@ -34,14 +34,13 @@ type KeyEntry = {
 
 export function ProfileIdentitySheet({ identityKey }: { identityKey: string }) {
   const { theme } = useTheme();
-  const client = usePolycentric();
-  const { identityKey: selfKey } = useCurrentIdentity();
+  const { actor } = usePolycentric();
   const { state, isLoading } = useIdentityState(identityKey);
   const { servers: ownServers, addServer, isBusy } = useServerSettings();
   const { canRotate } = useCurrentAuthorization();
 
-  const isSelf = selfKey === identityKey;
-  const deviceKey = client.currentKeyPair?.publicKey;
+  const isSelf = actor?.identity === identityKey;
+  const deviceKey = actor?.keyPair.publicKey;
   const openEventInfoSheet = useEventInfoSheetStore((s) => s.openFor);
 
   const keys = useMemo<KeyEntry[]>(() => {
@@ -134,9 +133,7 @@ export function ProfileIdentitySheet({ identityKey }: { identityKey: string }) {
             {isLoading && keys.length === 0 ? (
               <ActivityIndicator style={Atoms.self_start} />
             ) : keys.length === 0 ? (
-              <Text variant="secondary" color="muted">
-                No identity document found
-              </Text>
+              <Text color="muted">No identity document found</Text>
             ) : (
               keys.map((entry) => (
                 <SigningKeyRow key={entry.id} entry={entry} isSelf={isSelf} />
@@ -152,9 +149,7 @@ export function ProfileIdentitySheet({ identityKey }: { identityKey: string }) {
           {isLoading && !state ? (
             <ActivityIndicator style={Atoms.self_start} />
           ) : servers.length === 0 ? (
-            <Text variant="secondary" color="muted">
-              No servers listed
-            </Text>
+            <Text color="muted">No servers listed</Text>
           ) : (
             servers.map((server) => {
               const shared = ownServers.includes(server);
@@ -224,7 +219,6 @@ function CopyableValue({ value, label }: { value: string; label: string }) {
   return (
     <View style={[Atoms.flex_row, Atoms.items_center, Atoms.gap_sm]}>
       <Text
-        variant="secondary"
         monospace
         style={[
           Atoms.flex_1,

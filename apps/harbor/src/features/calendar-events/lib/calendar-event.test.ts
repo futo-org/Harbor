@@ -4,8 +4,8 @@ jest.mock('@/src/common/query/hooks/useQuery', () => ({}));
 import {
   type CalendarEventData,
   type CalendarEventForm,
-  EMPTY_CALENDAR_EVENT_FORM,
   calendarEventFromForm,
+  EMPTY_CALENDAR_EVENT_FORM,
   sortCalendarEvents,
 } from './calendar-event';
 

@@ -1980,7 +1980,7 @@ async fn validation_content_content_body_post_text_too_long() {
     let mut client = TestClient::new().await;
     client.post(
         Post {
-            text: "a".repeat(2001),
+            text: "a".repeat(8001),
             reply: None,
             media: Vec::new(),
             quote: None,
@@ -1998,7 +1998,7 @@ async fn validation_content_content_body_post_text_too_long() {
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body post text is too long (2001), maximum is 2000",
+                "content body post text is too long (8001), maximum is 8000",
             ),
         }],
     );

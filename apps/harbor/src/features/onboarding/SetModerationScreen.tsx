@@ -1,9 +1,10 @@
-import { Button, Text } from '@/src/common/components/primitives';
-import { CONTENT_POLICY_URL } from '@/src/common/constants';
-import { Atoms } from '@/src/common/theme';
-import { useSignup } from '@/src/features/onboarding/signup/SignupContext';
-import { Link, router } from 'expo-router';
+import { Link } from 'expo-router';
 import { View } from 'react-native';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { CONTENT_POLICY_URL } from '@/src/common/constants/constants';
+import { Atoms } from '@/src/common/theme/tokens';
+import { useSignup } from '@/src/features/onboarding/signup/SignupContext';
 
 export default function SetModerationScreen() {
   const { finish } = useSignup();

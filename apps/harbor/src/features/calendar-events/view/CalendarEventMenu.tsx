@@ -1,20 +1,18 @@
-import { Text } from '@/src/common/components';
-import DropdownMenu from '@/src/common/components/DropdownMenu';
-import Icon from '@/src/common/components/Icon';
-import { toast } from '@/src/common/components/toast/useToast';
-import { Routes } from '@/src/common/constants';
-import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
-import {
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { Alert } from '@/src/common/util/Alert';
-import { useReportSheetStore } from '@/src/features/moderation/ReportSheet';
-import { useClaimLinkShareSheetStore } from '@/src/features/verifications/claims/link/ClaimLinkShareSheet';
-import { attendanceClaimLink } from '@/src/features/verifications/claims/link/lib/claim-link';
 import { router } from 'expo-router';
 import { View } from 'react-native';
+import DropdownMenu from '@/src/common/components/DropdownMenu';
+import Icon from '@/src/common/components/Icon';
+import { Text } from '@/src/common/components/primitives/Text';
+import { toast } from '@/src/common/components/toast/useToast';
+import { Routes } from '@/src/common/constants/routes';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { Alert } from '@/src/common/util/Alert';
+import { useReportSheetStore } from '@/src/features/moderation/report-sheet/useReportSheetStore';
+import { useClaimLinkShareSheetStore } from '@/src/features/verifications/claims/link/ClaimLinkShareSheet';
+import { attendanceClaimLink } from '@/src/features/verifications/claims/link/lib/claim-link';
 import { deleteCalendarEvent } from '../lib/calendar-actions';
 import {
   type CalendarEventData,
@@ -26,9 +24,8 @@ type CalendarEventMenuProps = { event: CalendarEventData };
 /** Links for everyone. Delete for the creator, report for everyone else */
 export function CalendarEventMenu({ event }: CalendarEventMenuProps) {
   const { theme } = useTheme();
-  const client = usePolycentric();
-  const { identityKey } = useCurrentIdentity();
-  const isHost = identityKey === event.identity;
+  const { actor, requireActor } = usePolycentric();
+  const isHost = actor?.identity === event.identity;
   const openReportSheet = useReportSheetStore((s) => s.openFor);
   const openClaimLinkShareSheet = useClaimLinkShareSheetStore(
     (s) => s.openWith,
@@ -42,7 +39,8 @@ export function CalendarEventMenu({ event }: CalendarEventMenuProps) {
         style: 'destructive',
         onPress: async () => {
           try {
-            await deleteCalendarEvent(client, event.id);
+            const actor = requireActor();
+            await deleteCalendarEvent(actor, event.id);
             toast.success('Event deleted');
             if (router.canGoBack()) router.back();
             else router.navigate(Routes.tabs.calendarEvents);
@@ -83,9 +81,7 @@ export function CalendarEventMenu({ event }: CalendarEventMenuProps) {
           testID="calendar-event-copy-link"
         >
           <Icon name="copy" color="muted" size={16} />
-          <Text variant="secondary" fontWeight="bold">
-            Copy link
-          </Text>
+          <Text fontWeight="bold">Copy link</Text>
         </DropdownMenu.Item>
         <DropdownMenu.Item
           onPress={() =>
@@ -99,9 +95,7 @@ export function CalendarEventMenu({ event }: CalendarEventMenuProps) {
           testID="calendar-event-attendance-qr"
         >
           <Icon name="qrCode" color="muted" size={16} />
-          <Text variant="secondary" fontWeight="bold">
-            Attendance QR code
-          </Text>
+          <Text fontWeight="bold">Attendance QR code</Text>
         </DropdownMenu.Item>
         {isHost ? (
           <DropdownMenu.Item
@@ -109,7 +103,7 @@ export function CalendarEventMenu({ event }: CalendarEventMenuProps) {
             testID="calendar-event-delete"
           >
             <Icon name="trashBin" color="danger" size={16} />
-            <Text variant="secondary" fontWeight="bold" color="danger">
+            <Text fontWeight="bold" color="danger">
               Delete
             </Text>
           </DropdownMenu.Item>
@@ -119,9 +113,7 @@ export function CalendarEventMenu({ event }: CalendarEventMenuProps) {
             testID="calendar-event-report"
           >
             <Icon name="flag" color="muted" size={16} />
-            <Text variant="secondary" fontWeight="bold">
-              Report
-            </Text>
+            <Text fontWeight="bold">Report</Text>
           </DropdownMenu.Item>
         )}
       </DropdownMenu.Content>

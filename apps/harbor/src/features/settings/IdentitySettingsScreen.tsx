@@ -1,15 +1,15 @@
-import { ProfileAvatar, Text } from '@/src/common/components';
-import { Sheet } from '@/src/common/components/sheet';
-import {
-  publicKeyToString,
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { Username } from '@/src/features/profile/Username';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { publicKeyToString } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { Username } from '@/src/features/profile/Username';
 
 export function IdentitySettingsSheet({
   identityKey,
@@ -17,13 +17,11 @@ export function IdentitySettingsSheet({
   identityKey: string;
 }) {
   const { theme } = useTheme();
-  const client = usePolycentric();
+  const { actor } = usePolycentric();
 
   const [nameExpanded, setNameExpanded] = useState(false);
 
-  const signingKey = client.currentKeyPair?.publicKey
-    ? publicKeyToString(client.currentKeyPair.publicKey)
-    : '';
+  const signingKey = actor ? publicKeyToString(actor.keyPair.publicKey) : '';
 
   return (
     <Sheet detents={[1]} dismissible>
@@ -62,7 +60,7 @@ export function IdentitySettingsSheet({
             <Text variant="small" color="muted">
               IDENTITY
             </Text>
-            <Text variant="secondary" monospace selectable>
+            <Text monospace selectable>
               {identityKey}
             </Text>
           </View>
@@ -73,7 +71,7 @@ export function IdentitySettingsSheet({
             <Text variant="small" color="muted">
               SIGNING KEY
             </Text>
-            <Text variant="secondary" monospace selectable>
+            <Text monospace selectable>
               {signingKey}
             </Text>
           </View>

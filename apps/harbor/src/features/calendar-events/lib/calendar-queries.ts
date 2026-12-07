@@ -1,5 +1,5 @@
-import { hexToBytes } from '@/src/common/lib/polycentric-hooks/helpers';
 import { type EventKey, v2 } from '@polycentric/react-native-sdk';
+import { hexToBytes } from '@/src/common/lib/polycentric-hooks/helpers';
 
 /** Query keys for the calendar service */
 export const calendarQueryKeys = {

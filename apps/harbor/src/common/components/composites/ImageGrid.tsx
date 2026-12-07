@@ -1,15 +1,20 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { resolveImageSources } from '@/src/common/components/ImageViewer';
-import { Atoms, useTheme } from '@/src/common/theme';
+import type { v2 } from '@polycentric/react-native-sdk';
+import { memo, useMemo } from 'react';
+import { Pressable, View } from 'react-native';
+import { Image } from '@/src/common/components/Image/Image';
+import {
+  type ResolvedImageSource,
+  resolveImageSources,
+} from '@/src/common/components/ImageViewer/resolveImageSources';
 import {
   MAX_ASPECT_RATIO,
   MIN_ASPECT_RATIO,
 } from '@/src/common/lib/images/attachmentLayout';
 import { MAX_ATTACHMENTS } from '@/src/common/lib/images/useImageAttachments';
-import type { v2 } from '@polycentric/react-native-sdk';
-import { memo, useMemo } from 'react';
-import { Image } from '@/src/common/components/Image';
-import { Pressable, View } from 'react-native';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { blobUrls } from '@/src/common/lib/polycentric-hooks/media';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 
 /** Target pixel size we want for displayed attachments. */
 const IMAGE_TARGET = 512;
@@ -31,16 +36,16 @@ export const ImageGrid = memo(function ImageGrid({
   onOpenImage: (index: number) => void;
 }) {
   const { theme } = useTheme();
-  const client = usePolycentric();
+  const polycentric = usePolycentric();
   const capped = useMemo(() => images.slice(0, MAX_ATTACHMENTS), [images]);
   const sources = useMemo(
     () =>
       resolveImageSources(
         capped,
-        (digest) => client.blobUrls(digest),
+        (digest) => blobUrls(polycentric, digest),
         IMAGE_TARGET,
       ),
-    [client, capped],
+    [polycentric, capped],
   );
 
   if (sources.length === 0) return null;
@@ -63,7 +68,7 @@ export const ImageGrid = memo(function ImageGrid({
         ]}
       >
         <Image
-          uris={sources[0].uris}
+          uris={sources[0]?.uris ?? []}
           contentFit="contain"
           style={[
             Atoms.w_full,
@@ -71,7 +76,7 @@ export const ImageGrid = memo(function ImageGrid({
             {
               aspectRatio: Math.min(
                 MAX_ASPECT_RATIO,
-                Math.max(sources[0].aspectRatio ?? 1, MIN_ASPECT_RATIO),
+                Math.max(sources[0]?.aspectRatio ?? 1, MIN_ASPECT_RATIO),
               ),
             },
             theme.atoms.box.raised.bg,
@@ -95,26 +100,26 @@ export const ImageGrid = memo(function ImageGrid({
     >
       {sources.length === 2 ? (
         <>
-          <GridTile uris={sources[0].uris} index={0} onOpen={onOpenImage} />
-          <GridTile uris={sources[1].uris} index={1} onOpen={onOpenImage} />
+          <GridTile source={sources[0]} index={0} onOpen={onOpenImage} />
+          <GridTile source={sources[1]} index={1} onOpen={onOpenImage} />
         </>
       ) : sources.length === 3 ? (
         <>
-          <GridTile uris={sources[0].uris} index={0} onOpen={onOpenImage} />
+          <GridTile source={sources[0]} index={0} onOpen={onOpenImage} />
           <View style={[Atoms.flex_1, Atoms.flex_col, { gap: GRID_GAP }]}>
-            <GridTile uris={sources[1].uris} index={1} onOpen={onOpenImage} />
-            <GridTile uris={sources[2].uris} index={2} onOpen={onOpenImage} />
+            <GridTile source={sources[1]} index={1} onOpen={onOpenImage} />
+            <GridTile source={sources[2]} index={2} onOpen={onOpenImage} />
           </View>
         </>
       ) : (
         <>
           <View style={[Atoms.flex_1, Atoms.flex_col, { gap: GRID_GAP }]}>
-            <GridTile uris={sources[0].uris} index={0} onOpen={onOpenImage} />
-            <GridTile uris={sources[2].uris} index={2} onOpen={onOpenImage} />
+            <GridTile source={sources[0]} index={0} onOpen={onOpenImage} />
+            <GridTile source={sources[2]} index={2} onOpen={onOpenImage} />
           </View>
           <View style={[Atoms.flex_1, Atoms.flex_col, { gap: GRID_GAP }]}>
-            <GridTile uris={sources[1].uris} index={1} onOpen={onOpenImage} />
-            <GridTile uris={sources[3].uris} index={3} onOpen={onOpenImage} />
+            <GridTile source={sources[1]} index={1} onOpen={onOpenImage} />
+            <GridTile source={sources[3]} index={3} onOpen={onOpenImage} />
           </View>
         </>
       )}
@@ -123,15 +128,16 @@ export const ImageGrid = memo(function ImageGrid({
 });
 
 function GridTile({
-  uris,
+  source,
   index,
   onOpen,
 }: {
-  uris: string[];
+  source: ResolvedImageSource | null;
   index: number;
   onOpen: (index: number) => void;
 }) {
   const { theme } = useTheme();
+
   return (
     <Pressable
       onPress={(e) => {
@@ -142,7 +148,7 @@ function GridTile({
       style={({ pressed }) => [Atoms.flex_1, pressed && Atoms.faded_subtle]}
     >
       <Image
-        uris={uris}
+        uris={source?.uris ?? []}
         contentFit="cover"
         style={[Atoms.w_full, Atoms.h_full, theme.atoms.box.raised.bg]}
       />

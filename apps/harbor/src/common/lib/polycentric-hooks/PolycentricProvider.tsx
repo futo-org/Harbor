@@ -1,45 +1,42 @@
-import { DEFAULT_IDENTITY_NAME } from '@/src/common/constants';
-import { publicEnv } from '@/src/common/util/env';
-import useBlocks from '@/src/features/block/hooks/useBlocks';
-import useFollows from '@/src/features/follow/hooks/useFollows';
-import useReposts from '@/src/features/post/hooks/useReposts';
-import { useProfile } from '@/src/features/profile/hooks/useProfile';
-import { showPushIssueToasts } from '@/src/features/core/event-push-issues/pushIssueToasts';
-import { useEventPushIssuesStore } from '@/src/features/core/event-push-issues/useEventPushIssuesStore';
-import { useServerFailuresStore } from '@/src/features/core/server-failures/useServerFailuresStore';
-import { useLastSyncStore } from '@/src/features/core/sync-status/useLastSyncStore';
 import {
-  type PolycentricClient,
   createPolycentricClient,
+  FetchMode,
   type IdentityState,
+  type PolycentricClient,
   type ServerPushResult,
   v2,
-  FetchMode,
 } from '@polycentric/react-native-sdk';
-import { HARBOR_APPLICATION } from '@/src/common/util/application';
+import * as SplashScreen from 'expo-splash-screen';
 import {
+  Fragment,
+  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
   useState,
-  type ReactNode,
 } from 'react';
-import * as SplashScreen from 'expo-splash-screen';
 import { Platform, Text, View } from 'react-native';
-import { Atoms, useTheme } from '../../theme';
+import { DEFAULT_IDENTITY_NAME } from '@/src/common/constants/constants';
+import { HARBOR_APPLICATION } from '@/src/common/util/application';
+import { publicEnv } from '@/src/common/util/env';
+import useBlocks from '@/src/features/block/hooks/useBlocks';
+import { showPushIssueToasts } from '@/src/features/core/event-push-issues/pushIssueToasts';
+import { useEventPushIssuesStore } from '@/src/features/core/event-push-issues/useEventPushIssuesStore';
+import { useServerFailuresStore } from '@/src/features/core/server-failures/useServerFailuresStore';
+import { useLastSyncStore } from '@/src/features/core/sync-status/useLastSyncStore';
+import useFollows from '@/src/features/follow/hooks/useFollows';
+import useReposts from '@/src/features/post/hooks/useReposts';
+import { useProfile } from '@/src/features/profile/hooks/useProfile';
+import useReactions from '@/src/features/reaction/useReactions';
+import { useTheme } from '../../theme/provider';
+import { Atoms } from '../../theme/tokens';
 import { registerForPushNotifications } from '../notifications/registerPushToken';
 import { useNotificationNavigation } from '../notifications/useNotificationNavigation';
 import {
   PolycentricContext,
-  usePolycentricContext,
   type PolycentricContextValue,
-} from './context';
-import useReactions from '@/src/features/reaction/useReactions';
-
-export {
   usePolycentric,
   usePolycentricContext,
-  type PolycentricContextValue,
 } from './context';
 
 // Defaults for local development
@@ -47,7 +44,7 @@ const DEFAULT_HOST = Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
 
 /**
  * Comma-separated list of gRPC-web server URLs the client seeds
- * `client.servers` with. Read from `EXPO_PUBLIC_HARBOR_SEED_SERVERS`
+ * `client.seedServers` with. Read from `EXPO_PUBLIC_HARBOR_SEED_SERVERS`
  * (the runtime value from server.js wins over the build-time one); falls
  * back to `http://<host>:3000` for local dev.
  */
@@ -171,7 +168,7 @@ function bootstrapClient(): Promise<Bootstrap> {
       application: HARBOR_APPLICATION,
     });
 
-    if (client.activeIdentityKey) {
+    if (client.currentActor) {
       // Refresh from current local state
       useFollows.getState().refresh(client);
       useReposts.getState().refresh(client);
@@ -187,17 +184,61 @@ function bootstrapClient(): Promise<Bootstrap> {
   return global[BOOTSTRAP_KEY];
 }
 
+/** Resolve the identity state of the client's current actor, if any. */
+function resolveCurrentIdentity(
+  client: PolycentricClient,
+): IdentityState | null {
+  const identity = client.currentActor?.identity;
+  if (!identity) return null;
+
+  const state = client.identityManager.resolveIdentity(identity);
+  if (!state) {
+    console.error(`Active identity ${identity} could not be resolved`);
+  }
+
+  return state;
+}
+
+/**
+ * A counter that is incremented whenever the identity key changes, and the
+ * previous value was non-null.
+ */
+function useIdentityGeneration(identityKey: string | null): number {
+  const [generation, setGeneration] = useState(0);
+  const [prevIdentity, setPrevIdentity] = useState(identityKey);
+
+  if (prevIdentity !== identityKey) {
+    setPrevIdentity(identityKey);
+    if (prevIdentity) setGeneration((g) => g + 1);
+  }
+
+  return generation;
+}
+
+type ProviderState = {
+  client: PolycentricClient | null;
+  currentIdentity: IdentityState | null;
+  isLoading: boolean;
+  error: Error | null;
+};
+
 export function PolycentricProvider({
   children,
   loadingComponent,
   onInitialized,
 }: PolycentricProviderProps) {
-  const [client, setClient] = useState<PolycentricClient | null>(null);
-  const [currentIdentity, setCurrentIdentity] = useState<IdentityState | null>(
-    null,
+  const [state, setState] = useState<ProviderState>({
+    client: null,
+    currentIdentity: null,
+    isLoading: true,
+    error: null,
+  });
+
+  const { client, currentIdentity, isLoading, error } = state;
+
+  const generation = useIdentityGeneration(
+    currentIdentity?.identityKey ?? null,
   );
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
 
   // Route to the deep link carried by a tapped push notification, once the
   // router is mounted (provider initialized without error).
@@ -218,7 +259,11 @@ export function PolycentricProvider({
       try {
         const token = await registerForPushNotifications();
         if (!token) return;
-        await client.setDevicePushSubscriptions(DEFAULT_NOTIFICATION_SERVERS, {
+
+        const actor = client.currentActor;
+        if (actor?.identity !== currentIdentityKey) return;
+
+        await actor.setDevicePushSubscriptions(DEFAULT_NOTIFICATION_SERVERS, {
           service: 'expo',
           token,
         });
@@ -233,7 +278,10 @@ export function PolycentricProvider({
     let ready: Bootstrap | null = null;
 
     const refresh = async ({ client }: Bootstrap) => {
-      setCurrentIdentity(client.identityManager.resolveIdentity());
+      setState((s) => ({
+        ...s,
+        currentIdentity: resolveCurrentIdentity(client),
+      }));
       await Promise.all([
         useFollows.getState().refresh(client),
         useReposts.getState().refresh(client),
@@ -242,7 +290,7 @@ export function PolycentricProvider({
       ]);
     };
 
-    const handleKeyPairChanged = async () => {
+    const handleActorChanged = async () => {
       if (cancelled || !ready) return;
 
       try {
@@ -281,11 +329,19 @@ export function PolycentricProvider({
       if (cancelled || !ready) return;
       if (content?.contentBody.oneofKind !== 'identity') return;
 
+      const { client } = ready;
       const event = v2.Event.fromBinary(signedEvent.eventBytes);
-      if (event.key?.identity !== ready.client.activeIdentityKey) return;
+      const identity = event.key?.identity;
 
-      setCurrentIdentity(ready.client.identityManager.resolveIdentity());
-      clearRemovedServers(ready, event.key.identity);
+      if (!identity || identity !== client.currentActor?.identity) return;
+
+      client.currentActor?.refreshServers();
+      setState((s) => ({
+        ...s,
+        currentIdentity: resolveCurrentIdentity(client),
+      }));
+
+      clearRemovedServers(ready, identity);
     };
 
     // Refresh stores when we pull from remote servers
@@ -293,8 +349,9 @@ export function PolycentricProvider({
       if (cancelled || !ready) return;
 
       const { client } = ready;
-      if (identityKey !== client.activeIdentityKey) return;
+      if (identityKey !== client.currentActor?.identity) return;
 
+      client.currentActor.refreshServers();
       clearRemovedServers(ready, identityKey);
 
       try {
@@ -309,7 +366,7 @@ export function PolycentricProvider({
       const added = useEventPushIssuesStore.getState().record(results);
       useServerFailuresStore.getState().record(results);
       useLastSyncStore.getState().record(results);
-      const active = ready?.client.activeIdentityKey;
+      const active = ready?.client.currentActor?.identity;
       showPushIssueToasts(added.filter((i) => i.key.identity === active));
     };
 
@@ -320,31 +377,37 @@ export function PolycentricProvider({
         ready = result;
 
         const { client: c } = result;
-        setClient(c);
-        setCurrentIdentity(c.identityManager.resolveIdentity());
-        setIsLoading(false);
+        setState((s) => ({
+          ...s,
+          client: c,
+          currentIdentity: resolveCurrentIdentity(c),
+          isLoading: false,
+        }));
 
-        c.events.onKeyPairChanged(handleKeyPairChanged);
+        c.events.onActorChanged(handleActorChanged);
         c.events.onContentCreated(handleContentCreated);
         c.events.onPulled(handlePulled);
         c.events.onPushResults(handlePushResults);
 
-        // Do an initial sync now that we have registered the listener
-        void c.sync().catch((syncError) => {
+        // Do an initial sync now that we have registered the listener.
+        void c.currentActor?.sync().catch((syncError) => {
           console.warn('Initial Polycentric sync failed:', syncError);
         });
       } catch (err) {
         if (!cancelled) {
           console.error('Failed to initialize PolycentricProvider:', err);
-          setError(err instanceof Error ? err : new Error(String(err)));
-          setIsLoading(false);
+          setState((s) => ({
+            ...s,
+            error: err instanceof Error ? err : new Error(String(err)),
+            isLoading: false,
+          }));
         }
       }
     })();
 
     return () => {
       cancelled = true;
-      ready?.client.events.offKeyPairChanged(handleKeyPairChanged);
+      ready?.client.events.offActorChanged(handleActorChanged);
       ready?.client.events.offContentCreated(handleContentCreated);
       ready?.client.events.offPulled(handlePulled);
       ready?.client.events.offPushResults(handlePushResults);
@@ -353,7 +416,10 @@ export function PolycentricProvider({
 
   const refreshCurrentIdentity = useCallback(async () => {
     if (!client) return;
-    setCurrentIdentity(client.identityManager.resolveIdentity());
+    setState((s) => ({
+      ...s,
+      currentIdentity: resolveCurrentIdentity(client),
+    }));
   }, [client]);
 
   const value = useMemo<PolycentricContextValue | null>(() => {
@@ -378,7 +444,8 @@ export function PolycentricProvider({
 
   return (
     <PolycentricContext.Provider value={value}>
-      {children}
+      {/* Remount everything when the generation changes. */}
+      <Fragment key={generation}>{children}</Fragment>
     </PolycentricContext.Provider>
   );
 }
@@ -418,6 +485,6 @@ export function useUsername(
  * signup/pairing should not be offered.
  */
 export function useIsStoragePersistent(): boolean {
-  const { client } = usePolycentricContext();
-  return client?.persistentStorage ?? true;
+  const { client } = usePolycentric();
+  return client.persistentStorage;
 }

@@ -1,4 +1,13 @@
 import {
+  labelsFromSearchResponse,
+  Query,
+  QueryStatus,
+  SearchPostsSort,
+  UpdateMode,
+  v2,
+} from '@polycentric/react-native-sdk';
+import { useEffect } from 'react';
+import {
   decodeFeedItems,
   labelMapFromSets,
   type PostData,
@@ -9,15 +18,6 @@ import {
   useQuery,
 } from '@/src/common/query/hooks/useQuery';
 import { useOmitLabels } from '@/src/common/settings/useOmitLabels';
-import {
-  Query,
-  QueryStatus,
-  labelsFromSearchResponse,
-  SearchPostsSort,
-  UpdateMode,
-  v2,
-} from '@polycentric/react-native-sdk';
-import { useEffect } from 'react';
 import { useFeedDataStore } from '../../feed/hooks/feedCache';
 import { EMPTY_POSTS, type FeedHookResult } from '../../feed/hooks/types';
 import { useChainedExtend } from '../../feed/hooks/useChainedExtend';

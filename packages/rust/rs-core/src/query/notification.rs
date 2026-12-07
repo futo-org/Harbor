@@ -54,18 +54,25 @@ pub fn subscribe_unread_notification_count(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     _args: SubscribeUnreadNotificationCountArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
-    let stream_fn = move |server_url: String| async move {
-        let stream = NotificationServiceClient::new(channel(&server_url).await?)
-            .subscribe_unread_notification_count(SubscribeUnreadNotificationCountRequest {})
-            .await
-            .map_err(|e| format!("subscribe_unread_notification_count [{server_url}]: {e}"))?
-            .into_inner();
-        Ok(stream.map(move |item| {
-            item.map(|response| response.encode_to_vec())
-                .map_err(|e| format!("subscribe_unread_notification_count [{server_url}]: {e}"))
-        }))
+    let auth_as = opts.auth_as.clone();
+    let stream_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
+        async move {
+            let stream =
+                NotificationServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .subscribe_unread_notification_count(SubscribeUnreadNotificationCountRequest {})
+                    .await
+                    .map_err(|e| {
+                        format!("subscribe_unread_notification_count [{server_url}]: {e}")
+                    })?
+                    .into_inner();
+            Ok(stream.map(move |item| {
+                item.map(|response| response.encode_to_vec())
+                    .map_err(|e| format!("subscribe_unread_notification_count [{server_url}]: {e}"))
+            }))
+        }
     };
     Arc::new(query_client.subscribe(query_key, stream_fn, merge_unread_counts, opts))
 }
@@ -144,7 +151,7 @@ pub fn list_notifications(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: ListNotificationsArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let ListNotificationsArgs {
         identity,
@@ -154,22 +161,25 @@ pub fn list_notifications(
     } = args;
     let client = query_client.client().clone();
 
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
         let identity = identity.clone();
         let after = after.clone();
         let omit_labels = omit_labels.clone();
         let client = client.clone();
         async move {
-            let response = NotificationServiceClient::new(channel(&server_url).await?)
-                .list_notifications(ListNotificationsRequest {
-                    identity,
-                    first,
-                    after,
-                    omit_labels,
-                })
-                .await
-                .map_err(|e| format!("list_notifications [{server_url}]: {e}"))?
-                .into_inner();
+            let response =
+                NotificationServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .list_notifications(ListNotificationsRequest {
+                        identity,
+                        first,
+                        after,
+                        omit_labels,
+                    })
+                    .await
+                    .map_err(|e| format!("list_notifications [{server_url}]: {e}"))?
+                    .into_inner();
 
             let bytes = response.encode_to_vec();
 

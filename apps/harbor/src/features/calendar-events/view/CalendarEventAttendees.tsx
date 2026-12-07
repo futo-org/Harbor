@@ -1,9 +1,10 @@
-import { Text } from '@/src/common/components';
+import { View } from 'react-native';
 import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
-import { Atoms, BorderRadius, useTheme } from '@/src/common/theme';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
 import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
 import { Username } from '@/src/features/profile/Username';
-import { View } from 'react-native';
 import { useCalendarEventAttendees } from '../hooks/useCalendarEventAttendees';
 import type { CalendarEventData } from '../lib/calendar-event';
 
@@ -47,9 +48,7 @@ export function CalendarEventAttendees({ event }: CalendarEventAttendeesProps) {
       </View>
 
       {total === 0 && listed.length === 0 ? (
-        <Text variant="secondary" color="muted">
-          Nobody has answered yet.
-        </Text>
+        <Text color="muted">Nobody has answered yet.</Text>
       ) : null}
       {listed.map((group) => (
         <View key={group.status} style={Atoms.gap_sm}>
@@ -63,12 +62,7 @@ export function CalendarEventAttendees({ event }: CalendarEventAttendeesProps) {
             >
               <ProfileAvatar identityKey={identity} size="sm" linkToProfile />
               <View style={[Atoms.flex_1, Atoms.items_start]}>
-                <Username
-                  identity={identity}
-                  variant="secondary"
-                  fontWeight="bold"
-                  linkToProfile
-                />
+                <Username identity={identity} fontWeight="bold" linkToProfile />
                 <IdentityHandle identity={identity} linkToProfile />
               </View>
               {identity === event.identity ? (

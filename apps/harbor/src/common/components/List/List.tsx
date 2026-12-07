@@ -1,7 +1,7 @@
 import {
   FlashList,
-  type FlashListRef,
   type FlashListProps,
+  type FlashListRef,
 } from '@shopify/flash-list';
 import type React from 'react';
 import {
@@ -15,7 +15,7 @@ import {
 } from 'react';
 import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { Atoms } from '../../theme';
+import { Atoms } from '../../theme/tokens';
 import {
   HidingHeaderStack,
   renderNode,
