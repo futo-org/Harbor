@@ -3,10 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { View } from 'react-native';
 import { Button } from '@/src/common/components/primitives/Button';
 import { Text } from '@/src/common/components/primitives/Text';
-import {
-  usePolycentric,
-  usePolycentricContext,
-} from '@/src/common/lib/polycentric-hooks/context';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { Atoms } from '@/src/common/theme/tokens';
 import {
   decodeIdentityBackup,
@@ -31,7 +28,6 @@ type RecoverState =
  */
 export default function RecoverIdentityScreen() {
   const { client } = usePolycentric();
-  const { refreshCurrentIdentity } = usePolycentricContext();
   const { to } = useOnboardingLinks();
 
   const [state, setState] = useState<RecoverState>({ stage: 'input' });

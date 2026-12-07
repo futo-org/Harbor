@@ -56,13 +56,16 @@ export default function PairIdentityClaimerScreen() {
   // Bail before joining if this device already has a login for the identity
   useRedirectWhenLoggedInAs(issuerIdentity);
 
+  // Handle pairing completion
   useEffect(() => {
     if (!approved || !pendingLogin) return;
     void (async () => {
-      await client.loginAs(pendingLogin.actor);
-
-      // Carry the origin route through to the success screen.
-      router.replace(to('/login/pair/success'));
+      try {
+        await client.loginAs(pendingLogin.actor);
+        router.replace(to('/login/pair/success'));
+      } catch (e) {
+        console.error('Login failed:', e);
+      }
     })();
   }, [approved, pendingLogin, client, to]);
 

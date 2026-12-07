@@ -102,7 +102,7 @@ export class LoginManager {
   }
 
   /**
-   * Publish a new login event locally and to remote servers.
+   * Publish a new login event and mark the login as live.
    * Does not set the active login or actor.
    * This method does not check that we are properly authorized to log in as
    * this identity.
@@ -258,7 +258,7 @@ export class LoginManager {
   }
 
   /**
-   * Use the backup to authorize `actor`'s key pair and log in.
+   * Use the backup to authorize `actor`'s key pair and publish a login event.
    */
   async recoverIdentity(
     actor: PolycentricActor,
