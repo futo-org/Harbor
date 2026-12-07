@@ -93,7 +93,11 @@ export default function DeleteIdentityScreen() {
 
     setIsDeleting(true);
     try {
-      if (!(await deleteRemote(actor))) return;
+      if (!(await deleteRemote(actor))) {
+        setIsDeleting(false);
+        return;
+      }
+
       await removePushSubscriptions(actor);
       await client.deleteLocalIdentity(actor.identity);
       await restartApp();
@@ -103,7 +107,6 @@ export default function DeleteIdentityScreen() {
         title: 'Deletion did not finish',
         message: 'Something went wrong. Please try again.',
       });
-    } finally {
       setIsDeleting(false);
     }
   };

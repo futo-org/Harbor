@@ -123,12 +123,12 @@ export class PolycentricClient {
   }
 
   /**
-   * Log out of `identity` if it is active, then delete its key pairs, events
-   * and blobs from this device. Safe to call again after a failure.
+   * Delete all of an identities key pairs, events, and blobs from this device.
+   * Sets the persisted login to something other than `identity` if needed.
    */
   async deleteLocalIdentity(identity: string): Promise<void> {
     if (this.currentActor?.identity === identity) {
-      await this.loginAs(null);
+      await this.storageDriver.setActiveLogin(null);
     }
 
     const logins = await this.storage.logins.listLogins(identity);
@@ -139,6 +139,19 @@ export class PolycentricClient {
 
     await this.storage.events.deleteAll(identity);
     await this.fileStore.deleteAll(identity);
+
+    // Fall back to an existing local login if we can.
+    const remainingLogins = await this.storage.logins.listLogins();
+    const liveLogins = remainingLogins.filter(
+      (login) =>
+        login.status === 'liveRotationKey' || login.status === 'liveSigningKey',
+    );
+
+    if (liveLogins.length > 0 && this.currentActor?.identity === identity) {
+      // Copy the fields we need so that we don't store the other fields as well
+      const { identity, publicKey } = liveLogins[0];
+      await this.storageDriver.setActiveLogin({ identity, publicKey });
+    }
   }
 
   /**
