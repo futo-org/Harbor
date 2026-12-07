@@ -430,21 +430,20 @@ pub async fn finish_ncmec_report<C: ConnectionTrait>(
     Ok(())
 }
 
-/// Record a failed attempt, and prevent new attempts for `backoff`
-/// duration.
+/// Record a failed attempt, and prevent new attempts for a duration.
 pub async fn fail_ncmec_report<C: ConnectionTrait>(
     db: &C,
     digest_type: i32,
     digest_bytes: Vec<u8>,
     error: String,
-    backoff: Duration,
+    duration: Duration,
 ) -> Result<(), DbErr> {
     use ncmec_report_model::Column;
     let now = OffsetDateTime::now_utc();
     ncmec_report_model::Entity::update_many()
         .col_expr(Column::Attempts, Expr::col(Column::Attempts).add(1))
         .col_expr(Column::LastError, Expr::value(Some(error)))
-        .col_expr(Column::ClaimedUntil, Expr::value(Some(now + backoff)))
+        .col_expr(Column::ClaimedUntil, Expr::value(Some(now + duration)))
         .col_expr(Column::UpdatedAt, Expr::value(now))
         .filter(Column::DigestType.eq(digest_type))
         .filter(Column::DigestBytes.eq(digest_bytes))

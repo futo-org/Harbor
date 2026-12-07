@@ -32,13 +32,10 @@ use crate::{
 
 /// How often the worker looks for reports to file, besides when woken by a
 /// newly queued one.
-const FILING_BATCH_INTERVAL: Duration = Duration::from_secs(60 * 10);
-const FILING_BATCH_SIZE: u64 = 1;
+const FILING_BATCH_INTERVAL: Duration = Duration::from_hours(24);
+const FILING_BATCH_SIZE: u64 = 5;
 /// How long a worker reserves a report it is filing.
-const CLAIM_DURATION: Duration = Duration::from_secs(60 * 10);
-/// Retry delay after failures. Delay time doubles every failure, up to [`MAX_BACKOFF`].
-const BASE_BACKOFF: Duration = Duration::from_secs(60);
-const MAX_BACKOFF: Duration = Duration::from_secs(60 * 60);
+const CLAIM_DURATION: Duration = Duration::from_mins(10);
 
 #[derive(Clone)]
 pub struct NcmecReportContext {
@@ -131,7 +128,7 @@ async fn file_batch(db: &DatabaseConnection, ncmec: &NcmecReportContext) {
                     row.digest_type,
                     row.digest_bytes.clone(),
                     error,
-                    backoff(row.attempts),
+                    Duration::from_hours(1),
                 )
                 .await;
                 ("failed", recorded)
@@ -144,10 +141,6 @@ async fn file_batch(db: &DatabaseConnection, ncmec: &NcmecReportContext) {
             // A future retry should detect that the filing was completed
         }
     }
-}
-
-fn backoff(attempts: i32) -> Duration {
-    (BASE_BACKOFF * (1 << attempts)).min(MAX_BACKOFF)
 }
 
 fn count_report(outcome: &'static str) {
