@@ -97,12 +97,12 @@ export function useSignup() {
       await actor.sync(SyncStrategy.FULL_PUSH);
 
       invalidateQuery(client, profileQueryKey(actor.identity));
-      reset();
 
       // Navigate back to the intended landing page logged in as the newly
       // created identity.
       await client.loginAs(actor);
       router.dismissTo(links.landing);
+      reset();
     } catch (error) {
       console.error('Failed to create identity:', error);
       setSubmitting(false);
