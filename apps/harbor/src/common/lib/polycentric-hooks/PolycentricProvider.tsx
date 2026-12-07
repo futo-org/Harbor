@@ -282,6 +282,7 @@ export function PolycentricProvider({
         ...s,
         currentIdentity: resolveCurrentIdentity(client),
       }));
+
       await Promise.all([
         useFollows.getState().refresh(client),
         useReposts.getState().refresh(client),
