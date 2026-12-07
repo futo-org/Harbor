@@ -12,7 +12,7 @@ export type PairIdentityClaimerHookResult = {
   stage: ClaimerStage;
   error: string | null;
   issuerIdentity: string | undefined;
-  myPublicKey: v2.PublicKey | undefined;
+  pendingLogin: PendingLogin | undefined;
   approved: boolean;
   join: () => void;
 };
@@ -41,6 +41,8 @@ type JoiningState = GeneratingState & {
 type PollingState = JoiningState;
 type ClaimingState = PollingState;
 
+type DoneState = ClaimingState;
+
 type ClaimerState =
   | { stage: 'unstarted' }
   | ({ stage: 'error' } & ErrorState)
@@ -49,7 +51,7 @@ type ClaimerState =
   | ({ stage: 'joining' } & JoiningState)
   | ({ stage: 'polling' } & PollingState)
   | ({ stage: 'claiming' } & ClaimingState)
-  | { stage: 'done' };
+  | ({ stage: 'done' } & DoneState);
 
 export function usePairIdentityClaimer(
   info: v2.PairingInfo | null | undefined,
@@ -222,7 +224,7 @@ export function usePairIdentityClaimer(
           await client.loginManager.claim(pendingLogin, claimServers);
           if (canceled) return;
 
-          setState({ stage: 'done' });
+          setState({ ...state, stage: 'done' });
         } catch (err) {
           if (!canceled) {
             onError(err, 'Failed to claim identity.');
@@ -271,9 +273,9 @@ export function usePairIdentityClaimer(
     issuerIdentity = state.session?.digest.issuerIdentity;
   }
 
-  let myPublicKey: v2.PublicKey | undefined;
+  let pendingLogin: PendingLogin | undefined;
   if ('pendingLogin' in state) {
-    myPublicKey = state.pendingLogin.publicKey;
+    pendingLogin = state.pendingLogin;
   }
 
   // Derive return value
@@ -282,7 +284,7 @@ export function usePairIdentityClaimer(
     approved: state.stage === 'done',
     stage: state.stage,
     issuerIdentity,
-    myPublicKey,
+    pendingLogin,
     join,
   };
 }

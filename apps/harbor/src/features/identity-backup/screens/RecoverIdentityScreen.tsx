@@ -62,6 +62,8 @@ export default function RecoverIdentityScreen() {
       );
 
       await client.loginManager.recoverIdentity(pendingLogin.actor, backup);
+      await client.loginAs(pendingLogin.actor);
+      router.replace(to('/login/recover/success'));
     } catch (err: unknown) {
       console.warn('Recovery failed:', err);
 
@@ -70,11 +72,7 @@ export default function RecoverIdentityScreen() {
         : undefined;
 
       setState({ stage: 'failure', message });
-      return;
     }
-
-    await refreshCurrentIdentity();
-    router.replace(to('/login/recover/success'));
   };
 
   let buttonTitle: string;

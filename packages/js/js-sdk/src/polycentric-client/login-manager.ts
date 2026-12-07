@@ -102,7 +102,8 @@ export class LoginManager {
   }
 
   /**
-   * Publish a new login event and mark the login as live.
+   * Publish a new login event locally and to remote servers.
+   * Does not set the active login or actor.
    * This method does not check that we are properly authorized to log in as
    * this identity.
    */
@@ -128,13 +129,12 @@ export class LoginManager {
     const signedEvent = await actor.signEvent(event);
     await actor.commitEvent({ signedEvent, content, contentBytes });
 
-    // At this point, we have saved the identity event authorizing us locally
-    // and are fully committed to the switch.
+    // At this point, we have saved the identity event authorizing us locally.
     await this.finishLogin({ identity: actor.identity, publicKey }, power);
-    await this.client.loginAs(actor);
 
     // Push to servers
     // Push errors are currently swallowed
+    actor.refreshServers();
     await actor.sync(SyncStrategy.PARTIAL_PUSH);
 
     return { identityKey: actor.identity, signedEvent };
@@ -144,10 +144,11 @@ export class LoginManager {
    * Attempt to claim an identity:
    * - Fetch the identity's chain
    * - Check that we are authorized
-   * - Adopt the identity and pull its events
+   * - Persist the chain locally
    * - Re-publish the identity event under our signing key
+   * - Pull in this identity's events in the background
    *
-   * Returns the adopted identity state. Throws on any failure.
+   * Returns the latest identity state. Throws on any failure.
    */
   async claim(
     pendingLogin: PendingLogin,
@@ -176,8 +177,6 @@ export class LoginManager {
 
     // Re-publish the same identity document signed by our own key,
     // proving this key acknowledged its membership.
-    // This call will commit another identity event and switch our active
-    // identity to `identity`.
     await this.publishLogin(actor, { ...state });
 
     // Sync in this identity's other events in the background.
@@ -329,7 +328,8 @@ export class LoginManager {
     const identityChain = this.client.resolveIdentityChain(identityKey);
     await actor.saveBundles(identityChain);
 
-    // This call will attempt the identity switch and bail if it fails.
+    // Publish the latest identity state under our key and finalize the login
+    // entry.
     await this.publishLogin(actor, publishArgs);
 
     // Best effort sync.
