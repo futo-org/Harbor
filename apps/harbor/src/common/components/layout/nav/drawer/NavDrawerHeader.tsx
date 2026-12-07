@@ -1,9 +1,8 @@
-import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
-import { Routes } from '@/src/common/constants/routes';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { Atoms } from '@/src/common/theme/tokens';
+import { useIdentitySwitcher } from '@/src/features/core/identity/useIdentitySwitcher';
 import { FollowCounts } from '@/src/features/profile/FollowCounts';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';
 import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
@@ -11,6 +10,8 @@ import { Username } from '@/src/features/profile/Username';
 
 export function NavDrawerHeader() {
   const { identity } = useCurrentIdentity();
+  const { open: openIdentitySwitcher } = useIdentitySwitcher();
+
   const identityKey = identity?.identityKey;
   if (!identityKey) return null;
 
@@ -19,7 +20,7 @@ export function NavDrawerHeader() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Profile"
-        onPress={() => router.navigate(Routes.tabs.profile(identityKey))}
+        onPress={openIdentitySwitcher}
         style={({ pressed }) => [Atoms.gap_sm, pressed && Atoms.faded]}
       >
         <ProfileAvatar identityKey={identityKey} size="lg" />
