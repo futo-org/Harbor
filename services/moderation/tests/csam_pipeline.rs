@@ -2,8 +2,9 @@
 //!
 //! A post carrying an image is published to the server and checked by the
 //! moderation service, which references a mock PhotoDNA API that always
-//! reports true. The test asserts that the service purges the image blob
-//! and publishes a CHILD_SAFETY report.
+//! reports true. The test asserts that the service quarantines the image,
+//! purges the image blob, publishes a CHILD_SAFETY report, and files an NCMEC
+//! CyberTipline report with a mock CyberTipline service.
 //!
 //! It is `#[ignore]`d by default, because it requires the server stack
 //! running before the test can run.
@@ -28,8 +29,8 @@ use std::{
     env,
     process::Stdio,
     sync::{
-        Arc,
-        atomic::{AtomicBool, AtomicUsize, Ordering},
+        Arc, Mutex,
+        atomic::{AtomicBool, AtomicI64, AtomicUsize, Ordering},
     },
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
@@ -38,6 +39,9 @@ use tokio::{
     net::{TcpListener, TcpStream},
     time::sleep,
 };
+
+const QUARANTINE_BUCKET: &str = "csam-quarantine";
+const APP_URL: &str = "https://harbor.test";
 
 const CREATED_AT: u64 = 1736942400000; // 2025-01-15T12:00:00Z, ms
 const HOUR: u64 = 3_600_000;
@@ -59,7 +63,8 @@ fn kafka_endpoint() -> String {
 #[tokio::test]
 #[ignore = "spawns the moderation service against a live stack"]
 async fn csam_match_purges_blob_and_publishes_report() {
-    let store = test_object_store().await;
+    let store = test_object_store("polycentric-blobs").await;
+    let quarantine = test_object_store(QUARANTINE_BUCKET).await;
 
     // Seed the service's identity before it boots: it loads its identity once
     // at startup and skips reporting if absent. A fresh key per run keeps the
@@ -71,10 +76,12 @@ async fn csam_match_purges_blob_and_publishes_report() {
         .expect("seed moderation identity (is the stack up?)");
 
     let (photodna_url, photodna_hits) = start_mock_photodna().await;
+    let (ncmec_url, ncmec) = start_mock_ncmec().await;
 
     let ready = Arc::new(AtomicBool::new(false));
     let mut child = spawn_moderation_service(
         &photodna_url,
+        &ncmec_url,
         &hex::encode(mod_key.to_bytes()),
         &mod_identity,
     );
@@ -121,17 +128,26 @@ async fn csam_match_purges_blob_and_publishes_report() {
     let (post_key, post) = make_image_post(&user_key, &user_identity, &blob);
     put_events(vec![post]).await.expect("put image post");
 
-    // Poll for both side effects: the blob purged and the report published.
-    let (mut purged, mut reported) = (false, false);
+    let post_url = format!(
+        "{APP_URL}/{user_identity}/post/{}/{}",
+        hex::encode(&public_key_of(&user_key).key[..8]),
+        post_key.sequence
+    );
+
+    // Polling to make sure all appropriate responses are performed for a CSAM incident
+    let (mut purged, mut harbor_event_report, mut cybertipline_report) = (false, false, None);
     let deadline = Instant::now() + Duration::from_secs(60);
-    while !(purged && reported) && Instant::now() < deadline {
+    while !(purged && harbor_event_report && cybertipline_report.is_some())
+        && Instant::now() < deadline
+    {
         purged = purged
             || matches!(store.read_blob(&digest).await, Err(e) if e.kind() == std::io::ErrorKind::NotFound);
-        reported = reported
+        harbor_event_report = harbor_event_report
             || report_exists(&mod_identity, &post_key)
                 .await
                 .unwrap_or(false);
-        if !(purged && reported) {
+        cybertipline_report = cybertipline_report.or_else(|| ncmec.finished_report(&post_url));
+        if !(purged && harbor_event_report && cybertipline_report.is_some()) {
             sleep(Duration::from_secs(1)).await;
         }
     }
@@ -145,18 +161,39 @@ async fn csam_match_purges_blob_and_publishes_report() {
         "CSAM image blob was not purged from the object store"
     );
     assert!(
-        reported,
+        harbor_event_report,
         "no CHILD_SAFETY report was published for the post"
+    );
+    assert_eq!(
+        quarantine.read_blob(&digest).await.ok().as_deref(),
+        Some(image.as_slice()),
+        "CSAM image was not preserved in the quarantine store"
+    );
+
+    let report_id = cybertipline_report.expect("no finished NCMEC report links the post");
+    let steps = ncmec.steps_for(report_id);
+    assert_eq!(
+        steps,
+        ["/submit", "/upload", "/fileinfo", "/finish"],
+        "unexpected CyberTipline calls for report {report_id}"
+    );
+    let file_info = ncmec
+        .body_of("/fileinfo", report_id)
+        .expect("fileinfo body");
+    assert!(
+        file_info.contains(&hex::encode(sha256(&image))),
+        "fileinfo lacks the image hash: {file_info}"
     );
 }
 
-// ───────────────────────────── moderation service ───────────────────────────
+// ── moderation service ──
 
 /// Spawn the real moderation binary, configured for the local stack and the
 /// mock PhotoDNA endpoint. Azure must construct but is never reached on the
 /// CSAM short-circuit path, so its config is a throwaway.
 fn spawn_moderation_service(
     photodna_url: &str,
+    ncmec_url: &str,
     mod_seed_hex: &str,
     mod_identity: &str,
 ) -> tokio::process::Child {
@@ -176,6 +213,12 @@ fn spawn_moderation_service(
         .env("HARBOR_AZURE_CONTENT_SAFETY_KEY", "unused")
         .env("HARBOR_PHOTODNA_KEY", "mock-key")
         .env("HARBOR_PHOTODNA_ENDPOINT", photodna_url)
+        .env("HARBOR_NCMEC_ENDPOINT", ncmec_url)
+        .env("HARBOR_NCMEC_USERNAME", "mock-user")
+        .env("HARBOR_NCMEC_PASSWORD", "mock-password")
+        .env("HARBOR_NCMEC_REPORTER_EMAIL", "safety@harbor.test")
+        .env("HARBOR_CSAM_QUARANTINE_OS_BUCKET", QUARANTINE_BUCKET)
+        .env("HARBOR_MODERATION_APP_URL", APP_URL)
         .env("HARBOR_MODERATION_SIGNING_KEY", mod_seed_hex)
         .env("HARBOR_MODERATION_IDENTITY", mod_identity)
         .env("HARBOR_MODERATION_SERVERS", server_endpoint())
@@ -202,7 +245,7 @@ fn tee_stderr(child: &mut tokio::process::Child, ready: Arc<AtomicBool>) {
     });
 }
 
-// ───────────────────────────── mock PhotoDNA ────────────────────────────────
+// ── mock PhotoDNA ──
 
 /// HTTP server that answers every request with a PhotoDNA-shaped match
 /// response (`Status.Code` 3000, `IsMatch` true). Returns its base URL and a
@@ -234,8 +277,8 @@ async fn start_mock_photodna() -> (String, Arc<AtomicUsize>) {
     (format!("http://127.0.0.1:{port}"), hits)
 }
 
-/// Read one request: headers plus the `Content-Length` body.
-async fn read_http_request(socket: &mut TcpStream) -> std::io::Result<()> {
+/// Returns the request path and the raw body
+async fn read_http_request(socket: &mut TcpStream) -> std::io::Result<(String, Vec<u8>)> {
     let mut buf = Vec::new();
     let mut tmp = [0u8; 8192];
     let header_end = loop {
@@ -244,27 +287,145 @@ async fn read_http_request(socket: &mut TcpStream) -> std::io::Result<()> {
         }
         let n = socket.read(&mut tmp).await?;
         if n == 0 {
-            return Ok(());
+            return Ok((String::new(), Vec::new()));
         }
         buf.extend_from_slice(&tmp[..n]);
     };
     let headers = String::from_utf8_lossy(&buf[..header_end]).to_ascii_lowercase();
+    let path = headers
+        .split_whitespace()
+        .nth(1)
+        .unwrap_or_default()
+        .to_string();
+    let chunked = headers.contains("transfer-encoding: chunked");
     let len = headers
         .lines()
         .find_map(|l| l.strip_prefix("content-length:"))
         .and_then(|v| v.trim().parse::<usize>().ok())
         .unwrap_or(0);
-    while buf.len() < header_end + len {
+    loop {
+        let body = &buf[header_end..];
+        let done = if chunked {
+            body.ends_with(b"0\r\n\r\n")
+        } else {
+            body.len() >= len
+        };
+        if done {
+            break;
+        }
         let n = socket.read(&mut tmp).await?;
         if n == 0 {
             break;
         }
         buf.extend_from_slice(&tmp[..n]);
     }
-    Ok(())
+    Ok((path, buf[header_end..].to_vec()))
 }
 
-// ───────────────────────────── server clients ───────────────────────────────
+// ── mock CyberTipline ──
+
+#[derive(Clone, Default)]
+struct MockNcmec {
+    /// `(path, report id, body)` per request, in arrival order.
+    requests: Arc<Mutex<Vec<(String, i64, String)>>>,
+}
+
+impl MockNcmec {
+    /// ID of a finished report whose submission links `url`.
+    fn finished_report(&self, url: &str) -> Option<i64> {
+        let requests = self.requests.lock().unwrap();
+        requests
+            .iter()
+            .filter(|(path, _, body)| path == "/submit" && body.contains(url))
+            .map(|(_, id, _)| *id)
+            .find(|id| {
+                requests
+                    .iter()
+                    .any(|(path, other, _)| path == "/finish" && other == id)
+            })
+    }
+
+    /// Paths requested for `report_id`, in order.
+    fn steps_for(&self, report_id: i64) -> Vec<String> {
+        self.requests
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(_, id, _)| *id == report_id)
+            .map(|(path, _, _)| path.clone())
+            .collect()
+    }
+
+    fn body_of(&self, path: &str, report_id: i64) -> Option<String> {
+        self.requests
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|(p, id, _)| p == path && *id == report_id)
+            .map(|(_, _, body)| body.clone())
+    }
+}
+
+/// Mocks CyberTipline web service. Every call succeeds, and `/submit`
+/// provides a new report ID. Returns a base URL and a record of requests.
+async fn start_mock_ncmec() -> (String, MockNcmec) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind mock");
+    let port = listener.local_addr().unwrap().port();
+    let mock = MockNcmec::default();
+    let recorded = mock.clone();
+    let next_id = Arc::new(AtomicI64::new(900_000));
+    tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            let Ok((path, body)) = read_http_request(&mut socket).await else {
+                continue;
+            };
+            let body = String::from_utf8_lossy(&body).into_owned();
+            let report_id = if path == "/submit" {
+                next_id.fetch_add(1, Ordering::SeqCst)
+            } else {
+                mentioned_report_id(&body).unwrap_or(-1)
+            };
+            let reply = format!(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?><reportResponse>\
+                 <responseCode>0</responseCode><responseDescription>Success</responseDescription>\
+                 <reportId>{report_id}</reportId><fileId>file-{report_id}</fileId>\
+                 </reportResponse>"
+            );
+            recorded
+                .requests
+                .lock()
+                .unwrap()
+                .push((path, report_id, body));
+            let head = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                reply.len()
+            );
+            let _ = socket.write_all(head.as_bytes()).await;
+            let _ = socket.write_all(reply.as_bytes()).await;
+            let _ = socket.shutdown().await;
+        }
+    });
+    (format!("http://127.0.0.1:{port}"), mock)
+}
+
+/// Get the report ID from a request body, for the mock server
+fn mentioned_report_id(body: &str) -> Option<i64> {
+    let digits = |s: &str| {
+        s.trim_start()
+            .chars()
+            .take_while(char::is_ascii_digit)
+            .collect::<String>()
+            .parse()
+            .ok()
+    };
+    if let Some((_, rest)) = body.split_once("<reportId>") {
+        return digits(rest);
+    }
+    let (_, rest) = body.split_once("name=\"id\"")?;
+    digits(rest.split_once("\r\n\r\n")?.1)
+}
+
+// ── server clients ──
 
 async fn put_events(bundles: Vec<EventBundle>) -> Result<(), String> {
     let mut client = EventSyncServiceClient::new(channel(&server_endpoint()).await?);
@@ -334,9 +495,9 @@ fn event_keys_match(a: &EventKey, b: &EventKey) -> bool {
             == b.signed_by.as_ref().map(|k| (&k.key_type, &k.key))
 }
 
-async fn test_object_store() -> ObjectStore {
+async fn test_object_store(bucket: &str) -> ObjectStore {
     ObjectStore::new(ObjectStoreConfig {
-        bucket: "polycentric-blobs".to_string(),
+        bucket: bucket.to_string(),
         region: "us-east-1".to_string(),
         endpoint: Some(os_endpoint()),
         force_path_style: true,
@@ -346,7 +507,7 @@ async fn test_object_store() -> ObjectStore {
     .await
 }
 
-// ───────────────────────────── event construction ───────────────────────────
+// ── event construction ──
 
 /// A single-key genesis identity bundle and its derived identity string.
 fn make_identity(key: &SigningKey) -> (String, EventBundle) {

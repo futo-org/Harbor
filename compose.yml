@@ -247,7 +247,8 @@ services:
       until rc alias set rustfs http://rustfs:9000 rustfsadmin rustfsadmin >/dev/null 2>&1; do
         echo 'waiting for rustfs...'; sleep 1;
       done;
-      rc mb -p rustfs/polycentric-blobs"
+      rc mb -p rustfs/polycentric-blobs;
+      rc mb -p rustfs/csam-quarantine"
 
   kafka:
     image: apache/kafka:latest@sha256:77e3df9054047a88b520d0cc46e16696d3b22022e1d580aeccd2632df6532837

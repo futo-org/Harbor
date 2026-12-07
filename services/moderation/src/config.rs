@@ -11,6 +11,17 @@ const DEFAULT_AZURE_MULTIMODAL_API_VERSION: &str = "2024-09-15-preview";
 pub(crate) const DEFAULT_PHOTODNA_ENDPOINT: &str =
     "https://api.microsoftmoderator.com/photodna/v1.0";
 
+/// NCMEC CyberTipline reporting configuration.
+pub struct NcmecConfig {
+    /// Web service root (used to set testing or production endpoints)
+    pub endpoint: String,
+    pub username: String,
+    pub password: String,
+    pub reporter_email: String,
+    pub reporter_first_name: Option<String>,
+    pub reporter_last_name: Option<String>,
+}
+
 /// Azure AI Content Safety credentials and API versions.
 pub struct AzureConfig {
     /// Resource endpoint (`HARBOR_AZURE_CONTENT_SAFETY_ENDPOINT`).
@@ -53,6 +64,11 @@ pub struct Config {
     pub photodna_key: Option<String>,
     /// PhotoDNA endpoint (`HARBOR_PHOTODNA_ENDPOINT`).
     pub photodna_endpoint: String,
+    /// NCMEC CyberTipline reporting. `None` disables reporting CSAM matches
+    /// to NCMEC, as well as the quarantine storage bucket.
+    pub ncmec: Option<NcmecConfig>,
+    /// Harbor web app base URL, used to link reported posts.
+    pub app_url: Option<String>,
 }
 
 static CONFIG: OnceLock<Config> = OnceLock::new();
@@ -84,6 +100,9 @@ pub fn init() -> Result<&'static Config, String> {
         photodna_key: optional("HARBOR_PHOTODNA_KEY"),
         photodna_endpoint: env::var("HARBOR_PHOTODNA_ENDPOINT")
             .unwrap_or_else(|_| DEFAULT_PHOTODNA_ENDPOINT.to_string()),
+        ncmec: ncmec_config()?,
+        app_url: optional("HARBOR_MODERATION_APP_URL")
+            .map(|url| url.trim_end_matches('/').to_string()),
     };
     Ok(CONFIG.get_or_init(|| config))
 }
@@ -111,6 +130,33 @@ fn azure_config() -> Result<Option<AzureConfig>, String> {
                   HARBOR_AZURE_CONTENT_SAFETY_KEY must be set together"
             .to_string()),
     }
+}
+
+fn ncmec_config() -> Result<Option<NcmecConfig>, String> {
+    let (username, password) = match (
+        optional("HARBOR_NCMEC_USERNAME"),
+        optional("HARBOR_NCMEC_PASSWORD"),
+    ) {
+        (Some(username), Some(password)) => (username, password),
+        (None, None) => return Ok(None),
+        _ => {
+            return Err("HARBOR_NCMEC_USERNAME and HARBOR_NCMEC_PASSWORD \
+                        must be set together"
+                .to_string());
+        }
+    };
+    let endpoint = optional("HARBOR_NCMEC_ENDPOINT")
+        .ok_or("HARBOR_NCMEC_ENDPOINT is required when NCMEC credentials are set")?;
+    let reporter_email = optional("HARBOR_NCMEC_REPORTER_EMAIL")
+        .ok_or("HARBOR_NCMEC_REPORTER_EMAIL is required when NCMEC credentials are set")?;
+    Ok(Some(NcmecConfig {
+        endpoint: endpoint.trim_end_matches('/').to_string(),
+        username,
+        password,
+        reporter_email,
+        reporter_first_name: optional("HARBOR_NCMEC_REPORTER_FIRST_NAME"),
+        reporter_last_name: optional("HARBOR_NCMEC_REPORTER_LAST_NAME"),
+    }))
 }
 
 fn required(name: &str) -> Result<String, String> {

@@ -23,6 +23,14 @@ All service variables are read and validated once at startup by
 | `HARBOR_AZURE_CONTENT_SAFETY_MULTIMODAL_API_VERSION` | `2024-09-15-preview` | api-version for the multimodal (`imageWithText`) endpoint. |
 | `HARBOR_PHOTODNA_KEY` | _(unset)_ | PhotoDNA subscription key. Unset disables CSAM scanning and the service moderates with Azure alone. |
 | `HARBOR_PHOTODNA_ENDPOINT` | `https://api.microsoftmoderator.com/photodna/v1.0` | PhotoDNA endpoint. |
+| `HARBOR_NCMEC_USERNAME` | _(unset)_ | NCMEC CyberTipline username. Must be set together with the password; unset disables NCMEC reporting (see [CSAM reporting](#csam-reporting)). |
+| `HARBOR_NCMEC_PASSWORD` | _(unset)_ | NCMEC CyberTipline password. |
+| `HARBOR_NCMEC_ENDPOINT` | _(required with credentials)_ | CyberTipline web service root: `https://report.cybertip.org/ispws` (production) or `https://exttest.cybertip.org/ispws` (test). |
+| `HARBOR_NCMEC_REPORTER_EMAIL` | _(required with credentials)_ | Email of the reporting person on each report. |
+| `HARBOR_NCMEC_REPORTER_FIRST_NAME` / `HARBOR_NCMEC_REPORTER_LAST_NAME` | _(unset)_ | Name of the reporting person. |
+| `HARBOR_CSAM_QUARANTINE_OS_BUCKET` | _(required with credentials)_ | Bucket CSAM matches are preserved in. Must differ from the content blob bucket. |
+| `HARBOR_CSAM_QUARANTINE_OS_{REGION,ENDPOINT,FORCE_PATH_STYLE,ACCESS_KEY,SECRET_KEY}` | `HARBOR_CONTENT_BLOB_OS_*` | Quarantine store settings, which fall back to the content blob settings. |
+| `HARBOR_MODERATION_APP_URL` | _(unset)_ | Harbor web app base URL used to link the reported post in NCMEC reports. |
 
 Additionally various shared variables are read, see the table in
 [`services/server/README.md`](../server/README.md#common-environment-variables).
@@ -93,6 +101,26 @@ The script writes `HARBOR_MODERATION_IDENTITY` and
 `compose.yml` reads. The server restart is required to read the newly created
 identity.
 
+## CSAM reporting
+
+US providers must report apparent CSAM to the NCMEC CyberTipline. When
+PhotoDNA matches an image, we copy the matched images into the quarantine
+bucket, purge the image from the public bucket, post a `CHILD_SAFETY`
+report event, and then send a NCMEC report.
+
+NCMEC reports are visible in the `ncmec_report` table:
+
+```sql
+SELECT digest_bytes, created_at, attempts, last_error
+FROM moderation.ncmec_report WHERE finished_at IS NULL;
+```
+
+### Quarantine bucket
+
+US Federal law mandates that providers must preserve an NCMEC report's
+contents for one year. The service copies the images that PhotoDNA matched
+into the quarantine bucket.
+
 ## Tests
 
 Tests below are `#[ignore]`d by `cargo test` because they require Docker
@@ -111,10 +139,18 @@ nothing.
 
 ### CSAM pipeline, end-to-end
 
-`tests/csam_pipeline.rs` publishes a post with an image to the server which
-is consumed by an instance of the moderation service, and flagged by a mock
-PhotoDNA server connected via `HARBOR_PHOTODNA_ENDPOINT`. It asserts the
-match purges the image and publishes a `CHILD_SAFETY` report.
+`tests/csam_pipeline.rs` runs a CSAM detection test using mock PhotoDNA
+and NCMEC endpoints at `HARBOR_PHOTODNA_ENDPOINT` and
+`HARBOR_NCMEC_ENDPOINT` respectively. It also needs the `csam-quarantine`
+bucket, which `rustfs-init` in `compose.yml` creates.
+
+### CyberTipline test
+Run the test against NCMEC's CyberTipline API using the following:
+```sh
+HARBOR_NCMEC_ENDPOINT=https://exttest.cybertip.org/ispws \
+HARBOR_NCMEC_USERNAME=<username> HARBOR_NCMEC_PASSWORD=<password> \
+  cargo test -p moderation-service ncmec_test_environment_report -- --ignored --nocapture
+```
 
 ### PhotoDNA real-API match
 

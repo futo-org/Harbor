@@ -75,6 +75,38 @@ impl ObjectStoreConfig {
             secret_key,
         })
     }
+
+    /// Creates a separate object store which keeps blobs flagged as CSAM
+    /// such that they can be retained for a year after reporting to NCMEC,
+    /// as required by US federal law. Uses the same environment variables as
+    /// a normal object store, except replacing the
+    /// `HARBOR_CONTENT_BLOB_OS_*` prefix with `HARBOR_CSAM_QUARANTINE_OS_*`.
+    pub fn csam_quarantine_from_env() -> Result<Self, String> {
+        let bucket = env::var("HARBOR_CSAM_QUARANTINE_OS_BUCKET")
+            .map_err(|_| "HARBOR_CSAM_QUARANTINE_OS_BUCKET is required".to_string())?;
+        let default = Self::from_env()?;
+        let region = env::var("HARBOR_CSAM_QUARANTINE_OS_REGION").unwrap_or(default.region);
+        let endpoint = env::var("HARBOR_CSAM_QUARANTINE_OS_ENDPOINT")
+            .ok()
+            .or(default.endpoint);
+        let force_path_style = env::var("HARBOR_CSAM_QUARANTINE_OS_FORCE_PATH_STYLE")
+            .map(|v| matches!(v.as_str(), "true" | "1"))
+            .unwrap_or(default.force_path_style);
+        let access_key = env::var("HARBOR_CSAM_QUARANTINE_OS_ACCESS_KEY")
+            .ok()
+            .or(default.access_key);
+        let secret_key = env::var("HARBOR_CSAM_QUARANTINE_OS_SECRET_KEY")
+            .ok()
+            .or(default.secret_key);
+        Ok(Self {
+            bucket,
+            region,
+            endpoint,
+            force_path_style,
+            access_key,
+            secret_key,
+        })
+    }
 }
 
 /// S3-backed blob store. Each body is stored under the configured

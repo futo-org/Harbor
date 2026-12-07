@@ -1,20 +1,27 @@
 use moderation_entity::processed_content_model::{
     ActiveModel, Entity as ProcessedContent, Model as ProcessedContentModel, Status,
 };
-use moderation_entity::{created_content_model, created_event_model, moderator_model};
+use moderation_entity::{
+    created_content_model, created_event_model, moderator_model, ncmec_report_image_model,
+    ncmec_report_model,
+};
 use polycentric_common::merkle;
-use polycentric_common::models::protos_v2::{EventBundle, SerializedContent, SignedEvent};
+use polycentric_common::models::protos_v2::{
+    ContentDigest, EventBundle, SerializedContent, SignedEvent,
+};
 use sea_orm::{
     ActiveModelTrait,
     ActiveValue::NotSet,
     ActiveValue::Set,
-    ColumnTrait, ConnectionTrait, DatabaseConnection, DbErr, EntityTrait, QueryFilter, SelectExt,
-    TransactionTrait,
-    sea_query::{OnConflict, value::prelude::serde_json},
+    ColumnTrait, Condition, ConnectionTrait, DatabaseConnection, DbErr, EntityTrait, QueryFilter,
+    QueryOrder, QuerySelect, SelectExt, TransactionTrait,
+    sea_query::{Expr, ExprTrait, OnConflict, value::prelude::serde_json},
 };
 use std::collections::HashMap;
+use std::time::Duration;
 use time::OffsetDateTime;
 
+use crate::ncmec_reports::ReportedImage;
 use crate::polycentric::{ChainHead, CreatedEvent};
 
 /// Persist an event we created (and its content) to the moderation DB, in
@@ -236,6 +243,214 @@ pub async fn store_azure_result<C: ConnectionTrait>(
     }
     .update(db)
     .await
+}
+
+pub struct NewNcmecReport {
+    pub author_identity: String,
+    /// Protobuf-encoded `EventKey`.
+    pub event_key: Vec<u8>,
+    pub incident_at: OffsetDateTime,
+    pub images: Vec<ReportedImage>,
+}
+
+pub async fn mark_csam_and_queue_report(
+    db: &DatabaseConnection,
+    digest_type: i32,
+    digest_bytes: Vec<u8>,
+    report: Option<NewNcmecReport>,
+) -> Result<(), DbErr> {
+    let txn = db.begin().await?;
+    mark_csam(&txn, digest_type, digest_bytes.clone()).await?;
+    if let Some(report) = report {
+        let now = OffsetDateTime::now_utc();
+        let row = ncmec_report_model::ActiveModel {
+            digest_type: Set(digest_type),
+            digest_bytes: Set(digest_bytes.clone()),
+            created_at: Set(now),
+            updated_at: Set(now),
+            author_identity: Set(report.author_identity),
+            event_key: Set(report.event_key),
+            incident_at: Set(report.incident_at),
+            ncmec_report_id: Set(None),
+            attempts: Set(0),
+            last_error: Set(None),
+            claimed_until: Set(None),
+            finished_at: Set(None),
+        };
+
+        let inserted = ncmec_report_model::Entity::insert(row)
+            .on_conflict(
+                OnConflict::columns([
+                    ncmec_report_model::Column::DigestType,
+                    ncmec_report_model::Column::DigestBytes,
+                ])
+                .do_nothing()
+                .to_owned(),
+            )
+            .exec_without_returning(&txn)
+            .await?;
+
+        if inserted > 0 && !report.images.is_empty() {
+            let images =
+                report
+                    .images
+                    .into_iter()
+                    .map(|image| ncmec_report_image_model::ActiveModel {
+                        report_digest_type: Set(digest_type),
+                        report_digest_bytes: Set(digest_bytes.clone()),
+                        image_digest_type: Set(image.digest.r#type),
+                        image_digest_bytes: Set(image.digest.value),
+                        mime: Set(image.mime),
+                    });
+
+            ncmec_report_image_model::Entity::insert_many(images)
+                .on_conflict(
+                    OnConflict::columns([
+                        ncmec_report_image_model::Column::ReportDigestType,
+                        ncmec_report_image_model::Column::ReportDigestBytes,
+                        ncmec_report_image_model::Column::ImageDigestType,
+                        ncmec_report_image_model::Column::ImageDigestBytes,
+                    ])
+                    .do_nothing()
+                    .to_owned(),
+                )
+                .exec_without_returning(&txn)
+                .await?;
+        }
+    }
+    txn.commit().await
+}
+
+pub async fn ncmec_report_images<C: ConnectionTrait>(
+    db: &C,
+    digest_type: i32,
+    digest_bytes: Vec<u8>,
+) -> Result<Vec<ReportedImage>, DbErr> {
+    use ncmec_report_image_model::Column;
+    ncmec_report_image_model::Entity::find()
+        .filter(Column::ReportDigestType.eq(digest_type))
+        .filter(Column::ReportDigestBytes.eq(digest_bytes))
+        .order_by_asc(Column::ImageDigestType)
+        .order_by_asc(Column::ImageDigestBytes)
+        .all(db)
+        .await
+        .map(|rows| {
+            rows.into_iter()
+                .map(|row| ReportedImage {
+                    digest: ContentDigest {
+                        r#type: row.image_digest_type,
+                        value: row.image_digest_bytes,
+                    },
+                    mime: row.mime,
+                })
+                .collect()
+        })
+}
+
+pub async fn unfinished_ncmec_reports<C: ConnectionTrait>(
+    db: &C,
+    limit: u64,
+) -> Result<Vec<ncmec_report_model::Model>, DbErr> {
+    ncmec_report_model::Entity::find()
+        .filter(ncmec_report_claimable(OffsetDateTime::now_utc()))
+        .order_by_asc(ncmec_report_model::Column::CreatedAt)
+        .limit(limit)
+        .all(db)
+        .await
+}
+
+fn ncmec_report_claimable(now: OffsetDateTime) -> Condition {
+    use ncmec_report_model::Column;
+    Condition::all().add(Column::FinishedAt.is_null()).add(
+        Condition::any()
+            .add(Column::ClaimedUntil.is_null())
+            .add(Column::ClaimedUntil.lt(now)),
+    )
+}
+
+/// Claim an NCMEC report for a duration. Returns false when it has already
+/// been finished or claimed by another worker in the latency window
+/// before the claim is written.
+pub async fn claim_ncmec_report<C: ConnectionTrait>(
+    db: &C,
+    digest_type: i32,
+    digest_bytes: Vec<u8>,
+    duration: Duration,
+) -> Result<bool, DbErr> {
+    use ncmec_report_model::Column;
+    let now = OffsetDateTime::now_utc();
+    let result = ncmec_report_model::Entity::update_many()
+        .col_expr(Column::ClaimedUntil, Expr::value(now + duration))
+        .filter(Column::DigestType.eq(digest_type))
+        .filter(Column::DigestBytes.eq(digest_bytes))
+        .filter(ncmec_report_claimable(now))
+        .exec(db)
+        .await?;
+    Ok(result.rows_affected == 1)
+}
+
+/// Record the CyberTipline report ID when a worker is working on a report, or set
+/// `None` when retracting a report
+pub async fn set_ncmec_report_id<C: ConnectionTrait>(
+    db: &C,
+    digest_type: i32,
+    digest_bytes: Vec<u8>,
+    report_id: Option<i64>,
+) -> Result<(), DbErr> {
+    use ncmec_report_model::Column;
+    ncmec_report_model::Entity::update_many()
+        .col_expr(Column::NcmecReportId, Expr::value(report_id))
+        .col_expr(Column::UpdatedAt, Expr::value(OffsetDateTime::now_utc()))
+        .filter(Column::DigestType.eq(digest_type))
+        .filter(Column::DigestBytes.eq(digest_bytes))
+        .exec(db)
+        .await?;
+    Ok(())
+}
+
+pub async fn finish_ncmec_report<C: ConnectionTrait>(
+    db: &C,
+    digest_type: i32,
+    digest_bytes: Vec<u8>,
+) -> Result<(), DbErr> {
+    use ncmec_report_model::Column;
+    let now = OffsetDateTime::now_utc();
+    ncmec_report_model::Entity::update_many()
+        .col_expr(Column::FinishedAt, Expr::value(now))
+        .col_expr(Column::UpdatedAt, Expr::value(now))
+        .col_expr(
+            Column::ClaimedUntil,
+            Expr::value(Option::<OffsetDateTime>::None),
+        )
+        .col_expr(Column::LastError, Expr::value(Option::<String>::None))
+        .filter(Column::DigestType.eq(digest_type))
+        .filter(Column::DigestBytes.eq(digest_bytes))
+        .exec(db)
+        .await?;
+    Ok(())
+}
+
+/// Record a failed attempt, and prevent new attempts for `backoff`
+/// duration.
+pub async fn fail_ncmec_report<C: ConnectionTrait>(
+    db: &C,
+    digest_type: i32,
+    digest_bytes: Vec<u8>,
+    error: String,
+    backoff: Duration,
+) -> Result<(), DbErr> {
+    use ncmec_report_model::Column;
+    let now = OffsetDateTime::now_utc();
+    ncmec_report_model::Entity::update_many()
+        .col_expr(Column::Attempts, Expr::col(Column::Attempts).add(1))
+        .col_expr(Column::LastError, Expr::value(Some(error)))
+        .col_expr(Column::ClaimedUntil, Expr::value(Some(now + backoff)))
+        .col_expr(Column::UpdatedAt, Expr::value(now))
+        .filter(Column::DigestType.eq(digest_type))
+        .filter(Column::DigestBytes.eq(digest_bytes))
+        .exec(db)
+        .await?;
+    Ok(())
 }
 
 /// Mark content as CSAM, moving the row to `SUCCESS` with `is_csam = true`.
