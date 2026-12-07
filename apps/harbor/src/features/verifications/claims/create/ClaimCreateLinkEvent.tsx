@@ -1,7 +1,7 @@
-import { useCalendarEventById } from '@/src/features/calendar-events/hooks/useCalendarEventById';
-import type { CalendarEventData } from '@/src/features/calendar-events/lib/calendar-event';
 import { useEffect } from 'react';
 import { ActivityIndicator } from 'react-native';
+import { useCalendarEventById } from '@/src/features/calendar-events/hooks/useCalendarEventById';
+import type { CalendarEventData } from '@/src/features/calendar-events/lib/calendar-event';
 import type { ClaimLinkEvent } from '../link/lib/claim-link';
 
 type ClaimCreateLinkEventProps = {

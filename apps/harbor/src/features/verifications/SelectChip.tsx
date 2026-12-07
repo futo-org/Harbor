@@ -1,8 +1,9 @@
-import { Button } from '@/src/common/components';
-import Icon, { type IconName } from '@/src/common/components/Icon';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
+import Icon, { type IconName } from '@/src/common/components/Icon';
+import { Button } from '@/src/common/components/primitives/Button';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import type { Tint } from './utils/tint';
 
 // A pill-style selectable chip: a colored icon/logo bubble plus a label.

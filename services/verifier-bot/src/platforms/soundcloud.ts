@@ -1,12 +1,12 @@
+import type { AxiosInstance } from 'axios';
 import type { ClaimField, Platform } from '../models.js';
-import { createCookieEnabledAxios } from '../utility.js';
 import { Result } from '../result.js';
+import { createCookieEnabledAxios } from '../utility.js';
 import {
   TextVerifier,
   type TextVerifierGetClaimFieldsTestData,
   type TextVerifierVerificationTestData,
 } from '../verifier.js';
-import type { AxiosInstance } from 'axios';
 
 class SoundCloudTextVerifier extends TextVerifier {
   private userAgentDesktop =

@@ -2,8 +2,9 @@
 // stand in for a real alias domain (e.g. ssh -R 80:localhost:3020 nokey@localhost.run)
 // Copy polycentric.json.example to polycentric.json (gitignored), edit it,
 // and it is re-read on every request.
-import { createServer } from 'node:http';
+
 import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 
 const PORT = 3020;
 const DOCUMENT_PATH = new URL('./polycentric.json', import.meta.url);

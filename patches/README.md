@@ -4,6 +4,10 @@
 
 Drops `#import "RCTBridge.h"` from `RNUITextViewManager.mm`: the quoted import doesn't resolve against the prebuilt React Native core (`RCT_USE_PREBUILT_RNCORE`) used since the Expo 58 upgrade. `<React/RCTUIManager.h>` already imports the bridge. Not fixed upstream as of 2.7.1.
 
+Only copies `letterSpacing` into the text attributes in `RNUITextViewShadowNode.cpp` when it's non-zero. Codegen defaults the optional prop to `0` instead of NaN, so every selectable `Text` got `NSKern = 0`, which turns off the font's kerning pairs: on iOS, text rendered slightly wider with `selectable` on than off. Not fixed upstream as of 2.7.3.
+
+Runs `RCTApplyBaselineOffset` on the attributed string in `RNUITextView.mm`, as RN Text does before drawing. Without it, text whose `lineHeight` exceeds the font's line height (`title`, `subtitle`) sat at the bottom of the line instead of centered, slightly lower than with `selectable` off. Upstream issue #37, open as of 2.7.3.
+
 ## `@rn-primitives/hooks@1.5.2`
 
 Makes `useAccessibilityFocus` a no-op on web, where it calls `findNodeHandle`, which react-native-web throws on. Not fixed upstream as of 1.5.2.

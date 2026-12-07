@@ -1,7 +1,7 @@
-import { type ComponentProps, useState } from 'react';
-import { Avatar } from './Avatar';
 import * as ImagePicker from 'expo-image-picker';
+import { type ComponentProps, useState } from 'react';
 import { IMAGE_PICKER_DEFAULT_OPTIONS } from '@/src/common/lib/images/loadBoundedImage';
+import { Avatar } from './Avatar';
 
 type AvatarEditProps = {
   /** Avatar shown until the user picks a new image. */

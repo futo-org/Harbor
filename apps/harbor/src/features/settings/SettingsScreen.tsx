@@ -1,35 +1,44 @@
-import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
-import {
-  ListItem,
-  ListItemGroup,
-  ProfileAvatar,
-  Screen,
-  Text,
-} from '@/src/common/components';
-import Icon from '@/src/common/components/Icon';
-import { AppFooter } from '@/src/common/components/layout';
-import Topbar from '@/src/common/components/layout/Topbar';
-import { ScrollView } from '@/src/common/components/ScrollView';
-import { SegmentedButton } from '@/src/common/components/SegmentedButton';
-import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
-import { Routes, TAB_BAR_HEIGHT } from '@/src/common/constants';
-import { useLinkPreviews } from '@/src/common/link-previews';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, THEME_PREFERENCE_OPTIONS, useTheme } from '@/src/common/theme';
-import { isWeb } from '@/src/common/util/platform';
-import { canSelfUpdate, checkForUpdate } from '@/src/features/core/apk-update';
-import useModerationStatus from '@/src/features/moderation/hooks/useModerationStatus';
-import { serverHost } from '@/src/features/moderation/serverHost';
-import { ErrorReportsSettingRow } from '@/src/features/telemetry/TelemetrySettingRows';
-import { Username } from '@/src/features/profile/Username';
-import { SyncIssuesChip, useSyncIssues } from './sync-events/SyncIssues';
-import { useLastSyncedLabel } from './sync-events/useLastSyncedLabel';
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Switch, View } from 'react-native';
+import { ActivityIndicator, Linking, Switch, View } from 'react-native';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { ListItemGroup } from '@/src/common/components/composites/ListItemGroup';
+import Icon from '@/src/common/components/Icon';
+import { AppFooter } from '@/src/common/components/layout/AppFooter';
+import { Screen } from '@/src/common/components/layout/Layout';
+import Topbar from '@/src/common/components/layout/Topbar';
+import { ListItem } from '@/src/common/components/primitives/ListItem';
+import { Text } from '@/src/common/components/primitives/Text';
+import { ScrollView } from '@/src/common/components/ScrollView';
+import { SegmentedButton } from '@/src/common/components/SegmentedButton';
+import {
+  CONTENT_POLICY_URL,
+  SUPPORT_EMAIL,
+} from '@/src/common/constants/constants';
+import { TAB_BAR_HEIGHT } from '@/src/common/constants/layout';
+import { Routes } from '@/src/common/constants/routes';
+import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { useCurrentAuthorization } from '@/src/common/lib/polycentric-hooks/useCurrentAuthorization';
+import { useLinkPreviews } from '@/src/common/link-previews/provider';
+import { useTheme } from '@/src/common/theme/provider';
+import { THEME_PREFERENCE_OPTIONS } from '@/src/common/theme/themePreferenceOptions';
+import { Atoms } from '@/src/common/theme/tokens';
+import { APP_VARIANT } from '@/src/common/util/application';
+import { isWeb } from '@/src/common/util/platform';
+import {
+  canSelfUpdate,
+  checkForUpdate,
+} from '@/src/features/core/apk-update/checkForUpdate';
+import useModerationStatus from '@/src/features/moderation/hooks/useModerationStatus';
+import { serverHost } from '@/src/features/moderation/serverHost';
+import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
+import { Username } from '@/src/features/profile/Username';
+import { ErrorReportsSettingRow } from '@/src/features/telemetry/TelemetrySettingRows';
+import { SyncIssuesChip, useSyncIssues } from './sync-events/SyncIssues';
+import { useLastSyncedLabel } from './sync-events/useLastSyncedLabel';
 
 function AppearanceSettingRow() {
   const { theme, themePreference, setThemePreference } = useTheme();
@@ -243,11 +252,39 @@ export default function SettingsTabScreen() {
                 >
                   <Text variant="body">Feature flags</Text>
                 </ListItemWrapper>
+                {APP_VARIANT === 'dev' ? (
+                  <ListItemWrapper
+                    onPress={() => router.navigate(Routes.storybook)}
+                  >
+                    <Text variant="body">Storybook</Text>
+                  </ListItemWrapper>
+                ) : null}
               </ListItemGroup>
 
               <ListItemGroup label="About">
                 <VersionRow />
                 {canSelfUpdate() ? <CheckForUpdatesRow /> : null}
+                <ListItemWrapper
+                  onPress={() =>
+                    void Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(
+                      () => {},
+                    )
+                  }
+                >
+                  <View style={[Atoms.flex_1, Atoms.gap_2xs]}>
+                    <Text variant="body">Contact support</Text>
+                    <Text variant="small" color="muted" selectable>
+                      {SUPPORT_EMAIL}
+                    </Text>
+                  </View>
+                </ListItemWrapper>
+                <ListItemWrapper
+                  onPress={() =>
+                    void Linking.openURL(CONTENT_POLICY_URL).catch(() => {})
+                  }
+                >
+                  <Text variant="body">Content policy</Text>
+                </ListItemWrapper>
                 <ListItemWrapper
                   onPress={() =>
                     router.navigate(Routes.tabs.settings.legalNotices)

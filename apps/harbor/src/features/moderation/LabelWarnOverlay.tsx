@@ -1,11 +1,12 @@
-import { Text } from '@/src/common/components/primitives';
+import type { PostLabel } from '@polycentric/react-native-sdk';
+import { Pressable, View } from 'react-native';
 import Icon from '@/src/common/components/Icon';
-import { Atoms, useTheme } from '@/src/common/theme';
-import type { PostLabel } from '@/src/common/lib/polycentric-hooks/helpers';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { labelNames } from '@/src/features/moderation/LabelPill';
 import { useLabeler } from '@/src/features/moderation/useLabeler';
 import { useModerationWarningStore } from '@/src/features/moderation/useModerationWarningStore';
-import { Pressable, View } from 'react-native';
 
 /**
  * Rendered in place of labeled content (a post, a claim) when a label the
@@ -55,7 +56,7 @@ export function LabelWarnOverlay({
       >
         <Icon name="infoOutline" color="secondary" />
         <View style={[Atoms.flex_1]}>
-          <Text variant="secondary" fontWeight="bold" color="secondary">
+          <Text fontWeight="bold" color="secondary">
             Hidden for {labelNames(labels).toLowerCase()}
           </Text>
           {attribution ? (
@@ -84,7 +85,7 @@ export function LabelWarnOverlay({
           pressed && Atoms.faded,
         ]}
       >
-        <Text variant="secondary" fontWeight="bold" color="secondary">
+        <Text fontWeight="bold" color="secondary">
           Show
         </Text>
       </Pressable>

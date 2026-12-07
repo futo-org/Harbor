@@ -1,14 +1,14 @@
-import { IMAGE_PICKER_DEFAULT_OPTIONS } from '@/src/common/lib/images/loadBoundedImage';
-import { processAndUploadImage } from '@/src/common/lib/images/processAndUploadImage';
-import {
-  ImageImportError,
-  formatImageImportErrorOrFallback,
-} from '@/src/common/lib/images/ImageImportError';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
 import type { v2 } from '@polycentric/react-native-sdk';
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useRef } from 'react';
 import { Keyboard } from 'react-native';
+import {
+  formatImageImportErrorOrFallback,
+  ImageImportError,
+} from '@/src/common/lib/images/ImageImportError';
+import { IMAGE_PICKER_DEFAULT_OPTIONS } from '@/src/common/lib/images/loadBoundedImage';
+import { processAndUploadImage } from '@/src/common/lib/images/processAndUploadImage';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 
 export const MAX_ATTACHMENTS = 4;
 
@@ -58,7 +58,7 @@ export function useImageAttachments({
   disabled,
   setError,
 }: UseImageAttachmentsArgs) {
-  const client = usePolycentric();
+  const { actor, requireActor } = usePolycentric();
 
   // In-flight (or completed) image processing+upload promises, keyed by
   // attachment id. We start the work as soon as an image is attached so the
@@ -74,8 +74,14 @@ export function useImageAttachments({
   // attachment's `status` drives the thumbnail's loading/error overlay.
   const startUpload = useCallback(
     (id: string, uri: string) => {
+      if (!actor) {
+        removeAttachment(id);
+        setError("Couldn't attach this image.");
+        return;
+      }
+
       const uploadCache = uploadCacheRef.current;
-      const work = processAndUploadImage(client, uri, IMAGE_OPTIONS);
+      const work = processAndUploadImage(actor, uri, IMAGE_OPTIONS);
       uploadCache.set(id, work);
       work.then(
         () => setAttachmentStatus(id, 'ready'),
@@ -102,7 +108,7 @@ export function useImageAttachments({
         },
       );
     },
-    [client, setAttachmentStatus, removeAttachment, setError],
+    [actor, setAttachmentStatus, removeAttachment, setError],
   );
 
   // Turn picked/captured/shared assets into attachments: show the thumbnails
@@ -170,17 +176,17 @@ export function useImageAttachments({
   // blob body is usually already on the server. Await those cached promises;
   // fall back to a fresh run if one is missing or previously failed (the catch
   // in `startUpload` evicts failures).
-  const resolveImageSets = useCallback(
-    (): Promise<v2.ImageSet[]> =>
-      Promise.all(
-        getAttachments().map(
-          (a) =>
-            uploadCacheRef.current.get(a.id) ??
-            processAndUploadImage(client, a.uri, IMAGE_OPTIONS),
-        ),
+  const resolveImageSets = useCallback(async (): Promise<v2.ImageSet[]> => {
+    const actor = requireActor();
+
+    return Promise.all(
+      getAttachments().map(
+        (a) =>
+          uploadCacheRef.current.get(a.id) ??
+          processAndUploadImage(actor, a.uri, IMAGE_OPTIONS),
       ),
-    [getAttachments, client],
-  );
+    );
+  }, [getAttachments, requireActor]);
 
   return {
     attachDisabled,

@@ -1,27 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  type LayoutChangeEvent,
   RefreshControl,
   useWindowDimensions,
   View,
-  type LayoutChangeEvent,
 } from 'react-native';
+import { useAnimatedReaction, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
-import { Post } from './Post';
+import { runOnJS } from 'react-native-worklets';
+import { renderNode } from '@/src/common/components/HidingHeader';
+import { List } from '@/src/common/components/List/List';
+import type { ListProps, ListRef } from '@/src/common/components/List/types';
+import { Button } from '@/src/common/components/primitives/Button';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
+import { ComposerInput } from '../composer/ComposerInput';
 import { useOrderedThread } from './hooks/useOrderedThread';
 import { useThread } from './hooks/useThread';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { ComposerInput } from '../composer';
-import {
-  List,
-  type ListProps,
-  type ListRef,
-} from '@/src/common/components/List';
-import { renderNode } from '@/src/common/components/HidingHeader';
-import { Button } from '@/src/common/components/primitives';
-import { isWeb } from '@/src/common/util/platform';
-import { useAnimatedReaction, useSharedValue } from 'react-native-reanimated';
-import { runOnJS } from 'react-native-worklets';
+import { Post } from './Post';
 
 type ThreadListProps = Omit<ListProps<PostData>, 'data' | 'renderItem'> & {
   post: PostData;
@@ -186,7 +184,6 @@ function useHideScrollHint(canShow: boolean) {
         runOnJS(setIsDismissed)(true);
       }
     },
-    [isScrollHintVisible],
   );
 
   return { scrollY, isScrollHintVisible };

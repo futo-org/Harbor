@@ -238,6 +238,7 @@ impl SearchResponse for SearchUsersResponse {
 fn do_search_merge<T: SearchResponse>(
     values: &[Vec<u8>],
     client: &Arc<Mutex<PolycentricClient>>,
+    for_identity: Option<&str>,
     sort: impl Fn(&mut [SearchResult]),
 ) -> Vec<u8> {
     let mut merged = T::default();
@@ -261,9 +262,11 @@ fn do_search_merge<T: SearchResponse>(
         retain_validated_results(&c, merged.results_mut());
         retain_validated_hints(&c, merged.hints_mut());
 
-        let blocked = c.blocked_identities();
-        retain_unblocked_results(&blocked, merged.results_mut());
-        retain_unblocked_hints(&blocked, merged.hints_mut());
+        if let Some(identity) = for_identity {
+            let blocked = c.blocked_identities_for(identity);
+            retain_unblocked_results(&blocked, merged.results_mut());
+            retain_unblocked_hints(&blocked, merged.hints_mut());
+        }
     }
 
     sort(merged.results_mut());
@@ -276,7 +279,7 @@ pub fn search_posts(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: SearchPostsArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let SearchPostsArgs {
         query,
@@ -288,7 +291,9 @@ pub fn search_posts(
     } = args;
     let client = query_client.client().clone();
 
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
         let query = query.clone();
         let omit_labels = omit_labels.clone();
         let client = client.clone();
@@ -298,20 +303,21 @@ pub fn search_posts(
         let (forward_token, forward_offset) = FakeCursorToken::extract(&forward_token, &server_url);
 
         async move {
-            let mut response = SearchServiceClient::new(channel(&server_url).await?)
-                .search_posts(SearchPostsRequest {
-                    query,
-                    sort_by: sort_by.map(|s| SortPostsBy::from(s) as i32),
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                    omit_labels,
-                })
-                .await
-                .map_err(|e| format!("search_posts [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                SearchServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .search_posts(SearchPostsRequest {
+                        query,
+                        sort_by: sort_by.map(|s| SortPostsBy::from(s) as i32),
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                        omit_labels,
+                    })
+                    .await
+                    .map_err(|e| format!("search_posts [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,
@@ -328,14 +334,20 @@ pub fn search_posts(
     };
 
     let sort = sort_by.unwrap_or(SearchPostsSort::Default);
+    let auth_identity = opts.auth_identity();
     let merge_fn = move |values: &[Vec<u8>],
                          _previous: Option<&Vec<u8>>,
                          client: &Arc<Mutex<PolycentricClient>>| {
-        do_search_merge::<SearchPostsResponse>(values, client, |results| match sort {
-            SearchPostsSort::Default => sort_by_rank(results),
-            SearchPostsSort::Top => sort_by_positive_reactions(results),
-            SearchPostsSort::Latest => sort_by_created_at(results),
-        })
+        do_search_merge::<SearchPostsResponse>(
+            values,
+            client,
+            auth_identity.as_deref(),
+            |results| match sort {
+                SearchPostsSort::Default => sort_by_rank(results),
+                SearchPostsSort::Top => sort_by_positive_reactions(results),
+                SearchPostsSort::Latest => sort_by_created_at(results),
+            },
+        )
     };
 
     Arc::new(query_client.fetch(query_key, query_fn, merge_fn, opts))
@@ -347,7 +359,7 @@ pub fn search_users(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: SearchUsersArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let SearchUsersArgs {
         query,
@@ -358,7 +370,9 @@ pub fn search_users(
     } = args;
     let client = query_client.client().clone();
 
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
         let query = query.clone();
         let client = client.clone();
 
@@ -367,19 +381,20 @@ pub fn search_users(
         let (forward_token, forward_offset) = FakeCursorToken::extract(&forward_token, &server_url);
 
         async move {
-            let mut response = SearchServiceClient::new(channel(&server_url).await?)
-                .search_users(SearchUsersRequest {
-                    query,
-                    sort_by: sort_by.map(|s| SortUsersBy::from(s) as i32),
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                })
-                .await
-                .map_err(|e| format!("search_users [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                SearchServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .search_users(SearchUsersRequest {
+                        query,
+                        sort_by: sort_by.map(|s| SortUsersBy::from(s) as i32),
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                    })
+                    .await
+                    .map_err(|e| format!("search_users [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,
@@ -396,13 +411,19 @@ pub fn search_users(
     };
 
     let sort = sort_by.unwrap_or(SearchUsersSort::Default);
+    let auth_identity = opts.auth_identity();
     let merge_fn = move |values: &[Vec<u8>],
                          _previous: Option<&Vec<u8>>,
                          client: &Arc<Mutex<PolycentricClient>>| {
-        do_search_merge::<SearchUsersResponse>(values, client, |results| match sort {
-            SearchUsersSort::Default => sort_by_rank(results),
-            SearchUsersSort::Alpha => sort_by_profile_name(results),
-        })
+        do_search_merge::<SearchUsersResponse>(
+            values,
+            client,
+            auth_identity.as_deref(),
+            |results| match sort {
+                SearchUsersSort::Default => sort_by_rank(results),
+                SearchUsersSort::Alpha => sort_by_profile_name(results),
+            },
+        )
     };
 
     Arc::new(query_client.fetch(query_key, query_fn, merge_fn, opts))

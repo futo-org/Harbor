@@ -1,4 +1,3 @@
-import { DrizzleQueryError, sql } from 'drizzle-orm';
 import type {
   ContentStatus,
   EventKey,
@@ -10,6 +9,7 @@ import {
   EventRepositoryError,
   v2 as Proto,
 } from '@polycentric/js-sdk';
+import { DrizzleQueryError, sql } from 'drizzle-orm';
 import { all, type PgDb } from '../database.js';
 
 interface EventKeyColumns {

@@ -1,7 +1,8 @@
-import { EmojiImage } from '@/src/common/components/EmojiImage';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { publicKeyEmojiFingerprint } from '@/src/features/identity-pairing/publicKeyEmojiFingerprint';
 import { ActivityIndicator, View } from 'react-native';
+import { EmojiImage } from '@/src/common/components/EmojiImage';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { publicKeyEmojiFingerprint } from '@/src/features/identity-pairing/publicKeyEmojiFingerprint';
 
 const EMOJI_SIZE = 60;
 

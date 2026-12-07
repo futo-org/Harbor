@@ -1,17 +1,21 @@
-import { hexToBytes, usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
-import { COLLECTION, SyncStrategy, v2 } from '@polycentric/react-native-sdk';
+import {
+  COLLECTION,
+  type PolycentricActor,
+  SyncStrategy,
+  v2,
+} from '@polycentric/react-native-sdk';
 import { useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { hexToBytes } from '@/src/common/lib/polycentric-hooks/helpers';
+import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { verifierApi } from '../utils/verifier-api';
-
-type Client = ReturnType<typeof usePolycentric>;
 
 /**
  * Publish a VerificationTarget aiming a claim at identities. Committed
  * locally — the caller owns syncing.
  */
 export async function publishVerificationTarget(
-  client: Client,
+  actor: PolycentricActor,
   claimEventKey: v2.EventKey,
   targetIdentities: string[],
 ): Promise<void> {
@@ -24,9 +28,9 @@ export async function publishVerificationTarget(
       },
     },
   });
-  await client.createEvent({ collection: COLLECTION.VERIFICATIONS, content });
+  await actor.createEvent({ collection: COLLECTION.VERIFICATIONS, content });
   try {
-    await client.sync(SyncStrategy.PARTIAL_PUSH);
+    await actor.sync(SyncStrategy.PARTIAL_PUSH);
   } catch (err) {
     console.error(err);
   }
@@ -38,19 +42,19 @@ export async function publishVerificationTarget(
  * verification. `claimId` is the hex event key (`DecodedClaim.id`).
  */
 export async function publishVerifierBotTargets(
-  client: Client,
+  actor: PolycentricActor,
   claimId: string,
 ): Promise<void> {
   const bots = await verifierApi.verifierIdentities();
   if (bots.size === 0) return;
   const claimEventKey = v2.EventKey.fromBinary(hexToBytes(claimId));
-  await publishVerificationTarget(client, claimEventKey, [...bots]);
-  invalidateQuery(client, ['verification-targets', claimId]);
+  await publishVerificationTarget(actor, claimEventKey, [...bots]);
+  invalidateQuery(actor.client, ['verification-targets', claimId]);
 }
 
 // Request verification of an existing claim from a specific identity.
 export default function useRequestVerification() {
-  const client = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const [isPending, setPending] = useState(false);
 
   return {
@@ -67,15 +71,16 @@ export default function useRequestVerification() {
       if (isPending) {
         throw 'Already pending';
       }
+      const actor = requireActor();
       setPending(true);
       try {
         const claimEventKey = v2.EventKey.fromBinary(hexToBytes(claimId));
-        await publishVerificationTarget(client, claimEventKey, [identity]);
+        await publishVerificationTarget(actor, claimEventKey, [identity]);
 
         // Delivery to servers is best-effort — the target is already saved
         // locally and will be pushed on the next sync if this fails.
         try {
-          await client.sync(SyncStrategy.PARTIAL_PUSH);
+          await actor.sync(SyncStrategy.PARTIAL_PUSH);
         } catch (e) {
           console.warn('Failed to push verification target to servers:', e);
         }

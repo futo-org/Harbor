@@ -7,6 +7,9 @@ inputs:
   artifact:
     description: Artifact name
     default: rust-service-binaries
+  release:
+    desscription: Build with the --release flag
+    default: true
 runs:
   using: composite
   steps:
@@ -17,12 +20,13 @@ runs:
       shell: bash
       env:
         PACKAGES: ${{ inputs.packages }}
+      # zizmor: ignore[template-injection]
       run: |
         echo "$(nproc) CPUs, $(awk '/^MemTotal:/ { printf "%d", $2 / 1048576 }' /proc/meminfo) GB memory, load $(cut -d' ' -f1-3 /proc/loadavg)"
         args=()
         for package in $PACKAGES; do args+=(--package "$package"); done
         install -d stage/out
-        cargo build --release --jobs "$(nproc)" --timings "${args[@]}" --message-format=json-render-diagnostics |
+        cargo build $( if ${{ inputs.release }} ; then echo '--release'; else echo ''; fi ) --jobs "$(nproc)" --timings "${args[@]}" --message-format=json-render-diagnostics |
           node -e 'require("readline").createInterface({ input: process.stdin }).on("line", (line) => {
             const message = JSON.parse(line);
             if (message.reason === "compiler-artifact" && message.executable) console.log(message.executable);

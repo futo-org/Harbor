@@ -20,12 +20,13 @@
     "!ios/.build",
     "!ios/Tests",
     "!ios/Package.swift",
-    "!**/__tests__",
+    "!**/tests",
     "!**/*.test.ts"
   ],
   "scripts": {
     "typecheck": "tsc",
-    "lint": "biome lint ."
+    "lint": "biome lint .",
+    "test:conformance": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/tests/conformance.ts"
   },
   "keywords": [
     "react-native",
@@ -47,6 +48,7 @@
   "homepage": "https://harbor.social",
   "license": "MIT",
   "devDependencies": {
+    "@types/node": "catalog:",
     "expo": "^58.0.21",
     "typescript": "catalog:"
   },

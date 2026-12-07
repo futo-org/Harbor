@@ -1,24 +1,24 @@
+import { useEffect, useState } from 'react';
+import { Switch, View } from 'react-native';
 import Icon from '@/src/common/components/Icon';
-import { Button, LinkButton, Text } from '@/src/common/components/primitives';
-import { Sheet } from '@/src/common/components/sheet';
-import { useSettings } from '@/src/common/settings';
+import { Button } from '@/src/common/components/primitives/Button';
+import { LinkButton } from '@/src/common/components/primitives/LinkButton';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
 import {
   isModerationLabel,
   moderationLabelDescription,
   moderationLabelName,
 } from '@/src/common/settings/moderationLabels';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { useSettings } from '@/src/common/settings/useSettings';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { IS_STORE_BUILD } from '@/src/common/util/application';
 import ModerationSettingsSheet from '@/src/features/settings/ModerationSettingsSheet';
-import { useEffect, useState } from 'react';
-import { Switch, View } from 'react-native';
 import { useLabeler } from './useLabeler';
 import { useModerationWarningStore } from './useModerationWarningStore';
 
-/**
- * Confirms revealing labelled content, and can stop warning for its labels.
- * Mounted once at the root; opened via `useModerationWarningStore`.
- */
+/** Confirms revealing labelled content, and can stop warning for its labels. */
 export function ModerationWarningSheet() {
   const { theme } = useTheme();
   const setModeration = useSettings((s) => s.setModeration);
@@ -94,7 +94,7 @@ export function ModerationWarningSheet() {
               Hidden for {names}
             </Text>
             {descriptions.map((description) => (
-              <Text key={description} variant="secondary" color="muted">
+              <Text key={description} color="muted">
                 {description}
               </Text>
             ))}
@@ -120,9 +120,9 @@ export function ModerationWarningSheet() {
                 Atoms.gap_md,
               ]}
             >
-              <Text variant="secondary" color="muted">
+              <Text color="muted">
                 Always show{' '}
-                <Text variant="secondary" color="muted" fontWeight="bold">
+                <Text color="muted" fontWeight="bold">
                   {names}
                 </Text>
               </Text>
@@ -135,7 +135,6 @@ export function ModerationWarningSheet() {
           )}
           <LinkButton
             title="Change your moderation settings"
-            variant="secondary"
             color="muted"
             fontWeight="regular"
             underlineOnHover

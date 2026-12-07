@@ -1,5 +1,6 @@
 // Shown on docs/content/developer/examples.md under "Creating a client" and
 // "Creating an identity".
+// biome-ignore-all assist/source/organizeImports: the #region markers split the imports between snippets
 
 // #region rn-client
 import { createPolycentricClient } from '@polycentric/react-native-sdk';
@@ -18,7 +19,7 @@ export async function createReactNativeClient() {
   // #endregion rn-client
 
   // #region rn-identity
-  if (!client.activeIdentityKey) {
+  if (!client.currentActor) {
     await createIdentity(client, 'http://localhost:3000');
   }
   // #endregion rn-identity

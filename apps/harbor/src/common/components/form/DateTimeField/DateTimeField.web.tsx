@@ -1,4 +1,3 @@
-import { Atoms, BorderRadius, Spacing, useTheme } from '@/src/common/theme';
 import * as DropdownMenuPrimitive from '@rn-primitives/dropdown-menu';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -8,9 +7,11 @@ import {
   type ScrollViewInstance,
   View,
 } from 'react-native';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, BorderRadius, Spacing } from '@/src/common/theme/tokens';
 import DropdownMenu from '../../DropdownMenu';
 import Icon from '../../Icon';
-import { Text } from '../../primitives';
+import { Text } from '../../primitives/Text';
 import { CLEAR_BUTTON_SPACE, ClearButton } from './ClearButton';
 import type { DateTimeFieldProps } from './DateTimeField';
 import {
@@ -38,7 +39,6 @@ export function DateTimeField(props: DateTimeFieldProps) {
         align="start"
         side="bottom"
         sideOffset={Spacing.xs}
-        style={{ minWidth: 0 }}
         // Stop the popover stealing focus back when it closes
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
@@ -199,7 +199,7 @@ function Calendar({ value, onChoose }: CalendarProps) {
           label="Previous month"
           onPress={() => step(-1)}
         />
-        <Text variant="secondary" fontWeight="bold" selectable={false}>
+        <Text fontWeight="bold" selectable={false}>
           {new Date(shown.year, shown.month, 1).toLocaleDateString(undefined, {
             month: 'long',
             year: 'numeric',
@@ -259,7 +259,6 @@ function Calendar({ value, onChoose }: CalendarProps) {
               ]}
             >
               <Text
-                variant="secondary"
                 color={selected ? 'light' : 'primary'}
                 fontWeight={selected || date === today ? 'bold' : 'regular'}
                 selectable={false}
@@ -345,7 +344,6 @@ function TimeList({ value, onChoose }: TimeListProps) {
             ]}
           >
             <Text
-              variant="secondary"
               color={selected ? 'light' : 'primary'}
               fontWeight={selected ? 'bold' : 'regular'}
               selectable={false}

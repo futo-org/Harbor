@@ -1,9 +1,9 @@
-import { cached } from '@/src/common/lib/head/cached.server';
-import { toMetadata, unavailableHead } from '@/src/common/lib/head';
-import { routeParam } from '@/src/common/lib/head/route-param.server';
 import type { GenerateMetadataFunction } from 'expo-router/server';
-import { loadAuthor } from './load-author.server';
+import { toMetadata, unavailableHead } from '@/src/common/lib/head';
+import { cached } from '@/src/common/lib/head/cached.server';
+import { routeParam } from '@/src/common/lib/head/route-param.server';
 import { PROFILE_VIEWS, type ProfileView, profileHead } from './index';
+import { loadAuthor } from './load-author.server';
 
 /** A profile, or one of its sub-screens */
 function createProfileMetadata(view: ProfileView): GenerateMetadataFunction {

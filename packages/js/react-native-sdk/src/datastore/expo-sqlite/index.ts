@@ -1,10 +1,10 @@
-import { drizzle } from 'drizzle-orm/expo-sqlite';
-import { openDatabaseSync } from 'expo-sqlite';
 import {
   DrizzleStorageDriver,
   migrate as migrateSqlite,
   type SqliteDb,
 } from '@polycentric/js-datastore-sqlite';
+import { drizzle } from 'drizzle-orm/expo-sqlite';
+import { openDatabaseSync } from 'expo-sqlite';
 
 /** The open, or opening, driver per database name. `openDatabaseSync` hands
  *  every caller one cached connection, so overlapping opens would migrate

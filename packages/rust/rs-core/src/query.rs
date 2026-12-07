@@ -31,4 +31,11 @@ pub use client::{
 pub use query_observable::{
     QueryObservable, QueryObserver, QueryResult, QueryResultFfi, QueryStatus, ToFfiBytes,
 };
-pub use transport::{GrpcChannel, channel};
+pub use transport::GrpcChannel;
+
+/// Open a channel and adapt transport errors for the observable API.
+pub async fn channel(server_url: &str, login: Option<&auth::Login>) -> Result<GrpcChannel, String> {
+    transport::channel(server_url, login)
+        .await
+        .map_err(|error| error.to_string())
+}

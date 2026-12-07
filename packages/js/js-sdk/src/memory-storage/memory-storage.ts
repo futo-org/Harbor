@@ -1,27 +1,27 @@
 import { COLLECTION } from '../constants';
 import type {
-  IEventRepository,
-  FileStoreEntry,
-  IFileStoreDriver,
-  ILoginRepository,
-  IStorageDriver,
-} from '../platform-interfaces';
-import type {
   EventKey,
   EventRow,
+  IEventRepository,
 } from '../platform-interfaces/event-repository';
 import { EventRepositoryError } from '../platform-interfaces/event-repository';
-import { FileStoreError } from '../platform-interfaces/file-store-driver';
-import { segmentsFromPath } from '../utils/path';
 import type {
+  FileStoreEntry,
+  IFileStoreDriver,
+} from '../platform-interfaces/file-store-driver';
+import { FileStoreError } from '../platform-interfaces/file-store-driver';
+import type {
+  ILoginRepository,
   LoginDetails,
   LoginId,
   LoginOverview,
   LoginStatus,
 } from '../platform-interfaces/login-repository';
 import { LoginRepositoryError } from '../platform-interfaces/login-repository';
+import type { IStorageDriver } from '../platform-interfaces/storage-driver';
 import * as Proto from '../proto/v2';
 import { bytesToHex } from '../utils/hex';
+import { segmentsFromPath } from '../utils/path';
 
 /** Canonical string identity of an EventKey, used as the store's map key. */
 function eventKeyString(key: EventKey): string {
@@ -64,12 +64,14 @@ class MemoryEventRepository implements IEventRepository {
 
   async insert(row: EventRow): Promise<void> {
     let rows = this.owners.get(row.owner);
+
     if (!rows) {
       rows = new Map();
       this.owners.set(row.owner, rows);
     }
 
     const key = eventKeyString(row.eventKey);
+
     if (rows.has(key)) {
       throw new EventRepositoryError('already exists', 'event already exists');
     }
@@ -112,6 +114,7 @@ class MemoryEventRepository implements IEventRepository {
   async getHeads(owner: string): Promise<EventKey[]> {
     // One head (max sequence) per (collection, signer) stream.
     const heads = new Map<string, EventKey>();
+
     for (const { eventKey } of this.owners.get(owner)?.values() ?? []) {
       if (eventKey.identity !== owner) continue;
 
@@ -121,6 +124,7 @@ class MemoryEventRepository implements IEventRepository {
       const stream = `${col}|${keyType}:${bytesToHex(keyBytes)}`;
 
       const cur = heads.get(stream);
+
       if (!cur || eventKey.sequence > cur.sequence) heads.set(stream, eventKey);
     }
 
@@ -212,6 +216,7 @@ class MemoryLoginRepository implements ILoginRepository {
     if (!entry || entry.status === 'pendingDeletion') {
       throw new LoginRepositoryError('not found', 'login not found');
     }
+
     entry.status = newStatus;
   }
 
@@ -341,6 +346,7 @@ export class MemoryFileStoreDriver implements IFileStoreDriver {
     create: boolean,
   ): MemoryDirectory | null {
     let dir = this.root;
+
     for (const segment of segments) {
       let next = dir.get(segment);
 
@@ -374,6 +380,7 @@ export class MemoryFileStoreDriver implements IFileStoreDriver {
 
     const entry = parent.dir.get(parent.name);
     if (entry === undefined) return null;
+
     if (entry instanceof Map) {
       throw new FileStoreError('path conflict', `Is a directory: ${path}`);
     }
@@ -423,6 +430,7 @@ export class MemoryFileStoreDriver implements IFileStoreDriver {
     if (!parent) return;
 
     const entry = parent.dir.get(parent.name);
+
     if (entry instanceof Uint8Array) {
       throw new FileStoreError('path conflict', `not a directory: ${path}`);
     }

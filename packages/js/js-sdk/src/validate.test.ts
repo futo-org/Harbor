@@ -1,4 +1,3 @@
-import { beforeAll, describe, expect, it } from 'vitest';
 import {
   ContentBodyValidationError,
   ContentValidationError,
@@ -9,6 +8,7 @@ import {
   validateContent,
   validateEvent,
 } from '@polycentric/js-wasm';
+import { beforeAll, describe, expect, it } from 'vitest';
 import * as Proto from './proto/v2';
 
 // Runs against the real rs-core wasm (`pnpm --filter
@@ -33,13 +33,13 @@ describe('rs-core validation', () => {
 
   it('returns every error in the content', () => {
     const errors = validateContent(
-      postContent({ text: 'x'.repeat(2001), labels: ['x'.repeat(201)] }),
+      postContent({ text: 'x'.repeat(8001), labels: ['x'.repeat(201)] }),
     );
 
     expect(errors).toEqual([
       postError(
         new PostValidationError.Text(
-          new StringError.TooLong({ length: 2001, max: 2000 }),
+          new StringError.TooLong({ length: 8001, max: 8000 }),
         ),
       ),
       postError(

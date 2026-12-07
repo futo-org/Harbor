@@ -4,7 +4,7 @@ import { hostOf, log } from './log.js';
 import { browserContexts, throttleWait } from './metrics.js';
 import { fetchMode } from './mode.js';
 
-export { fetchMode, type FetchMode } from './mode.js';
+export { type FetchMode, fetchMode } from './mode.js';
 
 // Browser identity for the prerender path (JS-rendered pages). Chromium's
 // default HeadlessChrome UA trips some "unsupported browser" gates.
@@ -77,6 +77,9 @@ export const createBrowserlessFetcher = async (): Promise<{
         getBrowserless: () => context,
         headers: { 'user-agent': CRAWLER_USER_AGENT },
         getMode: () => fetchMode(targetUrl),
+        // YouTube (and likely others) send ~18 KB of response headers, which exceeds Node's 16 KB
+        // limit.
+        gotOpts: { maxHeaderSize: 64 * 1024 },
       });
       return {
         html: html ?? '',

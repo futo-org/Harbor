@@ -15,14 +15,18 @@ jest.mock('@/src/common/lib/navigation/useFocusedRefresh', () => ({
   emitFocusedRefresh: jest.fn(),
 }));
 
-jest.mock('@/src/common/components/primitives', () => {
+jest.mock('@/src/common/components/primitives/Text', () => {
   const { Text } = require('react-native');
-  return { Text };
+  return {
+    Text,
+  };
 });
 
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
   Breakpoints: { xl: 1280 },
+}));
+jest.mock('@/src/common/theme/provider', () => ({
   useTheme: () => ({
     theme: {
       atoms: {

@@ -26,7 +26,7 @@ jest.mock('@/src/common/util/platform', () => ({
 
 const mockToastError = jest.fn();
 const mockToastSuccess = jest.fn();
-jest.mock('@/src/common/components/toast', () => ({
+jest.mock('@/src/common/components/toast/useToast', () => ({
   toast: {
     error: (...args: unknown[]) => mockToastError(...args),
     success: (...args: unknown[]) => mockToastSuccess(...args),

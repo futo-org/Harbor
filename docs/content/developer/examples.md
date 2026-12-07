@@ -51,8 +51,9 @@ implementation.
 
 ## Creating an identity
 
-Clients will restore the last active identity when it starts, so create one only
-when `activeIdentityKey` is empty.
+Clients will restore the last active identity on startup, so create one only
+when `client.currentActor` is null.
+The actor is the object that takes actions on behalf of the identity.
 
 ### JavaScript
 
@@ -76,8 +77,10 @@ whose only rotation key is that key pair:
 
 ## Publishing content
 
-Each kind of content goes in its own collection. Build the `Content`, call
-`createEvent` with the matching collection, then `sync()` to push it.
+Each kind of content goes in its own collection.
+First, build the `Content`.
+Then, use the actor's `createEvent` method with the matching collection and
+`sync` to push it.
 
 | Content           | Collection     |
 | ----------------- | -------------- |
@@ -121,7 +124,7 @@ them; `uploadBlob` sends them to your servers.
 ```
 
 An `ImageSet` can hold several sizes of the same image; readers pick the one
-that fits. Calling `client.blobUrl(blob.digest)` will return a URL to load
+that fits. Calling `client.blobUrl(server, blob.digest)` will return a URL to load
 the image from.
 
 ### Kotlin
@@ -141,7 +144,8 @@ that errors or takes longer than 5 seconds is left out. The same queries are ava
 - **TypeScript:** pass a `Query` to `client.core.awaitQuery`. It resolves to the merged response as
   bytes once every server has answered or timed out, which you decode with a protobuf type (use the
   `v2` object, as shown in the examples below). Import `Query` from `@polycentric/react-native-sdk`, or
-  from `@polycentric/js-wasm` in Node.js and the browser.
+  from `@polycentric/js-wasm` in Node.js and the browser. The list of servers for queries is required,
+  and the helper `client.resolveServersFor(...)` is a good starting point for most queries.
 - **Kotlin:** call the extension functions on `PolycentricClient`, such as `getProfile` and
   `getIdentityFeed`. They return the decoded response, or `null` when no server answered.
 
@@ -185,8 +189,8 @@ merged response again as each server's answer arrives.
 
 ## Staying in sync
 
-`sync()` pushes local events your servers are missing and pulls events the
-active identity created on other devices. Call it after writing, and on startup.
+The `sync` method pushes local events your servers are missing and pulls events
+your identity created on other devices. Call it after writing, and on startup.
 
 To pull as soon as another device publishes, start live sync and listen for
 pulls:

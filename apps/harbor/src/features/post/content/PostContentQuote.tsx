@@ -1,33 +1,32 @@
-import { ImageGrid } from '@/src/common/components/composites';
-import {
-  InlineLink,
-  ProfileAvatar,
-  Text,
-} from '@/src/common/components/primitives';
-import { Routes } from '@/src/common/constants';
-import { TimeAgo } from '@/src/common/components/TimeAgo';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
-import { mentionsToPlainText } from '@/src/common/util/parseTextLinks';
-import {
-  getKeyFingerprint,
-  hexToBytes,
-} from '@/src/common/lib/polycentric-hooks/helpers';
-import { Block, useShimmerOpacity } from '@/src/common/components/skeletons';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
 import { COLLECTION, FetchMode, v2 } from '@polycentric/react-native-sdk';
-import { eventRoute } from '@/src/common/lib/navigation/eventRoute';
-import { useCardLinkPress } from '@/src/common/lib/navigation/useCardLinkPress';
-import { isWeb } from '@/src/common/util/platform';
 import type { Href } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { ImageGrid } from '@/src/common/components/composites/ImageGrid';
+import { InlineLink } from '@/src/common/components/primitives/InlineLink';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Block } from '@/src/common/components/skeletons/Block';
+import { useShimmerOpacity } from '@/src/common/components/skeletons/useShimmerOpacity';
+import { TimeAgo } from '@/src/common/components/TimeAgo';
+import { eventRoute } from '@/src/common/lib/navigation/eventRoute';
+import { useCardLinkPress } from '@/src/common/lib/navigation/useCardLinkPress';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import {
+  getKeyFingerprint,
+  hexToBytes,
+} from '@/src/common/lib/polycentric-hooks/helpers';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { mentionsToPlainText } from '@/src/common/util/parseTextLinks';
+import { isWeb } from '@/src/common/util/platform';
 import { CalendarEventEmbed } from '@/src/features/calendar-events/card/CalendarEventEmbed';
-import { usePostById } from '../hooks/usePostById';
 import { useLabelModeration } from '@/src/features/moderation/hooks/useLabelModeration';
+import { LabelWarnOverlay } from '@/src/features/moderation/LabelWarnOverlay';
+import { usePostById } from '../hooks/usePostById';
 import { PostAuthor } from '../PostAuthor';
 import { openPostImage } from '../PostImageViewerScreen';
-import { LabelWarnOverlay } from '@/src/features/moderation/LabelWarnOverlay';
 
 const QUOTE_PREVIEW_LIMIT = 200;
 const PLACEHOLDER_HEADER_HEIGHT = 24;
@@ -118,9 +117,7 @@ function QuoteUnavailable() {
       ]}
     >
       <View style={[Atoms.justify_center, { height: PLACEHOLDER_HEIGHT }]}>
-        <Text variant="secondary" color="muted">
-          This post is unavailable.
-        </Text>
+        <Text color="muted">This post is unavailable.</Text>
       </View>
     </View>
   );
@@ -145,10 +142,10 @@ function AuthorRow({
       <PostAuthor identity={post.identity} />
       {post.createdAt ? (
         <>
-          <Text variant="secondary" color="muted" fontWeight="bold">
+          <Text color="muted" fontWeight="bold">
             ·
           </Text>
-          <Text variant="secondary" color="muted" style={Atoms.flex_shrink_0}>
+          <Text color="muted" style={Atoms.flex_shrink_0}>
             {/* Same target as the card: on native it would only take the
                 card's press feedback. */}
             {isWeb && postRoute ? (
@@ -181,7 +178,7 @@ function PostBody({ post }: { post: PostData }) {
   return (
     <>
       {preview ? (
-        <Text variant="secondary" numberOfLines={4} style={Atoms.mt_xs}>
+        <Text numberOfLines={4} style={Atoms.mt_xs}>
           {preview}
         </Text>
       ) : null}

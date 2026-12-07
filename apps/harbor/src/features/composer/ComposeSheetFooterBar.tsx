@@ -1,9 +1,3 @@
-import { AttachImageButtons } from '@/src/common/components/composites/AttachImageButtons';
-import { CharCount } from '@/src/common/components/composites/CharCount';
-import { Kbd, Text } from '@/src/common/components/primitives';
-import { useKeyboardOffset } from '@/src/common/lib/animation';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { hasPointerHover, isApplePlatform } from '@/src/common/util/platform';
 import { View } from 'react-native';
 import Animated, {
   Extrapolation,
@@ -11,8 +5,16 @@ import Animated, {
   useAnimatedStyle,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MAX_POST_LENGTH } from './hooks/useComposer';
+import { AttachImageButtons } from '@/src/common/components/composites/AttachImageButtons';
+import { CharCount } from '@/src/common/components/composites/CharCount';
+import { Kbd } from '@/src/common/components/primitives/Kbd';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useKeyboardOffset } from '@/src/common/lib/animation/useKeyboardOffset';
 import { useIsTutorialHintShown } from '@/src/common/lib/useTutorialHintsStore';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { hasPointerHover, isApplePlatform } from '@/src/common/util/platform';
+import { MAX_POST_LENGTH } from './hooks/useComposer';
 
 export type ComposeSheetFooterBarProps = {
   charCount: number;

@@ -20,7 +20,8 @@ build_ios_task:
   build_script:
     - curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
     - source "$CARGO_HOME/env"
-    - brew install just protobuf cmake ninja clang-format pnpm
+    - brew install just protobuf cmake ninja clang-format node
+    - npm install -g "$(node -p "require('./package.json').packageManager")"
     - cd packages/js/react-native-sdk
     - |
       rustup target add \

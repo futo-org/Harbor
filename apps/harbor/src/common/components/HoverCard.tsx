@@ -20,7 +20,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { ZIndex } from '../theme';
+import { ZIndex } from '../theme/tokens';
 import { isWeb } from '../util/platform';
 import { useSheetPortalHost } from './sheet/useSheetPortalHost';
 
@@ -191,7 +191,5 @@ function HoverCard({ children, ...props }: HoverCardPrimitive.RootProps) {
 
 HoverCard.Trigger = HoverCardPrimitive.Trigger;
 HoverCard.Content = HoverCardContent;
-
-export type { TriggerRef } from '@rn-primitives/hover-card';
 
 export default HoverCard;

@@ -1,36 +1,50 @@
-import { Button, CopyButton, Text } from '@/src/common/components';
-import { Sheet } from '@/src/common/components/sheet';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { canShareUrl, nativeShareUrl } from '@/src/common/util/nativeShareUrl';
 import { View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
+import { create } from 'zustand';
+import { CopyButton } from '@/src/common/components/composites/CopyButton';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { canShareUrl, nativeShareUrl } from '@/src/common/util/nativeShareUrl';
 
 const QR_CARD_WIDTH = 300;
 const QR_CODE_PADDING = 25;
 
-type ClaimLinkShareSheetProps = {
-  open: boolean;
-  onClose: () => void;
+type ClaimLinkShare = {
   link: string;
   title: string;
   /** What the claim is about. Shown under the code */
   caption: string;
   hint?: string;
-  /** Button that starts the claim here */
+  /** Button that starts the claim here. The sheet closes before `onPress` */
   start?: { title: string; onPress: () => void };
 };
 
+export const useClaimLinkShareSheetStore = create<{
+  /** Kept after closing so the native dismiss animation has content. */
+  share: ClaimLinkShare | null;
+  open: boolean;
+  openWith: (share: ClaimLinkShare) => void;
+  close: () => void;
+}>((set) => ({
+  share: null,
+  open: false,
+  openWith: (share) => set({ share, open: true }),
+  close: () => set({ open: false }),
+}));
+
 /** QR code and link that open a prefilled claim form */
-export function ClaimLinkShareSheet({
-  open,
-  onClose,
-  link,
-  title,
-  caption,
-  hint,
-  start,
-}: ClaimLinkShareSheetProps) {
+export function ClaimLinkShareSheet() {
+  const share = useClaimLinkShareSheetStore((s) => s.share);
+  const open = useClaimLinkShareSheetStore((s) => s.open);
+  const onClose = useClaimLinkShareSheetStore((s) => s.close);
   const { theme } = useTheme();
+
+  if (!share) return null;
+
+  const { link, title, caption, hint, start } = share;
 
   return (
     <Sheet
@@ -76,7 +90,7 @@ export function ClaimLinkShareSheet({
         </View>
 
         {hint ? (
-          <Text variant="secondary" color="muted" style={Atoms.text_center}>
+          <Text color="muted" style={Atoms.text_center}>
             {hint}
           </Text>
         ) : null}
@@ -115,7 +129,10 @@ export function ClaimLinkShareSheet({
               size="md"
               fullWidth
               testID="claim-link-start"
-              onPress={start.onPress}
+              onPress={() => {
+                onClose();
+                start.onPress();
+              }}
             />
           </View>
         ) : null}

@@ -1,24 +1,23 @@
-import {
-  InlineLink,
-  ProfileAvatar,
-  Text,
-} from '@/src/common/components/primitives';
-import { TimeAgo } from '@/src/common/components/TimeAgo';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { eventRoute } from '@/src/common/lib/navigation/eventRoute';
-import { useCardLinkPress } from '@/src/common/lib/navigation/useCardLinkPress';
-import { isWeb } from '@/src/common/util/platform';
 import { COLLECTION } from '@polycentric/react-native-sdk';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { InlineLink } from '@/src/common/components/primitives/InlineLink';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TimeAgo } from '@/src/common/components/TimeAgo';
+import { eventRoute } from '@/src/common/lib/navigation/eventRoute';
+import { useCardLinkPress } from '@/src/common/lib/navigation/useCardLinkPress';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
+import { useLabelModeration } from '@/src/features/moderation/hooks/useLabelModeration';
+import { LabelWarnOverlay } from '@/src/features/moderation/LabelWarnOverlay';
 import { PostContent } from './content/PostContent';
 import { PostAuthor } from './PostAuthor';
 import { PostHeader } from './PostHeader';
 import PostMenu from './PostMenu';
 import { PostToolbar } from './toolbar/PostToolbar';
-import { LabelWarnOverlay } from '@/src/features/moderation/LabelWarnOverlay';
-import { useLabelModeration } from '@/src/features/moderation/hooks/useLabelModeration';
 
 interface PostProps {
   post: PostData;
@@ -90,15 +89,10 @@ export const Post = memo(function Post({
 
         {shownAt ? (
           <>
-            <Text
-              variant="secondary"
-              color="muted"
-              fontWeight="bold"
-              style={Atoms.flex_shrink_0}
-            >
+            <Text color="muted" fontWeight="bold" style={Atoms.flex_shrink_0}>
               ·
             </Text>
-            <Text variant="secondary" color="muted" style={Atoms.flex_shrink_0}>
+            <Text color="muted" style={Atoms.flex_shrink_0}>
               {/* Same target as the card: on native it would only take the
                   card's press feedback. */}
               {isWeb && postRoute ? (
@@ -165,11 +159,7 @@ export const Post = memo(function Post({
             <PostMenu post={post} />
           </View>
           <View style={Atoms.gap_2xs}>{body}</View>
-          {fullTimestamp ? (
-            <Text variant="secondary" color="muted">
-              {fullTimestamp}
-            </Text>
-          ) : null}
+          {fullTimestamp ? <Text color="muted">{fullTimestamp}</Text> : null}
           <PostToolbar post={post} />
         </View>
       ) : (

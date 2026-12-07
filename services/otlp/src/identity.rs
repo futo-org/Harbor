@@ -28,7 +28,7 @@ impl PolycentricIdentities {
     pub async fn connect(servers: Vec<String>) -> Result<Self, String> {
         let mut clients = Vec::with_capacity(servers.len());
         for server in servers {
-            let client = EventSyncServiceClient::new(channel(&server).await?);
+            let client = EventSyncServiceClient::new(channel(&server, None).await?);
             clients.push((server, client));
         }
         Ok(Self {

@@ -1,4 +1,4 @@
-FROM rust:1.100-slim-trixie@sha256:86993c97389ebb5487eb09e88168e2a00b0de29aa08dff9ae896049b9be96ed9
+FROM rust:1.100-slim-trixie@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e288aac99f327706f918a578
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
@@ -31,10 +31,6 @@ RUN curl -fsSL -o binaryen.tar.gz "https://github.com/WebAssembly/binaryen/relea
 RUN curl -L "https://github.com/mozilla/sccache/releases/download/v0.10.0/sccache-v0.10.0-x86_64-unknown-linux-musl.tar.gz" \
     | tar xz --strip-components=1 -C /usr/local/bin --wildcards "*/sccache" \
     && chmod +x /usr/local/bin/sccache
-
-# cargo-nextest
-RUN curl -L "https://get.nexte.st/0.9.140/linux" \
-    | tar xz -C /usr/local/bin
 
 # Nodejs
 RUN curl -fsSL https://deb.nodesource.com/setup_26.x | bash - \

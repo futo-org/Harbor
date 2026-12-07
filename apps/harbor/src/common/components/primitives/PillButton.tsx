@@ -1,17 +1,15 @@
 import {
+  Animated,
   Pressable,
   type PressableProps,
   StyleSheet,
-  Animated,
 } from 'react-native';
-import { Text } from './Text';
-import {
-  useTheme,
-  type TextColor,
-  type FontWeightToken,
-} from '@/src/common/theme';
-import { usePressAnimation } from '@/src/common/lib/animation';
+import { usePressAnimation } from '@/src/common/lib/animation/usePressAnimation';
+import type { TextColor } from '@/src/common/theme/colors';
+import { useTheme } from '@/src/common/theme/provider';
+import type { FontWeightToken } from '@/src/common/theme/tokens';
 import { type IconName, type IconRenderFn, renderIcon } from '../Icon';
+import { Text } from './Text';
 
 type SmallButtonVariant = 'primary' | 'secondary' | 'destructive';
 
@@ -62,11 +60,7 @@ export function PillButton({
         {...props}
       >
         {icon && renderIcon(icon, { size: 14, color: textColorMap[variant] })}
-        <Text
-          variant="secondary"
-          fontWeight={FONT_WEIGHT}
-          color={textColorMap[variant]}
-        >
+        <Text fontWeight={FONT_WEIGHT} color={textColorMap[variant]}>
           {title}
         </Text>
       </Pressable>

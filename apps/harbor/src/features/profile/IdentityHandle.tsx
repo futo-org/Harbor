@@ -1,9 +1,10 @@
-import { InlineLink } from '@/src/common/components/primitives/InlineLink';
-import { Text } from '@/src/common/components/primitives/Text';
-import { Routes } from '@/src/common/constants';
-import { Atoms, createThemedStyles } from '@/src/common/theme';
 import type { ComponentProps } from 'react';
 import Animated from 'react-native-reanimated';
+import { InlineLink } from '@/src/common/components/primitives/InlineLink';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Routes } from '@/src/common/constants/routes';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
+import { Atoms } from '@/src/common/theme/tokens';
 import { useIdentityHandle } from './hooks/useIdentityHandle';
 
 const AnimatedText = Animated.createAnimatedComponent(Text);
@@ -18,7 +19,6 @@ type IdentityHandleProps = Omit<ComponentProps<typeof Text>, 'children'> & {
 export function IdentityHandle({
   identity,
   linkToProfile = false,
-  variant = 'secondary',
   color = 'muted',
   numberOfLines = 1,
   style,
@@ -30,7 +30,6 @@ export function IdentityHandle({
   return (
     <AnimatedText
       {...textProps}
-      variant={variant}
       color={color}
       numberOfLines={numberOfLines}
       monospace={handle.kind === 'hash'}

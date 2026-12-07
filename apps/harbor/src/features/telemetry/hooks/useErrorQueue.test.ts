@@ -1,5 +1,5 @@
-import { MAX_QUEUED_ERRORS, useErrorQueue } from './useErrorQueue';
 import { toErrorEntry } from '../utils/error-entry';
+import { MAX_QUEUED_ERRORS, useErrorQueue } from './useErrorQueue';
 
 beforeEach(() => {
   useErrorQueue.getState().clear();

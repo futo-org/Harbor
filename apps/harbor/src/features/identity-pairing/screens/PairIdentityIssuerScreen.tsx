@@ -1,17 +1,4 @@
-import {
-  Button,
-  CopyButton,
-  Screen,
-  ScreenHeader,
-  Text,
-} from '@/src/common/components';
-import Icon from '@/src/common/components/Icon';
-import type { IconProps } from '@/src/common/components/Icon';
-import { Sheet } from '@/src/common/components/sheet';
-import { Routes } from '@/src/common/constants/routes';
-import { Atoms, type TextColor, useTheme } from '@/src/common/theme';
-import { usePairIdentityIssuer } from '@/src/features/identity-pairing/hooks/usePairIdentityIssuer';
-import { EmojiFingerprint } from '@/src/features/identity-pairing/components/EmojiFingerprint';
+import type { v2 } from '@polycentric/react-native-sdk';
 import { router } from 'expo-router';
 import { type ReactNode, useCallback, useState } from 'react';
 import {
@@ -22,9 +9,22 @@ import {
   type ViewStyle,
 } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
-import { pairingLinkFrom } from '../pairingCode';
+import { CopyButton } from '@/src/common/components/composites/CopyButton';
+import type { IconProps } from '@/src/common/components/Icon';
+import Icon from '@/src/common/components/Icon';
+import { Screen } from '@/src/common/components/layout/Layout';
+import { ScreenHeader } from '@/src/common/components/layout/ScreenHeader';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { Routes } from '@/src/common/constants/routes';
+import type { TextColor } from '@/src/common/theme/colors';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { EmojiFingerprint } from '@/src/features/identity-pairing/components/EmojiFingerprint';
+import { usePairIdentityIssuer } from '@/src/features/identity-pairing/hooks/usePairIdentityIssuer';
 import { useCountdown } from '../hooks/useCountdown';
-import type { v2 } from '@polycentric/react-native-sdk';
+import { pairingLinkFrom } from '../pairingCode';
 
 /** Width of the UI elements in the pairing info card. */
 const PAIRING_BLOCK_WIDTH = 300;
@@ -274,9 +274,7 @@ function StatusDisplay({
             Atoms.border,
           ]}
         >
-          <Text variant="secondary" color={detailsColor}>
-            {details}
-          </Text>
+          <Text color={detailsColor}>{details}</Text>
         </View>
       ) : null}
 

@@ -141,7 +141,7 @@ jobs:
           HARBOR_CI_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
         run: |
           cd packages/kotlin/kotlin-sdk
-          ./gradlew :core:publishReleasePublicationToForgejoRepository -PktCoreVersion="${GITHUB_REF_NAME#v}"
+          ./gradlew :core:publishReleasePublicationToForgejoRepository -PkotlinSdkVersion="${GITHUB_REF_NAME#v}"
       - uses: ./.forgejo/actions/r2-cache
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -194,6 +194,7 @@ jobs:
       - uses: ./.forgejo/actions/rust-binaries
         with:
           packages: server server-migration
+          release: true
 
   server-image:
     name: Build server image

@@ -1,5 +1,5 @@
+import { type PolycentricActor, SyncStrategy } from '@polycentric/js-sdk';
 import type { IncomingHttpHeaders } from 'http';
-import { type PolycentricClient, SyncStrategy } from '@polycentric/js-sdk';
 import {
   type DecodedClaim,
   fetchClaim,
@@ -52,7 +52,7 @@ export abstract class Verifier {
    * hex `EventKey` id of the verify event.
    */
   public async requestVerify(
-    client: PolycentricClient,
+    actor: PolycentricActor,
     req: RequestInformation,
   ): Promise<Result<string>> {
     const labels = {
@@ -88,7 +88,7 @@ export abstract class Verifier {
       return done('bad_request', Result.errMsg('Missing or invalid claim id.'));
     }
 
-    const claimResult = await fetchClaim(client, eventKey);
+    const claimResult = await fetchClaim(actor, eventKey);
     if (!claimResult.success) {
       return done('claim_fetch_failed', Result.err(claimResult.error));
     }
@@ -120,7 +120,7 @@ export abstract class Verifier {
 
     let verifyId: string;
     try {
-      verifyId = await publishVerify(client, claim.eventKey);
+      verifyId = await publishVerify(actor, claim.eventKey);
     } catch (e) {
       return done(
         'publish_failed',
@@ -133,7 +133,7 @@ export abstract class Verifier {
     // Delivery to servers is best-effort — the verify is already committed
     // locally and will be pushed on the next sync if this fails.
     try {
-      await client.sync(SyncStrategy.PARTIAL_PUSH);
+      await actor.sync(SyncStrategy.PARTIAL_PUSH);
     } catch (e) {
       console.warn('Failed to push verification to servers:', e);
     }

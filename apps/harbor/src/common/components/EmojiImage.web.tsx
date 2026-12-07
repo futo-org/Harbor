@@ -1,5 +1,5 @@
-import { TWEMOJI_SPACE_BEFORE } from '@/src/common/assets/twemojiFont';
 import { memo } from 'react';
+import { TWEMOJI_SPACE_BEFORE } from '@/src/common/assets/twemojiFont';
 
 type Props = {
   sequence: string;

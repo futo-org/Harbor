@@ -1,12 +1,6 @@
 import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
-import {
-  LOGIN_CANCEL_MESSAGE,
-  LOGIN_READY_MESSAGE,
-  LOGIN_REQUEST_MESSAGE,
-  LOGIN_SESSION_MESSAGE,
-} from '../../lib/login-messages';
 import { useExtensionLogin } from './useExtensionLogin';
 
 const mockContext = {
@@ -14,7 +8,7 @@ const mockContext = {
   isLoading: false,
   isReady: true,
 };
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentricContext: () => mockContext,
 }));
 jest.mock('@/src/common/util/platform', () => ({ isWeb: true }));
@@ -81,13 +75,16 @@ function receive(
   });
 }
 
-const session = { type: LOGIN_SESSION_MESSAGE, code: 'valid' };
+const session = {
+  type: 'harbor-browser-extension:login-session',
+  code: 'valid',
+};
 
 describe('useExtensionLogin', () => {
   it('asks to be signed in when signed out, again on each page', () => {
     const { setPageUrl } = renderHook();
     expect(extension.postMessage).toHaveBeenCalledWith(
-      { type: LOGIN_REQUEST_MESSAGE },
+      { type: 'harbor-browser-extension:login-request' },
       '*',
     );
 
@@ -97,10 +94,10 @@ describe('useExtensionLogin', () => {
 
   it('asks again once the Harbor tab has loaded', () => {
     renderHook();
-    receive({ type: LOGIN_READY_MESSAGE });
+    receive({ type: 'harbor-browser-extension:login-ready' });
     expect(extension.postMessage).toHaveBeenCalledTimes(2);
     expect(extension.postMessage).toHaveBeenLastCalledWith(
-      { type: LOGIN_REQUEST_MESSAGE },
+      { type: 'harbor-browser-extension:login-request' },
       '*',
     );
   });
@@ -126,14 +123,17 @@ describe('useExtensionLogin', () => {
     const { result } = renderHook();
     receive(session, { origin: 'https://evil.example' });
     receive(session, { source: {} });
-    receive({ type: LOGIN_SESSION_MESSAGE, code: 'not a pairing code' });
+    receive({
+      type: 'harbor-browser-extension:login-session',
+      code: 'not a pairing code',
+    });
     expect(result.current.session).toBeUndefined();
   });
 
   it('drops the session when the tab cancels or the user does', () => {
     const { result } = renderHook();
     receive(session);
-    receive({ type: LOGIN_CANCEL_MESSAGE });
+    receive({ type: 'harbor-browser-extension:login-cancel' });
     expect(result.current.session).toBeUndefined();
 
     receive(session);
@@ -141,7 +141,7 @@ describe('useExtensionLogin', () => {
     expect(result.current.session).toBeUndefined();
     // The tab is told, so it stops offering to approve the dropped key.
     expect(extension.postMessage).toHaveBeenLastCalledWith(
-      { type: LOGIN_CANCEL_MESSAGE },
+      { type: 'harbor-browser-extension:login-cancel' },
       '*',
     );
   });

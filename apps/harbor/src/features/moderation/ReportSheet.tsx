@@ -1,53 +1,71 @@
-import { Button } from '@/src/common/components/primitives/Button';
-import { Text } from '@/src/common/components/primitives/Text';
-import { TextArea } from '@/src/common/components/TextArea';
-import { Sheet } from '@/src/common/components/sheet';
-import useReportOptions, { type ReportOptions } from './hooks/useReportOptions';
-import { ActivityIndicator, View } from 'react-native';
-import { Atoms, useTheme } from '@/src/common/theme';
-import RadioGroup from '@/src/common/components/form/RadioGroup';
-import { useState } from 'react';
-import useReportAction from './hooks/useReportAction';
 import type { v2 } from '@polycentric/react-native-sdk';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator } from 'react-native';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { useToast } from '@/src/common/components/toast/useToast';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import useBlocks from '@/src/features/block/hooks/useBlocks';
+import useReportAction from './hooks/useReportAction';
+import { ReportBlockStep } from './report-sheet/ReportBlockStep';
+import { ReportCategoryStep } from './report-sheet/ReportCategoryStep';
+import { ReportDetailsStep } from './report-sheet/ReportDetailsStep';
+import { useReportedAuthor } from './report-sheet/useReportedAuthor';
+import { useReportSheetStore } from './report-sheet/useReportSheetStore';
 
-type ReportSheetProps = {
-  eventId: string;
-  open: boolean;
-  onClose: () => void;
-};
+type Stage = 'option' | 'additional' | 'block';
 
-export default function ReportSheet({
-  eventId,
-  open,
-  onClose,
-}: ReportSheetProps) {
-  const { options } = useReportOptions();
+export function ReportSheet() {
+  const eventId = useReportSheetStore((s) => s.eventId);
+  const open = useReportSheetStore((s) => s.open);
+  const onClose = useReportSheetStore((s) => s.close);
   const { theme } = useTheme();
   const { isPending, submit } = useReportAction();
+  const toast = useToast();
+  const { actor } = usePolycentric();
+  const addBlock = useBlocks((s) => s.addBlock);
+  const { author, canBlock } = useReportedAuthor(eventId);
 
   // Use empty string to mean "no value" so that the radio group is consistently
   // controlled, since `value=undefined` would leave it uncontrolled.
   // Additiona info just starts empty.
   const [selected, setSelected] = useState<string>('');
   const [additionalInfo, setAdditionalInfo] = useState<string>('');
-  const [stage, setStage] = useState<'option' | 'additional'>('option');
+  const [blockAuthor, setBlockAuthor] = useState(true);
+  const [stage, setStage] = useState<Stage>('option');
 
-  const isOption = stage === 'option';
-
-  const reset = () => {
+  useEffect(() => {
+    if (!open) return;
     setStage('option');
     setSelected('');
     setAdditionalInfo('');
+    setBlockAuthor(true);
+  }, [open]);
+
+  const stages: Stage[] = canBlock
+    ? ['option', 'additional', 'block']
+    : ['option', 'additional'];
+  const index = stages.indexOf(stage);
+  const isOption = stage === 'option';
+  // The block step stays last once the block lands and it leaves `stages`.
+  const isLast = stage === 'block' || index === stages.length - 1;
+
+  const titles: Record<Stage, string> = {
+    option: 'What are you reporting?',
+    additional: 'Additional information',
+    block: 'Block user?',
   };
 
   /** Go to previous stage or close the sheet. */
   const onBackPress = () => {
     if (isOption) onClose();
-    else setStage('option');
+    else setStage(stages[index - 1]);
   };
 
   const onSubmit = async () => {
-    if (!selected) return;
+    if (!selected || !eventId) return;
 
     await submit({
       eventId,
@@ -55,13 +73,15 @@ export default function ReportSheet({
       additionalInfo,
     });
 
-    reset();
+    const block = canBlock && blockAuthor && actor && author;
+    if (block) void addBlock(actor, author);
+    toast.success(block ? 'Report sent and user blocked' : 'Report sent');
     onClose();
   };
 
   const onNextPress = () => {
-    if (isOption) setStage('additional');
-    else void onSubmit();
+    if (isLast) void onSubmit();
+    else setStage(stages[index + 1]);
   };
 
   return (
@@ -71,9 +91,7 @@ export default function ReportSheet({
       detents={[0.5, 0.75, 1]}
       header={
         <Sheet.Header
-          title={
-            isOption ? 'What are you reporting?' : 'Additional information'
-          }
+          title={titles[stage]}
           closeIcon={isOption ? undefined : 'chevronBack'}
           disabled={isPending}
           onClose={onBackPress}
@@ -91,7 +109,7 @@ export default function ReportSheet({
             ) : (
               <Button
                 size="sm"
-                title={isOption ? 'Next' : 'Submit'}
+                title={isLast ? 'Submit' : 'Next'}
                 onPress={onNextPress}
                 disabled={(isOption && !selected) || isPending}
               />
@@ -101,52 +119,28 @@ export default function ReportSheet({
       }
     >
       <Sheet.Content style={[Atoms.gap_md]}>
-        {isOption ? (
-          <RadioGroup
+        {stage === 'option' ? (
+          <ReportCategoryStep
             value={selected}
-            onValueChange={setSelected}
-            disabled={isPending}
-          >
-            <View style={[Atoms.gap_md]}>
-              {options.map((option) => (
-                <ReportOption key={option.value} option={option} />
-              ))}
-            </View>
-          </RadioGroup>
-        ) : (
-          <TextArea
-            numberOfLines={3}
-            placeholder="Please provide any additional information that you think may be helpful."
-            value={additionalInfo}
-            onChangeText={setAdditionalInfo}
+            onChange={setSelected}
             disabled={isPending}
           />
-        )}
+        ) : null}
+        {stage === 'additional' ? (
+          <ReportDetailsStep
+            value={additionalInfo}
+            onChange={setAdditionalInfo}
+            disabled={isPending}
+          />
+        ) : null}
+        {stage === 'block' ? (
+          <ReportBlockStep
+            checked={blockAuthor}
+            onChange={setBlockAuthor}
+            disabled={isPending}
+          />
+        ) : null}
       </Sheet.Content>
     </Sheet>
-  );
-}
-
-function ReportOption({ option }: { option: ReportOptions[string] }) {
-  const { theme } = useTheme();
-
-  return (
-    <RadioGroup.Item
-      value={option.value.toString()}
-      style={({ hovered }) => [
-        Atoms.flex_row,
-        Atoms.items_center,
-        Atoms.justify_between,
-        Atoms.p_md,
-        Atoms.pl_lg,
-        Atoms.rounded_md,
-        hovered
-          ? theme.atoms.box.secondary.bg_hover
-          : theme.atoms.box.secondary.bg,
-      ]}
-    >
-      <Text fontWeight="bold">{option.label}</Text>
-      <RadioGroup.Indicator />
-    </RadioGroup.Item>
   );
 }

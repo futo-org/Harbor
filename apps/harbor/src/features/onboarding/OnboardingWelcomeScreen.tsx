@@ -1,13 +1,14 @@
-import { Button, Text } from '@/src/common/components/primitives';
-import { AppFooter } from '@/src/common/components/layout';
-import { Routes } from '@/src/common/constants/routes';
-import { useIsStoragePersistent } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, Spacing, useTheme, ZIndex } from '@/src/common/theme';
-import { PRIVATE_BROWSING_NOTICE } from '@/src/features/core/identity/SignupWidget';
+import { Image } from 'expo-image';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
-import { Image } from 'expo-image';
+import { AppFooter } from '@/src/common/components/layout/AppFooter';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Routes } from '@/src/common/constants/routes';
+import { useIsStoragePersistent } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing, ZIndex } from '@/src/common/theme/tokens';
+import { PRIVATE_BROWSING_NOTICE } from '@/src/features/core/identity/SignupWidget';
 import HARBOR_LOGO from '../../common/assets/images/harbor-logo-with-text.png';
 import LOGO_WITH_TEXT from '../../common/assets/images/harbor-scene-splash.svg';
 

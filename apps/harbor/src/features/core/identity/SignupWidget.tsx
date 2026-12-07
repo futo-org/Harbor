@@ -1,11 +1,13 @@
-import { Button, Text } from '@/src/common/components/primitives';
-import { useIsStoragePersistent } from '@/src/common/lib/polycentric-hooks';
-import { Routes } from '@/src/common/constants';
-import { Atoms, Spacing, useTheme, ZIndex } from '@/src/common/theme';
-import { useOnboardingLinks } from '@/src/features/onboarding/hooks/useOnboardingLinks';
 import { Image } from 'expo-image';
-import { usePathname } from 'expo-router';
 import { View } from 'react-native';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Routes } from '@/src/common/constants/routes';
+import { useIsStoragePersistent } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing, ZIndex } from '@/src/common/theme/tokens';
+import { useCurrentHref } from '@/src/features/onboarding/hooks/useCurrentHref';
+import { useOnboardingLinks } from '@/src/features/onboarding/hooks/useOnboardingLinks';
 import SCENE_SPLASH from '../../../common/assets/images/harbor-scene-splash.svg';
 
 export const PRIVATE_BROWSING_NOTICE =
@@ -20,7 +22,7 @@ type SignupWidgetProps = {
 export function SignupWidget({ onAction }: SignupWidgetProps = {}) {
   const { theme } = useTheme();
   const isStoragePersistent = useIsStoragePersistent();
-  const links = useOnboardingLinks(usePathname());
+  const links = useOnboardingLinks(useCurrentHref());
 
   return (
     <View
@@ -82,7 +84,7 @@ export function SignupBar({
 } = {}) {
   const { theme } = useTheme();
   const isStoragePersistent = useIsStoragePersistent();
-  const links = useOnboardingLinks(usePathname());
+  const links = useOnboardingLinks(useCurrentHref());
 
   return (
     <View
