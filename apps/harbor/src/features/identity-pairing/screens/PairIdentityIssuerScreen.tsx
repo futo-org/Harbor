@@ -333,20 +333,30 @@ function ApprovalSheet({
         {renderContent ? (
           <>
             <View style={[Atoms.items_center, Atoms.gap_md]}>
-              <Text variant="subtitle" style={{ textAlign: 'center' }}>
-                Do these emojis match your other device?
-              </Text>
-              <EmojiFingerprint publicKey={displayClaimer} />
-
-              <Text
-                variant="small"
-                color="muted"
-                monospace
-                style={{ textAlign: 'center' }}
-                selectable
+              <View
+                style={[
+                  Atoms.w_full,
+                  Atoms.items_center,
+                  Atoms.gap_md,
+                  Atoms.p_lg,
+                  Atoms.rounded_lg,
+                  theme.atoms.box.secondary.bg,
+                ]}
               >
-                {displayClaimer}
-              </Text>
+                <Text variant="subtitle" style={{ textAlign: 'center' }}>
+                  Do these emojis match your other device?
+                </Text>
+                <EmojiFingerprint publicKey={displayClaimer} />
+                <Text
+                  variant="small"
+                  color="muted"
+                  monospace
+                  style={{ textAlign: 'center' }}
+                  selectable
+                >
+                  {displayClaimer}
+                </Text>
+              </View>
             </View>
 
             <View
