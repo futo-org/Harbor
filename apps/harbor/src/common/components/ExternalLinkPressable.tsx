@@ -10,10 +10,6 @@ import { nativeShareUrl } from '@/src/common/util/nativeShareUrl';
 import { isAndroid, isWeb } from '@/src/common/util/platform';
 import { useActionMenuSheetStore } from './ActionMenu/ActionMenuSheet';
 
-// TODO: switch the remaining external links to ExternalLinkPressable:
-// - src/features/verifications/claims/ClaimViewScreen.tsx (URL field values, inline in Text)
-// - src/features/settings/SettingsScreen.tsx (Content policy row)
-// - src/features/profile/EditProfileScreen.tsx (alias setup guide link)
 /** Opens `url` in a new tab on web; on native, long press shows open/copy/share. */
 export function ExternalLinkPressable({
   url,
