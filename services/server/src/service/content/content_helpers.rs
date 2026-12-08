@@ -1,7 +1,8 @@
-use polycentric_common::models::validate::Validate;
+use polycentric_common::models::{
+    validate::Validate, video_codec::check_mp4_h264,
+};
 use tonic::Status;
 
-use crate::service::content::video_codec::check_mp4_h264;
 use crate::service::proto::{Blob, ContentDigest, UploadBlobRequest};
 
 /// Pull the blob, digest, and body out of an `UploadBlobRequest`,

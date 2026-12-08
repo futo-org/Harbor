@@ -182,9 +182,9 @@ function PostBody({ post }: { post: PostData }) {
           {preview}
         </Text>
       ) : null}
-      {post.media?.length > 0 ? (
+      {post.images?.length > 0 ? (
         <View style={Atoms.mt_xs}>
-          <ImageGrid media={post.media} onOpenImage={openImage} />
+          <ImageGrid images={post.images} onOpenImage={openImage} />
         </View>
       ) : null}
     </>

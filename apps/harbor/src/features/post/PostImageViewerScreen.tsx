@@ -32,7 +32,7 @@ export default function PostImageViewerScreen() {
 
   return (
     <ContentImageViewerScreen
-      media={post?.media}
+      images={post?.images}
       isLoading={isLoading}
       fallbackHref={Routes.tabs.post(identityId, keyFingerprint, sequence)}
     />

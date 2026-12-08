@@ -16,8 +16,9 @@ use polycentric::{PolycentricClient, PublishError};
 use polycentric_common::models::{
     collections,
     protos_v2::{
-        Content, ContentDigest, Event, EventBundle, EventKey, FieldKind, Image, Report,
-        ReportCategory, VerificationSchema, content::ContentBody,
+        Content, ContentDigest, Event, EventBundle, EventKey, FieldKind, Image, ImageSet, Media,
+        Report, ReportCategory, VerificationSchema, content::ContentBody,
+        media::Media as MediaVariant,
     },
 };
 use providers::{
@@ -200,11 +201,26 @@ fn content_text(content: &Content) -> Option<String> {
 
 /// The image variant lists carried by the content (images from a post's media, or a
 /// claim's images, or a profile's avatar and banner).
+///
+/// TODO: new function for collecting videos and animated images, to be fed into moderation
 fn image_sets(content: &Content) -> Vec<&[Image]> {
     match content.content_body.as_ref() {
-        Some(ContentBody::Post(post)) => post.media.iter().map(|m| &m.images[..]).collect(),
+        Some(ContentBody::Post(post)) => {
+            #[allow(deprecated)] // Continue to collect deprecated images field for moderation
+            post.images
+                .iter()
+                .chain(media_image_sets(&post.media))
+                .map(|image_set| &image_set.images[..])
+                .collect()
+        }
         Some(ContentBody::VerificationClaim(claim)) => {
-            claim.media.iter().map(|s| &s.images[..]).collect()
+            #[allow(deprecated)] // Continue to collect deprecated images field for moderation
+            claim
+                .images
+                .iter()
+                .chain(media_image_sets(&claim.media))
+                .map(|image_set| &image_set.images[..])
+                .collect()
         }
         Some(ContentBody::ProfileUpdate(profile)) => profile
             .avatar
@@ -214,6 +230,13 @@ fn image_sets(content: &Content) -> Vec<&[Image]> {
             .collect(),
         _ => Vec::new(),
     }
+}
+
+fn media_image_sets(media: &[Media]) -> impl Iterator<Item = &ImageSet> {
+    media.iter().filter_map(|m| match m.media.as_ref() {
+        Some(MediaVariant::ImageSet(image_set)) => Some(image_set),
+        _ => None,
+    })
 }
 
 /// Digest and claimed MIME type of one variant per distinct image in the

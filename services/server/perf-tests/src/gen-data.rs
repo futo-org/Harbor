@@ -290,7 +290,6 @@ async fn gen_post(mut client: Client, amount: usize, reply: GenReply) {
                         parent: last.clone(),
                     }),
                 },
-                media: Vec::new(),
                 quote: if let Some(last) = last.as_ref()
                     && rand::random()
                 {
@@ -298,11 +297,10 @@ async fn gen_post(mut client: Client, amount: usize, reply: GenReply) {
                 } else {
                     None
                 },
-                links: Vec::new(), // Vec<Link>,
                 labels: random_strings(
                     /* amount. */ 0, 10, /* label length*/ 3, 30,
                 ),
-                attributed_to: Vec::new(), // Vec<AttributedTo>,
+                ..Default::default()
             },
             current_timestamp(),
         );
@@ -330,12 +328,7 @@ async fn gen_delete(mut client: Client, amount: usize) {
         client.post(
             Post {
                 text: random_string(10, 1000),
-                reply: None,
-                media: Vec::new(),
-                quote: None,
-                links: Vec::new(),
-                labels: Vec::new(),
-                attributed_to: Vec::new(),
+                ..Default::default()
             },
             current_timestamp(),
         );

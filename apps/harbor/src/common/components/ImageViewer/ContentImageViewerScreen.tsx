@@ -11,11 +11,11 @@ import { parseImageIndex } from './parseImageIndex';
  * image, and arrows update it in place.
  */
 export function ContentImageViewerScreen({
-  media = [],
+  images = [],
   isLoading,
   fallbackHref,
 }: {
-  media?: v2.Media[];
+  images?: v2.ImageSet[];
   isLoading: boolean;
   /** The content's own page: where close lands on a cold load, and where
    *  loaded content without images redirects. */
@@ -29,7 +29,7 @@ export function ContentImageViewerScreen({
 
   // Cap to what the grid displays, so the URL can't reach an image the
   // page doesn't show (content from other clients may carry more).
-  const capped = media.slice(0, MAX_ATTACHMENTS);
+  const capped = images.slice(0, MAX_ATTACHMENTS);
 
   // Loaded but nothing to show (deleted content, no attachments)
   if (!isLoading && capped.length === 0)
@@ -37,7 +37,7 @@ export function ContentImageViewerScreen({
 
   return (
     <ImageViewerScreen
-      media={capped}
+      images={capped}
       initialIndex={parseImageIndex(index, capped.length)}
       fallbackHref={fallbackHref}
       onIndexChange={onIndexChange}

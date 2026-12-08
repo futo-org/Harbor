@@ -20,7 +20,7 @@ export function usePostHead(
         loaded.sequence,
       ),
       text: loaded.content,
-      media: loaded.media.map(toHeadImage).filter((image) => image !== null),
+      images: loaded.images.map(toHeadImage).filter((image) => image !== null),
       createdAt: loaded.createdAt,
     }),
   );

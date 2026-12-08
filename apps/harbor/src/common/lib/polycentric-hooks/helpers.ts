@@ -34,8 +34,8 @@ export type PostData = {
   /** App that authored the event, if reported. */
   application?: v2.Application;
 
-  /** Attached media, in author-provided order. */
-  media: v2.Media[];
+  /** Attached image sets, in author-provided order. */
+  images: v2.ImageSet[];
 
   /** Attached link previews (Open Graph metadata), in author-provided order. */
   links: v2.Link[];
@@ -266,7 +266,7 @@ export function decodePostBundle(bundle: v2.EventBundle): PostData | null {
       content: post.text,
       createdAt: Number(event.createdAt ?? 0),
       application: event.application,
-      media: post.media,
+      images: post.images,
       ...postLinks(post, event.application),
       reply,
       quoteId,

@@ -120,7 +120,7 @@ const EXISTING_CLAIM: DecodedClaim = {
   id: 'aabb',
   schemaName: 'Freeform',
   fields: [],
-  media: [],
+  images: [],
   identity: 'me',
   keyFingerprint: 'fp',
   sequence: 7n,

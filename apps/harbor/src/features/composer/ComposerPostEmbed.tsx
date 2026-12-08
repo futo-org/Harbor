@@ -18,8 +18,7 @@ export default function ComposerPostEmbed({
 }: ComposerPostEmbedProps) {
   const authorName = useUsername(post?.identity ?? null);
   const content = mentionsToPlainText(post?.content ?? '');
-  // TODO: change text to reference media in general rather than images
-  const contentPreview = content || (post?.media?.length ? 'Image' : '');
+  const contentPreview = content || (post?.images?.length ? 'Image' : '');
 
   const { theme } = useTheme();
   return (

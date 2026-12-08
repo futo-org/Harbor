@@ -214,8 +214,9 @@ export function useComposer({
           text,
           useComposerStore.getState().mentionRanges,
         ).trim(),
-        // TODO: use Media objects in post composer
-        media: imageSets.map(({ images }) => v2.Media.create({ images })),
+        // TODO: switch to `media` once media display is implemented
+        images: imageSets,
+        media: [],
         links: link ? [link] : [],
         // Tag posts authored in Harbor with the client label (Post.labels).
         labels: ['harbor'],

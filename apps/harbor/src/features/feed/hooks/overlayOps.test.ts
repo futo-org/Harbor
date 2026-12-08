@@ -34,7 +34,7 @@ function post(labels?: PostLabel[]): PostData {
     sequence: '5',
     content: 'hello',
     createdAt: 1,
-    media: [],
+    images: [],
     links: [],
     replyCount: 2,
     signedEvent: {} as v2.SignedEvent,

@@ -20,7 +20,7 @@ impl Content {
     }
 
     /// Gather all of the blobs referenced by this content.
-    #[allow(deprecated)] // Legacy posts still carry images at field 3.
+    #[allow(deprecated)] // We still want to collect the blobs in any legacy posts encoded with the image set field
     pub fn blobs(&self) -> Vec<&Blob> {
         let mut blobs = vec![];
 

@@ -12,16 +12,16 @@ import type { ImageViewerInput } from './resolveImageSources';
  * Shared shell for the image-viewer routes (post images, profile photo):
  * a transparentModal screen body that locks document scroll, renders the
  * viewer in a fixed full-viewport wrapper on web, and closes with
- * back-or-fallback semantics. Pass `media: []` while the route's data is
+ * back-or-fallback semantics. Pass `images: []` while the route's data is
  * still loading — the viewer renders just its backdrop until they arrive.
  */
 export function ImageViewerScreen({
-  media,
+  images,
   initialIndex = 0,
   fallbackHref,
   onIndexChange,
 }: {
-  media: ImageViewerInput[];
+  images: ImageViewerInput[];
   initialIndex?: number;
   /** Where close lands when the route was cold-loaded (refresh, shared
    *  link) instead of pushed by an in-app tap. */
@@ -45,7 +45,7 @@ export function ImageViewerScreen({
 
   const content = (
     <ImageViewer
-      media={media}
+      images={images}
       initialIndex={initialIndex}
       onClose={onClose}
       onIndexChange={onIndexChange}

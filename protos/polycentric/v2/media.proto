@@ -39,8 +39,8 @@ message VideoSet {
 
 message AnimatedImage {
     Image image = 1;
-    // We might transcode GIFs to video in order to reduce their size cost
-    optional Video transcoded = 2;
+    // To reduce size cost of GIFs in memory or over the network when requesting a blob, we transcode to video
+    Video transcoded = 2;
 }
 
 // Collection of different size variants of an animated image

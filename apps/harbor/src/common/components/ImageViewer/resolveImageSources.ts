@@ -2,7 +2,6 @@ import type { v2 } from '@polycentric/react-native-sdk';
 import { pickImageVariant } from '@/src/common/lib/polycentric-hooks/helpers';
 
 export type ImageViewerInput =
-  | v2.Media
   | v2.ImageSet
   | { uri: string; aspectRatio?: number };
 
@@ -20,14 +19,14 @@ export type ResolvedImageSource = {
 /**
  * Resolve the image source from an array of mixed inputs. `target` picks
  * the variant size (defaults to the full-screen viewer's). An image that
- * can't be resolved is `null`, not dropped, so indices match `media`.
+ * can't be resolved is `null`, not dropped, so indices match `images`.
  */
 export function resolveImageSources(
-  media: ImageViewerInput[],
+  images: ImageViewerInput[],
   blobUrls: (digest: BlobDigest) => string[],
   target: number = VIEWER_TARGET,
 ): (ResolvedImageSource | null)[] {
-  return media.map((image): ResolvedImageSource | null => {
+  return images.map((image): ResolvedImageSource | null => {
     if ('uri' in image) {
       return { uris: [image.uri], aspectRatio: image.aspectRatio };
     }

@@ -31,12 +31,12 @@ export default function useCreateClaim() {
     submit: async ({
       schema,
       values,
-      media = [],
+      images = [],
       alsoRequestFrom = [],
     }: {
       schema: v2.VerificationSchema;
       values: Record<string, string>;
-      media?: v2.Media[];
+      images?: v2.ImageSet[];
       // More identities to request verification from, e.g. an event's hosts.
       alsoRequestFrom?: string[];
     }): Promise<ClaimRef> => {
@@ -61,7 +61,9 @@ export default function useCreateClaim() {
             verificationClaim: {
               schema: serializeSchema(schema),
               fields,
-              media,
+              // TODO: switch to `media` once media display is implemented
+              images,
+              media: [],
             },
           },
         });

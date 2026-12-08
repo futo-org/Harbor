@@ -29,15 +29,15 @@ const GRID_GAP = 2;
  * Tapping a tile calls `onOpenImage` with its index.
  */
 export const ImageGrid = memo(function ImageGrid({
-  media,
+  images,
   onOpenImage,
 }: {
-  media: v2.Media[];
+  images: v2.ImageSet[];
   onOpenImage: (index: number) => void;
 }) {
   const { theme } = useTheme();
   const polycentric = usePolycentric();
-  const capped = useMemo(() => media.slice(0, MAX_ATTACHMENTS), [media]);
+  const capped = useMemo(() => images.slice(0, MAX_ATTACHMENTS), [images]);
   const sources = useMemo(
     () =>
       resolveImageSources(
