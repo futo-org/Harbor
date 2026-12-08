@@ -160,14 +160,14 @@ export class PolycentricActor {
     );
   }
 
-  /** Resolve, dismiss or reopen a report (`ModerationService.ResolveReport`). */
+  /** Set the status of every report on `target`. */
   async resolveReport(
     server: string,
-    reportId: bigint,
+    target: Proto.EventKey,
     status: Proto.ReportStatus,
   ): Promise<void> {
     const body = Proto.ResolveReportRequest.toBinary(
-      Proto.ResolveReportRequest.create({ reportId, status }),
+      Proto.ResolveReportRequest.create({ target, status }),
     );
     await this.client.core.resolveReport(
       server,
