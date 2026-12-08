@@ -4,11 +4,13 @@
 use tonic::Status;
 
 use crate::service::context::AuthContext;
-use crate::service::events::TargetEventKey;
 use crate::service::identity::rpc::common::require_moderator;
 use crate::service::identity::service::erase_event;
 use crate::service::moderation::repository;
-use crate::service::proto::{DeleteContentRequest, DeleteContentResponse};
+use crate::service::moderation::rpc::common::target_key;
+use crate::service::proto::{
+    DeleteContentRequest, DeleteContentResponse, ReportStatus,
+};
 
 pub async fn handle(
     mut ctx: AuthContext,
@@ -17,27 +19,16 @@ pub async fn handle(
     require_moderator(&mut ctx).await?;
     let moderator = &*ctx.auth;
 
-    let Some(target) = req.target else {
-        return Err(Status::invalid_argument("target is required"));
-    };
-    let Some(signed_by) = target.signed_by.as_ref() else {
-        return Err(Status::invalid_argument("target signer is required"));
-    };
-    let key = TargetEventKey {
-        collection: target.collection as i16,
-        identity: target.identity.clone(),
-        public_key_type: signed_by.key_type as i16,
-        public_key: signed_by.key.clone(),
-        sequence: target.sequence as i64,
-    };
+    let key = target_key(req.target.as_ref())?;
 
     let erased = erase_event(&mut ctx.db, &key).await.map_err(|e| {
         tracing::error!(error = %e, "delete_content erase error");
         Status::internal("internal server error")
     })?;
-    repository::Mutation::resolve_reports_on_target(
+    repository::Mutation::set_status_on_target(
         &mut ctx.db,
         &key,
+        ReportStatus::Resolved,
         moderator,
     )
     .await
@@ -48,7 +39,7 @@ pub async fn handle(
 
     tracing::info!(
         moderator = moderator,
-        target = ?target,
+        target = ?req.target,
         events = erased.events,
         content = erased.content,
         "content deleted"

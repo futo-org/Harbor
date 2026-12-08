@@ -27,6 +27,7 @@ export default function ReportsScreen() {
     truncated,
     deletePost,
     banAuthor,
+    label,
     setStatus: setReportStatus,
   } = useReports(status);
 
@@ -72,13 +73,15 @@ export default function ReportsScreen() {
                   report={report}
                   deletePost={deletePost}
                   banAuthor={banAuthor}
+                  label={label}
                   setStatus={setReportStatus}
                 />
               ))
             )}
             {truncated ? (
               <Text variant="small" color="muted" style={Atoms.p_lg}>
-                Showing the oldest {REPORTS_PER_SERVER} reports per server.
+                Showing the oldest {REPORTS_PER_SERVER} reported posts per
+                server.
               </Text>
             ) : null}
           </ScrollView>
