@@ -35,7 +35,7 @@ export type PostData = {
   application?: v2.Application;
 
   /** Attached image sets, in author-provided order. */
-  images: v2.ImageSet[];
+  media: v2.Media[];
 
   /** Attached link previews (Open Graph metadata), in author-provided order. */
   links: v2.Link[];

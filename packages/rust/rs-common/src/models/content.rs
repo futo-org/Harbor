@@ -59,10 +59,19 @@ impl Content {
         }
 
         for media in media {
-            blobs.extend(media.images.iter().filter_map(|image| image.blob.as_ref()));
-            if let Some(blob) = media.video.as_ref().and_then(|video| video.blob.as_ref()) {
-                blobs.push(blob);
-            }
+            blobs.extend(
+                media
+                    .images
+                    .iter()
+                    .filter_map(|image| image.blob.as_ref())
+                    .chain(media.videos.iter().filter_map(|video| video.blob.as_ref()))
+                    .chain(
+                        media
+                            .animated_images
+                            .iter()
+                            .filter_map(|animated_image| animated_image.blob.as_ref()),
+                    ),
+            );
         }
 
         blobs

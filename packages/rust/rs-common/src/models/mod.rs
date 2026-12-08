@@ -16,6 +16,7 @@ pub mod protos_v2 {
 
 pub mod traits;
 
+pub mod animated_image;
 pub mod application;
 pub mod attributed_to;
 pub mod attributed_to_reaction;
@@ -40,11 +41,11 @@ pub mod image;
 pub mod image_set;
 pub mod labels;
 pub mod link;
+pub mod media;
 pub mod moderation_label;
 pub mod moderation_tag;
 pub mod pointer;
 pub mod post;
-pub mod post_media;
 pub mod post_reply;
 pub mod profile_update;
 pub mod public_key;

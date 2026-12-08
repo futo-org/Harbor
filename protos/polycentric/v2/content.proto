@@ -42,7 +42,7 @@ message Post {
   string text = 1;
   optional PostReply reply = 2;
   // Attached images and/or videos.
-  repeated PostMedia media = 3;
+  repeated Media media = 3;
   optional EventKey quote = 4;
   // Link previews for URLs in the post text
   repeated Link links = 5;

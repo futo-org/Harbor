@@ -1,0 +1,80 @@
+use std::fmt;
+
+use crate::models::blob;
+use crate::models::protos_v2::AnimatedImage;
+use crate::models::validate::{self, IntConfig, IntError, Validate};
+
+impl Validate for AnimatedImage {
+    type Error = ValidationError;
+
+    fn validate_check<E, F>(&self, errors: &mut Vec<E>, map_err: F)
+    where
+        F: Fn(Self::Error) -> E,
+    {
+        let AnimatedImage {
+            blob,
+            width,
+            height,
+        } = self;
+        let width = *width as i64;
+        let height = *height as i64;
+
+        if let Some(blob) = blob {
+            blob.validate_check(errors, |err| map_err(ValidationError::Blob(err)));
+            if blob.mime_type != "video/mp4" {
+                errors.push(map_err(ValidationError::MimeTypeUnsupported));
+            }
+        } else {
+            errors.push(map_err(ValidationError::BlobMissing));
+        }
+
+        validate::int(
+            width,
+            errors,
+            |err| map_err(ValidationError::Width(err)),
+            IntConfig {
+                min: Some(0),
+                ..Default::default()
+            },
+        );
+
+        validate::int(
+            height,
+            errors,
+            |err| map_err(ValidationError::Height(err)),
+            IntConfig {
+                min: Some(0),
+                ..Default::default()
+            },
+        );
+    }
+}
+
+#[derive(Debug)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
+#[cfg_attr(feature = "uniffi", uniffi(name = "AnimatedImageValidationError"))]
+pub enum ValidationError {
+    Blob(blob::ValidationError),
+    BlobMissing,
+    MimeTypeUnsupported,
+    Width(IntError),
+    Height(IntError),
+}
+
+impl fmt::Display for ValidationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            ValidationError::Blob(err) => write!(f, "blob {err}"),
+            ValidationError::BlobMissing => write!(f, "blob is missing"),
+            ValidationError::MimeTypeUnsupported => {
+                write!(
+                    f,
+                    "blob mime type is unsupported, only video/mp4 is supported. Transcode animated \
+                    images to video before uploading."
+                )
+            }
+            ValidationError::Width(err) => write!(f, "width {err}"),
+            ValidationError::Height(err) => write!(f, "height {err}"),
+        }
+    }
+}

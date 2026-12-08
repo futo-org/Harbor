@@ -1,7 +1,7 @@
 use std::fmt;
 
 use crate::models::blob;
-use crate::models::protos_v2::{OriginalMediaType, Video};
+use crate::models::protos_v2::Video;
 use crate::models::validate::{self, IntConfig, IntError, Validate};
 
 impl Validate for Video {
@@ -14,8 +14,13 @@ impl Validate for Video {
         let Video {
             blob,
             duration_ms,
-            original_media_type,
+            width,
+            height,
         } = self;
+
+        let width = *width as i64;
+        let height = *height as i64;
+
         if let Some(blob) = blob {
             blob.validate_check(errors, |err| map_err(ValidationError::Blob(err)));
             if blob.mime_type != "video/mp4" {
@@ -24,6 +29,7 @@ impl Validate for Video {
         } else {
             errors.push(map_err(ValidationError::BlobMissing));
         }
+
         validate::int(
             *duration_ms,
             errors,
@@ -33,12 +39,26 @@ impl Validate for Video {
                 ..Default::default()
             },
         );
-        if !matches!(
-            OriginalMediaType::try_from(*original_media_type),
-            Ok(OriginalMediaType::AnimatedImage | OriginalMediaType::Video)
-        ) {
-            errors.push(map_err(ValidationError::OriginalMediaTypeInvalid));
-        }
+
+        validate::int(
+            width,
+            errors,
+            |err| map_err(ValidationError::Width(err)),
+            IntConfig {
+                min: Some(0),
+                ..Default::default()
+            },
+        );
+
+        validate::int(
+            height,
+            errors,
+            |err| map_err(ValidationError::Height(err)),
+            IntConfig {
+                min: Some(0),
+                ..Default::default()
+            },
+        );
     }
 }
 
@@ -50,7 +70,8 @@ pub enum ValidationError {
     BlobMissing,
     MimeTypeUnsupported,
     DurationMs(IntError),
-    OriginalMediaTypeInvalid,
+    Width(IntError),
+    Height(IntError),
 }
 
 impl fmt::Display for ValidationError {
@@ -65,9 +86,8 @@ impl fmt::Display for ValidationError {
                 )
             }
             ValidationError::DurationMs(err) => write!(f, "duration ms {err}"),
-            ValidationError::OriginalMediaTypeInvalid => {
-                write!(f, "original media type is invalid")
-            }
+            ValidationError::Width(err) => write!(f, "width {err}"),
+            ValidationError::Height(err) => write!(f, "height {err}"),
         }
     }
 }

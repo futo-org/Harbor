@@ -2,7 +2,7 @@ use std::fmt;
 
 use crate::models::protos_v2::Post;
 use crate::models::validate::{self, SliceConfig, SliceError, StringConfig, StringError, Validate};
-use crate::models::{attributed_to, event_key, link, post_media, post_reply};
+use crate::models::{attributed_to, event_key, link, media, post_reply};
 
 impl Validate for Post {
     type Error = ValidationError;
@@ -101,7 +101,7 @@ pub enum ValidationError {
     Media(SliceError),
     MediaItem {
         index: u32,
-        error: post_media::ValidationError,
+        error: media::ValidationError,
     },
     Quote(event_key::ValidationError),
     Links(SliceError),
