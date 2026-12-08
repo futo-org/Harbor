@@ -1,7 +1,7 @@
 use ::entity::{
     content, content_blob, content_block, content_delete, content_follow,
-    content_identity, content_image, content_label, content_post,
-    content_profile_update, content_reaction, content_report, content_repost,
+    content_identity, content_label, content_post, content_profile_update,
+    content_reaction, content_report, content_repost,
     content_verification_claim, content_verification_target,
     content_verification_verify,
 };
@@ -30,7 +30,7 @@ impl MigrationTrait for Migration {
                         .union(UnionType::All, Query::select().column(content_delete::Column::ContentId).from(content_delete::Entity).to_owned())
                         .union(UnionType::All, Query::select().column(content_follow::Column::ContentId).from(content_follow::Entity).to_owned())
                         .union(UnionType::All, Query::select().column(content_identity::Column::ContentId).from(content_identity::Entity).to_owned())
-                        .union(UnionType::All, Query::select().column(content_image::Column::ContentId).from(content_image::Entity).to_owned())
+                        .union(UnionType::All, Query::select().column("content_id").from("content_image").to_owned())
                         .union(UnionType::All, Query::select().column(content_label::Column::ContentId).from(content_label::Entity).to_owned())
                         .union(UnionType::All, Query::select().column(content_post::Column::ContentId).from(content_post::Entity).to_owned())
                         .union(UnionType::All, Query::select().column(content_profile_update::Column::ContentId).from(content_profile_update::Entity).to_owned())

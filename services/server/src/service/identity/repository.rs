@@ -903,7 +903,7 @@ const CACHE_EVENT_IDENTITY_COLUMNS: &[(&str, &str)] = &[
     // (hence it's included above).
 ];
 
-const CONTENT_CHILD_TABLES: [&str; 20] = [
+const CONTENT_CHILD_TABLES: [&str; 23] = [
     "content_attributed_to_reaction",
     "content_blob",
     "content_block",
@@ -913,7 +913,10 @@ const CONTENT_CHILD_TABLES: [&str; 20] = [
     "content_delete",
     "content_follow",
     "content_identity",
-    "content_image",
+    "content_media_animated_gif",
+    "content_media_image",
+    "content_media_video",
+    "content_media",
     "content_label",
     "content_post_attributed_url",
     "content_post",

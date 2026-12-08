@@ -468,7 +468,7 @@ async fn set_ban_status(identity: &str, banned: bool) {
     }
 }
 
-async fn prune_blob(mut blobs: Vec<Blob>) {
+pub(crate) async fn prune_blob(mut blobs: Vec<Blob>) {
     for _ in 0..=5 {
         if remove_deleted_blobs(&mut blobs).await {
             // Another prune call already removed the blob(s).

@@ -124,21 +124,35 @@ impl Mutation {
         // Digest for the blob object metadata
         let blob_bytes = blob.encode_to_vec();
         let blob_bytes_digest = Sha256::digest(&blob_bytes).to_vec();
+        let digest_type = ContentDigestType::Sha256 as i32;
 
         let content_id = Self::add_content(
             db,
             &blob_bytes,
             &ContentDigest {
-                r#type: ContentDigestType::Sha256 as i32,
-                value: blob_bytes_digest,
+                r#type: digest_type,
+                value: blob_bytes_digest.clone(),
             },
         )
         .await?;
 
-        let Some(content_id) = content_id else {
-            // Content with this digest already tracked — the blob child row
-            // would have been written then; nothing to do.
-            return Ok(false);
+        let content_id = match content_id {
+            Some(content_id) => content_id,
+            // Content already exists, but its blob row is removed if the blob
+            // was pruned, in which case it has to be stored again.
+            None => content::Entity::find()
+                .select_only()
+                .column(content::Column::Id)
+                .filter(content::Column::DigestType.eq(digest_type))
+                .filter(content::Column::DigestBytes.eq(blob_bytes_digest))
+                .into_tuple::<i64>()
+                .one(&mut *db)
+                .await?
+                .ok_or_else(|| {
+                    DbErr::RecordNotFound(
+                        "content of blob that failed to insert".to_owned(),
+                    )
+                })?,
         };
 
         let blob_insert =

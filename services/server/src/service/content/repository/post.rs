@@ -137,11 +137,7 @@ pub(super) fn add_query(
         with.cte(cte);
     }
 
-    if let Some(query) = Mutation::store_media(media, content_id)? {
-        let mut cte = CommonTableExpression::new();
-        cte.table_name("post_images").query(query);
-        with.cte(cte);
-    }
+    Mutation::store_media(with, media, content_id)?;
 
     Ok(query)
 }

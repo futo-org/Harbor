@@ -4,6 +4,9 @@ use crate::models::content_digest;
 use crate::models::protos_v2::Blob;
 use crate::models::validate::{self, IntConfig, IntError, StringConfig, StringError, Validate};
 
+/// Maximum size of a blob in bytes, 100 MB.
+pub const MAX_SIZE: i64 = 100 * 1024 * 1024;
+
 impl Validate for Blob {
     type Error = ValidationError;
 
@@ -36,7 +39,7 @@ impl Validate for Blob {
             |err| map_err(ValidationError::Size(err)),
             IntConfig {
                 min: Some(1),
-                max: Some(100 * 1024 * 1024), // 100 MB.
+                max: Some(MAX_SIZE),
                 ..Default::default()
             },
         )
