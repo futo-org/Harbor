@@ -875,6 +875,7 @@ mod tests {
             ],
             &[("handle", b"some-handle"), ("age", &42i64.to_le_bytes())],
             vec![],
+            vec![],
         );
 
         assert_eq!(
@@ -889,6 +890,7 @@ mod tests {
             vec![field_def("handle", FieldKind::String, "Handle")],
             &[],
             vec![],
+            vec![],
         );
 
         assert_eq!(
@@ -899,37 +901,45 @@ mod tests {
 
     #[test]
     fn claim_images_are_scanned() {
-        let blob = Blob {
+        let blob = |value: u8| Blob {
             digest: Some(ContentDigest {
                 r#type: 1,
-                value: vec![1, 2, 3],
+                value: vec![value],
             }),
             mime_type: "image/png".to_string(),
-            size: 3,
+            size: 1,
         };
+        let image_set = |blob: &Blob| ImageSet {
+            images: vec![Image {
+                blob: Some(blob.clone()),
+                width: 1,
+                height: 1,
+            }],
+        };
+        let legacy = blob(1);
+        let media = blob(2);
         let content = claim_content(
             vec![],
             &[],
+            vec![image_set(&legacy)],
             vec![Media {
-                images: vec![Image {
-                    blob: Some(blob.clone()),
-                    width: 1,
-                    height: 1,
-                }],
-                videos: vec![],
-                animated_images: vec![],
+                media: Some(MediaVariant::ImageSet(image_set(&media))),
             }],
         );
 
         assert_eq!(
             image_blobs(&content),
-            vec![(blob.digest.as_ref().unwrap(), "image/png")]
+            vec![
+                (legacy.digest.as_ref().unwrap(), "image/png"),
+                (media.digest.as_ref().unwrap(), "image/png"),
+            ]
         );
     }
 
     fn claim_content(
         fields: Vec<FieldDef>,
         values: &[(&str, &[u8])],
+        images: Vec<ImageSet>,
         media: Vec<Media>,
     ) -> Content {
         let schema = VerificationSchema {
@@ -937,6 +947,7 @@ mod tests {
             description: "Schema description".to_string(),
             fields,
         };
+        #[allow(deprecated)] // Legacy claims still carry images in the deprecated field
         let claim = VerificationClaim {
             schema: Some(SerializedVerificationSchema {
                 schema_bytes: schema.encode_to_vec(),
@@ -946,6 +957,7 @@ mod tests {
                 .iter()
                 .map(|(key, value)| (key.to_string(), value.to_vec()))
                 .collect(),
+            images,
             media,
         };
         Content {

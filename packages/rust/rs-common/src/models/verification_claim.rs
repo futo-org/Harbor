@@ -177,9 +177,9 @@ impl fmt::Display for ValidationError {
             ValidationError::FieldsMissing { key } => {
                 write!(f, "field required field '{key}' missing")
             }
-            ValidationError::ImageSet(err) => write!(f, "image set{err}"),
+            ValidationError::ImageSet(err) => write!(f, "image set {err}"),
             ValidationError::ImageSetItem { index, error } => {
-                write!(f, "media {index}-th {error}")
+                write!(f, "image set {index}-th {error}")
             }
             ValidationError::Media(err) => write!(f, "media {err}"),
             ValidationError::MediaItem { index, error } => {

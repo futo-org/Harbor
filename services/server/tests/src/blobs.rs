@@ -246,10 +246,8 @@ async fn post_with_one_image() {
     let mut client = TestClient::new().await;
     let post = Post {
         text: "Hello, World!".to_owned(),
-        media: vec![Media {
+        images: vec![ImageSet {
             images: vec![post_image],
-            videos: vec![],
-            animated_images: vec![],
         }],
         ..Default::default()
     };
@@ -271,16 +269,12 @@ async fn post_with_three_images() {
     let mut client = TestClient::new().await;
     let post = Post {
         text: "Hello, World!".to_owned(),
-        media: vec![
-            Media {
+        images: vec![
+            ImageSet {
                 images: vec![post_image0, post_image1],
-                videos: vec![],
-                animated_images: vec![],
             },
-            Media {
+            ImageSet {
                 images: vec![post_image2],
-                videos: vec![],
-                animated_images: vec![],
             },
         ],
         ..Default::default()
@@ -300,10 +294,8 @@ async fn verification_claim_with_one_image() {
 
     let mut client = TestClient::new().await;
     let mut claim = github_verification_claim("test");
-    claim.media = vec![Media {
+    claim.images = vec![ImageSet {
         images: vec![verification_image],
-        videos: vec![],
-        animated_images: vec![],
     }];
     client.verification_claim(claim, current_timestamp());
     client.submit_events().await;
@@ -322,16 +314,12 @@ async fn verification_claim_with_three_images() {
 
     let mut client = TestClient::new().await;
     let mut claim = github_verification_claim("test");
-    claim.media = vec![
-        Media {
+    claim.images = vec![
+        ImageSet {
             images: vec![verification_image0, verification_image1],
-            videos: vec![],
-            animated_images: vec![],
         },
-        Media {
+        ImageSet {
             images: vec![verification_image2],
-            videos: vec![],
-            animated_images: vec![],
         },
     ];
     client.verification_claim(claim, current_timestamp());

@@ -182,16 +182,15 @@ async fn verification_claim_images_are_requested_as_blobs() {
             digest: Some(content_digest(&schema_bytes)),
             schema_bytes,
         }),
-        fields: HashMap::new(),
-        media: vec![Media {
+        #[allow(deprecated)] // Declaring the deprecated images field until we add more support for media
+        images: vec![ImageSet {
             images: vec![Image {
                 blob: Some(blob.clone()),
                 width: 100,
                 height: 100,
             }],
-            videos: vec![],
-            animated_images: vec![],
         }],
+        ..Default::default()
     };
     client.verification_claim(claim, current_timestamp());
     let event_bundles = client.take_pending_events();
