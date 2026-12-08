@@ -46,6 +46,11 @@ impl Content {
                     }
                 }
                 VerificationClaim(claim) => {
+                    blobs.extend(
+                        claim.images.iter().flat_map(|set| {
+                            set.images.iter().filter_map(|image| image.blob.as_ref())
+                        }),
+                    );
                     for media in &claim.media {
                         media.collect_blobs(&mut blobs);
                     }
