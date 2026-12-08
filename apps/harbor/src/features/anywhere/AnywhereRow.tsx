@@ -1,6 +1,11 @@
 import type { Href } from 'expo-router';
 import { useMemo } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import {
+  type GestureResponderEvent,
+  Linking,
+  Pressable,
+  View,
+} from 'react-native';
 import { Image } from '@/src/common/components/Image/Image';
 import { Text } from '@/src/common/components/primitives/Text';
 import { Routes } from '@/src/common/constants/routes';
@@ -72,16 +77,14 @@ export function AnywhereRow({ link: known, postCount }: AnywhereFeedItem) {
       <Pressable
         // The Pressable keeps the click from the row and lets the browser
         // follow the link.
-        href={isWeb ? link.url : undefined}
-        hrefAttrs={isWeb ? { target: '_blank' } : undefined}
-        onPress={
-          isWeb
-            ? undefined
-            : (e) => {
+        {...(isWeb
+          ? { href: link.url, hrefAttrs: { target: '_blank' } }
+          : {
+              onPress: (e: GestureResponderEvent) => {
                 e.stopPropagation?.();
                 void Linking.openURL(link.url).catch(() => {});
-              }
-        }
+              },
+            })}
         style={({ pressed }) => [
           Atoms.rounded_md,
           Atoms.overflow_hidden,
