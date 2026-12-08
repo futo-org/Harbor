@@ -1,7 +1,7 @@
 {
   "name": "polycentric",
   "author": "FUTO",
-  "packageManager": "pnpm@12.24.0",
+  "packageManager": "pnpm@12.26.0",
   "scripts": {
     "dev": "turbo run dev --concurrency=20",
     "build": "turbo run build",
