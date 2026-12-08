@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::cmp::min;
 use std::mem::take;
 use std::sync::Once;
@@ -481,6 +482,18 @@ impl TestClient {
         self.follow(Follow { identity }, created_at)
     }
 
+    pub fn block(&mut self, block: Block, created_at: u64) -> Vec<u8> {
+        self.push_event_bundle(ContentBody::Block(block), created_at)
+    }
+
+    pub fn block_identity(
+        &mut self,
+        identity: String,
+        created_at: u64,
+    ) -> Vec<u8> {
+        self.block(Block { identity }, created_at)
+    }
+
     pub fn react(&mut self, reaction: Reaction, created_at: u64) -> Vec<u8> {
         self.push_event_bundle(ContentBody::Reaction(reaction), created_at)
     }
@@ -653,12 +666,7 @@ impl TestClient {
     }
 
     pub async fn delete_self(&self) {
-        let auth_token = self.create_auth_token();
-        let mut request = tonic::Request::new(DeleteIdentityRequest {});
-        request
-            .metadata_mut()
-            .insert("authorization", auth_token.try_into().unwrap());
-
+        let request = self.request_with_auth(DeleteIdentityRequest {});
         identity_service()
             .await
             .delete_identity(request)
@@ -839,8 +847,19 @@ impl TestClient {
         }
     }
 
+    /// Also see [`TestClient::request_with_auth`].
     pub fn create_auth_token(&self) -> String {
         auth_token(&self.identity, &self.key)
+    }
+
+    /// Wrap `request` with authorisation of the client.
+    pub fn request_with_auth<T>(&self, request: T) -> tonic::Request<T> {
+        let auth_token = self.create_auth_token();
+        let mut request = tonic::Request::new(request);
+        request
+            .metadata_mut()
+            .insert("authorization", auth_token.try_into().unwrap());
+        request
     }
 
     pub fn signing_key(&self) -> &SigningKey {
@@ -942,7 +961,8 @@ pub struct ExpectEvent<'a> {
 #[derive(Debug)]
 pub enum ExpectEventKind<'a> {
     Post {
-        text: &'a str,
+        text: Cow<'a, str>,
+        quote: Option<EventKey>,
         // TODO: add other fields as needed.
     },
     Repost {
@@ -978,8 +998,12 @@ pub fn expect_events(got: &[EventBundle], expected: &[ExpectEvent<'_>]) {
         let content = content.content_body.as_ref().unwrap();
 
         match (content, &expected.kind) {
-            (ContentBody::Post(post), ExpectEventKind::Post { text }) => {
+            (
+                ContentBody::Post(post),
+                ExpectEventKind::Post { text, quote },
+            ) => {
                 assert_eq!(post.text, *text);
+                assert_eq!(post.quote.as_ref(), quote.as_ref());
             }
             (ContentBody::Repost(repost), ExpectEventKind::Repost { post }) => {
                 let got = repost.post.as_ref().expect("repost is missing key");

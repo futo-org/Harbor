@@ -1196,7 +1196,8 @@ async fn validation_event_key_sequence_duplicate() {
         &[ExpectEvent {
             key: post_key,
             kind: ExpectEventKind::Post {
-                text: ORIGINAL_TEXT,
+                text: ORIGINAL_TEXT.into(),
+                quote: None,
             },
         }],
     );
