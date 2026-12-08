@@ -33,7 +33,8 @@ class ContentManager(
             }
             content.post?.media?.forEach { media ->
                 media.images.forEach { img -> img.blob?.let { out.add(it) } }
-                media.video?.blob?.let { out.add(it) }
+                media.videos.forEach { video -> video.blob?.let { out.add(it) } }
+                media.animated_images.forEach { image -> image.blob?.let { out.add(it) } }
             }
             content.profile_update?.let {
                 pushSet(it.avatar)

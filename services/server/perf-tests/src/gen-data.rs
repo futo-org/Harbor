@@ -290,7 +290,7 @@ async fn gen_post(mut client: Client, amount: usize, reply: GenReply) {
                         parent: last.clone(),
                     }),
                 },
-                media: Vec::new(), // Vec<PostMedia>,
+                media: Vec::new(),
                 quote: if let Some(last) = last.as_ref()
                     && rand::random()
                 {

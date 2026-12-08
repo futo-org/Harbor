@@ -246,9 +246,10 @@ async fn post_with_one_image() {
     let mut client = TestClient::new().await;
     let post = Post {
         text: "Hello, World!".to_owned(),
-        media: vec![PostMedia {
+        media: vec![Media {
             images: vec![post_image],
-            video: None,
+            videos: vec![],
+            animated_images: vec![],
         }],
         ..Default::default()
     };
@@ -271,13 +272,15 @@ async fn post_with_three_images() {
     let post = Post {
         text: "Hello, World!".to_owned(),
         media: vec![
-            PostMedia {
+            Media {
                 images: vec![post_image0, post_image1],
-                video: None,
+                videos: vec![],
+                animated_images: vec![],
             },
-            PostMedia {
+            Media {
                 images: vec![post_image2],
-                video: None,
+                videos: vec![],
+                animated_images: vec![],
             },
         ],
         ..Default::default()
@@ -297,9 +300,10 @@ async fn verification_claim_with_one_image() {
 
     let mut client = TestClient::new().await;
     let mut claim = github_verification_claim("test");
-    claim.media = vec![PostMedia {
+    claim.media = vec![Media {
         images: vec![verification_image],
-        video: None,
+        videos: vec![],
+        animated_images: vec![],
     }];
     client.verification_claim(claim, current_timestamp());
     client.submit_events().await;
@@ -319,13 +323,15 @@ async fn verification_claim_with_three_images() {
     let mut client = TestClient::new().await;
     let mut claim = github_verification_claim("test");
     claim.media = vec![
-        PostMedia {
+        Media {
             images: vec![verification_image0, verification_image1],
-            video: None,
+            videos: vec![],
+            animated_images: vec![],
         },
-        PostMedia {
+        Media {
             images: vec![verification_image2],
-            video: None,
+            videos: vec![],
+            animated_images: vec![],
         },
     ];
     client.verification_claim(claim, current_timestamp());

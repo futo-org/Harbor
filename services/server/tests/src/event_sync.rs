@@ -2206,9 +2206,10 @@ async fn validation_content_content_body_post_imageset_too_many() {
                 let mut i = Vec::new();
                 i.resize(
                     5,
-                    PostMedia {
+                    Media {
                         images: Vec::new(),
-                        video: None,
+                        videos: vec![],
+                        animated_images: vec![],
                     },
                 );
                 i
@@ -2241,7 +2242,7 @@ async fn validation_content_content_body_post_imageset_images_too_many() {
         Post {
             text: "Hello, World!".to_owned(),
             reply: None,
-            media: vec![PostMedia {
+            media: vec![Media {
                 images: {
                     let mut i = Vec::new();
                     i.resize(
@@ -2261,7 +2262,8 @@ async fn validation_content_content_body_post_imageset_images_too_many() {
                     );
                     i
                 },
-                video: None,
+                videos: vec![],
+                animated_images: vec![],
             }],
             quote: None,
             links: Vec::new(),
@@ -2292,7 +2294,7 @@ async fn validation_content_content_body_post_imageset_images_blob_digest_invali
         Post {
             text: "Hello, World!".to_owned(),
             reply: None,
-            media: vec![PostMedia {
+            media: vec![Media {
                 images: vec![Image {
                     blob: Some(Blob {
                         digest: Some(ContentDigest {
@@ -2305,7 +2307,8 @@ async fn validation_content_content_body_post_imageset_images_blob_digest_invali
                     width: 1,
                     height: 1,
                 }],
-                video: None,
+                videos: vec![],
+                animated_images: vec![],
             }],
             quote: None,
             links: Vec::new(),
@@ -2336,7 +2339,7 @@ async fn validation_content_content_body_post_imageset_images_blob_digest_missin
         Post {
             text: "Hello, World!".to_owned(),
             reply: None,
-            media: vec![PostMedia {
+            media: vec![Media {
                 images: vec![Image {
                     blob: Some(Blob {
                         digest: None,
@@ -2346,7 +2349,8 @@ async fn validation_content_content_body_post_imageset_images_blob_digest_missin
                     width: 1,
                     height: 1,
                 }],
-                video: None,
+                videos: vec![],
+                animated_images: vec![],
             }],
             quote: None,
             links: Vec::new(),
@@ -2377,7 +2381,7 @@ async fn validation_content_content_body_post_imageset_images_blob_mime_type_too
         Post {
             text: "Hello, World!".to_owned(),
             reply: None,
-            media: vec![PostMedia {
+            media: vec![Media {
                 images: vec![Image {
                     blob: Some(Blob {
                         digest: Some(ContentDigest {
@@ -2390,7 +2394,8 @@ async fn validation_content_content_body_post_imageset_images_blob_mime_type_too
                     width: 1,
                     height: 1,
                 }],
-                video: None,
+                videos: vec![],
+                animated_images: vec![],
             }],
             quote: None,
             links: Vec::new(),
@@ -2421,7 +2426,7 @@ async fn validation_content_content_body_post_imageset_images_blob_size_too_larg
         Post {
             text: "Hello, World!".to_owned(),
             reply: None,
-            media: vec![PostMedia {
+            media: vec![Media {
                 images: vec![Image {
                     blob: Some(Blob {
                         digest: Some(ContentDigest {
@@ -2434,7 +2439,8 @@ async fn validation_content_content_body_post_imageset_images_blob_size_too_larg
                     width: 1,
                     height: 1,
                 }],
-                video: None,
+                videos: vec![],
+                animated_images: vec![],
             }],
             quote: None,
             links: Vec::new(),
@@ -2464,13 +2470,14 @@ async fn validation_content_content_body_post_imageset_images_blob_missing() {
         Post {
             text: "Hello, World!".to_owned(),
             reply: None,
-            media: vec![PostMedia {
+            media: vec![Media {
                 images: vec![Image {
                     blob: None,
                     width: 1,
                     height: 1,
                 }],
-                video: None,
+                videos: vec![],
+                animated_images: vec![],
             }],
             quote: None,
             links: Vec::new(),
@@ -7499,9 +7506,10 @@ async fn validation_content_content_body_verification_claim_imageset_too_many()
                 let mut i = Vec::new();
                 i.resize(
                     5,
-                    PostMedia {
+                    Media {
                         images: Vec::new(),
-                        video: None,
+                        videos: vec![],
+                        animated_images: vec![],
                     },
                 );
                 i
@@ -7554,7 +7562,7 @@ async fn validation_content_content_body_verification_claim_imageset_images_too_
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            media: vec![PostMedia {
+            media: vec![Media {
                 images: {
                     let mut i = Vec::new();
                     i.resize(
@@ -7574,7 +7582,8 @@ async fn validation_content_content_body_verification_claim_imageset_images_too_
                     );
                     i
                 },
-                video: None,
+                videos: vec![],
+                animated_images: vec![],
             }],
         })),
     };

@@ -85,14 +85,11 @@ function renderHook(): { current: HookResult } {
   return result;
 }
 
-async function submit(
-  values: Record<string, string>,
-  images: v2.ImageSet[] = [],
-) {
+async function submit(values: Record<string, string>, media: v2.Media[] = []) {
   const hook = renderHook();
   let ref: ClaimRef | undefined;
   await act(async () => {
-    ref = await hook.current.submit({ schema: SCHEMA, values, images });
+    ref = await hook.current.submit({ schema: SCHEMA, values, media });
   });
   return ref;
 }
@@ -147,20 +144,20 @@ describe('useCreateClaim', () => {
     ]);
   });
 
-  it('puts the images on the claim', async () => {
+  it('puts the media on the claim', async () => {
     const { v2 } = jest.requireMock('@polycentric/react-native-sdk');
-    const images = [
-      v2.ImageSet.create({
+    const media = [
+      v2.Media.create({
         images: [v2.Image.create({ width: 512, height: 384 })],
       }),
     ];
-    await submit({ job_title: 'Developer' }, images);
+    await submit({ job_title: 'Developer' }, media);
 
     const content = createdContent(0);
     if (content.contentBody.oneofKind !== 'verificationClaim') {
       throw new Error('expected a verificationClaim');
     }
-    expect(content.contentBody.verificationClaim.media).toEqual(images);
+    expect(content.contentBody.verificationClaim.media).toEqual(media);
   });
 
   it('also publishes a target when requesting from an identity', async () => {

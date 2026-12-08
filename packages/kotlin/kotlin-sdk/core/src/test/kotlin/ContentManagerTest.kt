@@ -15,14 +15,15 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import polycentric.v2.AnimatedImage
 import polycentric.v2.Blob
 import polycentric.v2.Content
 import polycentric.v2.ContentDigest
 import polycentric.v2.ContentDigestType
 import polycentric.v2.Image
 import polycentric.v2.ImageSet
+import polycentric.v2.Media
 import polycentric.v2.Post
-import polycentric.v2.PostMedia
 import polycentric.v2.ProfileUpdate
 import polycentric.v2.Video
 
@@ -35,10 +36,13 @@ class ContentManagerTest {
     private val identityA = makeIdentity(listOf(signerA), listOf(makeSigner(2)))
 
     @Test
-    fun `collectBlobs gathers post images and profile avatar banner`() {
+    fun `collectBlobs gathers post media and profile avatar banner`() {
         val blob1 = makeBlob(byteArrayOf(1))
         val blob2 = makeBlob(byteArrayOf(2))
         val blob3 = makeBlob(byteArrayOf(3))
+        val blob4 = makeBlob(byteArrayOf(4))
+        val blob5 = makeBlob(byteArrayOf(5))
+        val blob6 = makeBlob(byteArrayOf(6))
 
         val post =
             Content(
@@ -47,15 +51,19 @@ class ContentManagerTest {
                         text = "with images",
                         media =
                             listOf(
-                                PostMedia(images = listOf(Image(blob = blob1), Image())), // image without blob
-                                PostMedia(
+                                Media(images = listOf(Image(blob = blob1), Image())), // Intentionally missing blob
+                                Media(
                                     images = listOf(Image(blob = blob2)),
-                                    video = Video(blob = blob3),
+                                    videos = listOf(Video(blob = blob3), Video(), Video(blob = blob4)),
+                                ),
+                                Media(
+                                    animated_images =
+                                        listOf(AnimatedImage(blob = blob5), AnimatedImage(), AnimatedImage(blob = blob6)),
                                 ),
                             ),
                     ),
             )
-        assertEquals(listOf(blob1, blob2, blob3), ContentManager.collectBlobs(post))
+        assertEquals(listOf(blob1, blob2, blob3, blob4, blob5, blob6), ContentManager.collectBlobs(post))
 
         val profile =
             Content(

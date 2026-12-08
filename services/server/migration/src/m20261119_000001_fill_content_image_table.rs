@@ -1,6 +1,6 @@
 use polycentric_common::models::protos_v2::content::ContentBody;
 use polycentric_common::models::protos_v2::{
-    Blob, Content, ContentDigest, Image, ImageSet, PostMedia,
+    Blob, Content, ContentDigest, Image, ImageSet, Media,
 };
 use prost::Message;
 use sea_orm_migration::prelude::*;
@@ -59,7 +59,7 @@ impl MigrationTrait for Migration {
                         ContentBody::Post(post) => post
                             .media
                             .into_iter()
-                            .map(|PostMedia { images, .. }| ImageSet { images })
+                            .map(|Media { images, .. }| ImageSet { images })
                             .collect(),
                         ContentBody::ProfileUpdate(update) => {
                             match (update.avatar, update.banner) {
@@ -72,7 +72,7 @@ impl MigrationTrait for Migration {
                         ContentBody::VerificationClaim(claim) => claim
                             .media
                             .into_iter()
-                            .map(|PostMedia { images, .. }| ImageSet { images })
+                            .map(|Media { images, .. }| ImageSet { images })
                             .collect(),
                         _ => continue,
                     };

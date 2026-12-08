@@ -54,19 +54,26 @@ export class ContentManager {
    */
   static collectBlobs(content: Proto.Content): Proto.Blob[] {
     const out: Proto.Blob[] = [];
-    const pushSet = (set?: Proto.ImageSet) => {
-      if (!set) return;
-      for (const img of set.images) {
-        if (img.blob) out.push(img.blob);
-      }
-    };
     const body = content.contentBody;
     if (body.oneofKind === 'post') {
       for (const media of body.post.media) {
-        pushSet(media);
-        if (media.video?.blob) out.push(media.video.blob);
+        for (const image of media.images) {
+          if (image.blob) out.push(image.blob);
+        }
+        for (const video of media.videos) {
+          if (video.blob) out.push(video.blob);
+        }
+        for (const image of media.animatedImages) {
+          if (image.blob) out.push(image.blob);
+        }
       }
     } else if (body.oneofKind === 'profileUpdate') {
+      const pushSet = (set?: Proto.ImageSet) => {
+        if (!set) return;
+        for (const img of set.images) {
+          if (img.blob) out.push(img.blob);
+        }
+      };
       pushSet(body.profileUpdate.avatar);
       pushSet(body.profileUpdate.banner);
     }

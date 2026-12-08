@@ -8,7 +8,7 @@ use entity::{
     blob_index, content, content_blob, content_delete, content_image, event,
 };
 use polycentric_common::models::protos_v2::{
-    Blob, ContentDigest, Image, ImageSet, PostMedia,
+    Blob, ContentDigest, Image, ImageSet, Media,
 };
 use sea_orm::entity::prelude::DateTimeWithTimeZone;
 use sea_orm::sea_query::extension::postgres::PgExpr;
@@ -139,15 +139,14 @@ impl Mutation {
     }
 
     /// Subquery to store the images of media attachments into the
-    /// `content_image` table. For a video these are its thumbnails.
+    /// `content_image` table.
     fn store_media(
-        media: impl IntoIterator<Item = PostMedia>,
+        media: impl IntoIterator<Item = Media>,
         content_id: (DynIden, DynIden),
     ) -> Result<Option<InsertStatement>, DbErr> {
-        // TODO: store videos
         let images = media
             .into_iter()
-            .map(|PostMedia { images, video: _ }| ImageSet { images })
+            .map(|Media { images, .. }| ImageSet { images })
             .collect();
         Self::store_image_sets(images, content_id)
     }

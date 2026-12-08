@@ -183,13 +183,14 @@ async fn verification_claim_images_are_requested_as_blobs() {
             schema_bytes,
         }),
         fields: HashMap::new(),
-        media: vec![PostMedia {
+        media: vec![Media {
             images: vec![Image {
                 blob: Some(blob.clone()),
                 width: 100,
                 height: 100,
             }],
-            video: None,
+            videos: vec![],
+            animated_images: vec![],
         }],
     };
     client.verification_claim(claim, current_timestamp());

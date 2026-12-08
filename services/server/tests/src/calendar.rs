@@ -509,13 +509,14 @@ async fn calendar_event_cover_is_requested_as_blob() {
         location: None,
         labels: Vec::new(),
         all_day: false,
-        media: Some(PostMedia {
+        media: Some(Media {
             images: vec![Image {
                 blob: Some(blob.clone()),
                 width: 100,
                 height: 100,
             }],
-            video: None,
+            videos: vec![],
+            animated_images: vec![],
         }),
         timezone: None,
         hosts: Vec::new(),

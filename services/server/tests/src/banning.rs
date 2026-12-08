@@ -163,9 +163,10 @@ async fn banning_removes_posts_with_images() {
     let mut banned_client = TestClient::new().await;
     let post = Post {
         text: "Hello, World!".to_owned(),
-        media: vec![PostMedia {
+        media: vec![Media {
             images: vec![banned_post_image],
-            video: None,
+            videos: vec![],
+            animated_images: vec![],
         }],
         ..Default::default()
     };
@@ -187,9 +188,10 @@ async fn banning_removes_verification_claims_with_images() {
 
     let mut banned_client = TestClient::new().await;
     let mut claim = github_verification_claim("test");
-    claim.media = vec![PostMedia {
+    claim.media = vec![Media {
         images: vec![banned_verification_image],
-        video: None,
+        videos: vec![],
+        animated_images: vec![],
     }];
     banned_client.verification_claim(claim, current_timestamp());
     banned_client.submit_events().await;

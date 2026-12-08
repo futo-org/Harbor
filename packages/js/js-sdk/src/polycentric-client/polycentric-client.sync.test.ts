@@ -23,6 +23,7 @@ import type {
 } from '../platform-interfaces/event-repository';
 import * as Proto from '../proto/v2';
 import { bytesToHex, toDigestKey } from '../utils/hex';
+import { ContentManager } from './content-manager';
 import type { PolycentricActor } from './polycentric-actor';
 import { PolycentricClient } from './polycentric-client';
 
@@ -118,11 +119,11 @@ function makeBlob(bytes: Uint8Array, mimeType = 'image/png'): Proto.Blob {
   });
 }
 
-/** A post Content, optionally referencing blobs via a single PostMedia. */
+/** A post Content, optionally referencing blobs via a single Media. */
 function makeContent(text: string, blobs: Proto.Blob[] = []): Proto.Content {
   const media =
     blobs.length > 0
-      ? [Proto.PostMedia.create({ images: blobs.map((blob) => ({ blob })) })]
+      ? [Proto.Media.create({ images: blobs.map((blob) => ({ blob })) })]
       : [];
   return Proto.Content.create({
     contentBody: {
@@ -1008,6 +1009,45 @@ describe('PolycentricClient sync', () => {
   });
 
   describe('blobs', () => {
+    it('collects all media blobs, skips missing blobs', () => {
+      const thumbnail = makeBlob(new Uint8Array([1]));
+      const videoA = makeBlob(new Uint8Array([2]), 'video/mp4');
+      const videoB = makeBlob(new Uint8Array([3]), 'video/mp4');
+      const fallback = makeBlob(new Uint8Array([4]));
+      const animationA = makeBlob(new Uint8Array([5]), 'video/mp4');
+      const animationB = makeBlob(new Uint8Array([6]), 'video/mp4');
+      const content = Proto.Content.create({
+        contentBody: {
+          oneofKind: 'post',
+          post: Proto.Post.create({
+            media: [
+              Proto.Media.create({
+                images: [{ blob: thumbnail }],
+                videos: [{ blob: videoA }, {}, { blob: videoB }],
+              }),
+              Proto.Media.create({
+                images: [{ blob: fallback }],
+                animatedImages: [
+                  { blob: animationA },
+                  {},
+                  { blob: animationB },
+                ],
+              }),
+            ],
+          }),
+        },
+      });
+
+      expect(ContentManager.collectBlobs(content)).toEqual([
+        thumbnail,
+        videoA,
+        videoB,
+        fallback,
+        animationA,
+        animationB,
+      ]);
+    });
+
     it('full pull fetches missing referenced blobs, skipping ones already present', async () => {
       const presentBytes = new Uint8Array([1, 1, 1, 1]);
       const missingBytes = new Uint8Array([2, 2, 2, 2]);

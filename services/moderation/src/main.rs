@@ -837,7 +837,7 @@ async fn report_csam(ctx: &Context, key: &Option<EventKey>) {
 #[cfg(test)]
 mod tests {
     use polycentric_common::models::protos_v2::{
-        Blob, FieldDef, Image, PostMedia, SerializedVerificationSchema, VerificationClaim,
+        Blob, FieldDef, Image, Media, SerializedVerificationSchema, VerificationClaim,
     };
 
     use super::*;
@@ -886,13 +886,14 @@ mod tests {
         let content = claim_content(
             vec![],
             &[],
-            vec![PostMedia {
+            vec![Media {
                 images: vec![Image {
                     blob: Some(blob.clone()),
                     width: 1,
                     height: 1,
                 }],
-                video: None,
+                videos: vec![],
+                animated_images: vec![],
             }],
         );
 
@@ -905,7 +906,7 @@ mod tests {
     fn claim_content(
         fields: Vec<FieldDef>,
         values: &[(&str, &[u8])],
-        media: Vec<PostMedia>,
+        media: Vec<Media>,
     ) -> Content {
         let schema = VerificationSchema {
             name: "Schema name".to_string(),
