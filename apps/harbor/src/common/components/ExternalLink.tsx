@@ -4,6 +4,12 @@ import { nativeShareUrl } from '@/src/common/util/nativeShareUrl';
 import { isWeb } from '@/src/common/util/platform';
 import { useActionMenuSheetStore } from './ActionMenu/ActionMenuSheet';
 
+// TODO: switch the remaining external links to ExternalLink:
+// - src/features/anywhere/AnywhereRow.tsx (thumbnail)
+// - src/features/post/PostText.tsx (link segments, inline in Text)
+// - src/features/verifications/claims/ClaimViewScreen.tsx (URL field values, inline in Text)
+// - src/features/settings/SettingsScreen.tsx (Content policy row)
+// - src/features/profile/EditProfileScreen.tsx (alias setup guide link)
 /** Opens `url` in a new tab on web; on native, long press shows open/copy/share. */
 export function ExternalLink({
   url,
