@@ -1,6 +1,11 @@
 import type { v2 } from '@polycentric/react-native-sdk';
 import { memo, useMemo } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import {
+  type GestureResponderEvent,
+  Linking,
+  Pressable,
+  View,
+} from 'react-native';
 import { Image } from '@/src/common/components/Image/Image';
 import { Text } from '@/src/common/components/primitives/Text';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
@@ -89,16 +94,14 @@ export const LinkPreviewCard = memo(function LinkPreviewCard({
     <Pressable
       // The Pressable keeps the click from the post card and lets the browser
       // follow the link.
-      href={isWeb ? link.url : undefined}
-      hrefAttrs={isWeb ? { target: '_blank' } : undefined}
-      onPress={
-        isWeb
-          ? undefined
-          : (e) => {
+      {...(isWeb
+        ? { href: link.url, hrefAttrs: { target: '_blank' } }
+        : {
+            onPress: (e: GestureResponderEvent) => {
               e.stopPropagation?.();
               void Linking.openURL(link.url).catch(() => {});
-            }
-      }
+            },
+          })}
       style={({ pressed }) => [
         Atoms.rounded_md,
         Atoms.mt_md,
