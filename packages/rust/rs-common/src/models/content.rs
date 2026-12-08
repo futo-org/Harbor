@@ -44,7 +44,7 @@ impl Content {
                     media.extend(&claim.media);
                 }
                 CalendarEvent(event) => {
-                    image_sets.extend(&event.image_set);
+                    image_sets.extend(&event.image);
                 }
                 _ => {}
             }

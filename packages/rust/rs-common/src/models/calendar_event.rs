@@ -25,7 +25,7 @@ impl Validate for CalendarEvent {
             location,
             labels,
             all_day: _,
-            image_set,
+            image,
             timezone,
             hosts,
         } = self;
@@ -103,8 +103,8 @@ impl Validate for CalendarEvent {
                 )
             },
         );
-        if let Some(image_set) = image_set {
-            image_set.validate_check(errors, |err| map_err(ValidationError::ImageSet(err)));
+        if let Some(image) = image {
+            image.validate_check(errors, |err| map_err(ValidationError::Image(err)));
         }
         validate::slice2(
             hosts,
@@ -195,7 +195,7 @@ pub enum ValidationError {
     LocationUrl(StringError),
     Labels(SliceError),
     LabelsItem { index: u32, error: StringError },
-    ImageSet(image_set::ValidationError),
+    Image(image_set::ValidationError),
     Timezone(StringError),
     Hosts(SliceError),
     HostsItem { index: u32, error: StringError },
@@ -216,7 +216,7 @@ impl fmt::Display for ValidationError {
             ValidationError::LocationUrl(err) => write!(f, "location url {err}"),
             ValidationError::Labels(err) => write!(f, "labels {err}"),
             ValidationError::LabelsItem { index, error } => write!(f, "labels {index}-th {error}"),
-            ValidationError::ImageSet(err) => write!(f, "image set {err}"),
+            ValidationError::Image(err) => write!(f, "image {err}"),
             ValidationError::Timezone(err) => write!(f, "timezone {err}"),
             ValidationError::Hosts(err) => write!(f, "hosts {err}"),
             ValidationError::HostsItem { index, error } => write!(f, "hosts {index}-th {error}"),

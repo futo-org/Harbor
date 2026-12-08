@@ -68,7 +68,7 @@ export function decodeCalendarEventBundle(
     allDay: content.allDay,
     timezone: content.timezone,
     location: content.location,
-    image: content.imageSet,
+    image: content.image,
     // Older builds don't have hosts
     hosts: content.hosts ?? [],
   };

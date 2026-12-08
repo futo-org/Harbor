@@ -52,7 +52,7 @@ async function loadCalendarEventHead(
     allDay: calendarEvent.allDay,
     timezone: calendarEvent.timezone,
     location: calendarEvent.location,
-    image: calendarEvent.imageSet,
+    image: calendarEvent.image,
   });
 }
 

@@ -24,7 +24,7 @@ pub(super) fn add_query(
         location,
         labels,
         all_day,
-        image_set,
+        image,
         timezone,
         mut hosts,
     } = event;
@@ -120,17 +120,15 @@ pub(super) fn add_query(
     }
 
     // Stops the cover photo blobs being pruned
-    if let Some(image_set) = image_set {
-        let result = Mutation::store_image_sets(vec![image_set], content_id)
-            .map_err(|error| {
-                tracing::error!(%error, "failed to create query to store calendar event media");
-                Status::internal("internal server error")
-            })?;
-        if let Some(query) = result {
-            let mut cte = CommonTableExpression::new();
-            cte.table_name("calendar_event_images").query(query);
-            with.cte(cte);
-        }
+    let result = Mutation::store_image_sets(image.into_iter().collect(), content_id)
+        .map_err(|error| {
+            tracing::error!(%error, "failed to create query to store calendar event image");
+            Status::internal("internal server error")
+        })?;
+    if let Some(query) = result {
+        let mut cte = CommonTableExpression::new();
+        cte.table_name("calendar_event_images").query(query);
+        with.cte(cte);
     }
 
     Ok(query)

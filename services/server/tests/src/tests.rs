@@ -632,7 +632,7 @@ impl TestClient {
             location: None,
             labels: Vec::new(),
             all_day: false,
-            media: None,
+            image: None,
             timezone: None,
             hosts: Vec::new(),
         };
