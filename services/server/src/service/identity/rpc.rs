@@ -97,12 +97,9 @@ pub fn build_identity_service(
 mod tests {
     use chrono::Utc;
     use entity::{ban, moderator};
-    use polycentric_common::models::protos_v2::PublicKey;
     use sea_orm::{DbBackend, MockDatabase};
     use tonic::Code;
 
-    use crate::service::content::content_filestore::ContentFilestoreConfig;
-    use crate::service::context::RequestContext;
     use crate::service::verifications::rpc::common::tests::ctx;
 
     use super::*;

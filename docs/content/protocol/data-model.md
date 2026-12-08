@@ -184,10 +184,16 @@ event's collection is 7 (`Labels`).
 ```protobuf file=protos/polycentric/v2/content.proto#Labels
 ```
 
-### Blob, Image, ImageSet
+### Blobs and Media types
 
-Media is stored as blobs in object storage and referenced by digest. Images may carry
-multiple size variants.
+Media is stored as blobs in object storage and referenced by digest.
+A `Media` object may be a set of images, videos, or animated images,
+where each element of the set is expected to be a variant of the
+same video content but at differing resolutions, such that clients
+can choose the best size to display on a screen.
 
-```protobuf file=protos/polycentric/v2/media.proto#Blob,Image,ImageSet
+Posts and validation events use `Media`. Profile avatars, banners,
+and calendar events use `ImageSet`, which is limited to only image media.
+
+```protobuf file=protos/polycentric/v2/media.proto#Blob,Image,Video,AnimatedImage,ImageSet,VideoSet,AnimatedImageSet,Media
 ```

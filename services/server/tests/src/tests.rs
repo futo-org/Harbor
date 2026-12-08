@@ -402,12 +402,7 @@ impl TestClient {
     pub fn post_text(&mut self, text: &str, created_at: u64) -> Vec<u8> {
         let post = Post {
             text: text.to_owned(),
-            reply: None,
-            images: Vec::new(),
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            ..Default::default()
         };
         self.post(post, created_at)
     }
@@ -420,12 +415,8 @@ impl TestClient {
     ) -> Vec<u8> {
         let post = Post {
             text: text.to_owned(),
-            reply: None,
-            images: Vec::new(),
             quote: Some(post),
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            ..Default::default()
         };
         self.post(post, created_at)
     }
@@ -442,11 +433,7 @@ impl TestClient {
                 root: Some(post.clone()),
                 parent: Some(post),
             }),
-            images: Vec::new(),
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            ..Default::default()
         };
         self.post(post, created_at)
     }
@@ -902,7 +889,7 @@ fn github_verification_claim(login: &str) -> VerificationClaim {
     VerificationClaim {
         schema: Some(schema),
         fields,
-        images: Vec::new(),
+        ..Default::default()
     }
 }
 
@@ -1332,12 +1319,8 @@ pub fn make_post_bundle(
     let content = Content {
         content_body: Some(ContentBody::Post(Post {
             text: text.to_string(),
-            reply: None,
-            images: vec![],
-            quote: None,
-            links: vec![],
-            labels: vec![],
             attributed_to,
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -1395,7 +1378,7 @@ pub fn make_verification_claim_bundle(
                 digest: Some(schema_digest),
             }),
             fields,
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);

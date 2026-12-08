@@ -320,12 +320,7 @@ fn make_identity(key: &SigningKey) -> (String, EventBundle) {
 fn make_post(key: &SigningKey, identity: &str, sequence: u64) -> (EventKey, EventBundle) {
     let post = Post {
         text: format!("moderator report e2e post {sequence}"),
-        reply: None,
-        images: vec![],
-        quote: None,
-        links: vec![],
-        labels: vec![],
-        attributed_to: vec![],
+        ..Default::default()
     };
     let bundle = signed_bundle(
         identity,

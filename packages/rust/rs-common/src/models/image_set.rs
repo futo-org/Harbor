@@ -1,6 +1,7 @@
 use std::fmt;
 
 use crate::models::image;
+use crate::models::media::MAX_MEDIA_SET_VARIANTS;
 use crate::models::protos_v2::ImageSet;
 use crate::models::validate::{self, SliceConfig, SliceError, Validate};
 
@@ -18,7 +19,9 @@ impl Validate for ImageSet {
             |err| map_err(ValidationError::Images(err)),
             |index, error| map_err(ValidationError::ImagesItem { index, error }),
             SliceConfig {
-                max_len: Some(10),
+                // Require at least one image in the set
+                min_len: Some(1),
+                max_len: Some(MAX_MEDIA_SET_VARIANTS),
                 ..Default::default()
             },
             |image, errors, map_err| image.validate_check(errors, map_err),
