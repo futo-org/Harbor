@@ -16,9 +16,6 @@ export type ActionMenuProps = Pick<
     items: (ActionMenuItem | false)[];
   };
 
-// TODO: switch the remaining DropdownMenu menus to ActionMenu:
-// - src/features/calendar-events/view/CalendarEventMenu.tsx
-// - src/features/calendar-events/view/CalendarEventShareMenu.tsx
 export function ActionMenu({
   items,
   asChild,
