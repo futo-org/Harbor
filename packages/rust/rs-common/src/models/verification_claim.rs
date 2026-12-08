@@ -4,7 +4,7 @@ use prost::Message;
 
 use crate::models::protos_v2::{VerificationClaim, VerificationSchema};
 use crate::models::validate::{self, SliceConfig, SliceError, StringConfig, StringError, Validate};
-use crate::models::{post_media, serialized_verification_schema, verification_schema};
+use crate::models::{image_set, media, serialized_verification_schema, verification_schema};
 
 impl Validate for VerificationClaim {
     type Error = ValidationError;
@@ -13,11 +13,14 @@ impl Validate for VerificationClaim {
     where
         F: Fn(Self::Error) -> E,
     {
+        #[allow(deprecated)] // Continue to validate deprecated images field
         let VerificationClaim {
             schema,
             fields,
+            images,
             media,
         } = self;
+
         let start_errors_len = errors.len();
         if let Some(schema) = schema.as_ref() {
             schema.validate_check(errors, |err| map_err(ValidationError::Schema(err)))
@@ -86,7 +89,7 @@ impl Validate for VerificationClaim {
             }
         }
         validate::slice2(
-            media,
+            images,
             errors,
             |err| map_err(ValidationError::ImageSet(err)),
             |index, error| map_err(ValidationError::ImageSetItem { index, error }),
@@ -95,6 +98,18 @@ impl Validate for VerificationClaim {
                 ..Default::default()
             },
             |image_set, errors, map_err| image_set.validate_check(errors, map_err),
+        );
+
+        validate::slice2(
+            media,
+            errors,
+            |err| map_err(ValidationError::Media(err)),
+            |index, error| map_err(ValidationError::MediaItem { index, error }),
+            SliceConfig {
+                max_len: Some(4),
+                ..Default::default()
+            },
+            |media, errors, map_err| media.validate_check(errors, map_err),
         );
     }
 }
@@ -131,7 +146,12 @@ pub enum ValidationError {
     ImageSet(SliceError),
     ImageSetItem {
         index: u32,
-        error: post_media::ValidationError,
+        error: image_set::ValidationError,
+    },
+    Media(SliceError),
+    MediaItem {
+        index: u32,
+        error: media::ValidationError,
     },
 }
 
@@ -160,6 +180,10 @@ impl fmt::Display for ValidationError {
             ValidationError::ImageSet(err) => write!(f, "image set {err}"),
             ValidationError::ImageSetItem { index, error } => {
                 write!(f, "image set {index}-th {error}")
+            }
+            ValidationError::Media(err) => write!(f, "media {err}"),
+            ValidationError::MediaItem { index, error } => {
+                write!(f, "media {index}-th {error}")
             }
         }
     }

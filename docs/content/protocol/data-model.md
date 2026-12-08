@@ -184,12 +184,16 @@ event's collection is 7 (`Labels`).
 ```protobuf file=protos/polycentric/v2/content.proto#Labels
 ```
 
-### Blob, Image, ImageSet, Video, PostMedia
+### Blobs and Media types
 
-Media is stored as blobs in object storage and referenced by digest. Images may carry
-multiple size variants. Post, calendar event, and verification claim attachments are
-`PostMedia`: image variants, optionally paired with a video for which the images act as
-thumbnails. Profile avatars and banners use `ImageSet`, which cannot carry a video.
+Media is stored as blobs in object storage and referenced by digest.
+A `Media` object may be a set of images, videos, or animated images,
+where each element of the set is expected to be a variant of the
+same video content but at differing resolutions, such that clients
+can choose the best size to display on a screen.
 
-```protobuf file=protos/polycentric/v2/media.proto#Blob,Image,ImageSet,OriginalMediaType,Video,PostMedia
+Posts and validation events use `Media`. Profile avatars, banners,
+and calendar events use `ImageSet`, which is limited to only image media.
+
+```protobuf file=protos/polycentric/v2/media.proto#Blob,Image,Video,AnimatedImage,ImageSet,VideoSet,AnimatedImageSet,Media
 ```

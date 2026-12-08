@@ -266,7 +266,7 @@ export function decodePostBundle(bundle: v2.EventBundle): PostData | null {
       content: post.text,
       createdAt: Number(event.createdAt ?? 0),
       application: event.application,
-      images: post.media,
+      images: post.images,
       ...postLinks(post, event.application),
       reply,
       quoteId,

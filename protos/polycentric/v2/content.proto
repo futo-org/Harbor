@@ -41,8 +41,8 @@ message Post {
   // Main text content of the post
   string text = 1;
   optional PostReply reply = 2;
-  // Attached images and/or videos.
-  repeated PostMedia media = 3;
+  // Deprecated: use `media` instead to upload images
+  repeated ImageSet images = 3 [deprecated=true];
   optional EventKey quote = 4;
   // Link previews for URLs in the post text
   repeated Link links = 5;
@@ -50,6 +50,8 @@ message Post {
   repeated string labels = 6;
   // If any, where the post is attributed to.
   repeated AttributedTo attributed_to = 7;
+  // Media attachments, see `Media` for the types of media accepted
+  repeated Media media = 8;
 }
 
 message AttributedTo {

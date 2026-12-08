@@ -1,8 +1,8 @@
 use std::fmt;
 
-use crate::models::blob;
-use crate::models::protos_v2::{OriginalMediaType, Video};
+use crate::models::protos_v2::Video;
 use crate::models::validate::{self, IntConfig, IntError, Validate};
+use crate::models::{blob, image_set};
 
 impl Validate for Video {
     type Error = ValidationError;
@@ -13,19 +13,35 @@ impl Validate for Video {
     {
         let Video {
             blob,
+            thumbnails,
             duration_ms,
-            original_media_type,
+            width,
+            height,
         } = self;
+
+        let duration_ms = *duration_ms as i64;
+        let width = *width as i64;
+        let height = *height as i64;
+
         if let Some(blob) = blob {
             blob.validate_check(errors, |err| map_err(ValidationError::Blob(err)));
+
+            // Videos are required to be H.264 MP4 for the widest platform support
             if blob.mime_type != "video/mp4" {
                 errors.push(map_err(ValidationError::MimeTypeUnsupported));
             }
         } else {
             errors.push(map_err(ValidationError::BlobMissing));
         }
+
+        if let Some(thumbnails) = thumbnails {
+            thumbnails.validate_check(errors, |err| map_err(ValidationError::Thumbnails(err)));
+        } else {
+            errors.push(map_err(ValidationError::ThumbnailsMissing));
+        }
+
         validate::int(
-            *duration_ms,
+            duration_ms,
             errors,
             |err| map_err(ValidationError::DurationMs(err)),
             IntConfig {
@@ -33,12 +49,26 @@ impl Validate for Video {
                 ..Default::default()
             },
         );
-        if !matches!(
-            OriginalMediaType::try_from(*original_media_type),
-            Ok(OriginalMediaType::AnimatedImage | OriginalMediaType::Video)
-        ) {
-            errors.push(map_err(ValidationError::OriginalMediaTypeInvalid));
-        }
+
+        validate::int(
+            width,
+            errors,
+            |err| map_err(ValidationError::Width(err)),
+            IntConfig {
+                min: Some(0),
+                ..Default::default()
+            },
+        );
+
+        validate::int(
+            height,
+            errors,
+            |err| map_err(ValidationError::Height(err)),
+            IntConfig {
+                min: Some(0),
+                ..Default::default()
+            },
+        );
     }
 }
 
@@ -49,8 +79,11 @@ pub enum ValidationError {
     Blob(blob::ValidationError),
     BlobMissing,
     MimeTypeUnsupported,
+    Thumbnails(image_set::ValidationError),
+    ThumbnailsMissing,
     DurationMs(IntError),
-    OriginalMediaTypeInvalid,
+    Width(IntError),
+    Height(IntError),
 }
 
 impl fmt::Display for ValidationError {
@@ -64,10 +97,11 @@ impl fmt::Display for ValidationError {
                     "blob mime type is unsupported, only video/mp4 is supported"
                 )
             }
+            ValidationError::Thumbnails(err) => write!(f, "thumbnails {err}"),
+            ValidationError::ThumbnailsMissing => write!(f, "thumbnails are missing"),
             ValidationError::DurationMs(err) => write!(f, "duration ms {err}"),
-            ValidationError::OriginalMediaTypeInvalid => {
-                write!(f, "original media type is invalid")
-            }
+            ValidationError::Width(err) => write!(f, "width {err}"),
+            ValidationError::Height(err) => write!(f, "height {err}"),
         }
     }
 }

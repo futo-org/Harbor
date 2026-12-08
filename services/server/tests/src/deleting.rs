@@ -227,12 +227,7 @@ async fn search_posts_excludes_posts_from_deleted_identites() {
         },
         vec![Post {
             text: post_text.to_owned(),
-            reply: None,
-            media: vec![],
-            quote: None,
-            links: vec![],
-            labels: vec![],
-            attributed_to: vec![],
+            ..Default::default()
         }],
     )
     .await;

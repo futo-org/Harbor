@@ -61,7 +61,9 @@ export default function useCreateClaim() {
             verificationClaim: {
               schema: serializeSchema(schema),
               fields,
-              media: images,
+              // TODO: switch to `media` once media display is implemented
+              images,
+              media: [],
             },
           },
         });

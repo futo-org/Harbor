@@ -155,11 +155,7 @@ mod tests {
                     root: None,
                     parent: Some(key("them")),
                 }),
-                media: vec![],
-                links: vec![],
-                quote: None,
-                labels: vec![],
-                attributed_to: vec![],
+                ..Default::default()
             })),
         }
     }

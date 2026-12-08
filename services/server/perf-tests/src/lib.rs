@@ -108,12 +108,7 @@ impl Client {
     pub fn post_text(&mut self, text: &str, created_at: u64) -> Vec<u8> {
         let post = Post {
             text: text.to_owned(),
-            reply: None,
-            media: Vec::new(),
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            ..Default::default()
         };
         self.post(post, created_at)
     }
@@ -126,12 +121,8 @@ impl Client {
     ) -> Vec<u8> {
         let post = Post {
             text: text.to_owned(),
-            reply: None,
-            media: Vec::new(),
             quote: Some(post),
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            ..Default::default()
         };
         self.post(post, created_at)
     }
@@ -148,11 +139,7 @@ impl Client {
                 root: None,
                 parent: Some(post),
             }),
-            media: Vec::new(),
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            ..Default::default()
         };
         self.post(post, created_at)
     }
@@ -309,7 +296,7 @@ impl Client {
         let claim = VerificationClaim {
             schema: Some(schema),
             fields,
-            media: Vec::new(),
+            ..Default::default()
         };
         self.verification_claim(claim, created_at)
     }

@@ -18,9 +18,11 @@ pub(super) fn add_query(
     claim: VerificationClaim,
     content_id: (DynIden, DynIden),
 ) -> Result<InsertStatement, Status> {
+    #[allow(deprecated)] // Continue storing deprecated images field
     let VerificationClaim {
         schema,
         fields,
+        images,
         media,
     } = claim;
     let schema = schema.ok_or_else(|| {
@@ -82,7 +84,7 @@ pub(super) fn add_query(
             Status::internal("internal server error")
         })?;
 
-    Mutation::store_media(with, media, content_id)
+    Mutation::store_media(with, images, media, content_id)
         .map_err(|error| {
             tracing::error!(%error, "failed to create query to store verification claim media");
             Status::internal("internal server error")

@@ -10,7 +10,8 @@ use entity::{
     event,
 };
 use polycentric_common::models::protos_v2::{
-    Blob, ContentDigest, Image, ImageSet, OriginalMediaType, PostMedia, Video,
+    AnimatedImage, AnimatedImageSet, Blob, ContentDigest, Image, ImageSet,
+    Media, Video, VideoSet, media::Media as MediaVariant,
 };
 use sea_orm::entity::prelude::DateTimeWithTimeZone;
 use sea_orm::sea_query::extension::postgres::PgExpr;
@@ -140,31 +141,32 @@ impl Mutation {
         Ok(())
     }
 
-    /// Adds queries to `with` to store `media` in the `content_media` tables.
+    /// Adds queries to `with` to store `image_sets` and `media` in the
+    /// `content_media` tables. Call at most once per content, it assigns the
+    /// ordinals.
     fn store_media(
         with: &mut WithClause,
-        media: impl IntoIterator<Item = PostMedia>,
-        content_id: (DynIden, DynIden),
-    ) -> Result<(), DbErr> {
-        let mut content_media = ContentMedia::default();
-        for media in media {
-            content_media.add_media(media);
-        }
-        content_media.add_queries(with, content_id)
-    }
-
-    /// Adds queries to `with` to store `image_sets` in the `content_media`
-    /// tables. Call at most once per content, it assigns the ordinals.
-    fn store_image_sets(
-        with: &mut WithClause,
         image_sets: impl IntoIterator<Item = ImageSet>,
+        media: impl IntoIterator<Item = Media>,
         content_id: (DynIden, DynIden),
     ) -> Result<(), DbErr> {
         let mut content_media = ContentMedia::default();
         for image_set in image_sets {
             content_media.add_image_set(image_set);
         }
+        for media in media {
+            content_media.add_media(media);
+        }
         content_media.add_queries(with, content_id)
+    }
+
+    /// Same as [`Mutation::store_media`], for content with only image sets.
+    fn store_image_sets(
+        with: &mut WithClause,
+        image_sets: impl IntoIterator<Item = ImageSet>,
+        content_id: (DynIden, DynIden),
+    ) -> Result<(), DbErr> {
+        Self::store_media(with, image_sets, [], content_id)
     }
 }
 
@@ -183,32 +185,34 @@ struct ContentMedia {
     image_heights: Vec<i32>,
     // `content_media_video`.
     video_ordinals: Vec<i16>,
-    video_durations: Vec<i64>,
+    video_widths: Vec<i32>,
+    video_heights: Vec<i32>,
+    video_durations: Vec<i32>,
     // `content_media_animated_gif`.
     animated_gif_ordinals: Vec<i16>,
-    animated_gif_durations: Vec<i64>,
+    animated_gif_widths: Vec<i32>,
+    animated_gif_heights: Vec<i32>,
 }
 
 impl ContentMedia {
-    fn add_media(&mut self, media: PostMedia) {
-        let PostMedia { images, video } = media;
-        self.add_image_set(ImageSet { images });
-
-        let Some(video) = video else { return };
-        #[rustfmt::skip]
-        let Video { blob, duration_ms, original_media_type } = video;
-        let Some(ordinal) = self.add_blob(blob) else {
-            return;
-        };
-        match OriginalMediaType::try_from(original_media_type) {
-            Ok(OriginalMediaType::AnimatedImage) => {
-                self.animated_gif_ordinals.push(ordinal);
-                self.animated_gif_durations.push(duration_ms);
+    fn add_media(&mut self, media: Media) {
+        match media.media {
+            Some(MediaVariant::ImageSet(image_set)) => {
+                self.add_image_set(image_set)
             }
-            Ok(OriginalMediaType::Video) | Err(_) => {
-                self.video_ordinals.push(ordinal);
-                self.video_durations.push(duration_ms);
+            Some(MediaVariant::VideoSet(VideoSet { videos })) => {
+                for video in videos {
+                    self.add_video(video);
+                }
             }
+            Some(MediaVariant::AnimatedImageSet(AnimatedImageSet {
+                images,
+            })) => {
+                for animated_image in images {
+                    self.add_animated_image(animated_image);
+                }
+            }
+            None => {}
         }
     }
 
@@ -222,6 +226,40 @@ impl ContentMedia {
                 self.image_widths.push(width);
                 self.image_heights.push(height);
             }
+        }
+    }
+
+    /// Adds the video and its thumbnails.
+    fn add_video(&mut self, video: Video) {
+        #[rustfmt::skip]
+        let Video { blob, thumbnails, duration_ms, width, height } = video;
+        if let Some(ordinal) = self.add_blob(blob) {
+            self.video_ordinals.push(ordinal);
+            self.video_widths.push(width);
+            self.video_heights.push(height);
+            self.video_durations.push(duration_ms);
+        }
+        if let Some(thumbnails) = thumbnails {
+            self.add_image_set(thumbnails);
+        }
+    }
+
+    /// Adds the animated image and the video it's transcoded to.
+    fn add_animated_image(&mut self, animated_image: AnimatedImage) {
+        let AnimatedImage { image, transcoded } = animated_image;
+        if let Some(Image {
+            blob,
+            width,
+            height,
+        }) = image
+            && let Some(ordinal) = self.add_blob(blob)
+        {
+            self.animated_gif_ordinals.push(ordinal);
+            self.animated_gif_widths.push(width);
+            self.animated_gif_heights.push(height);
+        }
+        if let Some(transcoded) = transcoded {
+            self.add_video(transcoded);
         }
     }
 
@@ -294,10 +332,17 @@ impl ContentMedia {
                 [
                     content_media_video::Column::ContentId,
                     content_media_video::Column::Ordinal,
+                    content_media_video::Column::Width,
+                    content_media_video::Column::Height,
                     content_media_video::Column::DurationMs,
                 ],
                 &content_id,
-                [unnest(self.video_ordinals), unnest(self.video_durations)],
+                [
+                    unnest(self.video_ordinals),
+                    unnest(self.video_widths),
+                    unnest(self.video_heights),
+                    unnest(self.video_durations),
+                ],
             )?;
             add_cte(with, "store_content_media_video", insert_videos);
         }
@@ -308,12 +353,14 @@ impl ContentMedia {
                 [
                     content_media_animated_gif::Column::ContentId,
                     content_media_animated_gif::Column::Ordinal,
-                    content_media_animated_gif::Column::DurationMs,
+                    content_media_animated_gif::Column::Width,
+                    content_media_animated_gif::Column::Height,
                 ],
                 &content_id,
                 [
                     unnest(self.animated_gif_ordinals),
-                    unnest(self.animated_gif_durations),
+                    unnest(self.animated_gif_widths),
+                    unnest(self.animated_gif_heights),
                 ],
             )?;
             add_cte(

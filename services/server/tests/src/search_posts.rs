@@ -35,12 +35,7 @@ async fn match_text_exactly() {
         },
         vec![Post {
             text: post_text.to_owned(),
-            reply: None,
-            media: vec![],
-            quote: None,
-            links: vec![],
-            labels: vec![],
-            attributed_to: vec![],
+            ..Default::default()
         }],
     )
     .await;
@@ -63,12 +58,7 @@ async fn match_random_text_exactly() {
         },
         vec![Post {
             text: post_text,
-            reply: None,
-            media: vec![],
-            quote: None,
-            links: vec![],
-            labels: vec![],
-            attributed_to: vec![],
+            ..Default::default()
         }],
     )
     .await;
@@ -88,12 +78,7 @@ async fn words_are_stemmed() {
             query,
             vec![Post {
                 text: post_text.to_owned(),
-                reply: None,
-                media: vec![],
-                quote: None,
-                links: vec![],
-                labels: vec![],
-                attributed_to: vec![],
+                ..Default::default()
             }],
         )
         .await;
@@ -143,12 +128,7 @@ async fn match_on_hashtags() {
             hashtag,
             vec![Post {
                 text: post_text.to_owned(),
-                reply: None,
-                media: vec![],
-                quote: None,
-                links: vec![],
-                labels: vec![],
-                attributed_to: vec![],
+                ..Default::default()
             }],
         )
         .await;
@@ -188,12 +168,7 @@ async fn match_on_random_hashtags() {
         },
         vec![Post {
             text: post_text.to_owned(),
-            reply: None,
-            media: vec![],
-            quote: None,
-            links: vec![],
-            labels: vec![],
-            attributed_to: vec![],
+            ..Default::default()
         }],
     )
     .await;
@@ -215,12 +190,7 @@ async fn match_on_identity() {
             identity,
             vec![Post {
                 text: post_text.to_owned(),
-                reply: None,
-                media: vec![],
-                quote: None,
-                links: vec![],
-                labels: vec![],
-                attributed_to: vec![],
+                ..Default::default()
             }],
         )
         .await;
@@ -241,12 +211,7 @@ async fn match_on_identity_prefix() {
             &client.identity()[..n],
             vec![Post {
                 text: post_text.to_owned(),
-                reply: None,
-                media: vec![],
-                quote: None,
-                links: vec![],
-                labels: vec![],
-                attributed_to: vec![],
+                ..Default::default()
             }],
         )
         .await;
@@ -278,12 +243,7 @@ async fn match_on_scientific_notation_identity_prefix() {
             },
             vec![Post {
                 text: post_text.to_owned(),
-                reply: None,
-                media: vec![],
-                quote: None,
-                links: vec![],
-                labels: vec![],
-                attributed_to: vec![],
+                ..Default::default()
             }],
         )
         .await;
@@ -327,12 +287,7 @@ async fn match_on_mention() {
             query,
             vec![Post {
                 text: post_text.to_owned(),
-                reply: None,
-                media: vec![],
-                quote: None,
-                links: vec![],
-                labels: vec![],
-                attributed_to: vec![],
+                ..Default::default()
             }],
         )
         .await;
@@ -343,12 +298,7 @@ async fn match_on_mention() {
             &client.identity()[..n],
             vec![Post {
                 text: post_text.to_owned(),
-                reply: None,
-                media: vec![],
-                quote: None,
-                links: vec![],
-                labels: vec![],
-                attributed_to: vec![],
+                ..Default::default()
             }],
         )
         .await;
@@ -374,12 +324,7 @@ async fn non_ascii_words_work() {
             },
             vec![Post {
                 text: post_text.to_owned(),
-                reply: None,
-                media: vec![],
-                quote: None,
-                links: vec![],
-                labels: vec![],
-                attributed_to: vec![],
+                ..Default::default()
             }],
         )
         .await;
@@ -406,12 +351,7 @@ async fn accents_are_ignored() {
             },
             vec![Post {
                 text: post_text.to_owned(),
-                reply: None,
-                media: vec![],
-                quote: None,
-                links: vec![],
-                labels: vec![],
-                attributed_to: vec![],
+                ..Default::default()
             }],
         )
         .await;
@@ -459,21 +399,11 @@ async fn order_by_default() {
         vec![
             Post {
                 text: post_text2,
-                reply: None,
-                media: vec![],
-                quote: None,
-                links: vec![],
-                labels: vec![],
-                attributed_to: vec![],
+                ..Default::default()
             },
             Post {
                 text: post_text1,
-                reply: None,
-                media: vec![],
-                quote: None,
-                links: vec![],
-                labels: vec![],
-                attributed_to: vec![],
+                ..Default::default()
             },
         ],
     )
@@ -501,21 +431,11 @@ async fn order_by_latest() {
         vec![
             Post {
                 text: post_text2,
-                reply: None,
-                media: vec![],
-                quote: None,
-                links: vec![],
-                labels: vec![],
-                attributed_to: vec![],
+                ..Default::default()
             },
             Post {
                 text: post_text1,
-                reply: None,
-                media: vec![],
-                quote: None,
-                links: vec![],
-                labels: vec![],
-                attributed_to: vec![],
+                ..Default::default()
             },
         ],
     )
@@ -568,12 +488,7 @@ async fn pagination_order_by_top() {
         post_event_keys.push(client.get_last_event_key());
         expected.push(Post {
             text,
-            reply: None,
-            media: vec![],
-            quote: None,
-            links: vec![],
-            labels: vec![],
-            attributed_to: vec![],
+            ..Default::default()
         });
         clients.push(client);
     }
@@ -666,12 +581,7 @@ async fn pagination_order_by_latest() {
         client.post_text(&text, current_timestamp() + n);
         expected.push(Post {
             text,
-            reply: None,
-            media: vec![],
-            quote: None,
-            links: vec![],
-            labels: vec![],
-            attributed_to: vec![],
+            ..Default::default()
         });
     }
     expected.reverse();
@@ -761,12 +671,7 @@ async fn regression_1570() {
         "#some #the",
         vec![Post {
             text: post_text.to_owned(),
-            reply: None,
-            media: vec![],
-            quote: None,
-            links: vec![],
-            labels: vec![],
-            attributed_to: vec![],
+            ..Default::default()
         }],
     )
     .await;

@@ -23,6 +23,7 @@ import type {
 } from '../platform-interfaces/event-repository';
 import * as Proto from '../proto/v2';
 import { bytesToHex, toDigestKey } from '../utils/hex';
+import { ContentManager } from './content-manager';
 import type { PolycentricActor } from './polycentric-actor';
 import { PolycentricClient } from './polycentric-client';
 
@@ -118,16 +119,16 @@ function makeBlob(bytes: Uint8Array, mimeType = 'image/png'): Proto.Blob {
   });
 }
 
-/** A post Content, optionally referencing blobs via a single PostMedia. */
+/** A post Content, optionally referencing blobs via a single ImageSet. */
 function makeContent(text: string, blobs: Proto.Blob[] = []): Proto.Content {
-  const media =
+  const images =
     blobs.length > 0
-      ? [Proto.PostMedia.create({ images: blobs.map((blob) => ({ blob })) })]
+      ? [Proto.ImageSet.create({ images: blobs.map((blob) => ({ blob })) })]
       : [];
   return Proto.Content.create({
     contentBody: {
       oneofKind: 'post',
-      post: Proto.Post.create({ text, media }),
+      post: Proto.Post.create({ text, images }),
     },
   });
 }
@@ -1008,6 +1009,69 @@ describe('PolycentricClient sync', () => {
   });
 
   describe('blobs', () => {
+    it('collects all media blobs, skips missing blobs', () => {
+      const legacy = makeBlob(new Uint8Array([1]));
+      const image = makeBlob(new Uint8Array([3]));
+      const video = makeBlob(new Uint8Array([4]), 'video/mp4');
+      const thumbnail = makeBlob(new Uint8Array([5]));
+      const animated = makeBlob(new Uint8Array([6]), 'image/gif');
+      const transcoded = makeBlob(new Uint8Array([7]), 'video/mp4');
+      const content = Proto.Content.create({
+        contentBody: {
+          oneofKind: 'post',
+          post: Proto.Post.create({
+            images: [{ images: [{ blob: legacy }, {}] }],
+            media: [
+              Proto.Media.create({
+                media: {
+                  oneofKind: 'imageSet',
+                  imageSet: { images: [{}, { blob: image }] },
+                },
+              }),
+              Proto.Media.create({
+                media: {
+                  oneofKind: 'videoSet',
+                  videoSet: {
+                    videos: [
+                      {
+                        blob: video,
+                        thumbnails: { images: [{ blob: thumbnail }] },
+                      },
+                      {},
+                    ],
+                  },
+                },
+              }),
+              Proto.Media.create({
+                media: {
+                  oneofKind: 'animatedImageSet',
+                  animatedImageSet: {
+                    images: [
+                      {
+                        image: { blob: animated },
+                        transcoded: { blob: transcoded },
+                      },
+                      {},
+                    ],
+                  },
+                },
+              }),
+              Proto.Media.create(),
+            ],
+          }),
+        },
+      });
+
+      expect(ContentManager.collectBlobs(content)).toEqual([
+        legacy,
+        image,
+        video,
+        thumbnail,
+        animated,
+        transcoded,
+      ]);
+    });
+
     it('full pull fetches missing referenced blobs, skipping ones already present', async () => {
       const presentBytes = new Uint8Array([1, 1, 1, 1]);
       const missingBytes = new Uint8Array([2, 2, 2, 2]);

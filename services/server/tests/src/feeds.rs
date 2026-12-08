@@ -1920,12 +1920,7 @@ async fn explore_feed_excludes_grayjay() {
         let content = Content {
             content_body: Some(ContentBody::Post(Post {
                 text: format!("Post from {app_id}"),
-                reply: None,
-                media: Vec::new(),
-                quote: None,
-                links: Vec::new(),
-                labels: Vec::new(),
-                attributed_to: Vec::new(),
+                ..Default::default()
             })),
         };
         let (content_bytes, digest) = content_with_digest(content);

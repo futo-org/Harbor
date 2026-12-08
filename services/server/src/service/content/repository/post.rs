@@ -13,14 +13,16 @@ pub(super) fn add_query(
     post: Post,
     content_id: (DynIden, DynIden),
 ) -> Result<InsertStatement, DbErr> {
+    #[allow(deprecated)] // Continue storing deprecated images field
     let Post {
         text,
         reply,
-        media,
+        images,
         quote,
         links: _,
         labels: _,
         attributed_to,
+        media,
     } = post;
     let (reply_root, reply_parent) = match reply {
         Some(reply) => (
@@ -137,7 +139,7 @@ pub(super) fn add_query(
         with.cte(cte);
     }
 
-    Mutation::store_media(with, media, content_id)?;
+    Mutation::store_media(with, images, media, content_id)?;
 
     Ok(query)
 }
