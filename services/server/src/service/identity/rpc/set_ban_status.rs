@@ -5,6 +5,7 @@
 
 use tonic::Status;
 
+use crate::service::content::content_filestore::ContentFilestore;
 use crate::service::context::{AuthenticatedIdentity, RequestContext};
 use crate::service::identity::repository;
 use crate::service::identity::rpc::common::require_moderator;
@@ -14,26 +15,28 @@ use crate::service::proto::{SetBanStatusRequest, SetBanStatusResponse};
 
 pub async fn handle(
     mut ctx: RequestContext<AuthenticatedIdentity>,
+    filestore: &ContentFilestore,
     req: SetBanStatusRequest,
 ) -> Result<SetBanStatusResponse, Status> {
     require_moderator(&mut ctx).await?;
     let moderator = ctx.auth;
+    let identity = &*req.target_identity;
 
     repository::Mutation::set_banned(
         &mut ctx.db,
-        &req.target_identity,
+        identity,
         req.banned,
         &moderator.identity,
     )
     .await
-    .map_err(|e| {
-        tracing::error!(error = %e, "set_ban_status db error");
+    .map_err(|error| {
+        tracing::error!(%error, identity, "failed to set ban status of identity");
         Status::internal("internal server error")
     })?;
 
     tracing::info!(
         moderator = &*moderator.identity,
-        target = req.target_identity,
+        identity,
         banned = req.banned,
         "ban status changed"
     );
@@ -41,27 +44,28 @@ pub async fn handle(
     if req.banned {
         erase_identity(
             &mut ctx.db,
-            None,
-            &req.target_identity,
+            filestore,
+            identity,
             PerformedBy::Identity {
                 identity: moderator.identity.clone(),
                 public_key: moderator.public_key.to_string(),
             },
             false, /* Dry run. */
+            true,  /* Force locking. */
         )
         .await
-        .map_err(|e| {
-            tracing::error!(error = %e, "set_ban_status erase error");
+        .map_err(|error| {
+            tracing::error!(%error, identity, "failed to erase identity");
             Status::internal("internal server error")
         })?;
         moderation_repo::Mutation::resolve_reports_by_author(
             &mut ctx.db,
-            &req.target_identity,
+            identity,
             &moderator.identity,
         )
         .await
-        .map_err(|e| {
-            tracing::error!(error = %e, "set_ban_status resolve reports db error");
+        .map_err(|error| {
+            tracing::error!(%error, identity, "failed to resolved reports by identity");
             Status::internal("internal server error")
         })?;
     }

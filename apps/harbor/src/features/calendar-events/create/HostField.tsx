@@ -1,12 +1,14 @@
-import { Text, TextInput } from '@/src/common/components';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
 import Icon from '@/src/common/components/Icon';
-import { useUsername } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
+import { useUsername } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { ProfileRow } from '@/src/features/profile/ProfileRow';
 import { useDebouncedValue } from '@/src/features/search/hooks/useDebouncedValue';
 import { useSearchUsers } from '@/src/features/search/hooks/useSearchUsers';
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
 import { SuggestionList } from './SuggestionList';
 
 const MAX_HOSTS = 10;

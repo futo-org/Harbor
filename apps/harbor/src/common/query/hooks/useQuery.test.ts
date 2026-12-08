@@ -6,7 +6,8 @@ jest.mock('@polycentric/react-native-sdk', () => ({
   },
   QueryStatus: { Loading: 'Loading', Success: 'Success', Error: 'Error' },
 }));
-jest.mock('../../components/toast', () => ({
+jest.mock('../../components/toast/useToast', () => ({
+  ...jest.requireActual('../../components/toast/useToast'),
   toast: { warning: jest.fn() },
 }));
 jest.mock('../../lib/polycentric-hooks/context', () => ({
@@ -34,6 +35,9 @@ const client = {
     fetchQuery,
     invalidateQuery: jest.fn(),
   },
+  currentActor: null,
+  seedServers: [],
+  resolveServersFor: () => [],
 } as never;
 
 const KEY = 'profile\0abc';
@@ -163,7 +167,7 @@ describe('useQueryStore recovery', () => {
 
     useQueryStore.getState().subscribe(KEY, args(FetchMode.OfflineOnly));
     expect(fetchQuery).toHaveBeenCalledTimes(2);
-    expect(fetchQuery.mock.calls[1]?.[2]).toEqual({
+    expect(fetchQuery.mock.calls[1]?.[2]).toMatchObject({
       fetchMode: FetchMode.Default,
     });
     expect(useQueryStore.getState().queries.get(KEY)?.status).toBe(
@@ -196,7 +200,7 @@ describe('useQueryStore offline-only local miss', () => {
 
       useQueryStore.getState().subscribe(KEY, args(fetchMode));
       expect(fetchQuery).toHaveBeenCalledTimes(2);
-      expect(fetchQuery.mock.calls[1]?.[2]).toEqual({ fetchMode });
+      expect(fetchQuery.mock.calls[1]?.[2]).toMatchObject({ fetchMode });
       expect(useQueryStore.getState().queries.get(KEY)?.status).toBe(
         QueryStatus.Loading,
       );

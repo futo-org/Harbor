@@ -1,4 +1,4 @@
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => ({
   shortenIdentityId: (identity: string) => identity.slice(0, 10),
 }));
 jest.mock('@polycentric/react-native-sdk', () => ({

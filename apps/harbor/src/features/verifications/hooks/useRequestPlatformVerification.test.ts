@@ -1,6 +1,11 @@
-const mockClient = { activeIdentityKey: 'me-key' };
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
-  usePolycentric: () => mockClient,
+const mockClient = {};
+const mockActor = { identity: 'me-key', client: mockClient };
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
+  usePolycentric: () => ({
+    client: mockClient,
+    actor: mockActor,
+    requireActor: () => mockActor,
+  }),
 }));
 
 jest.mock('@/src/common/query/hooks/useQuery', () => ({
@@ -33,10 +38,10 @@ jest.mock('./useOAuthVerifyPlatformClaim', () => ({
   oauthSignIn: (...args: unknown[]) => mockOAuthSignIn(...(args as [])),
 }));
 
-import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
+import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import type { Platform } from '../utils/platforms';
 import useRequestPlatformVerification from './useRequestPlatformVerification';
 import { publishVerifierBotTargets } from './useRequestVerification';
@@ -82,7 +87,7 @@ describe('useRequestPlatformVerification', () => {
       'claim-id',
     );
     // The request to the bots precedes their verify.
-    expect(mockPublishTargets).toHaveBeenCalledWith(mockClient, 'claim-id');
+    expect(mockPublishTargets).toHaveBeenCalledWith(mockActor, 'claim-id');
     expect(mockPublishTargets.mock.invocationCallOrder[0]).toBeLessThan(
       mockApi.requestTextVerify.mock.invocationCallOrder[0],
     );

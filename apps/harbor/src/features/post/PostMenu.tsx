@@ -1,19 +1,18 @@
-import { Text } from '@/src/common/components/primitives/Text';
+import { View } from 'react-native';
 import DropdownMenu from '@/src/common/components/DropdownMenu';
 import Icon from '@/src/common/components/Icon';
+import { Text } from '@/src/common/components/primitives/Text';
 import { withIdentity } from '@/src/common/lib/authGate';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
-import {
-  type PostData,
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { Alert } from '@/src/common/util/Alert';
-import { View } from 'react-native';
 import { useEventInfoSheetStore } from '@/src/features/core/event-info/EventInfoSheet';
+import { useReportSheetStore } from '@/src/features/moderation/report-sheet/useReportSheetStore';
 import useBlocks from '../block/hooks/useBlocks';
-import { useReportSheetStore } from '../moderation/ReportSheet';
 import { buildPostLink } from './buildPostLink';
 import usePostActions from './hooks/usePostActions';
 
@@ -32,7 +31,7 @@ export default function PostMenu({ post }: PostMenuProps) {
 
   const openReportSheet = useReportSheetStore((s) => s.openFor);
   const openEventInfoSheet = useEventInfoSheetStore((s) => s.openFor);
-  const client = usePolycentric();
+  const { actor } = usePolycentric();
   const addBlock = useBlocks((s) => s.addBlock);
 
   const onBlockPress = () =>
@@ -43,7 +42,9 @@ export default function PostMenu({ post }: PostMenuProps) {
         [
           {
             text: 'Block',
-            onPress: () => void addBlock(client, post.identity),
+            onPress: () => {
+              if (actor) void addBlock(actor, post.identity);
+            },
             style: 'destructive',
           },
           { text: 'Cancel', style: 'cancel' },

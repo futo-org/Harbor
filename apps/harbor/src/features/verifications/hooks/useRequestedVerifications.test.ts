@@ -46,14 +46,11 @@ jest.mock('@/src/common/query/hooks/useQuery', () => ({
   RefreshStrategy: { Lazy: 'lazy' },
 }));
 
-import {
-  eventKeyId,
-  type PostLabel,
-} from '@/src/common/lib/polycentric-hooks/helpers';
-import { v2 } from '@polycentric/react-native-sdk';
+import { type PostLabel, v2 } from '@polycentric/react-native-sdk';
 import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
+import { eventKeyId } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useRequestedVerifications } from './useRequestedVerifications';
 
 function claimBundle(owner: string, sequence: number): v2.EventBundle {

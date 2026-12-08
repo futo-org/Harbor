@@ -1,5 +1,5 @@
-import { processAndUploadImage } from './processAndUploadImage';
 import { ImageImportError } from './ImageImportError';
+import { processAndUploadImage } from './processAndUploadImage';
 
 // --- Mocks ----------------------------------------------------------------
 
@@ -108,10 +108,10 @@ function mockSource(srcWidth: number, srcHeight: number) {
 
 const IDENTITY = 'ab'.repeat(32);
 
-function makeClient() {
+function makeActor() {
   return {
-    activeIdentityKey: IDENTITY,
-    fileStore: { put: jest.fn(async () => undefined) },
+    identity: IDENTITY,
+    client: { fileStore: { put: jest.fn(async () => undefined) } },
     uploadBlob: jest.fn(async () => undefined),
     // biome-ignore lint/suspicious/noExplicitAny: test mock cast
   } as any;
@@ -127,27 +127,27 @@ beforeEach(() => {
 describe('processAndUploadImage', () => {
   it('emits one variant per requested size and uploads each', async () => {
     mockSource(4000, 3000);
-    const client = makeClient();
+    const actor = makeActor();
 
-    const result = await processAndUploadImage(client, 'file://in.heic', {
+    const result = await processAndUploadImage(actor, 'file://in.heic', {
       mode: 'fit',
       sizes: [512, 1280],
     });
 
     expect(result.images).toHaveLength(2);
-    expect(client.fileStore.put).toHaveBeenCalledTimes(2);
-    expect(client.uploadBlob).toHaveBeenCalledTimes(2);
+    expect(actor.client.fileStore.put).toHaveBeenCalledTimes(2);
+    expect(actor.uploadBlob).toHaveBeenCalledTimes(2);
     // Every uploaded blob is JPEG.
-    for (const call of client.uploadBlob.mock.calls) {
+    for (const call of actor.uploadBlob.mock.calls) {
       expect(call[0].mimeType).toBe('image/jpeg');
     }
   });
 
   it('fit mode scales the longest edge to size and preserves aspect ratio', async () => {
     mockSource(4000, 3000); // landscape 4:3
-    const client = makeClient();
+    const actor = makeActor();
 
-    const result = await processAndUploadImage(client, 'file://in.jpg', {
+    const result = await processAndUploadImage(actor, 'file://in.jpg', {
       mode: 'fit',
       sizes: [512],
     });
@@ -159,9 +159,9 @@ describe('processAndUploadImage', () => {
 
   it('fit mode resizes by height for portrait images', async () => {
     mockSource(3000, 4000); // portrait 3:4
-    const client = makeClient();
+    const actor = makeActor();
 
-    const result = await processAndUploadImage(client, 'file://in.jpg', {
+    const result = await processAndUploadImage(actor, 'file://in.jpg', {
       mode: 'fit',
       sizes: [512],
     });
@@ -172,9 +172,9 @@ describe('processAndUploadImage', () => {
 
   it('fit mode never upscales a small image', async () => {
     mockSource(100, 80);
-    const client = makeClient();
+    const actor = makeActor();
 
-    const result = await processAndUploadImage(client, 'file://small.jpg', {
+    const result = await processAndUploadImage(actor, 'file://small.jpg', {
       mode: 'fit',
       sizes: [512],
     });
@@ -186,11 +186,11 @@ describe('processAndUploadImage', () => {
 
   it('fill mode center-crops to a square then resizes to size x size', async () => {
     mockSource(4000, 3000);
-    const client = makeClient();
+    const actor = makeActor();
 
     // One manipulator context per variant. Capture it to inspect its
     // crop/resize calls.
-    const result = await processAndUploadImage(client, 'file://in.jpg', {
+    const result = await processAndUploadImage(actor, 'file://in.jpg', {
       mode: 'fill',
       sizes: [128],
     });
@@ -215,9 +215,9 @@ describe('processAndUploadImage', () => {
 
   it('decodes the source once, bounded, and reuses it for every variant', async () => {
     const sourceRef = mockSource(4000, 3000);
-    const client = makeClient();
+    const actor = makeActor();
 
-    await processAndUploadImage(client, 'file://in.jpg', {
+    await processAndUploadImage(actor, 'file://in.jpg', {
       mode: 'fit',
       sizes: [512, 1280],
     });
@@ -238,9 +238,9 @@ describe('processAndUploadImage', () => {
   it('re-decodes an animated source through the manipulator (first frame)', async () => {
     const sourceRef = mockSource(600, 1300);
     Object.assign(sourceRef, { isAnimated: true });
-    const client = makeClient();
+    const actor = makeActor();
 
-    const result = await processAndUploadImage(client, 'file://in.gif', {
+    const result = await processAndUploadImage(actor, 'file://in.gif', {
       mode: 'fit',
       sizes: [512],
     });
@@ -255,9 +255,9 @@ describe('processAndUploadImage', () => {
 
   it('defaults to fill mode and the default variant sizes', async () => {
     mockSource(1000, 1000);
-    const client = makeClient();
+    const actor = makeActor();
 
-    const result = await processAndUploadImage(client, 'file://in.jpg');
+    const result = await processAndUploadImage(actor, 'file://in.jpg');
 
     // DEFAULT_IMAGE_VARIANT_SIZES = [48, 128, 512]
     expect(result.images).toHaveLength(3);
@@ -268,22 +268,22 @@ describe('processAndUploadImage', () => {
 
   it('rejects variant sizes above the decode bound before doing any work', async () => {
     mockSource(4000, 3000);
-    const client = makeClient();
+    const actor = makeActor();
 
     await expect(
-      processAndUploadImage(client, 'file://in.jpg', { sizes: [512, 4096] }),
+      processAndUploadImage(actor, 'file://in.jpg', { sizes: [512, 4096] }),
     ).rejects.toThrow('at most 2048px');
     expect(mockLoadAsync).not.toHaveBeenCalled();
-    expect(client.fileStore.put).not.toHaveBeenCalled();
+    expect(actor.client.fileStore.put).not.toHaveBeenCalled();
   });
 
   it('tags decode failures with the decode stage and keeps the cause', async () => {
-    const client = makeClient();
+    const actor = makeActor();
     const cause = new Error('The browser cannot decode this image');
     mockLoadAsync.mockRejectedValue(cause);
 
     await expectStageFailure(
-      processAndUploadImage(client, 'file://in.heic', { sizes: [512] }),
+      processAndUploadImage(actor, 'file://in.heic', { sizes: [512] }),
       'decode',
       cause,
     );
@@ -291,7 +291,7 @@ describe('processAndUploadImage', () => {
 
   it('tags manipulator failures with the encode stage', async () => {
     mockSource(1000, 1000);
-    const client = makeClient();
+    const actor = makeActor();
     // The web manipulator rejects with a bare canvas, not an Error.
     const cause = { tagName: 'CANVAS' };
     mockManipulate.mockImplementation(() => {
@@ -299,7 +299,7 @@ describe('processAndUploadImage', () => {
     });
 
     await expectStageFailure(
-      processAndUploadImage(client, 'file://in.jpg', { sizes: [512] }),
+      processAndUploadImage(actor, 'file://in.jpg', { sizes: [512] }),
       'encode',
       cause,
     );
@@ -307,26 +307,26 @@ describe('processAndUploadImage', () => {
 
   it('tags local commit failures with the persist stage', async () => {
     mockSource(1000, 1000);
-    const client = makeClient();
+    const actor = makeActor();
     const cause = new Error('disk full');
-    client.fileStore.put.mockRejectedValueOnce(cause);
+    actor.client.fileStore.put.mockRejectedValueOnce(cause);
 
     await expectStageFailure(
-      processAndUploadImage(client, 'file://in.jpg', { sizes: [512] }),
+      processAndUploadImage(actor, 'file://in.jpg', { sizes: [512] }),
       'persist',
       cause,
     );
-    expect(client.uploadBlob).not.toHaveBeenCalled();
+    expect(actor.uploadBlob).not.toHaveBeenCalled();
   });
 
   it('tags upload failures with the upload stage', async () => {
     mockSource(1000, 1000);
-    const client = makeClient();
+    const actor = makeActor();
     const cause = new Error('network down');
-    client.uploadBlob.mockRejectedValueOnce(cause);
+    actor.uploadBlob.mockRejectedValueOnce(cause);
 
     await expectStageFailure(
-      processAndUploadImage(client, 'file://in.jpg', { sizes: [512] }),
+      processAndUploadImage(actor, 'file://in.jpg', { sizes: [512] }),
       'upload',
       cause,
     );

@@ -1,4 +1,4 @@
-import { router, type Href } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
 // Whether the current modal route was pushed by an in-app tap — meaning

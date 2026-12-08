@@ -1,6 +1,6 @@
-import type { PostLabel } from '@/src/common/lib/polycentric-hooks/helpers';
-import { useLabelModeration } from '@/src/features/moderation/hooks/useLabelModeration';
+import type { PostLabel } from '@polycentric/react-native-sdk';
 import { create } from 'zustand';
+import { useLabelModeration } from '@/src/features/moderation/hooks/useLabelModeration';
 import { useProfile } from './useProfile';
 
 type RevealedState = {

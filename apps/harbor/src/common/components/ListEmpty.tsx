@@ -1,7 +1,7 @@
-import { Atoms } from '@/src/common/theme';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import { Text } from './primitives';
+import { Atoms } from '@/src/common/theme/tokens';
+import { Text } from './primitives/Text';
 
 export function ListEmpty({ children }: { children: ReactNode }) {
   return (

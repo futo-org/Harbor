@@ -1,11 +1,11 @@
-import { Directory, File, Paths } from 'expo-file-system';
 import {
+  type FileStoreEntry,
   FileStoreError,
+  type IFileStoreDriver,
   isValidPathSegment,
   segmentsFromPath,
-  type FileStoreEntry,
-  type IFileStoreDriver,
 } from '@polycentric/js-sdk';
+import { Directory, File, Paths } from 'expo-file-system';
 
 /**
  * expo-file-system-backed IFileStoreDriver.

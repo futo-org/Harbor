@@ -1,16 +1,17 @@
-import { Text } from '@/src/common/components/primitives';
-import { Routes } from '@/src/common/constants/routes';
-import { useWebHover } from '@/src/common/lib/useWebHover';
-import { Atoms, useTheme } from '@/src/common/theme';
-import {
-  parseTextLinks,
-  truncateSegments,
-  type TextSegment,
-} from '@/src/common/util/parseTextLinks';
-import { isWeb } from '@/src/common/util/platform';
 import { type Href, Link, router } from 'expo-router';
 import { memo, type ReactNode, useMemo, useState } from 'react';
 import { Pressable } from 'react-native';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Routes } from '@/src/common/constants/routes';
+import { useWebHover } from '@/src/common/lib/useWebHover';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import {
+  parseTextLinks,
+  type TextSegment,
+  truncateSegments,
+} from '@/src/common/util/parseTextLinks';
+import { isWeb } from '@/src/common/util/platform';
 
 const PREVIEW_LIMIT = 240;
 const MAX_DISPLAY_LIMIT = 2000;

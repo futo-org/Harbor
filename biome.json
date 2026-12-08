@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -61,7 +61,10 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
-      "correctness": { "noReactNativeRawText": "off" }
+      "correctness": {
+        "noReactNativeRawText": "off",
+        "noUnusedImports": "error"
+      }
     }
   },
   "overrides": [
@@ -70,6 +73,26 @@
       "linter": {
         "rules": { "correctness": { "noComponentHookFactories": "off" } }
       }
+    },
+    {
+      "includes": [
+        "apps/harbor/**",
+        "!apps/harbor/app/**",
+        "packages/js/**",
+        "!packages/js/js-sdk/src/index.ts",
+        "!packages/js/js-sdk/src/proto/**",
+        "!packages/js/node-sdk/src/index.ts",
+        "!packages/js/react-native-sdk/src/index.tsx",
+        "!packages/js/react-native-sdk/src/index.web.ts",
+        "!packages/js/drivers/*/src/index.ts",
+        "!packages/js/drivers/js-wasm/src/index.*.ts",
+        "!packages/js/drivers/video-transcoding/index*.ts"
+      ],
+      "linter": { "rules": { "performance": { "noBarrelFile": "error" } } },
+      "plugins": [
+        "./apps/harbor/biome-plugins/no-reexport-imports.grit",
+        "./apps/harbor/biome-plugins/no-type-reexports.grit"
+      ]
     }
   ],
   "plugins": [
@@ -94,9 +117,5 @@
       "indentScriptAndStyle": false,
       "selfCloseVoidElements": "always"
     }
-  },
-  "assist": {
-    "enabled": true,
-    "actions": { "source": { "organizeImports": "off" } }
   }
 }

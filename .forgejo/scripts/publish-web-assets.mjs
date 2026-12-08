@@ -9,7 +9,7 @@
 // server.js applies the same rewrite to the HTML it serves.
 
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { createStaticBucket } from '../../tools/static-bucket/index.js';
 

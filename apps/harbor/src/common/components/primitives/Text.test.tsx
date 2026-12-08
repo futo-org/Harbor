@@ -3,13 +3,12 @@ import { type StyleProp, StyleSheet, type TextStyle } from 'react-native';
 import { twemojiFontFamily } from '@/src/common/assets/twemojiFontFamily';
 import { Text } from './Text';
 
-jest.mock('@/src/common/theme', () => {
-  const actual = jest.requireActual('@/src/common/theme');
-  return {
-    ...actual,
-    useTheme: () => ({ theme: actual.themes.light }),
-  };
-});
+jest.mock('@/src/common/theme/provider', () => ({
+  ...jest.requireActual('@/src/common/theme/provider'),
+  useTheme: () => ({
+    theme: jest.requireActual('@/src/common/theme/themes').themes.light,
+  }),
+}));
 
 const emojiRuns = (json: unknown): string[] => {
   const found: string[] = [];

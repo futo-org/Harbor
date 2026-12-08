@@ -1,9 +1,9 @@
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
+import { useMemo } from 'react';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { useFollowList } from '@/src/features/follow/hooks/useFollowList';
 import { useProfiles } from '@/src/features/profile/hooks/useProfiles';
 import { useDebouncedValue } from '@/src/features/search/hooks/useDebouncedValue';
 import { useSearchUsers } from '@/src/features/search/hooks/useSearchUsers';
-import { useMemo } from 'react';
 
 export type ProfileSuggestionSource = 'following' | 'search';
 

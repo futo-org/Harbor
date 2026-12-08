@@ -1,11 +1,11 @@
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
 }));
 
 // Rendered Button props by title — `fireEvent.press` fires the composite's
 // `onPress` even when the mock drops it, so tests assert `disabled` directly.
 let mockButtonProps: Record<string, { disabled?: boolean }> = {};
-jest.mock('@/src/common/components', () => {
+jest.mock('@/src/common/components/primitives/Button', () => {
   const react = require('react');
   const { Text } = require('react-native');
   return {
@@ -29,12 +29,12 @@ jest.mock('@/src/common/components', () => {
 });
 
 const mockToast = { success: jest.fn(), error: jest.fn() };
-jest.mock('@/src/common/components/toast', () => ({
+jest.mock('@/src/common/components/toast/useToast', () => ({
   useToast: () => mockToast,
 }));
 
 let mockIdentityKey = 'me';
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
   useCurrentIdentity: () => ({ identityKey: mockIdentityKey }),
 }));
 
@@ -64,7 +64,6 @@ jest.mock('../RequestVerificationSheet', () => ({
 }));
 
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import * as React from 'react';
 import type { DecodedClaim } from '../hooks/useClaimById';
 import { ClaimVerifyActions } from './ClaimVerifyActions';
 

@@ -1,11 +1,12 @@
 import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
-import { useLinkPreview, type UseLinkPreviewResult } from './useLinkPreview';
+import { type UseLinkPreviewResult, useLinkPreview } from './useLinkPreview';
 
 // --- Mocks ----------------------------------------------------------------
 
 const mockClient = {
+  resolveServersFor: () => ['https://server.test'],
   urlInfo: jest.fn(async (url) => {
     switch (url) {
       case 'https://undefined.com':
@@ -47,15 +48,15 @@ const mockClient = {
   }),
 };
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
-  usePolycentric: () => mockClient,
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
+  usePolycentric: () => ({ client: mockClient, actor: null }),
 }));
 
 // Controllable per test; reset to enabled in beforeEach (previews on is the
 // default most tests assume). `mock`-prefixed so jest's hoisted factory may
 // close over it.
 let mockLinkPreviewsEnabled = true;
-jest.mock('@/src/common/link-previews', () => ({
+jest.mock('@/src/common/link-previews/provider', () => ({
   useLinkPreviews: () => ({
     enabled: mockLinkPreviewsEnabled,
     setEnabled: jest.fn(),
@@ -141,7 +142,9 @@ describe('useLinkPreview', () => {
       link = await result.current.resolveLinkForPost();
     });
 
-    expect(mockClient.urlInfo).toHaveBeenCalledWith('https://example.com');
+    expect(mockClient.urlInfo).toHaveBeenCalledWith('https://example.com', [
+      'https://server.test',
+    ]);
     expect(link).toMatchObject({ url: 'https://example.com' });
   });
 
@@ -389,7 +392,9 @@ describe('useLinkPreview', () => {
           jest.advanceTimersByTime(1000);
         });
 
-        expect(mockClient.urlInfo).toHaveBeenCalledWith(test.url);
+        expect(mockClient.urlInfo).toHaveBeenCalledWith(test.url, [
+          'https://server.test',
+        ]);
         if (test.preview) {
           expect(result.current.linkPreview).not.toBeNull();
           expect(result.current.linkPreview?.title).toBe(test.title);

@@ -73,25 +73,34 @@ jest.mock('./ProfileVerifiedPlatforms', () => ({
 jest.mock('@/src/features/moderation/ModerationWarningSheet', () => ({
   ModerationWarningSheet: () => null,
 }));
-jest.mock('@/src/common/components/composites', () => ({
+jest.mock('@/src/common/components/composites/BackButton', () => ({
   BackButton: () => null,
 }));
 jest.mock('@/src/features/profile/ProfilePhotoScreen', () => ({
   openProfilePhoto: () => undefined,
 }));
-jest.mock('@/src/common/components/primitives', () => {
+jest.mock('@/src/common/components/Avatar/Avatar', () => ({
+  AVATAR_SIZE_MAP: { xl: 0 },
+}));
+jest.mock('@/src/common/components/primitives/Text', () => {
   const react = require('react');
   const { Text: Native } = require('react-native');
   return {
-    AVATAR_SIZE_MAP: { xl: 0 },
+    ...jest.requireActual('@/src/common/components/primitives/Text'),
     Text: ({ children }: { children: unknown }) =>
       react.createElement(Native, null, children),
-    Button: () => null,
-    IconButton: () => null,
-    ProfileAvatar: () => null,
   };
 });
-jest.mock('@/src/common/constants', () => ({
+jest.mock('@/src/common/components/primitives/Button', () => ({
+  Button: () => null,
+}));
+jest.mock('@/src/common/components/primitives/IconButton', () => ({
+  IconButton: () => null,
+}));
+jest.mock('@/src/common/components/Avatar/ProfileAvatar', () => ({
+  ProfileAvatar: () => null,
+}));
+jest.mock('@/src/common/constants/routes', () => ({
   Routes: {
     tabs: {
       editProfile: () => '/x',
@@ -101,13 +110,17 @@ jest.mock('@/src/common/constants', () => ({
     },
   },
 }));
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => ({
   identiconUrl: () => 'u',
-  truncateName: (name: string) => name,
+}));
+jest.mock('@/src/common/util/truncateText', () => ({
+  truncateText: (name: string) => name,
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
   useUsername: () => 'Alice',
 }));
-jest.mock('@/src/common/theme', () => ({
-  ...jest.requireActual('@/src/common/theme'),
+jest.mock('@/src/common/theme/provider', () => ({
+  ...jest.requireActual('@/src/common/theme/provider'),
   useTheme: () => ({
     theme: {
       atoms: {
@@ -115,7 +128,13 @@ jest.mock('@/src/common/theme', () => ({
       },
     },
   }),
+}));
+jest.mock('@/src/common/theme/createThemedStyles', () => ({
+  ...jest.requireActual('@/src/common/theme/createThemedStyles'),
   createThemedStyles: () => () => ({}),
+}));
+jest.mock('@/src/common/theme/tokens', () => ({
+  ...jest.requireActual('@/src/common/theme/tokens'),
   Atoms: new Proxy({}, { get: () => ({}) }),
 }));
 

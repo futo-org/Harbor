@@ -6,7 +6,7 @@ use anyhow::{anyhow, Result};
 use ed25519_dalek::SigningKey;
 use polycentric_common::jwt::mint_jwt;
 use polycentric_common::models::protos_v2::{EventBundle, SerializedContent};
-use polycentric_core::sync::push_bundles_as;
+use polycentric_core::sync::push_bundles_with_token;
 
 use crate::store::ExportedEvent;
 
@@ -44,7 +44,7 @@ pub fn publish(
         .build()
         .map_err(|e| anyhow!("building async runtime: {e}"))?;
     runtime
-        .block_on(push_bundles_as(server, event_bundles, &token))
+        .block_on(push_bundles_with_token(server, event_bundles, &token))
         .map_err(|e| anyhow!("publishing to {server}: {e}"))?;
     Ok(count)
 }

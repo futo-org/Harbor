@@ -1,5 +1,4 @@
-import { isAndroid, isWeb } from '@/src/common/util/platform';
-import { Image, type ImageRef as ExpoImageRef } from 'expo-image';
+import { type ImageRef as ExpoImageRef, Image } from 'expo-image';
 import {
   ImageManipulator,
   type ImageRef as ManipulatorImageRef,
@@ -8,6 +7,7 @@ import {
   type ImagePickerOptions,
   UIImagePickerPreferredAssetRepresentationMode,
 } from 'expo-image-picker';
+import { isAndroid, isWeb } from '@/src/common/util/platform';
 
 /**
  * Pass to every `launchImageLibraryAsync` call: iOS then hands over 8-bit

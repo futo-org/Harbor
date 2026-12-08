@@ -1,8 +1,10 @@
-import { IconButton, Text } from '@/src/common/components';
-import Icon from '@/src/common/components/Icon';
-import { Atoms, useTheme } from '@/src/common/theme';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
+import Icon from '@/src/common/components/Icon';
+import { IconButton } from '@/src/common/components/primitives/IconButton';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 
 interface ServerRowProps {
   server: string;

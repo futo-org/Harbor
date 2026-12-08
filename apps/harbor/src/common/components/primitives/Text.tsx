@@ -1,16 +1,16 @@
-import { twemojiFontFamily } from '@/src/common/assets/twemojiFontFamily';
 import { UITextView } from '@bsky.app/react-native-uitextview';
 import { Children, type ReactNode } from 'react';
-import { StyleSheet, type TextProps as RNTextProps } from 'react-native';
+import { type TextProps as RNTextProps, StyleSheet } from 'react-native';
+import { twemojiFontFamily } from '@/src/common/assets/twemojiFontFamily';
+import { splitEmoji } from '@/src/common/emoji/splitEmoji';
+import type { TextColor } from '@/src/common/theme/colors';
+import { useTheme } from '@/src/common/theme/provider';
 import {
   type FontSizeToken,
   type FontWeightToken,
   type LineHeightToken,
-  type TextColor,
   typography,
-  useTheme,
-} from '@/src/common/theme';
-import { splitEmoji } from '@/src/common/emoji/splitEmoji';
+} from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 
 // Twemoji draws the emoji (see `app/+html.tsx`).

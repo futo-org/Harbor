@@ -202,7 +202,7 @@ const flags = {
     rust_services_lint:
       server || moderation || pushNotifications || otlp || grayjayMigrator,
     services_db_schema: server || moderation || pushNotifications,
-    js_sdk_lint: jsSdk,
+    js_packages_lint: touches(LOCK, 'packages/js/'),
     js_services_lint: scraper || verifierBot,
     charts_lint: charts,
     docs_lint: docs,
@@ -232,6 +232,10 @@ const flags = {
     docs_examples: docs || jsSdk || rnSdk || rsCore,
     docs_preview: docs && pr,
   }),
+
+  // TODO: Remove these overrides once #2598 is done.
+  kotlin_sdk_lint: false,
+  kotlin_sdk_build: false,
 };
 
 // Matrix rows ---------------------------------------------------------------

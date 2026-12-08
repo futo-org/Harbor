@@ -1,11 +1,11 @@
+import { type ReactNode, useCallback } from 'react';
+import { useSharedValue } from 'react-native-reanimated';
 import {
   HidingHeaderStack,
   useHidingHeader,
 } from '@/src/common/components/HidingHeader';
 import { TABS_HEIGHT, TOPBAR_HEIGHT } from '@/src/common/components/metrics';
 import { ScrollForwarder } from '@/src/common/components/ScrollForwarder';
-import { useCallback, type ReactNode } from 'react';
-import { useSharedValue } from 'react-native-reanimated';
 import { PagerViewCore } from './PagerViewCore';
 import type { PagerViewProps } from './types';
 

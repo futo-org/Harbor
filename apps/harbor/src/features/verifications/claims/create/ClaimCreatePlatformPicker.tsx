@@ -1,10 +1,12 @@
-import { Button, Text } from '@/src/common/components';
-import { Atoms, useTheme } from '@/src/common/theme';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { SelectChip } from '../../SelectChip';
-import { type Platform, PLATFORMS } from '../../utils/platforms';
+import { PLATFORMS, type Platform } from '../../utils/platforms';
 import { type VerifierType, verifierApi } from '../../utils/verifier-api';
 
 // The platform grid, narrowed to what the verifier servers support and

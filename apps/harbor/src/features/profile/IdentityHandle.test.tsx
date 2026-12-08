@@ -1,8 +1,10 @@
 jest.mock('./hooks/useIdentityHandle', () => ({
   useIdentityHandle: () => ({ kind: 'alias', text: 'alice@example.com' }),
 }));
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: { faded: {} },
+}));
+jest.mock('@/src/common/theme/createThemedStyles', () => ({
   createThemedStyles: () => () => ({}),
 }));
 

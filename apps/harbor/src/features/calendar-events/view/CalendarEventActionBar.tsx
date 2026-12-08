@@ -1,14 +1,15 @@
-import { Text } from '@/src/common/components';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { isWeb } from '@/src/common/util/platform';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CalendarEventAnswer } from './CalendarEventAnswer';
-import { CalendarEventShareMenu } from './CalendarEventShareMenu';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
 import {
   type CalendarEventData,
   formatCalendarEventTime,
 } from '../lib/calendar-event';
+import { CalendarEventAnswer } from './CalendarEventAnswer';
+import { CalendarEventShareMenu } from './CalendarEventShareMenu';
 
 type CalendarEventActionBarProps = { event: CalendarEventData };
 

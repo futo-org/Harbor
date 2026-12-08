@@ -1,14 +1,17 @@
+import type {
+  PolycentricActor,
+  PolycentricClient,
+} from '@polycentric/react-native-sdk';
 import { router, usePathname } from 'expo-router';
 import { useState } from 'react';
 import { create } from 'zustand';
+import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
+import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { useOnboardingLinks } from '@/src/features/onboarding/hooks/useOnboardingLinks';
 import { redirectIfLoggedIn } from '@/src/features/onboarding/redirectIfLoggedIn';
-import type { PolycentricClient } from '@polycentric/react-native-sdk';
-import { getNextStep, isLastStep, type SignupRoute } from './flow';
-import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks';
-import { draftProfileUpdate } from '@/src/features/profile/lib/updateProfile';
-import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { profileQueryKey } from '@/src/features/profile/hooks/useProfile';
+import { draftProfileUpdate } from '@/src/features/profile/lib/updateProfile';
+import { getNextStep, isLastStep, type SignupRoute } from './flow';
 
 type ModerationLevel = 1 | 2 | 3;
 
@@ -96,10 +99,10 @@ export function useSignup() {
         return;
       }
 
-      await initializeIdentity(client, data);
-      await client.sync();
+      const actor = await initializeIdentity(client, data);
+      await actor.sync();
       await refreshCurrentIdentity();
-      invalidateQuery(client, profileQueryKey(client.activeIdentityKey));
+      invalidateQuery(client, profileQueryKey(actor.identity));
       reset();
       // Back to the screen the signup prompt was opened from, if any.
       router.dismissTo(links.landing);
@@ -128,14 +131,13 @@ export function useSignup() {
 async function initializeIdentity(
   client: PolycentricClient,
   initialData: SignupData,
-): Promise<void> {
+): Promise<PolycentricActor> {
   // Generate new identity
-  const { login, keyPair, genesisEvent, identityContent, serializedContent } =
+  const { login, genesisEvent, identityContent, serializedContent, actor } =
     await client.loginManager.beginSignup();
 
   // Persist genesis identity event
-  await client.commitEvent({
-    owner: login.identity,
+  await actor.commitEvent({
     signedEvent: genesisEvent,
     content: identityContent,
     contentBytes: serializedContent.contentBytes,
@@ -148,14 +150,12 @@ async function initializeIdentity(
     avatarUri: initialData.avatarUri,
   });
 
-  const { event, contentBytes } = await client.buildEvent({
-    identityKey: login.identity,
+  const { event, contentBytes } = await actor.buildEvent({
     collection: initialProfile.collection,
-    signer: login.publicKey,
     content: initialProfile.content,
   });
 
-  const signedEvent = await client.signEvent(event, keyPair);
+  const signedEvent = await actor.signEvent(event);
 
   if (initialProfile.blobs) {
     for (const { digest, bytes } of initialProfile.blobs) {
@@ -163,8 +163,7 @@ async function initializeIdentity(
     }
   }
 
-  await client.commitEvent({
-    owner: login.identity,
+  await actor.commitEvent({
     signedEvent,
     content: initialProfile.content,
     contentBytes,
@@ -172,5 +171,6 @@ async function initializeIdentity(
 
   // Use the new identity
   await client.loginManager.finishSignup(login);
-  await client.loginAs(login);
+  await client.loginAs(actor);
+  return actor;
 }

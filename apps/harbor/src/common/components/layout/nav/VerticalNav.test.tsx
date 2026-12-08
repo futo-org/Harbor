@@ -4,7 +4,7 @@ let mockIdentity: { identityKey: string } | null = { identityKey: 'me' };
 let mockCount = 0;
 const mockUseUnreadNotificationCount = jest.fn(() => mockCount);
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
   useCurrentIdentity: () => ({ identity: mockIdentity }),
 }));
 
@@ -21,7 +21,7 @@ jest.mock(
 
 let mockAnywhereEnabled = false;
 let mockCalendarEventsEnabled = false;
-jest.mock('@/src/common/feature-flags', () => ({
+jest.mock('@/src/common/feature-flags/hooks/useFeatureFlag', () => ({
   useFeatureFlag: (flag: string) =>
     flag === 'calendar-events'
       ? mockCalendarEventsEnabled
@@ -33,7 +33,7 @@ jest.mock('@/src/common/components/Icon', () => ({
   default: () => null,
 }));
 
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
 }));
 

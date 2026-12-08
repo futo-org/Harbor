@@ -1,12 +1,12 @@
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import {
-  FileStoreError,
-  isValidPathSegment,
-  segmentsFromPath,
   type FileStoreEntry,
+  FileStoreError,
   type FileStoreErrorCode,
   type IFileStoreDriver,
+  isValidPathSegment,
+  segmentsFromPath,
 } from '@polycentric/js-sdk';
 
 /**

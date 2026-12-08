@@ -89,7 +89,7 @@ pub fn get_reactions(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetReactionsArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetReactionsArgs {
         target,
@@ -108,16 +108,19 @@ pub fn get_reactions(
     };
 
     let client = query_client.client().clone();
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
         let request = request.clone();
         let client = client.clone();
 
         async move {
-            let response = EventSyncServiceClient::new(channel(&server_url).await?)
-                .get_reactions(request)
-                .await
-                .map_err(|e| format!("get_reactions [{server_url}]: {e}"))?
-                .into_inner();
+            let response =
+                EventSyncServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .get_reactions(request)
+                    .await
+                    .map_err(|e| format!("get_reactions [{server_url}]: {e}"))?
+                    .into_inner();
 
             let bytes = response.encode_to_vec();
 

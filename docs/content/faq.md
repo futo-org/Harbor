@@ -1,4 +1,5 @@
 ---
+
 title: FAQ
 sidebar_label: FAQ
 sidebar_position: 3
@@ -80,6 +81,15 @@ that apps and servers behave the same way.
 No. Harbor provides distributed synchronization and censorship resistance
 without consensus, so it avoids the latency and throughput costs of blockchain
 consensus. See [Why not a blockchain](./intro.md#why-not-a-blockchain).
+
+## Is Harbor post-quantum ready?
+
+We are working towards this goal. Harbor signs events with Ed25519, which
+remains safe and unbroken today. Harbor's events are designed to support
+multiple [key types](./protocol/data-model.md#keytype), so a new signature
+algorithm can be added alongside Ed25519 without redesigning the protocol. Many
+post-quantum signatures are very large, but we are hopeful about compact
+algorithms like [SQIsign](https://sqisign.org/).
 
 ## Who moderates content?
 
