@@ -5,6 +5,7 @@ import HoverCard from '@/src/common/components/HoverCard';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Spacing } from '@/src/common/theme/tokens';
 import EmojiPickerInline from '../../reaction/EmojiPickerInline';
 import { useEmojiPickerStore } from '../../reaction/useEmojiPickerStore';
 import useReactions from '../../reaction/useReactions';
@@ -57,7 +58,7 @@ function PostReactionButton({ post }: PostReactionButtonProps) {
         <HoverCard.Trigger asChild ref={triggerRef}>
           {button}
         </HoverCard.Trigger>
-        <HoverCard.Content align="start" side="top">
+        <HoverCard.Content align="start" side="top" sideOffset={Spacing.xs}>
           <EmojiPickerInline
             selectedEmoji={reaction?.emoji}
             onSelect={onEmojiSelect}
