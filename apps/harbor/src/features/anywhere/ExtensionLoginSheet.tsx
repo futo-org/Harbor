@@ -6,6 +6,7 @@ import { Text } from '@/src/common/components/primitives/Text';
 import { Sheet } from '@/src/common/components/sheet/Sheet';
 import { toast } from '@/src/common/components/toast/useToast';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import { EmojiFingerprint } from '@/src/features/identity-pairing/components/EmojiFingerprint';
@@ -97,6 +98,8 @@ function ExtensionPairing({
   onDeny: () => void;
   onDone: (error: string | null) => void;
 }) {
+  const { theme } = useTheme();
+
   const { info, claimers, stage, error, approveClaimer } =
     usePairIdentityIssuer();
   const claimer = claimers.at(0);
@@ -131,11 +134,19 @@ function ExtensionPairing({
   if (!claimer) return <ActivityIndicator />;
 
   return (
-    <View style={[Atoms.items_center, Atoms.gap_lg]}>
-      <EmojiFingerprint publicKey={claimer} bare />
+    <View
+      style={[
+        Atoms.items_center,
+        Atoms.p_md,
+        Atoms.gap_lg,
+        Atoms.rounded_lg,
+        theme.atoms.box.secondary.bg,
+      ]}
+    >
       <Text style={Atoms.text_center}>
         Approve only if Harbor Anywhere shows the same emoji.
       </Text>
+      <EmojiFingerprint publicKey={claimer} />
       <View style={[Atoms.flex_row, Atoms.gap_sm]}>
         {/* A signing key: the extension posts, but cannot manage the identity. */}
         <Button
