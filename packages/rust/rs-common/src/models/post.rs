@@ -45,7 +45,7 @@ impl Validate for Post {
                 max_len: Some(MAX_ATTACHMENTS),
                 ..Default::default()
             },
-            |image_set, errors, map_err| image_set.validate_check(errors, |err| map_err(err)),
+            |image_set, errors, map_err| image_set.validate_check(errors, map_err),
         );
         validate::slice2(
             media,
