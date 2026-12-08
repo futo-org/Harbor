@@ -6,10 +6,10 @@ import type {
   EncodeResult,
   SourceHeader,
   SourceLimits,
-  TranscodeBackend,
+  TranscodeEngine,
 } from '../types';
 
-const native = requireNativeModule<TranscodeBackend>('HarborVideoTranscoding');
+const native = requireNativeModule<TranscodeEngine>('HarborVideoTranscoding');
 
 const KNOWN_CODES: Record<TranscodeErrorCode, true> = {
   'source-too-large': true,
@@ -42,10 +42,10 @@ function toTranscodeError(
 }
 
 /**
- * Native backend, implemented by the `HarborVideoTranscoding` Expo module on Android and iOS.
+ * Native engine, implemented by the `HarborVideoTranscoding` Expo module on Android and iOS.
  * Returned URIs point at cache files owned by the caller, who must delete them after upload.
  */
-export const nativeBackend: TranscodeBackend = {
+export const nativeEngine: TranscodeEngine = {
   async readHeader(uri: string, limits: SourceLimits): Promise<SourceHeader> {
     try {
       return await native.readHeader(uri, limits);

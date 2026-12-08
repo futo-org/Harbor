@@ -166,7 +166,7 @@ async function checkOutput(platform: string, name: FixtureName): Promise<void> {
   );
   assert.equal(info.streams[0]?.codec_name, 'h264');
   assert.equal(info.streams[0]?.profile, 'Constrained Baseline');
-  assertNear(Number(info.format.duration), durationMs / 1000, 'Duration');
+  assertNear(Number(info.format.duration), currentTime / 1000, 'Duration');
 
   // Check frame timing
   assert.equal(info.packets.length, fixture.frameCount, 'Frame count');

@@ -1,7 +1,7 @@
 import type { TranscodeLimits } from './limits';
 
 /**
- * `TranscodeBackend`s are an interface that implement both a "header pass" and an "encode pass" on
+ * `TranscodeEngine`s are an interface that implement both a "header pass" and an "encode pass" on
  * a specific platform target (iOS, Android, or web).
  *
  * The header pass reads headers to obtain estimates for the size of the transcode operation, in
@@ -13,7 +13,7 @@ import type { TranscodeLimits } from './limits';
  * video output exceeds total size limits, the encode will be tried once more at a lower bitrate.
  * If the video still exceeds size limits, the output will be rejected.
  */
-export type TranscodeBackend = {
+export type TranscodeEngine = {
   readHeader(uri: string, limits: SourceLimits): Promise<SourceHeader>;
   encode(request: EncodeRequest): Promise<EncodeResult>;
 };
@@ -44,8 +44,8 @@ export type SourceHeader = {
 /** A planned frame for placement in the output video, determined before encoding/decoding. */
 export type ScheduledFrame = {
   sourceFrameIndex: number;
-  timestampUs: number;
-  durationUs: number;
+  timestampMicroseconds: number;
+  durationMicroseconds: number;
 };
 
 /**
@@ -60,20 +60,30 @@ export type EncodeRequest = {
   frames: ScheduledFrame[];
 };
 
-/** Info received after the transcoding backend completes. */
+/** Info received after the transcoding engine completes. */
 export type EncodeResult = {
   uri: string;
   thumbnailUri: string;
   byteSize: number;
+  /**
+   * Releases the result's resources. Only for use within this module; callers are not exposed this
+   * method.
+   */
+  dispose?: () => void;
 };
 
 /**
- * Set transcode operation limits (see `TranscodeLimits`) or set a desired video bitrate. Note that
- * `bitrate` is target average bits/sec for variable bitrate encoding.
+ * Set transcode operation limits (see `TranscodeLimits`) or set a desired video bitrate.
  */
 export type TranscodeOptions = {
   limits?: Partial<TranscodeLimits>;
+  /** Target average bits per second of the output. */
   bitrate?: number;
+  /**
+   * Estimated bits required for every pixel of every frame of the output video, used to pick a
+   * bitrate when `bitrate` isn't set.
+   */
+  expectedBitsPerPixelPerFrame?: number;
 };
 
 /** The video output after transcoding, along with metadata. */

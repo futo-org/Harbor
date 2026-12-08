@@ -233,11 +233,17 @@ public enum H264Mp4Writer {
       throw encodeFailed("Couldn't create the video writer.", cause: error)
     }
 
+    // Ask for Constrained Baseline explicitly: the plain Baseline preset makes the iOS hardware
+    // encoder leave constraint_set1 unset (avc1.42000d instead of avc1.42c00d). The simulator's
+    // writer rejects that profile, so it gets the Baseline preset.
+    #if targetEnvironment(simulator)
+      let profileLevel = AVVideoProfileLevelH264BaselineAutoLevel
+    #else
+      let profileLevel = kVTProfileLevel_H264_ConstrainedBaseline_AutoLevel as String
+    #endif
     let compression: [String: Any] = [
       AVVideoAverageBitRateKey: bitrate,
-      // Ask for Constrained Baseline explicitly: the plain Baseline preset makes the iOS hardware
-      // encoder leave constraint_set1 unset (avc1.42000d instead of avc1.42c00d).
-      AVVideoProfileLevelKey: kVTProfileLevel_H264_ConstrainedBaseline_AutoLevel as String,
+      AVVideoProfileLevelKey: profileLevel,
       AVVideoExpectedSourceFrameRateKey: frameRate,
       AVVideoMaxKeyFrameIntervalKey: max(1, Int((Double(frameRate) * 2).rounded())),
       AVVideoAllowFrameReorderingKey: false,

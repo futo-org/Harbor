@@ -1,4 +1,4 @@
-import { nativeBackend } from './src/native/nativeBackend';
+import { nativeEngine } from './src/native/native-engine';
 import { createTranscoder } from './src/transcode';
 
 export {
@@ -10,4 +10,4 @@ export {
 export type { TranscodeOptions, TranscodeResult } from './src/types';
 
 /** Transcode an animated GIF to H.264 MP4, and also return a thumbnail. */
-export const transcode = createTranscoder(nativeBackend);
+export const transcode = createTranscoder(nativeEngine);

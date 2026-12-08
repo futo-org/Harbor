@@ -1,5 +1,5 @@
 import { createTranscoder } from './src/transcode';
-import { webBackend } from './src/web/webBackend';
+import { webEngine } from './src/web/web-engine';
 
 export {
   DEFAULT_TRANSCODE_LIMITS,
@@ -10,4 +10,4 @@ export {
 export type { TranscodeOptions, TranscodeResult } from './src/types';
 
 /** Transcode an animated GIF to H.264 MP4, and also return a thumbnail. */
-export const transcode = createTranscoder(webBackend);
+export const transcode = createTranscoder(webEngine);

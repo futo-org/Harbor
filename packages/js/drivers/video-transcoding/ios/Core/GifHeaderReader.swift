@@ -54,7 +54,7 @@ public struct GifHeader: Sendable {
   }
 }
 
-/** A direct port of the web backend's `parseGifHeader` (src/web/gifHeader.ts). */
+/** A direct port of the web engine's `parseGifHeader` (src/web/gif-header.ts). */
 public enum GifHeaderReader {
   /** Begins a new frame of the GIF. */
   private static let imageDescriptor: UInt8 = 0x2c

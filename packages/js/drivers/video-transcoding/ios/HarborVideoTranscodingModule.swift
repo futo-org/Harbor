@@ -27,8 +27,8 @@ struct SourceHeaderRecord: Record {
 /** JS-facing scheduled frame passed to `encode`. */
 struct ScheduledFrameRecord: Record {
   @Field var sourceFrameIndex: Int = 0
-  @Field var timestampUs: Double = 0
-  @Field var durationUs: Double = 0
+  @Field var timestampMicroseconds: Double = 0
+  @Field var durationMicroseconds: Double = 0
 }
 
 /** JS-facing encode request. */
@@ -88,13 +88,13 @@ public final class HarborVideoTranscodingModule: Module {
           ScheduledFrame(
             sourceFrameIndex: frame.sourceFrameIndex,
             timestampUs: try int64(
-              frame.timestampUs,
-              name: "timestampUs",
+              frame.timestampMicroseconds,
+              name: "timestampMicroseconds",
               fallback: .encodeFailed
             ),
             durationUs: try int64(
-              frame.durationUs,
-              name: "durationUs",
+              frame.durationMicroseconds,
+              name: "durationMicroseconds",
               fallback: .encodeFailed
             )
           )
