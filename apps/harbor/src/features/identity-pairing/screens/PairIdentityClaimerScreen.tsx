@@ -248,7 +248,7 @@ function ConfirmationBody({
           </View>
         </View>
         {/* A pairing link lands here without passing the login screen. */}
-        <TermsAgreement action="Pair" />
+        <TermsAgreement action="Continue" />
       </View>
     </View>
   );
