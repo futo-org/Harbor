@@ -1,7 +1,8 @@
+import * as Haptics from 'expo-haptics';
 import { Linking, Pressable, type PressableProps } from 'react-native';
 import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
 import { nativeShareUrl } from '@/src/common/util/nativeShareUrl';
-import { isWeb } from '@/src/common/util/platform';
+import { isAndroid, isWeb } from '@/src/common/util/platform';
 import { useActionMenuSheetStore } from './ActionMenu/ActionMenuSheet';
 
 // TODO: switch the remaining external links to ExternalLink:
@@ -38,7 +39,8 @@ export function ExternalLink({
         e.stopPropagation?.();
         openUrl(url);
       }}
-      onLongPress={() =>
+      onLongPress={() => {
+        playLongPressHaptic();
         openActionMenuSheet([
           { label: 'Open link', icon: 'globe', onPress: () => openUrl(url) },
           {
@@ -51,12 +53,20 @@ export function ExternalLink({
             icon: 'share',
             onPress: () => nativeShareUrl(url),
           },
-        ])
-      }
+        ]);
+      }}
     />
   );
 }
 
 function openUrl(url: string) {
   void Linking.openURL(url).catch(() => {});
+}
+
+function playLongPressHaptic() {
+  if (isAndroid) {
+    void Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Long_Press);
+  } else {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  }
 }
