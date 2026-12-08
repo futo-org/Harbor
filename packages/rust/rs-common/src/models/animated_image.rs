@@ -1,8 +1,8 @@
 use std::fmt;
 
-use crate::models::blob;
 use crate::models::protos_v2::AnimatedImage;
-use crate::models::validate::{self, IntConfig, IntError, Validate};
+use crate::models::validate::Validate;
+use crate::models::{image, video};
 
 impl Validate for AnimatedImage {
     type Error = ValidationError;
@@ -11,42 +11,16 @@ impl Validate for AnimatedImage {
     where
         F: Fn(Self::Error) -> E,
     {
-        let AnimatedImage {
-            blob,
-            width,
-            height,
-        } = self;
-        let width = *width as i64;
-        let height = *height as i64;
+        let AnimatedImage { image, transcoded } = self;
 
-        if let Some(blob) = blob {
-            blob.validate_check(errors, |err| map_err(ValidationError::Blob(err)));
-            if blob.mime_type != "video/mp4" {
-                errors.push(map_err(ValidationError::MimeTypeUnsupported));
-            }
+        if let Some(image) = image {
+            image.validate_check(errors, |err| map_err(ValidationError::Image(err)));
         } else {
-            errors.push(map_err(ValidationError::BlobMissing));
+            errors.push(map_err(ValidationError::ImageMissing));
         }
-
-        validate::int(
-            width,
-            errors,
-            |err| map_err(ValidationError::Width(err)),
-            IntConfig {
-                min: Some(0),
-                ..Default::default()
-            },
-        );
-
-        validate::int(
-            height,
-            errors,
-            |err| map_err(ValidationError::Height(err)),
-            IntConfig {
-                min: Some(0),
-                ..Default::default()
-            },
-        );
+        if let Some(transcoded) = transcoded {
+            transcoded.validate_check(errors, |err| map_err(ValidationError::TranscodedVideo(err)));
+        }
     }
 }
 
@@ -54,27 +28,17 @@ impl Validate for AnimatedImage {
 #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 #[cfg_attr(feature = "uniffi", uniffi(name = "AnimatedImageValidationError"))]
 pub enum ValidationError {
-    Blob(blob::ValidationError),
-    BlobMissing,
-    MimeTypeUnsupported,
-    Width(IntError),
-    Height(IntError),
+    Image(image::ValidationError),
+    ImageMissing,
+    TranscodedVideo(video::ValidationError),
 }
 
 impl fmt::Display for ValidationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ValidationError::Blob(err) => write!(f, "blob {err}"),
-            ValidationError::BlobMissing => write!(f, "blob is missing"),
-            ValidationError::MimeTypeUnsupported => {
-                write!(
-                    f,
-                    "blob mime type is unsupported, only video/mp4 is supported. Transcode animated \
-                    images to video before uploading."
-                )
-            }
-            ValidationError::Width(err) => write!(f, "width {err}"),
-            ValidationError::Height(err) => write!(f, "height {err}"),
+            ValidationError::Image(err) => write!(f, "image {err}"),
+            ValidationError::ImageMissing => write!(f, "image is missing"),
+            ValidationError::TranscodedVideo(err) => write!(f, "transcoded video {err}"),
         }
     }
 }

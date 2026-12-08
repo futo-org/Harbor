@@ -6,12 +6,13 @@ use std::sync::OnceLock;
 use regex::Regex;
 
 use crate::models::{
-    animated_image, application, attributed_to, attributed_to_reaction, blob, block,
-    calendar_event, calendar_event_rsvp, content, content_body, content_digest, delete, event,
-    event_key, event_proof_target, field_def, follow, identity, image, image_set, labels, link,
-    media, post, post_reply, profile_update, public_key, reaction, report, repost,
+    animated_image, animated_image_set, application, attributed_to, attributed_to_reaction, blob,
+    block, calendar_event, calendar_event_rsvp, content, content_body, content_digest, delete,
+    event, event_key, event_proof_target, field_def, follow, identity, image, image_set, labels,
+    link, media, post, post_reply, profile_update, public_key, reaction, report, repost,
     revocation_bound, serialized_verification_schema, server_list, to, vector_clock,
     verification_claim, verification_schema, verification_target, verification_verify, video,
+    video_set,
 };
 
 /// Validate a value.
@@ -58,7 +59,9 @@ pub enum ValidationError {
     ImageSet(image_set::ValidationError),
     Image(image::ValidationError),
     Video(video::ValidationError),
+    VideoSet(video_set::ValidationError),
     AnimatedImage(animated_image::ValidationError),
+    AnimatedImageSet(animated_image_set::ValidationError),
     Media(media::ValidationError),
     Blob(blob::ValidationError),
     Link(link::ValidationError),
@@ -165,9 +168,21 @@ impl From<video::ValidationError> for ValidationError {
     }
 }
 
+impl From<video_set::ValidationError> for ValidationError {
+    fn from(err: video_set::ValidationError) -> ValidationError {
+        ValidationError::VideoSet(err)
+    }
+}
+
 impl From<animated_image::ValidationError> for ValidationError {
     fn from(err: animated_image::ValidationError) -> ValidationError {
         ValidationError::AnimatedImage(err)
+    }
+}
+
+impl From<animated_image_set::ValidationError> for ValidationError {
+    fn from(err: animated_image_set::ValidationError) -> ValidationError {
+        ValidationError::AnimatedImageSet(err)
     }
 }
 
@@ -343,7 +358,9 @@ impl fmt::Display for ValidationError {
             ValidationError::ImageSet(err) => write!(f, "image set {err}"),
             ValidationError::Image(err) => write!(f, "image {err}"),
             ValidationError::Video(err) => write!(f, "video {err}"),
+            ValidationError::VideoSet(err) => write!(f, "video set {err}"),
             ValidationError::AnimatedImage(err) => write!(f, "animated image {err}"),
+            ValidationError::AnimatedImageSet(err) => write!(f, "animated image set {err}"),
             ValidationError::Media(err) => write!(f, "media {err}"),
             ValidationError::Blob(err) => write!(f, "blob {err}"),
             ValidationError::Link(err) => write!(f, "link {err}"),

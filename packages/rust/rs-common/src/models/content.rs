@@ -20,25 +20,21 @@ impl Content {
     }
 
     /// Gather all of the blobs referenced by this content.
+    #[allow(deprecated)] // Legacy posts still carry images at field 3.
     pub fn blobs(&self) -> Vec<&Blob> {
         let mut blobs = vec![];
 
         if let Some(ref body) = self.content_body {
             match body {
                 Post(post) => {
-                    blobs.extend(post.media.iter().flat_map(|media| {
-                        media
-                            .images
-                            .iter()
-                            .filter_map(|image| image.blob.as_ref())
-                            .chain(media.videos.iter().filter_map(|video| video.blob.as_ref()))
-                            .chain(
-                                media
-                                    .animated_images
-                                    .iter()
-                                    .filter_map(|animated_image| animated_image.blob.as_ref()),
-                            )
-                    }));
+                    blobs.extend(
+                        post.images.iter().flat_map(|set| {
+                            set.images.iter().filter_map(|image| image.blob.as_ref())
+                        }),
+                    );
+                    for media in &post.media {
+                        media.collect_blobs(&mut blobs);
+                    }
                 }
                 ProfileUpdate(update) => {
                     if let Some(ref avatar) = update.avatar {
@@ -50,19 +46,9 @@ impl Content {
                     }
                 }
                 VerificationClaim(claim) => {
-                    blobs.extend(claim.media.iter().flat_map(|media| {
-                        media
-                            .images
-                            .iter()
-                            .filter_map(|image| image.blob.as_ref())
-                            .chain(media.videos.iter().filter_map(|video| video.blob.as_ref()))
-                            .chain(
-                                media
-                                    .animated_images
-                                    .iter()
-                                    .filter_map(|animated_image| animated_image.blob.as_ref()),
-                            )
-                    }));
+                    for media in &claim.media {
+                        media.collect_blobs(&mut blobs);
+                    }
                 }
                 CalendarEvent(event) => {
                     if let Some(ref image_set) = event.image {
