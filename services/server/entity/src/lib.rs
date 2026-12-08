@@ -32,7 +32,7 @@
 //!  * [`content_calendar_event_rsvp`]
 //!  * [`content_blob`]
 //!  * [`content_media`], with per type fields in [`content_media_image`],
-//!    [`content_media_video`] and [`content_media_animated_gif`]
+//!    [`content_media_video`] and [`content_media_animated_image`]
 //!
 //! These content tables allow for easy acces to the content of the event. Note
 //! that only a single content row (plus one row in sub-table) is created for
@@ -80,7 +80,7 @@ pub mod content_follow;
 pub mod content_identity;
 pub mod content_label;
 pub mod content_media;
-pub mod content_media_animated_gif;
+pub mod content_media_animated_image;
 pub mod content_media_image;
 pub mod content_media_video;
 pub mod content_post;

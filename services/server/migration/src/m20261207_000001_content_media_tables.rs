@@ -31,26 +31,24 @@ CREATE TABLE IF NOT EXISTS content_media_image (
 CREATE TABLE IF NOT EXISTS content_media_video (
     content_id BIGINT NOT NULL,
     ordinal SMALLINT NOT NULL,
-    -- NULL until `Video` carries the dimensions.
-    width INTEGER,
-    height INTEGER,
-    duration_ms BIGINT NOT NULL,
+    width INTEGER NOT NULL,
+    height INTEGER NOT NULL,
+    duration_ms INTEGER NOT NULL,
     PRIMARY KEY (content_id, ordinal),
     CONSTRAINT \"fk-content_media_video-content_media\"
         FOREIGN KEY (content_id, ordinal)
         REFERENCES content_media (content_id, ordinal) ON DELETE CASCADE
 );
 
--- Videos converted from an animated image.
-CREATE TABLE IF NOT EXISTS content_media_animated_gif (
+-- The original animated image, the video it's transcoded to is in
+-- content_media_video.
+CREATE TABLE IF NOT EXISTS content_media_animated_image (
     content_id BIGINT NOT NULL,
     ordinal SMALLINT NOT NULL,
-    -- NULL until `Video` carries the dimensions.
-    width INTEGER,
-    height INTEGER,
-    duration_ms BIGINT NOT NULL,
+    width INTEGER NOT NULL,
+    height INTEGER NOT NULL,
     PRIMARY KEY (content_id, ordinal),
-    CONSTRAINT \"fk-content_media_animated_gif-content_media\"
+    CONSTRAINT \"fk-content_media_animated_image-content_media\"
         FOREIGN KEY (content_id, ordinal)
         REFERENCES content_media (content_id, ordinal) ON DELETE CASCADE
 );
@@ -94,7 +92,7 @@ ORDER BY m.content_id, m.ordinal;
 ";
 
 const DROP_TABLES: &str = "
-DROP TABLE IF EXISTS content_media_animated_gif;
+DROP TABLE IF EXISTS content_media_animated_image;
 DROP TABLE IF EXISTS content_media_video;
 DROP TABLE IF EXISTS content_media_image;
 DROP TABLE IF EXISTS content_media;
@@ -115,7 +113,7 @@ impl MigrationTrait for Migration {
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         let tx = manager.get_connection();
 
-        // Videos and animated GIFs don't fit the old table and are lost.
+        // Videos and animated images don't fit the old table and are lost.
         tx.execute_unprepared(RESTORE_OLD_TABLE).await?;
         tx.execute_unprepared(DROP_TABLES).await?;
 

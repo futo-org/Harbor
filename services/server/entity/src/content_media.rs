@@ -3,7 +3,7 @@ use sea_orm::entity::prelude::*;
 /// One row per blob referenced by an event (post, profile update,
 /// verification claim or calendar event). Blobs not referenced here are pruned.
 ///
-/// Type specific fields are in `content_media_{image,video,animated_gif}`,
+/// Type specific fields are in `content_media_{image,video,animated_image}`,
 /// which share this table's primary key.
 #[sea_orm::model]
 #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel)]

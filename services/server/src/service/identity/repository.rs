@@ -913,7 +913,7 @@ const CONTENT_CHILD_TABLES: [&str; 23] = [
     "content_delete",
     "content_follow",
     "content_identity",
-    "content_media_animated_gif",
+    "content_media_animated_image",
     "content_media_image",
     "content_media_video",
     "content_media",

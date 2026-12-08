@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use entity::{
     blob_index, content, content_blob, content_delete, content_media,
-    content_media_animated_gif, content_media_image, content_media_video,
+    content_media_animated_image, content_media_image, content_media_video,
     event,
 };
 use polycentric_common::models::protos_v2::{
@@ -188,10 +188,10 @@ struct ContentMedia {
     video_widths: Vec<i32>,
     video_heights: Vec<i32>,
     video_durations: Vec<i32>,
-    // `content_media_animated_gif`.
-    animated_gif_ordinals: Vec<i16>,
-    animated_gif_widths: Vec<i32>,
-    animated_gif_heights: Vec<i32>,
+    // `content_media_animated_image`.
+    animated_image_ordinals: Vec<i16>,
+    animated_image_widths: Vec<i32>,
+    animated_image_heights: Vec<i32>,
 }
 
 impl ContentMedia {
@@ -254,9 +254,9 @@ impl ContentMedia {
         }) = image
             && let Some(ordinal) = self.add_blob(blob)
         {
-            self.animated_gif_ordinals.push(ordinal);
-            self.animated_gif_widths.push(width);
-            self.animated_gif_heights.push(height);
+            self.animated_image_ordinals.push(ordinal);
+            self.animated_image_widths.push(width);
+            self.animated_image_heights.push(height);
         }
         if let Some(transcoded) = transcoded {
             self.add_video(transcoded);
@@ -347,26 +347,26 @@ impl ContentMedia {
             add_cte(with, "store_content_media_video", insert_videos);
         }
 
-        if !self.animated_gif_ordinals.is_empty() {
-            let insert_animated_gifs = Self::insert_query(
-                content_media_animated_gif::Entity,
+        if !self.animated_image_ordinals.is_empty() {
+            let insert_animated_images = Self::insert_query(
+                content_media_animated_image::Entity,
                 [
-                    content_media_animated_gif::Column::ContentId,
-                    content_media_animated_gif::Column::Ordinal,
-                    content_media_animated_gif::Column::Width,
-                    content_media_animated_gif::Column::Height,
+                    content_media_animated_image::Column::ContentId,
+                    content_media_animated_image::Column::Ordinal,
+                    content_media_animated_image::Column::Width,
+                    content_media_animated_image::Column::Height,
                 ],
                 &content_id,
                 [
-                    unnest(self.animated_gif_ordinals),
-                    unnest(self.animated_gif_widths),
-                    unnest(self.animated_gif_heights),
+                    unnest(self.animated_image_ordinals),
+                    unnest(self.animated_image_widths),
+                    unnest(self.animated_image_heights),
                 ],
             )?;
             add_cte(
                 with,
-                "store_content_media_animated_gif",
-                insert_animated_gifs,
+                "store_content_media_animated_image",
+                insert_animated_images,
             );
         }
 

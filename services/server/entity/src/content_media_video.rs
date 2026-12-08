@@ -10,11 +10,9 @@ pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub ordinal: i16,
 
-    // `None` until `Video` carries the dimensions.
-    pub width: Option<i32>,
-    pub height: Option<i32>,
-
-    pub duration_ms: i64,
+    pub width: i32,
+    pub height: i32,
+    pub duration_ms: i32,
 }
 
 impl ActiveModelBehavior for ActiveModel {}
