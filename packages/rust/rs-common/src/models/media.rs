@@ -88,16 +88,12 @@ impl fmt::Display for ValidationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             ValidationError::Images(err) => write!(f, "images {err}"),
-            ValidationError::ImagesItem { index, error } => {
-                write!(f, "images at index {index}: {error}")
-            }
+            ValidationError::ImagesItem { index, error } => write!(f, "images {index}-th {error}"),
             ValidationError::Videos(err) => write!(f, "videos {err}"),
-            ValidationError::VideosItem { index, error } => {
-                write!(f, "video at index {index}: {error}")
-            }
+            ValidationError::VideosItem { index, error } => write!(f, "videos {index}-th {error}"),
             ValidationError::AnimatedImages(err) => write!(f, "animated images {err}"),
             ValidationError::AnimatedImageItem { index, error } => {
-                write!(f, "animated image at index {index}: {error}")
+                write!(f, "animated images {index}-th {error}")
             }
             ValidationError::VideoAndAnimatedImage => write!(
                 f,

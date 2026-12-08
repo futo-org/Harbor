@@ -2195,6 +2195,25 @@ async fn validation_content_content_body_post_reply_invalid() {
     .await;
 }
 
+fn valid_media() -> Media {
+    Media {
+        images: vec![Image {
+            blob: Some(Blob {
+                digest: Some(ContentDigest {
+                    r#type: ContentDigestType::Sha256 as i32,
+                    value: sha256(&[]),
+                }),
+                mime_type: "image/png".to_owned(),
+                size: 1,
+            }),
+            width: 1,
+            height: 1,
+        }],
+        videos: vec![],
+        animated_images: vec![],
+    }
+}
+
 #[tokio::test]
 async fn validation_content_content_body_post_imageset_too_many() {
     let mut client = TestClient::new().await;
@@ -2202,18 +2221,7 @@ async fn validation_content_content_body_post_imageset_too_many() {
         Post {
             text: "Hello, World!".to_owned(),
             reply: None,
-            media: {
-                let mut i = Vec::new();
-                i.resize(
-                    5,
-                    Media {
-                        images: Vec::new(),
-                        videos: vec![],
-                        animated_images: vec![],
-                    },
-                );
-                i
-            },
+            media: vec![valid_media(); 5],
             quote: None,
             links: Vec::new(),
             labels: Vec::new(),
@@ -7502,18 +7510,7 @@ async fn validation_content_content_body_verification_claim_imageset_too_many()
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
             fields: HashMap::new(),
-            media: {
-                let mut i = Vec::new();
-                i.resize(
-                    5,
-                    Media {
-                        images: Vec::new(),
-                        videos: vec![],
-                        animated_images: vec![],
-                    },
-                );
-                i
-            },
+            media: vec![valid_media(); 5],
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -7533,7 +7530,7 @@ async fn validation_content_content_body_verification_claim_imageset_too_many()
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body verification claim image set is too long (5), maximum is 4",
+                "content body verification claim media is too long (5), maximum is 4",
             ),
         }],
     );
@@ -7604,7 +7601,7 @@ async fn validation_content_content_body_verification_claim_imageset_images_too_
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body verification claim image set 0-th images is too long (11), maximum is 10",
+                "content body verification claim media 0-th images is too long (11), maximum is 10",
             ),
         }],
     );
