@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { ActionMenu } from '@/src/common/components/ActionMenu';
+import { ActionMenu } from '@/src/common/components/ActionMenu/ActionMenu';
 import Icon from '@/src/common/components/Icon';
 import { withIdentity } from '@/src/common/lib/authGate';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';

@@ -1,10 +1,10 @@
 import { Pressable } from 'react-native';
 import { create } from 'zustand';
-import { createThemedStyles } from '../theme/createThemedStyles';
-import { Atoms } from '../theme/tokens';
-import Icon, { type IconName } from './Icon';
-import { Text } from './primitives/Text';
-import { Sheet } from './sheet/Sheet';
+import { createThemedStyles } from '../../theme/createThemedStyles';
+import { Atoms } from '../../theme/tokens';
+import Icon, { type IconName } from '../Icon';
+import { Text } from '../primitives/Text';
+import { Sheet } from '../sheet/Sheet';
 
 export type ActionMenuItem = {
   label: string;

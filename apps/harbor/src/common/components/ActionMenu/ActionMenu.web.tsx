@@ -1,7 +1,7 @@
+import DropdownMenu from '../DropdownMenu';
+import Icon from '../Icon';
+import { Text } from '../primitives/Text';
 import type { ActionMenuProps } from './ActionMenu';
-import DropdownMenu from './DropdownMenu';
-import Icon from './Icon';
-import { Text } from './primitives/Text';
 
 export function ActionMenu({ items, ...triggerProps }: ActionMenuProps) {
   return (
