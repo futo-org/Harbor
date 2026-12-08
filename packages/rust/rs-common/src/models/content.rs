@@ -23,55 +23,59 @@ impl Content {
     pub fn blobs(&self) -> Vec<&Blob> {
         let mut blobs = vec![];
 
-        let mut image_sets = vec![];
-        let mut media = vec![];
-
         if let Some(ref body) = self.content_body {
             match body {
                 Post(post) => {
-                    media.extend(&post.media);
+                    blobs.extend(post.media.iter().flat_map(|media| {
+                        media
+                            .images
+                            .iter()
+                            .filter_map(|image| image.blob.as_ref())
+                            .chain(media.videos.iter().filter_map(|video| video.blob.as_ref()))
+                            .chain(
+                                media
+                                    .animated_images
+                                    .iter()
+                                    .filter_map(|animated_image| animated_image.blob.as_ref()),
+                            )
+                    }));
                 }
                 ProfileUpdate(update) => {
                     if let Some(ref avatar) = update.avatar {
-                        image_sets.push(avatar);
+                        blobs.extend(avatar.images.iter().filter_map(|image| image.blob.as_ref()));
                     }
 
                     if let Some(ref banner) = update.banner {
-                        image_sets.push(banner);
+                        blobs.extend(banner.images.iter().filter_map(|image| image.blob.as_ref()));
                     }
                 }
                 VerificationClaim(claim) => {
-                    media.extend(&claim.media);
+                    blobs.extend(claim.media.iter().flat_map(|media| {
+                        media
+                            .images
+                            .iter()
+                            .filter_map(|image| image.blob.as_ref())
+                            .chain(media.videos.iter().filter_map(|video| video.blob.as_ref()))
+                            .chain(
+                                media
+                                    .animated_images
+                                    .iter()
+                                    .filter_map(|animated_image| animated_image.blob.as_ref()),
+                            )
+                    }));
                 }
                 CalendarEvent(event) => {
-                    image_sets.extend(&event.image);
+                    if let Some(ref image_set) = event.image {
+                        blobs.extend(
+                            image_set
+                                .images
+                                .iter()
+                                .filter_map(|image| image.blob.as_ref()),
+                        );
+                    }
                 }
                 _ => {}
             }
-        }
-
-        for set in image_sets {
-            for image in &set.images {
-                if let Some(ref blob) = image.blob {
-                    blobs.push(blob);
-                }
-            }
-        }
-
-        for media in media {
-            blobs.extend(
-                media
-                    .images
-                    .iter()
-                    .filter_map(|image| image.blob.as_ref())
-                    .chain(media.videos.iter().filter_map(|video| video.blob.as_ref()))
-                    .chain(
-                        media
-                            .animated_images
-                            .iter()
-                            .filter_map(|animated_image| animated_image.blob.as_ref()),
-                    ),
-            );
         }
 
         blobs

@@ -4,6 +4,8 @@ use crate::models::protos_v2::Media;
 use crate::models::validate::{self, SliceConfig, SliceError, Validate};
 use crate::models::{animated_image, image, video};
 
+const MAX_MEDIA_VARIANTS: u32 = 10;
+
 impl Validate for Media {
     type Error = ValidationError;
 
@@ -25,7 +27,7 @@ impl Validate for Media {
             SliceConfig {
                 // At least one image required, even if videos and animated images are included
                 min_len: Some(1),
-                max_len: Some(10),
+                max_len: Some(MAX_MEDIA_VARIANTS),
             },
             |image, errors, map_err| image.validate_check(errors, map_err),
         );
@@ -36,8 +38,7 @@ impl Validate for Media {
             |err| map_err(ValidationError::Videos(err)),
             |index, error| map_err(ValidationError::VideosItem { index, error }),
             SliceConfig {
-                // For storage reasons, we probably shouldn't accept more than four videos per media element
-                max_len: Some(4),
+                max_len: Some(MAX_MEDIA_VARIANTS),
                 ..Default::default()
             },
             |image, errors, map_err| image.validate_check(errors, map_err),
@@ -49,8 +50,7 @@ impl Validate for Media {
             |err| map_err(ValidationError::AnimatedImages(err)),
             |index, error| map_err(ValidationError::AnimatedImageItem { index, error }),
             SliceConfig {
-                // For storage reasons, we probably shouldn't accept more than four animated images per media element
-                max_len: Some(4),
+                max_len: Some(MAX_MEDIA_VARIANTS),
                 ..Default::default()
             },
             |image, errors, map_err| image.validate_check(errors, map_err),

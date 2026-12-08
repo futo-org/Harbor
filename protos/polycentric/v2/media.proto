@@ -40,6 +40,11 @@ message AnimatedImage {
 // A message which contains a media element: images, and either animated images or videos. The `video`
 // and `animated_image` fields should be mutually exclusive, and the server should validate that this
 // is the case.
+//
+// History note: posts used to encode `ImageSet` rather than `Media`. When adding more media types,
+// we wanted existing posts that encoded `ImageSet` to still decode under a new `Media` type. Thus,
+// we opted against a union type for `Media`, and against including thumbnails or fallback images
+// in the `Video` or `AnimatedImage` types themselves.
 message Media {
   // A single image with multiple size variants. When `video` is not empty the images should be
   // interpreted as the video's thumbnail. When `animated_image` is not empty the images should be

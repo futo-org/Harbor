@@ -110,8 +110,7 @@ mod tests {
     }
 
     fn trak(handler: &[u8; 4], entries: &[&[u8; 4]]) -> Vec<u8> {
-        let hdlr =
-            full_box(b"hdlr", &[&[0u8; 4][..], handler, &[0u8; 12]].concat());
+        let hdlr = full_box(b"hdlr", &[&[0u8; 4][..], handler, &[0u8; 12]].concat());
         let mut stsd_body = (entries.len() as u32).to_be_bytes().to_vec();
         for e in entries {
             stsd_body.extend(mp4_box(e, &[0u8; 78]));

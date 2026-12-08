@@ -67,6 +67,7 @@ pub mod verification_schema;
 pub mod verification_target;
 pub mod verification_verify;
 pub mod video;
+pub mod video_codec;
 
 pub use traits::Serializable;
 

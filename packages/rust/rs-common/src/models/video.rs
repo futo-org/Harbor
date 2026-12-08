@@ -23,6 +23,8 @@ impl Validate for Video {
 
         if let Some(blob) = blob {
             blob.validate_check(errors, |err| map_err(ValidationError::Blob(err)));
+
+            // Videos are required to be H.264 MP4 for the widest platform support
             if blob.mime_type != "video/mp4" {
                 errors.push(map_err(ValidationError::MimeTypeUnsupported));
             }

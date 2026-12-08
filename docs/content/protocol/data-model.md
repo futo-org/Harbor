@@ -188,7 +188,7 @@ event's collection is 7 (`Labels`).
 
 Media is stored as blobs in object storage and referenced by digest.
 A `Media` object must contain at least one image, but it may have
-many images, videos, and animated images (e.g. GIFs) attached. The
+many images, videos, or animated images (e.g. GIFs) attached. The
 protocol expects that each image or video variant attached differ
 only by resolution, such that clients can choose an
 appropriately-sized variant to display.
@@ -199,8 +199,17 @@ animated image. An `ImageSet` is considered similar to the `Media`
 object, and holds a set of variant images, but may only contain
 images and not videos or animated images.
 
+Videos and animated images are considered mutually exclusive. Our
+server will not validate a `Media` that has both videos and
+animated images at the same time.
+
 Posts and validation events use `Media`. Profile avatars, banners,
 and calendar events use `ImageSet`.
 
 ```protobuf file=protos/polycentric/v2/media.proto#Blob,Image,Video,AnimatedImage,ImageSet,Media
 ```
+
+History note: posts used to encode `ImageSet` rather than `Media`. When adding more media types,
+we wanted existing posts that encoded `ImageSet` to still decode under a new `Media` type. Thus,
+we opted against a union type for `Media`, and against including thumbnails or fallback images
+in the `Video` or `AnimatedImage` types themselves.
