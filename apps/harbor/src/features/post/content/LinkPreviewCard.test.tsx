@@ -3,7 +3,7 @@ import { render } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { COMPACT_IMAGE_WIDTH, LinkPreviewCard } from './LinkPreviewCard';
 
-// ExternalLink's long-press sheet: not rendered here, and TrueSheet ships ESM
+// ExternalLinkPressable's long-press sheet: not rendered here, and TrueSheet ships ESM
 // that Jest can't load.
 jest.mock('@/src/common/components/sheet/Sheet', () => ({}));
 

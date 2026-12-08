@@ -1,7 +1,7 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import { Linking, Text } from 'react-native';
 import { useActionMenuSheetStore } from './ActionMenu/ActionMenuSheet';
-import { ExternalLink } from './ExternalLink';
+import { ExternalLinkPressable } from './ExternalLinkPressable';
 
 let mockIsWeb = false;
 jest.mock('@/src/common/util/platform', () => ({
@@ -25,7 +25,7 @@ jest.mock('@/src/common/components/sheet/Sheet', () => ({}));
 
 const URL = 'https://example.com/path';
 
-describe('ExternalLink', () => {
+describe('ExternalLinkPressable', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockIsWeb = false;
@@ -36,9 +36,9 @@ describe('ExternalLink', () => {
     mockIsWeb = true;
 
     const { toJSON } = await render(
-      <ExternalLink url={URL}>
+      <ExternalLinkPressable url={URL}>
         <Text>link</Text>
-      </ExternalLink>,
+      </ExternalLinkPressable>,
     );
 
     expect(toJSON()).toMatchObject({
@@ -51,9 +51,9 @@ describe('ExternalLink', () => {
       .spyOn(Linking, 'openURL')
       .mockResolvedValue(true as never);
     const { getByText } = await render(
-      <ExternalLink url={URL}>
+      <ExternalLinkPressable url={URL}>
         <Text>link</Text>
-      </ExternalLink>,
+      </ExternalLinkPressable>,
     );
 
     await fireEvent.press(getByText('link'));
@@ -65,9 +65,9 @@ describe('ExternalLink', () => {
       .spyOn(Linking, 'openURL')
       .mockResolvedValue(true as never);
     const { getByText } = await render(
-      <ExternalLink url={URL}>
+      <ExternalLinkPressable url={URL}>
         <Text>link</Text>
-      </ExternalLink>,
+      </ExternalLinkPressable>,
     );
 
     await fireEvent(getByText('link'), 'longPress');

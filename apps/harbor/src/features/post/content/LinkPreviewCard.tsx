@@ -1,7 +1,7 @@
 import type { v2 } from '@polycentric/react-native-sdk';
 import { memo, useMemo } from 'react';
 import { View } from 'react-native';
-import { ExternalLink } from '@/src/common/components/ExternalLink';
+import { ExternalLinkPressable } from '@/src/common/components/ExternalLinkPressable';
 import { Image } from '@/src/common/components/Image/Image';
 import { Text } from '@/src/common/components/primitives/Text';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
@@ -85,7 +85,7 @@ export const LinkPreviewCard = memo(function LinkPreviewCard({
   );
 
   return (
-    <ExternalLink
+    <ExternalLinkPressable
       url={link.url}
       style={({ pressed }) => [
         Atoms.rounded_md,
@@ -108,6 +108,6 @@ export const LinkPreviewCard = memo(function LinkPreviewCard({
           {text}
         </>
       )}
-    </ExternalLink>
+    </ExternalLinkPressable>
   );
 });

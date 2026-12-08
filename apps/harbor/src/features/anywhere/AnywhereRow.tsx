@@ -1,7 +1,7 @@
 import type { Href } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
-import { ExternalLink } from '@/src/common/components/ExternalLink';
+import { ExternalLinkPressable } from '@/src/common/components/ExternalLinkPressable';
 import { Image } from '@/src/common/components/Image/Image';
 import { Text } from '@/src/common/components/primitives/Text';
 import { Routes } from '@/src/common/constants/routes';
@@ -69,7 +69,7 @@ export function AnywhereRow({ link: known, postCount }: AnywhereFeedItem) {
           {commentCountLabel(postCount)} · {urlHost(link.url) ?? link.url}
         </Text>
       </View>
-      <ExternalLink
+      <ExternalLinkPressable
         url={link.url}
         style={({ pressed }) => [
           Atoms.rounded_md,
@@ -89,7 +89,7 @@ export function AnywhereRow({ link: known, postCount }: AnywhereFeedItem) {
             style={{ width: THUMBNAIL_SIZE, height: THUMBNAIL_SIZE }}
           />
         ) : null}
-      </ExternalLink>
+      </ExternalLinkPressable>
     </Pressable>
   );
 }
