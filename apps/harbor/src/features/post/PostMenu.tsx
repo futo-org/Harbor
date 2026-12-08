@@ -1,7 +1,6 @@
 import { View } from 'react-native';
-import DropdownMenu from '@/src/common/components/DropdownMenu';
+import { ActionMenu } from '@/src/common/components/ActionMenu';
 import Icon from '@/src/common/components/Icon';
-import { Text } from '@/src/common/components/primitives/Text';
 import { withIdentity } from '@/src/common/lib/authGate';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
@@ -71,66 +70,58 @@ export default function PostMenu({ post }: PostMenuProps) {
     });
 
     if (!userConfirmed) return;
+
     await deleteAsync();
   };
 
   return (
-    <DropdownMenu>
-      <DropdownMenu.Trigger hitSlop={16} style={Atoms.outline_none}>
-        {({ pressed, hovered }) => (
-          <View
-            style={[
-              Atoms.px_xs,
-              Atoms.rounded_full,
-              // overflow:hidden forces a rounded clip on native — without it the
-              // press background renders with square corners.
-              Atoms.overflow_hidden,
-              (hovered || pressed) && theme.atoms.box.raised.bg,
-            ]}
-          >
-            <Icon name="more" color="muted" size={16} />
-          </View>
-        )}
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Content>
-        {/* Copy Link */}
-        <DropdownMenu.Item onPress={() => copyToClipboard(buildPostLink(post))}>
-          <Icon name="copy" color="muted" size={16} />
-          <Text fontWeight="bold">Copy Link</Text>
-        </DropdownMenu.Item>
-        {/* Info */}
-        <DropdownMenu.Item
-          onPress={() => openEventInfoSheet({ signedEvent: post.signedEvent })}
+    <ActionMenu
+      hitSlop={16}
+      style={Atoms.outline_none}
+      items={[
+        {
+          label: 'Copy Link',
+          icon: 'copy',
+          onPress: () => copyToClipboard(buildPostLink(post)),
+        },
+        {
+          label: 'Post info',
+          icon: 'infoOutline',
+          onPress: () => openEventInfoSheet({ signedEvent: post.signedEvent }),
+        },
+        isPostAuthor && {
+          label: 'Delete',
+          icon: 'trashBin',
+          destructive: true,
+          onPress: onDeletePress,
+        },
+        !isPostAuthor && {
+          label: 'Block user',
+          icon: 'personRemove',
+          destructive: true,
+          onPress: onBlockPress,
+        },
+        !isPostAuthor && {
+          label: 'Report',
+          icon: 'flag',
+          onPress: () => withIdentity(() => openReportSheet(post.id)),
+        },
+      ]}
+    >
+      {({ pressed, hovered }) => (
+        <View
+          style={[
+            Atoms.px_xs,
+            Atoms.rounded_full,
+            // overflow:hidden forces a rounded clip on native — without it the
+            // press background renders with square corners.
+            Atoms.overflow_hidden,
+            (hovered || pressed) && theme.atoms.box.raised.bg,
+          ]}
         >
-          <Icon name="infoOutline" color="muted" size={16} />
-          <Text fontWeight="bold">Post info</Text>
-        </DropdownMenu.Item>
-        {/* Delete  */}
-        {isPostAuthor && (
-          <DropdownMenu.Item onPress={onDeletePress}>
-            <Icon name="trashBin" color="danger" size={16} />
-            <Text fontWeight="bold" color="danger">
-              Delete
-            </Text>
-          </DropdownMenu.Item>
-        )}
-        {/* Block */}
-        {!isPostAuthor && (
-          <DropdownMenu.Item onPress={onBlockPress}>
-            <Icon name="personRemove" color="muted" size={16} />
-            <Text fontWeight="bold">Block user</Text>
-          </DropdownMenu.Item>
-        )}
-        {/* Report */}
-        {!isPostAuthor && (
-          <DropdownMenu.Item
-            onPress={() => withIdentity(() => openReportSheet(post.id))}
-          >
-            <Icon name="flag" color="muted" size={16} />
-            <Text fontWeight="bold">Report</Text>
-          </DropdownMenu.Item>
-        )}
-      </DropdownMenu.Content>
-    </DropdownMenu>
+          <Icon name="more" color="muted" size={16} />
+        </View>
+      )}
+    </ActionMenu>
   );
 }
