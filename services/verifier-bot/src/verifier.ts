@@ -136,7 +136,9 @@ export abstract class Verifier {
     try {
       await actor.sync(SyncStrategy.PARTIAL_PUSH);
     } catch (error) {
-      log.warn('verifier', 'Failed to push verification to servers:', { error });
+      log.warn('verifier', 'Failed to push verification to servers:', {
+        error,
+      });
     }
 
     log.info('verifier', 'requestVerify(200): Verified claim.', { verifyId });
@@ -236,7 +238,9 @@ export abstract class TextVerifier extends Verifier {
   }
 
   protected async shouldVerify(claim: DecodedClaim): Promise<Result<void>> {
-    log.info('verifier', `Expected token: '${claim.expectedToken}'.`, { claim });
+    log.info('verifier', `Expected token: '${claim.expectedToken}'.`, {
+      claim,
+    });
     return this.checkFields(claim.fields, claim.expectedToken);
   }
 

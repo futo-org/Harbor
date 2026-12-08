@@ -150,11 +150,9 @@ class PatreonOAuthVerifier extends OAuthVerifier<PatreonOAuthCallbackData> {
         }),
       });
     } catch (err: any) {
-      log.error(
-        'patreon',
-        'Patreon API token exchange error',
-        { error: err.response ? JSON.stringify(err.response.data) : err.message },
-      );
+      log.error('patreon', 'Patreon API token exchange error', {
+        error: err.response ? JSON.stringify(err.response.data) : err.message,
+      });
 
       if (err.response) {
         if (err.response.data?.error === 'invalid_grant') {
@@ -205,11 +203,9 @@ class PatreonOAuthVerifier extends OAuthVerifier<PatreonOAuthCallbackData> {
       const jsonToken = Buffer.from(base64Token, 'base64').toString('utf8');
       payload = JSON.parse(jsonToken);
     } catch (e: any) {
-      log.error(
-        'patreon',
-        'Failed to decode/parse challenge response',
-        { error: e },
-      );
+      log.error('patreon', 'Failed to decode/parse challenge response', {
+        error: e,
+      });
       let errorMessage = 'Invalid token data format for Patreon verification.';
       if (e instanceof SyntaxError) {
         errorMessage = 'Invalid JSON format in Patreon token data.';
@@ -223,11 +219,9 @@ class PatreonOAuthVerifier extends OAuthVerifier<PatreonOAuthCallbackData> {
     }
 
     if (!payload || !payload.access_token) {
-      log.error(
-        'patreon',
-        'Decoded Patreon payload missing access_token',
-        { payload },
-      );
+      log.error('patreon', 'Decoded Patreon payload missing access_token', {
+        payload,
+      });
       return Result.err({
         message: 'Incomplete token data for Patreon verification.',
       });
@@ -273,11 +267,9 @@ class PatreonOAuthVerifier extends OAuthVerifier<PatreonOAuthCallbackData> {
 
       return Result.ok();
     } catch (err: any) {
-      log.error(
-        'patreon',
-        'Patreon API verification error',
-        { error: err.response ? JSON.stringify(err.response.data) : err.message },
-      );
+      log.error('patreon', 'Patreon API verification error', {
+        error: err.response ? JSON.stringify(err.response.data) : err.message,
+      });
 
       if (err.response) {
         if (err.response.status === StatusCodes.UNAUTHORIZED) {

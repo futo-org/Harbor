@@ -91,7 +91,9 @@ export function handleBinaryOrJson(
   } else if (contentType === 'application/json') {
     jsonParser(req, res, next);
   } else {
-    log.info('handleBinaryOrJson', 'requestVerify(400): Invalid Content-Type', { contentType });
+    log.info('handleBinaryOrJson', 'requestVerify(400): Invalid Content-Type', {
+      contentType,
+    });
     res.status(StatusCodes.BAD_REQUEST).send('Invalid Content-Type');
   }
 }
