@@ -1,3 +1,5 @@
+import type * as DropdownMenuPrimitive from '@rn-primitives/dropdown-menu';
+import { Slot } from '@rn-primitives/slot';
 import { Pressable, type PressableProps } from 'react-native';
 import {
   type ActionMenuItem,
@@ -7,9 +9,12 @@ import {
 export type ActionMenuProps = Pick<
   PressableProps,
   'children' | 'style' | 'hitSlop'
-> & {
-  items: (ActionMenuItem | false)[];
-};
+> &
+  // Dropdown placement on web, ignored by the native sheet
+  Pick<DropdownMenuPrimitive.ContentProps, 'align' | 'side'> & {
+    asChild?: boolean;
+    items: (ActionMenuItem | false)[];
+  };
 
 // TODO: switch the remaining DropdownMenu menus to ActionMenu:
 // - src/features/post/toolbar/RepostButton.tsx
@@ -18,9 +23,17 @@ export type ActionMenuProps = Pick<
 // - src/features/calendar-events/view/CalendarEventShareMenu.tsx
 // - src/features/verifications/claims/ClaimMenu.tsx
 // - src/features/verifications/claims/ClaimVerifierMenu.tsx
-export function ActionMenu({ items, ...triggerProps }: ActionMenuProps) {
+export function ActionMenu({
+  items,
+  asChild,
+  align: _align,
+  side: _side,
+  ...triggerProps
+}: ActionMenuProps) {
   const openActionMenuSheet = useActionMenuSheetStore((s) => s.openFor);
+  const Trigger = asChild ? Slot : Pressable;
+
   return (
-    <Pressable {...triggerProps} onPress={() => openActionMenuSheet(items)} />
+    <Trigger {...triggerProps} onPress={() => openActionMenuSheet(items)} />
   );
 }
