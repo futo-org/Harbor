@@ -1053,6 +1053,21 @@ importers:
         specifier: 'catalog:'
         version: 5.9.3
 
+  services/common/log:
+    devDependencies:
+      '@polycentric/tsconfig':
+        specifier: workspace:*
+        version: link:../../../tools/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      tsx:
+        specifier: ^4.20.0
+        version: 4.23.15
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
   services/scraper:
     dependencies:
       browserless:
