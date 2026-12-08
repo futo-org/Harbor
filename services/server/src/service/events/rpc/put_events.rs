@@ -136,6 +136,7 @@ pub async fn handle(
     skip_all,
     err(level = "warn"),
     fields(
+        message = "failed to process event",
         event.identity = tracing::field::Empty,
         event.collection = tracing::field::Empty,
         event.sequence = tracing::field::Empty,
