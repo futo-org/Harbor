@@ -1,7 +1,5 @@
 import { View } from 'react-native';
-import DropdownMenu from '@/src/common/components/DropdownMenu';
-import Icon from '@/src/common/components/Icon';
-import { Text } from '@/src/common/components/primitives/Text';
+import { ActionMenu } from '@/src/common/components/ActionMenu/ActionMenu';
 import { openCompose } from '@/src/common/constants/routes';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
@@ -23,6 +21,7 @@ export default function RepostButton({ post }: RepostButtonProps) {
 
   const onRepostPress = async () => {
     if (!actor) return;
+
     if (hasReposted) {
       await removeRepost(actor, post.id);
     } else {
@@ -52,37 +51,26 @@ export default function RepostButton({ post }: RepostButtonProps) {
   if (!hasIdentity) return <View>{button}</View>;
 
   return (
-    <View style={[]}>
-      <DropdownMenu>
-        <DropdownMenu.Trigger asChild>{button}</DropdownMenu.Trigger>
-        <DropdownMenu.Content
-          align="start"
-          side="top"
-          // On web the dropdown refocuses its trigger on close, stealing focus from the Quote composer
-          onCloseAutoFocus={(event) => event.preventDefault()}
-        >
-          <DropdownMenu.Item onPress={onRepostPress}>
-            <Icon
-              name="repost"
-              color={hasReposted ? 'danger' : 'muted'}
-              size={16}
-            />
-            <Text fontWeight="bold" color={hasReposted ? 'danger' : 'primary'}>
-              {hasReposted ? 'Undo Repost' : 'Repost'}
-            </Text>
-          </DropdownMenu.Item>
-          <DropdownMenu.Item onPress={onQuotePress}>
-            <Icon name="quote" color="muted" size={16} />
-            <Text fontWeight="bold">Quote</Text>
-          </DropdownMenu.Item>
-          {canShareUrl ? (
-            <DropdownMenu.Item onPress={onSharePress}>
-              <Icon name="share" color="muted" size={16} />
-              <Text fontWeight="bold">Share link</Text>
-            </DropdownMenu.Item>
-          ) : null}
-        </DropdownMenu.Content>
-      </DropdownMenu>
-    </View>
+    <ActionMenu
+      asChild
+      align="start"
+      side="top"
+      items={[
+        {
+          label: hasReposted ? 'Undo Repost' : 'Repost',
+          icon: 'repost',
+          destructive: hasReposted,
+          onPress: onRepostPress,
+        },
+        { label: 'Quote', icon: 'quote', onPress: onQuotePress },
+        canShareUrl && {
+          label: 'Share link',
+          icon: 'share',
+          onPress: onSharePress,
+        },
+      ]}
+    >
+      {button}
+    </ActionMenu>
   );
 }
