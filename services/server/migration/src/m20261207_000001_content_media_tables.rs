@@ -3,8 +3,7 @@ use sea_orm_migration::prelude::*;
 #[derive(DeriveMigrationName)]
 pub struct Migration;
 
-/// `content_media` has one row per blob referenced by content, the per type
-/// tables share its primary key.
+/// One row per blob referenced by content, the per type tables share its key.
 const CREATE_TABLES: &str = "
 CREATE TABLE IF NOT EXISTS content_media (
     content_id BIGINT NOT NULL,
@@ -40,8 +39,7 @@ CREATE TABLE IF NOT EXISTS content_media_video (
         REFERENCES content_media (content_id, ordinal) ON DELETE CASCADE
 );
 
--- The original animated image, the video it's transcoded to is in
--- content_media_video.
+-- Original image, the transcoded video is in content_media_video.
 CREATE TABLE IF NOT EXISTS content_media_animated_image (
     content_id BIGINT NOT NULL,
     ordinal SMALLINT NOT NULL,
@@ -113,7 +111,7 @@ impl MigrationTrait for Migration {
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         let tx = manager.get_connection();
 
-        // Videos and animated images don't fit the old table and are lost.
+        // Videos and animated images are lost.
         tx.execute_unprepared(RESTORE_OLD_TABLE).await?;
         tx.execute_unprepared(DROP_TABLES).await?;
 

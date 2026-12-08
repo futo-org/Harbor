@@ -413,11 +413,11 @@ async fn upload_blob_again_after_prune() {
     let (image, bytes) = random_image();
     let blob = image.blob.clone().unwrap();
 
-    // Not used by any event, so it's pruned.
+    // Unused, so it's pruned.
     upload(&blob, &bytes).await.expect("failed to upload blob");
     crate::banning::prune_blob(vec![blob.clone()]).await;
 
-    // Now used by an event, so uploading it again must store it again.
+    // Now used, so it must be stored again.
     let mut client = TestClient::new().await;
     let media = MediaVariant::ImageSet(ImageSet {
         images: vec![image],

@@ -138,8 +138,7 @@ impl Mutation {
 
         let content_id = match content_id {
             Some(content_id) => content_id,
-            // Content already exists, but its blob row is removed if the blob
-            // was pruned, in which case it has to be stored again.
+            // Content exists, the blob row is gone if the blob was pruned.
             None => content::Entity::find()
                 .select_only()
                 .column(content::Column::Id)

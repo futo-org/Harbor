@@ -10,8 +10,8 @@ use entity::{
     event,
 };
 use polycentric_common::models::protos_v2::{
-    AnimatedImage, AnimatedImageSet, Blob, ContentDigest, Image, ImageSet,
-    Media, Video, VideoSet, media::Media as MediaVariant,
+    AnimatedImage, Blob, ContentDigest, Image, ImageSet, Media, Video,
+    media::Media as MediaVariant,
 };
 use sea_orm::entity::prelude::DateTimeWithTimeZone;
 use sea_orm::sea_query::extension::postgres::PgExpr;
@@ -141,9 +141,8 @@ impl Mutation {
         Ok(())
     }
 
-    /// Adds queries to `with` to store `image_sets` and `media` in the
-    /// `content_media` tables. Call at most once per content, it assigns the
-    /// ordinals.
+    /// Adds queries to `with` to store all blobs of a content in the
+    /// `content_media` tables. Call at most once per content.
     fn store_media(
         with: &mut WithClause,
         image_sets: impl IntoIterator<Item = ImageSet>,
@@ -157,10 +156,9 @@ impl Mutation {
         for media in media {
             content_media.add_media(media);
         }
-        content_media.add_queries(with, content_id)
+        content_media.add_queries(with, &content_id)
     }
 
-    /// Same as [`Mutation::store_media`], for content with only image sets.
     fn store_image_sets(
         with: &mut WithClause,
         image_sets: impl IntoIterator<Item = ImageSet>,
@@ -170,46 +168,55 @@ impl Mutation {
     }
 }
 
-/// Blobs referenced by a piece of content, as columns of the `content_media`
-/// tables. Media without a blob or digest is skipped, validation rejects it.
+/// Columns of the `content_media` tables for one content. Media without a
+/// blob or digest is skipped, validation rejects it.
 #[derive(Default)]
 struct ContentMedia {
-    // `content_media`, a blob's ordinal is its index.
+    // A blob's ordinal is its index.
     digest_types: Vec<i32>,
     digest_bytes: Vec<Vec<u8>>,
     sizes: Vec<i64>,
     mime_types: Vec<String>,
-    // `content_media_image`.
-    image_ordinals: Vec<i16>,
-    image_widths: Vec<i32>,
-    image_heights: Vec<i32>,
-    // `content_media_video`.
-    video_ordinals: Vec<i16>,
-    video_widths: Vec<i32>,
-    video_heights: Vec<i32>,
+    images: Dimensions,
+    videos: Dimensions,
     video_durations: Vec<i32>,
-    // `content_media_animated_image`.
-    animated_image_ordinals: Vec<i16>,
-    animated_image_widths: Vec<i32>,
-    animated_image_heights: Vec<i32>,
+    animated_images: Dimensions,
+}
+
+#[derive(Default)]
+struct Dimensions {
+    ordinals: Vec<i16>,
+    widths: Vec<i32>,
+    heights: Vec<i32>,
+}
+
+impl Dimensions {
+    fn push(&mut self, ordinal: i16, width: i32, height: i32) {
+        self.ordinals.push(ordinal);
+        self.widths.push(width);
+        self.heights.push(height);
+    }
 }
 
 impl ContentMedia {
     fn add_media(&mut self, media: Media) {
         match media.media {
-            Some(MediaVariant::ImageSet(image_set)) => {
-                self.add_image_set(image_set)
+            Some(MediaVariant::ImageSet(set)) => self.add_image_set(set),
+            Some(MediaVariant::VideoSet(set)) => {
+                set.videos.into_iter().for_each(|v| self.add_video(v));
             }
-            Some(MediaVariant::VideoSet(VideoSet { videos })) => {
-                for video in videos {
-                    self.add_video(video);
-                }
-            }
-            Some(MediaVariant::AnimatedImageSet(AnimatedImageSet {
-                images,
-            })) => {
-                for animated_image in images {
-                    self.add_animated_image(animated_image);
+            Some(MediaVariant::AnimatedImageSet(set)) => {
+                for AnimatedImage { image, transcoded } in set.images {
+                    if let Some(Image {
+                        blob,
+                        width,
+                        height,
+                    }) = image
+                        && let Some(ordinal) = self.add_blob(blob)
+                    {
+                        self.animated_images.push(ordinal, width, height);
+                    }
+                    transcoded.into_iter().for_each(|v| self.add_video(v));
                 }
             }
             None => {}
@@ -217,50 +224,26 @@ impl ContentMedia {
     }
 
     fn add_image_set(&mut self, image_set: ImageSet) {
-        let ImageSet { images } = image_set;
-        for image in images {
-            #[rustfmt::skip]
-            let Image { blob, width, height } = image;
+        for Image {
+            blob,
+            width,
+            height,
+        } in image_set.images
+        {
             if let Some(ordinal) = self.add_blob(blob) {
-                self.image_ordinals.push(ordinal);
-                self.image_widths.push(width);
-                self.image_heights.push(height);
+                self.images.push(ordinal, width, height);
             }
         }
     }
 
-    /// Adds the video and its thumbnails.
     fn add_video(&mut self, video: Video) {
         #[rustfmt::skip]
         let Video { blob, thumbnails, duration_ms, width, height } = video;
         if let Some(ordinal) = self.add_blob(blob) {
-            self.video_ordinals.push(ordinal);
-            self.video_widths.push(width);
-            self.video_heights.push(height);
+            self.videos.push(ordinal, width, height);
             self.video_durations.push(duration_ms);
         }
-        if let Some(thumbnails) = thumbnails {
-            self.add_image_set(thumbnails);
-        }
-    }
-
-    /// Adds the animated image and the video it's transcoded to.
-    fn add_animated_image(&mut self, animated_image: AnimatedImage) {
-        let AnimatedImage { image, transcoded } = animated_image;
-        if let Some(Image {
-            blob,
-            width,
-            height,
-        }) = image
-            && let Some(ordinal) = self.add_blob(blob)
-        {
-            self.animated_image_ordinals.push(ordinal);
-            self.animated_image_widths.push(width);
-            self.animated_image_heights.push(height);
-        }
-        if let Some(transcoded) = transcoded {
-            self.add_video(transcoded);
-        }
+        thumbnails.into_iter().for_each(|t| self.add_image_set(t));
     }
 
     /// Returns the blob's ordinal.
@@ -279,25 +262,25 @@ impl ContentMedia {
     fn add_queries(
         self,
         with: &mut WithClause,
-        content_id: (DynIden, DynIden),
+        content_id: &(DynIden, DynIden),
     ) -> Result<(), DbErr> {
         if self.digest_types.is_empty() {
             return Ok(());
         }
 
-        let ordinals = (0..self.digest_types.len() as i16).collect::<Vec<_>>();
-        let insert_media = Self::insert_query(
+        let ordinals: Vec<i16> = (0..self.digest_types.len() as i16).collect();
+        add_insert(
+            with,
             content_media::Entity,
-            [
-                content_media::Column::ContentId,
-                content_media::Column::Ordinal,
-                content_media::Column::DigestType,
-                content_media::Column::DigestBytes,
-                content_media::Column::Size,
-                content_media::Column::MimeType,
+            content_id,
+            &[
+                "ordinal",
+                "digest_type",
+                "digest_bytes",
+                "size",
+                "mime_type",
             ],
-            &content_id,
-            [
+            vec![
                 unnest(ordinals),
                 unnest(self.digest_types),
                 unnest(self.digest_bytes),
@@ -305,118 +288,80 @@ impl ContentMedia {
                 unnest(self.mime_types),
             ],
         )?;
-        add_cte(with, "store_content_media", insert_media);
 
-        if !self.image_ordinals.is_empty() {
-            let insert_images = Self::insert_query(
-                content_media_image::Entity,
-                [
-                    content_media_image::Column::ContentId,
-                    content_media_image::Column::Ordinal,
-                    content_media_image::Column::Width,
-                    content_media_image::Column::Height,
-                ],
-                &content_id,
-                [
-                    unnest(self.image_ordinals),
-                    unnest(self.image_widths),
-                    unnest(self.image_heights),
-                ],
-            )?;
-            add_cte(with, "store_content_media_image", insert_images);
-        }
-
-        if !self.video_ordinals.is_empty() {
-            let insert_videos = Self::insert_query(
-                content_media_video::Entity,
-                [
-                    content_media_video::Column::ContentId,
-                    content_media_video::Column::Ordinal,
-                    content_media_video::Column::Width,
-                    content_media_video::Column::Height,
-                    content_media_video::Column::DurationMs,
-                ],
-                &content_id,
-                [
-                    unnest(self.video_ordinals),
-                    unnest(self.video_widths),
-                    unnest(self.video_heights),
-                    unnest(self.video_durations),
-                ],
-            )?;
-            add_cte(with, "store_content_media_video", insert_videos);
-        }
-
-        if !self.animated_image_ordinals.is_empty() {
-            let insert_animated_images = Self::insert_query(
-                content_media_animated_image::Entity,
-                [
-                    content_media_animated_image::Column::ContentId,
-                    content_media_animated_image::Column::Ordinal,
-                    content_media_animated_image::Column::Width,
-                    content_media_animated_image::Column::Height,
-                ],
-                &content_id,
-                [
-                    unnest(self.animated_image_ordinals),
-                    unnest(self.animated_image_widths),
-                    unnest(self.animated_image_heights),
-                ],
-            )?;
-            add_cte(
-                with,
-                "store_content_media_animated_image",
-                insert_animated_images,
-            );
-        }
-
-        Ok(())
-    }
-
-    /// Inserts one row per array element of `values`. The first of `columns`
-    /// is the content id.
-    fn insert_query<T, C, const N: usize, const M: usize>(
-        table: T,
-        columns: [C; N],
-        content_id: &(DynIden, DynIden),
-        values: [Expr; M],
-    ) -> Result<InsertStatement, DbErr>
-    where
-        T: EntityTrait,
-        C: ColumnTrait,
-    {
-        let mut select = SelectStatement::new();
-        select
-            .from(content_id.0.clone())
-            .expr(Expr::col(content_id.clone()));
-        for value in values {
-            select.expr(value);
-        }
-
-        let mut query = InsertStatement::new();
-        query
-            .into_table(table)
-            .columns(columns)
-            .select_from(select)
-            .map_err(|err| {
-                DbErr::Custom(format!("incorrect amount of values: {err}"))
-            })?;
-        Ok(query)
+        let images = content_media_image::Entity;
+        let videos = content_media_video::Entity;
+        let animated_images = content_media_animated_image::Entity;
+        let durations = ("duration_ms", self.video_durations);
+        add_dimensions(with, images, content_id, self.images, None)?;
+        add_dimensions(with, videos, content_id, self.videos, Some(durations))?;
+        add_dimensions(
+            with,
+            animated_images,
+            content_id,
+            self.animated_images,
+            None,
+        )
     }
 }
 
-/// One UNNEST per column, as SeaORM doesn't support a multi-array UNNEST.
-fn unnest<V>(values: V) -> Expr
-where
-    V: Into<Expr>,
-{
-    Expr::cust_with_expr("UNNEST($1)", values)
+fn add_dimensions<T: EntityTrait>(
+    with: &mut WithClause,
+    table: T,
+    content_id: &(DynIden, DynIden),
+    dimensions: Dimensions,
+    extra: Option<(&'static str, Vec<i32>)>,
+) -> Result<(), DbErr> {
+    let Dimensions {
+        ordinals,
+        widths,
+        heights,
+    } = dimensions;
+    if ordinals.is_empty() {
+        return Ok(());
+    }
+    let mut columns = vec!["ordinal", "width", "height"];
+    let mut values = vec![unnest(ordinals), unnest(widths), unnest(heights)];
+    if let Some((column, extra)) = extra {
+        columns.push(column);
+        values.push(unnest(extra));
+    }
+    add_insert(with, table, content_id, &columns, values)
 }
 
-fn add_cte(with: &mut WithClause, name: &'static str, query: InsertStatement) {
+/// Adds a query to `with` that inserts one row per array element of `values`.
+fn add_insert<T: EntityTrait>(
+    with: &mut WithClause,
+    table: T,
+    content_id: &(DynIden, DynIden),
+    columns: &[&'static str],
+    values: Vec<Expr>,
+) -> Result<(), DbErr> {
+    let mut select = SelectStatement::new();
+    select
+        .from(content_id.0.clone())
+        .expr(Expr::col(content_id.clone()))
+        .exprs(values);
+
+    let mut query = InsertStatement::new();
+    query
+        .into_table(table)
+        .columns(["content_id"].iter().chain(columns).copied())
+        .select_from(select)
+        .map_err(|err| {
+            DbErr::Custom(format!("incorrect amount of values: {err}"))
+        })?;
+
     let mut cte = CommonTableExpression::new();
-    cte.table_name(name).query(query);
+    cte.table_name(format!("store_{}", table.table_name()))
+        .query(query);
     with.cte(cte);
+    Ok(())
+}
+
+/// One UNNEST per column, SeaORM doesn't support a multi-array UNNEST.
+fn unnest(values: impl Into<Expr>) -> Expr {
+    Expr::cust_with_expr("UNNEST($1)", values)
 }
 
 pub struct Query;
