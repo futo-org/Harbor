@@ -30,7 +30,7 @@ const defaultRenderItem: ListRenderItem<PostData> = ({ item }) => (
 /** Row shapes differ enough in height that sharing a recycle pool forces a
  *  re-measure on every reuse. */
 const defaultGetItemType = (item: PostData) => {
-  if (item.images?.length) return 'images';
+  if (item.media?.length) return 'images';
   if (item.quoteId) return 'quote';
   if (item.links?.length) return 'link';
   return 'text';

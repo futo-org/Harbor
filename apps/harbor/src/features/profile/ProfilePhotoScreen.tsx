@@ -33,7 +33,7 @@ export default function ProfilePhotoScreen() {
       ? []
       : [{ uri: identiconUrl(identityId, 512), aspectRatio: 1 }];
 
-  return <ImageViewerScreen images={images} fallbackHref={profileRoute} />;
+  return <ImageViewerScreen media={images} fallbackHref={profileRoute} />;
 }
 
 /** Open the viewer for a profile's avatar (or identicon fallback). */

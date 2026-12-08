@@ -63,7 +63,7 @@ const CLAIM: DecodedClaim = {
   id: CLAIM_ID,
   schemaName: 'Freeform',
   fields: [],
-  images: [],
+  media: [],
   identity: 'me',
   keyFingerprint: 'fp',
   sequence: 7n,

@@ -65,7 +65,7 @@ function claim(
     id: `id-${sequence}`,
     schemaName: 'Freeform',
     fields: [],
-    images: [],
+    media: [],
     identity: 'owner',
     keyFingerprint: 'fp',
     sequence: BigInt(sequence),

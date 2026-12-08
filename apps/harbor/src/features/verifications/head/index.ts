@@ -33,7 +33,7 @@ export function verificationHead({
     .filter((field) => field.value.trim())
     .map((field) => `${field.label || field.key}: ${field.value}`)
     .join(' · ');
-  const image: HeadImage | null = toHeadImage(claim.images.at(0));
+  const image: HeadImage | null = toHeadImage(claim.media.at(0));
 
   return {
     title: `${truncateText(title, 80)} - claimed by ${author.name}`,

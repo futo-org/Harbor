@@ -223,7 +223,8 @@ fn image_blobs(content: &Content) -> Vec<(&ContentDigest, &str)> {
     image_sets(content)
         .into_iter()
         // One variant (size) per image is enough to moderate it.
-        .filter_map(|images| images.first())
+        // TODO: moderate videos and animated images as well
+        .filter_map(|media| media.first())
         .filter_map(|image| image.blob.as_ref())
         .filter_map(|blob| Some((blob.digest.as_ref()?, blob.mime_type.as_str())))
         .collect()

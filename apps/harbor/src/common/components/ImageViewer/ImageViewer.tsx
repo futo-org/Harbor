@@ -35,12 +35,12 @@ const MENU_PORTAL_HOST = 'image-viewer-menu';
  * between images when there's more than one.
  */
 export function ImageViewer({
-  images,
+  media,
   initialIndex,
   onClose,
   onIndexChange,
 }: {
-  images: ImageViewerInput[];
+  media: ImageViewerInput[];
   initialIndex: number;
   onClose: () => void;
   onIndexChange?: (index: number) => void;
@@ -50,10 +50,10 @@ export function ImageViewer({
   const styles = useStyles();
 
   const sources = useMemo(() => {
-    return resolveImageSources(images, (digest) =>
+    return resolveImageSources(media, (digest) =>
       blobUrls(polycentric, digest),
     );
-  }, [polycentric, images]);
+  }, [polycentric, media]);
 
   const [index, setIndex] = useState(initialIndex);
   const count = sources.length;

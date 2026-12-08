@@ -1,3 +1,4 @@
+import { v2 } from '@polycentric/react-native-sdk';
 import {
   type ReactNode,
   useCallback,
@@ -114,11 +115,12 @@ export function ClaimCreateForm({
     if (!isValid || isPending) return;
     setError(null);
     try {
-      const images = await resolveImageSets();
+      // TODO: create claims with video/animated images
+      const imageSets = await resolveImageSets();
       const ref = await submit({
         schema: formToSchema(claimType),
         values,
-        images,
+        media: imageSets.map(({ images }) => v2.Media.create({ images })),
         alsoRequestFrom,
       });
       onSubmitted(ref);

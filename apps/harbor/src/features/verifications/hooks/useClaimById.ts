@@ -25,7 +25,7 @@ export interface DecodedClaim {
   id: string;
   schemaName: string;
   fields: ClaimField[];
-  images: v2.ImageSet[];
+  media: v2.Media[];
   identity: string;
   keyFingerprint: string;
   sequence: bigint;
@@ -66,7 +66,7 @@ export function decodeClaimBundle(bundle: v2.EventBundle): DecodedClaim | null {
       id: eventKeyId(ev.key),
       schemaName: schema.name,
       fields,
-      images: verificationClaim.media,
+      media: verificationClaim.media,
       identity: ev.key.identity,
       keyFingerprint: getKeyFingerprint(ev.key.signedBy) ?? '',
       sequence: ev.key.sequence,

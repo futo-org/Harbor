@@ -77,7 +77,7 @@ function claim(sequence: number, identity = 'profile-id'): DecodedClaim {
     id: `id-${sequence}`,
     schemaName: 'Freeform',
     fields: [],
-    images: [],
+    media: [],
     identity,
     keyFingerprint: 'fp',
     sequence: BigInt(sequence),

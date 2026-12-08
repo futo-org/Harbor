@@ -28,7 +28,7 @@ export default function ClaimImageViewerScreen() {
 
   return (
     <ContentImageViewerScreen
-      images={claim?.images}
+      media={claim?.media}
       isLoading={isLoading}
       fallbackHref={Routes.tabs.verification(
         identityId,

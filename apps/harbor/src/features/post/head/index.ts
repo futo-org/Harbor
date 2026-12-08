@@ -15,7 +15,7 @@ export type PostHeadInput = {
   /** Canonical path of the post */
   path: string;
   text: string;
-  images: HeadImage[];
+  media: HeadImage[];
   /** Ms since the Unix epoch */
   createdAt: number;
 };
@@ -24,11 +24,11 @@ export function postHead({
   author,
   path,
   text: rawText,
-  images,
+  media,
   createdAt,
 }: PostHeadInput): Head {
   const text = singleLine(mentionsToPlainText(rawText));
-  const image = images.at(0);
+  const image = media.at(0);
 
   return {
     title: text
@@ -37,7 +37,8 @@ export function postHead({
     description:
       toDescription(text) ||
       (image
-        ? `${plural(images.length, 'image')} posted by ${author.name}.`
+        ? // TODO: change text to reference media in general rather than images
+          `${plural(media.length, 'image')} posted by ${author.name}.`
         : `A post by ${author.name} on ${APP_NAME}.`),
     path,
     type: 'article',

@@ -237,8 +237,8 @@ export default function ViewClaimScreen() {
                   </View>
                 )}
 
-                {!isHidden && claim.images.length > 0 && (
-                  <ImageGrid images={claim.images} onOpenImage={openImage} />
+                {!isHidden && claim.media.length > 0 && (
+                  <ImageGrid media={claim.media} onOpenImage={openImage} />
                 )}
 
                 <ClaimVerifiersList claim={claim} verifiers={verifiers} />

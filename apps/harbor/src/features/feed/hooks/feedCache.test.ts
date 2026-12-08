@@ -48,7 +48,7 @@ function decodeWith(labels: PostLabel[]) {
         sequence: '5',
         content: 'hello',
         createdAt: 1,
-        images: [],
+        media: [],
         links: [],
         replyCount: 2,
         signedEvent: {} as v2.SignedEvent,

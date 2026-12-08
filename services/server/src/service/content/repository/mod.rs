@@ -144,11 +144,12 @@ impl Mutation {
         media: impl IntoIterator<Item = Media>,
         content_id: (DynIden, DynIden),
     ) -> Result<Option<InsertStatement>, DbErr> {
-        let images = media
+        let media = media
             .into_iter()
+            // TODO: store media, not just image sets
             .map(|Media { images, .. }| ImageSet { images })
             .collect();
-        Self::store_image_sets(images, content_id)
+        Self::store_image_sets(media, content_id)
     }
 
     /// Subquery to store image sets into the `content_image` table.

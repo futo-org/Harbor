@@ -132,7 +132,7 @@ jest.mock('../hooks/useClaimById', () => ({
       id: 'aabb',
       schemaName: 'Freeform',
       fields: [],
-      images: [],
+      media: [],
       identity: 'me',
       keyFingerprint: 'fp',
       sequence: 1n,

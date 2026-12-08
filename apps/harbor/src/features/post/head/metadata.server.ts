@@ -43,7 +43,7 @@ async function loadPostHead(
     author,
     path,
     text: post.text,
-    images: post.media.map(toHeadImage).filter((image) => image !== null),
+    media: post.media.map(toHeadImage).filter((image) => image !== null),
     createdAt: Number(found.event.createdAt),
   });
 }

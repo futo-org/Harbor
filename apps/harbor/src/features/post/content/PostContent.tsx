@@ -60,8 +60,8 @@ export const PostContent = memo(function PostContent({
       {post.links?.[0] ? (
         <LinkPreviewCard link={post.links[0]} compact={compactLinkPreview} />
       ) : null}
-      {post.images?.length > 0 && (
-        <ImageGrid images={post.images} onOpenImage={openImage} />
+      {post.media?.length > 0 && (
+        <ImageGrid media={post.media} onOpenImage={openImage} />
       )}
       {post.quoteId ? (
         <PostContentQuote quoteId={post.quoteId} quotePost={post.quotePost} />

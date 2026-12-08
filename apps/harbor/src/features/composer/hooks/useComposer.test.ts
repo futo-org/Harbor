@@ -94,6 +94,7 @@ jest.mock('@polycentric/react-native-sdk', () => ({
     EventBundle: { create: jest.fn((x: unknown) => x) },
     Content: { toBinary: jest.fn(() => new Uint8Array()) },
     Link: { create: jest.fn((x: unknown) => x) },
+    Media: { create: jest.fn((x: unknown) => x) },
   },
 }));
 
