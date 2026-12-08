@@ -50,9 +50,8 @@ message AnimatedImageSet {
 
 message Media {
     oneof media {
-        Blob nondescript = 1;
-        ImageSet image_set = 2;
-        VideoSet video_set = 3;
-        AnimatedImageSet animated_image_set = 4;
+        ImageSet image_set = 1;
+        VideoSet video_set = 2;
+        AnimatedImageSet animated_image_set = 3;
     }
 }

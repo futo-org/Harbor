@@ -15,7 +15,7 @@ import polycentric.v2.EventBundle
 import polycentric.v2.EventKey
 import polycentric.v2.Identity
 import polycentric.v2.Image
-import polycentric.v2.Media
+import polycentric.v2.ImageSet
 import polycentric.v2.Post
 import polycentric.v2.PublicKey
 import polycentric.v2.PutEventsResponse
@@ -108,7 +108,8 @@ fun makeBlob(
         size = bytes.size.toLong(),
     )
 
-/** A post Content, optionally referencing blobs via a single Media. */
+/** A post Content, optionally referencing blobs via a single ImageSet. */
+@Suppress("DEPRECATION") // Posts are still created with `images` until media display lands
 fun makeContent(
     text: String,
     blobs: List<Blob> = emptyList(),
@@ -117,9 +118,9 @@ fun makeContent(
         if (blobs.isEmpty()) {
             emptyList()
         } else {
-            listOf(Media(images = blobs.map { Image(blob = it) }))
+            listOf(ImageSet(images = blobs.map { Image(blob = it) }))
         }
-    return Content(post = Post(text = text, media = images))
+    return Content(post = Post(text = text, images = images))
 }
 
 fun buildDigest(content: Content): ContentDigest =

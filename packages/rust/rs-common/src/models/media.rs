@@ -2,7 +2,7 @@ use std::fmt;
 
 use crate::models::protos_v2::{Blob, ImageSet, Media, Video, media::Media as Variant};
 use crate::models::validate::Validate;
-use crate::models::{animated_image_set, blob, image_set, video_set};
+use crate::models::{animated_image_set, image_set, video_set};
 
 pub const MAX_MEDIA_SET_VARIANTS: u32 = 10;
 
@@ -14,9 +14,6 @@ impl Validate for Media {
         F: Fn(Self::Error) -> E,
     {
         match &self.media {
-            Some(Variant::Nondescript(blob)) => {
-                blob.validate_check(errors, |err| map_err(ValidationError::Nondescript(err)));
-            }
             Some(Variant::ImageSet(images)) => {
                 images.validate_check(errors, |err| map_err(ValidationError::ImageSet(err)));
             }
@@ -36,7 +33,6 @@ impl Validate for Media {
 impl Media {
     pub(crate) fn collect_blobs<'a>(&'a self, blobs: &mut Vec<&'a Blob>) {
         match &self.media {
-            Some(Variant::Nondescript(blob)) => blobs.push(blob),
             Some(Variant::ImageSet(images)) => collect_image_blobs(images, blobs),
             Some(Variant::VideoSet(videos)) => {
                 for video in &videos.videos {
@@ -77,7 +73,6 @@ fn collect_video_blobs<'a>(video: &'a Video, blobs: &mut Vec<&'a Blob>) {
 #[cfg_attr(feature = "uniffi", uniffi(name = "MediaValidationError"))]
 pub enum ValidationError {
     Missing,
-    Nondescript(blob::ValidationError),
     ImageSet(image_set::ValidationError),
     VideoSet(video_set::ValidationError),
     AnimatedImageSet(animated_image_set::ValidationError),
@@ -87,7 +82,6 @@ impl fmt::Display for ValidationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             ValidationError::Missing => write!(f, "is missing a media variant"),
-            ValidationError::Nondescript(err) => write!(f, "nondescript blob {err}"),
             ValidationError::ImageSet(err) => write!(f, "{err}"),
             ValidationError::VideoSet(err) => write!(f, "{err}"),
             ValidationError::AnimatedImageSet(err) => write!(f, "{err}"),

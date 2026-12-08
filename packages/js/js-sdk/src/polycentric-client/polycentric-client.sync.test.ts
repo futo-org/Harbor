@@ -119,16 +119,16 @@ function makeBlob(bytes: Uint8Array, mimeType = 'image/png'): Proto.Blob {
   });
 }
 
-/** A post Content, optionally referencing blobs via a single Media. */
+/** A post Content, optionally referencing blobs via a single ImageSet. */
 function makeContent(text: string, blobs: Proto.Blob[] = []): Proto.Content {
-  const media =
+  const images =
     blobs.length > 0
-      ? [Proto.Media.create({ images: blobs.map((blob) => ({ blob })) })]
+      ? [Proto.ImageSet.create({ images: blobs.map((blob) => ({ blob })) })]
       : [];
   return Proto.Content.create({
     contentBody: {
       oneofKind: 'post',
-      post: Proto.Post.create({ text, media }),
+      post: Proto.Post.create({ text, images }),
     },
   });
 }
@@ -1010,41 +1010,65 @@ describe('PolycentricClient sync', () => {
 
   describe('blobs', () => {
     it('collects all media blobs, skips missing blobs', () => {
-      const thumbnail = makeBlob(new Uint8Array([1]));
-      const videoA = makeBlob(new Uint8Array([2]), 'video/mp4');
-      const videoB = makeBlob(new Uint8Array([3]), 'video/mp4');
-      const fallback = makeBlob(new Uint8Array([4]));
-      const animationA = makeBlob(new Uint8Array([5]), 'video/mp4');
-      const animationB = makeBlob(new Uint8Array([6]), 'video/mp4');
+      const legacy = makeBlob(new Uint8Array([1]));
+      const image = makeBlob(new Uint8Array([3]));
+      const video = makeBlob(new Uint8Array([4]), 'video/mp4');
+      const thumbnail = makeBlob(new Uint8Array([5]));
+      const animated = makeBlob(new Uint8Array([6]), 'image/gif');
+      const transcoded = makeBlob(new Uint8Array([7]), 'video/mp4');
       const content = Proto.Content.create({
         contentBody: {
           oneofKind: 'post',
           post: Proto.Post.create({
+            images: [{ images: [{ blob: legacy }, {}] }],
             media: [
               Proto.Media.create({
-                images: [{ blob: thumbnail }],
-                videos: [{ blob: videoA }, {}, { blob: videoB }],
+                media: {
+                  oneofKind: 'imageSet',
+                  imageSet: { images: [{}, { blob: image }] },
+                },
               }),
               Proto.Media.create({
-                images: [{ blob: fallback }],
-                animatedImages: [
-                  { blob: animationA },
-                  {},
-                  { blob: animationB },
-                ],
+                media: {
+                  oneofKind: 'videoSet',
+                  videoSet: {
+                    videos: [
+                      {
+                        blob: video,
+                        thumbnails: { images: [{ blob: thumbnail }] },
+                      },
+                      {},
+                    ],
+                  },
+                },
               }),
+              Proto.Media.create({
+                media: {
+                  oneofKind: 'animatedImageSet',
+                  animatedImageSet: {
+                    images: [
+                      {
+                        image: { blob: animated },
+                        transcoded: { blob: transcoded },
+                      },
+                      {},
+                    ],
+                  },
+                },
+              }),
+              Proto.Media.create(),
             ],
           }),
         },
       });
 
       expect(ContentManager.collectBlobs(content)).toEqual([
+        legacy,
+        image,
+        video,
         thumbnail,
-        videoA,
-        videoB,
-        fallback,
-        animationA,
-        animationB,
+        animated,
+        transcoded,
       ]);
     });
 
