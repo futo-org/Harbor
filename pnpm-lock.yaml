@@ -1060,7 +1060,7 @@ importers:
         version: 14.5.0(@types/node@26.6.11)(debug@4.4.3(supports-color@8.1.1))(puppeteer@26.0.0)(supports-color@8.1.1)
       html-get:
         specifier: ^2.24.6
-        version: 2.28.0(@noble/hashes@2.4.0)(debug@4.4.3(supports-color@8.1.1))
+        version: 2.28.1(@noble/hashes@2.4.0)(debug@4.4.3(supports-color@8.1.1))
       metascraper:
         specifier: ^5.50.6
         version: 5.58.10(@noble/hashes@2.4.0)(debug@4.4.3(supports-color@8.1.1))
@@ -9360,8 +9360,8 @@ packages:
   html-escaper@3.0.3:
     resolution: {integrity: sha512-RuMffC89BOWQoY0WKGpIhn5gX3iI54O6nRA0yC124NYVtzjmFWBIiFd8M0x+ZdX0P9R4lADg1mgP8C7PxGOWuQ==}
 
-  html-get@2.28.0:
-    resolution: {integrity: sha512-fAtWqQdFW8nxAd0otUvR+dqjrX18A0ZEhcjyV2p/PTcet+2IjM0Kg4G0RZy7N7C+AY0D85NUki5WclnK2KhRYA==}
+  html-get@2.28.1:
+    resolution: {integrity: sha512-jtLy7YheK7YKPE8rV5kFBmLUP5W5i7Ws6CADH5DdTMDd8KO9qzGmGo2xiRDpdCDKBQGgkRoMXvd5OcLZAXr5eg==}
     engines: {node: '>= 24'}
     hasBin: true
 
@@ -24862,7 +24862,7 @@ snapshots:
 
   html-escaper@3.0.3: {}
 
-  html-get@2.28.0(@noble/hashes@2.4.0)(debug@4.4.3(supports-color@8.1.1)):
+  html-get@2.28.1(@noble/hashes@2.4.0)(debug@4.4.3(supports-color@8.1.1)):
     dependencies:
       '@kikobeats/got': 11.8.9
       '@kikobeats/time-span': 1.0.13
