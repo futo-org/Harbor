@@ -323,7 +323,7 @@ function ApprovalSheet({
       onClose={onDeny}
     >
       <Sheet.Header
-        title="Pending Approval"
+        title="Pair Requested"
         onClose={onDeny}
         disabled={currentlyApproving}
       />
@@ -333,7 +333,10 @@ function ApprovalSheet({
         {renderContent ? (
           <>
             <View style={[Atoms.items_center, Atoms.gap_md]}>
-              <EmojiFingerprint publicKey={displayClaimer} bare />
+              <Text variant="subtitle" style={{ textAlign: 'center' }}>
+                Do these emojis match your other device?
+              </Text>
+              <EmojiFingerprint publicKey={displayClaimer} />
 
               <Text
                 variant="small"
@@ -366,14 +369,14 @@ function ApprovalSheet({
                 </View>
               ) : (
                 <Button
-                  title="Approve"
+                  title="Yes, pair this device"
                   variant="primary"
                   size="md"
                   onPress={approveClaimer}
                 />
               )}
               <Button
-                title="Deny"
+                title="Cancel"
                 variant="secondary"
                 size="md"
                 onPress={onDeny}

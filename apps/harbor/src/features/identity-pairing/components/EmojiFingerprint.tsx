@@ -18,7 +18,7 @@ export function EmojiFingerprint({
   return (
     <View
       style={[
-        Atoms.w_full,
+        Atoms.px_3xl,
         Atoms.flex_row,
         Atoms.items_center,
         Atoms.justify_center,
