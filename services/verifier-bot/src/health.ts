@@ -11,6 +11,7 @@ import {
 import { Result } from './result.js';
 import { slug } from './utility.js';
 import type { Verifier } from './verifier.js';
+import { log } from '@polycentric/service-log';
 
 export const DEFAULT_HEALTH_CHECK_INTERVAL_SECONDS = 900;
 
@@ -58,10 +59,10 @@ export function startHealthCheckLoop(
     for (const verifier of verifiers) {
       if (stopped) return;
       const result = await runHealthCheck(verifier);
-      console.log(
-        `Health check ${slug(verifier.platform)}/${verifier.verifierType}: ${
-          result.success ? 'ok' : result.error.message
-        }`,
+      log.info(
+        'health',
+        `Health check ${slug(verifier.platform)}/${verifier.verifierType}`,
+        { result: result.success ? 'ok' : result.error.message },
       );
     }
     if (!stopped) {

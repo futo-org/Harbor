@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { StatusCodes } from 'http-status-codes';
+import { log } from '@polycentric/service-log';
 import type { ClaimField, Platform, TokenResponse } from '../models.js';
 import { Result } from '../result.js';
 import {
@@ -68,7 +69,7 @@ class PatreonOAuthVerifier extends OAuthVerifier<PatreonOAuthCallbackData> {
 
       return Result.ok(url.toString());
     } catch (error: any) {
-      console.error('Patreon OAuth URL generation error:', error);
+      log.error('patreon', 'Patreon OAuth URL generation error', { error });
       return Result.errMsg(`Patreon OAuth error: ${error.message}`);
     }
   }
@@ -84,7 +85,7 @@ class PatreonOAuthVerifier extends OAuthVerifier<PatreonOAuthCallbackData> {
     }
 
     if (!data.code) {
-      console.error('getToken called with missing OAuth code:', data);
+      log.error('patreon', 'getToken called with missing OAuth code', { data });
       return Result.errMsg(
         'Internal error: Missing required code for token exchange.',
       );
@@ -130,9 +131,10 @@ class PatreonOAuthVerifier extends OAuthVerifier<PatreonOAuthCallbackData> {
         userResponse.data.data.attributes.vanity || userResponse.data.data.id;
 
       if (!username) {
-        console.error(
-          'Could not extract username (vanity or id) from Patreon identity response:',
-          userResponse.data,
+        log.error(
+          'patreon',
+          'Could not extract username (vanity or id) from Patreon identity response',
+          { data: userResponse.data },
         );
         return Result.errMsg('Failed to retrieve username from Patreon.');
       }
@@ -148,9 +150,10 @@ class PatreonOAuthVerifier extends OAuthVerifier<PatreonOAuthCallbackData> {
         }),
       });
     } catch (err: any) {
-      console.error(
-        'Patreon API token exchange error:',
-        err.response ? JSON.stringify(err.response.data) : err.message,
+      log.error(
+        'patreon',
+        'Patreon API token exchange error',
+        { error: err.response ? JSON.stringify(err.response.data) : err.message },
       );
 
       if (err.response) {
@@ -202,10 +205,10 @@ class PatreonOAuthVerifier extends OAuthVerifier<PatreonOAuthCallbackData> {
       const jsonToken = Buffer.from(base64Token, 'base64').toString('utf8');
       payload = JSON.parse(jsonToken);
     } catch (e: any) {
-      console.error(
-        '[Patreon.isTokenValid] Failed to decode/parse challenge response:',
-        e,
-        'Input after decodeURIComponent:' /* base64Token could be logged here if needed */,
+      log.error(
+        'patreon',
+        'Failed to decode/parse challenge response',
+        { error: e },
       );
       let errorMessage = 'Invalid token data format for Patreon verification.';
       if (e instanceof SyntaxError) {
@@ -220,9 +223,10 @@ class PatreonOAuthVerifier extends OAuthVerifier<PatreonOAuthCallbackData> {
     }
 
     if (!payload || !payload.access_token) {
-      console.error(
-        '[Patreon.isTokenValid] Decoded Patreon payload missing access_token:',
-        payload,
+      log.error(
+        'patreon',
+        'Decoded Patreon payload missing access_token',
+        { payload },
       );
       return Result.err({
         message: 'Incomplete token data for Patreon verification.',
@@ -248,9 +252,10 @@ class PatreonOAuthVerifier extends OAuthVerifier<PatreonOAuthCallbackData> {
         userResponse.data.data.attributes.vanity || userResponse.data.data.id;
 
       if (!actualUsername) {
-        console.error(
-          '[Patreon.isTokenValid] Could not extract username (vanity or id) from Patreon identity response:',
-          userResponse.data,
+        log.error(
+          'patreon',
+          'Could not extract username (vanity or id) from Patreon identity response',
+          { data: userResponse.data },
         );
         return Result.errMsg(
           'Failed to retrieve username from Patreon during validation.',
@@ -268,9 +273,10 @@ class PatreonOAuthVerifier extends OAuthVerifier<PatreonOAuthCallbackData> {
 
       return Result.ok();
     } catch (err: any) {
-      console.error(
-        '[Patreon.isTokenValid] Patreon API verification error:',
-        err.response ? JSON.stringify(err.response.data) : err.message,
+      log.error(
+        'patreon',
+        'Patreon API verification error',
+        { error: err.response ? JSON.stringify(err.response.data) : err.message },
       );
 
       if (err.response) {

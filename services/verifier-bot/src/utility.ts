@@ -3,6 +3,7 @@ import bodyParser from 'body-parser';
 import type { NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { CookieJar, MemoryCookieStore } from 'tough-cookie';
+import { log } from '@polycentric/service-log';
 import { Result } from './result.js';
 
 const binaryParser = bodyParser.raw({ type: 'application/octet-stream' });
@@ -90,7 +91,7 @@ export function handleBinaryOrJson(
   } else if (contentType === 'application/json') {
     jsonParser(req, res, next);
   } else {
-    console.info('requestVerify(400): Invalid Content-Type.', contentType);
+    log.info('handleBinaryOrJson', 'requestVerify(400): Invalid Content-Type', { contentType });
     res.status(StatusCodes.BAD_REQUEST).send('Invalid Content-Type');
   }
 }

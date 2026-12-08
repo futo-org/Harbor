@@ -1,4 +1,5 @@
 import { StatusCodes } from 'http-status-codes';
+import { log } from '@polycentric/service-log';
 import type { ClaimField, Platform, TokenResponse } from '../models.js';
 import { Result } from '../result.js';
 import {
@@ -64,7 +65,7 @@ class DiscordOAuthVerifier extends OAuthVerifier<DiscordTokenRequest> {
 
     try {
       if (!data.code) {
-        console.error('Missing code parameter for Discord OAuth');
+        log.error('discord', 'Missing code parameter for Discord OAuth', {});
         return Result.err({
           message: 'Missing required OAuth parameters',
           extendedMessage: 'The code parameter is required for Discord OAuth',
@@ -94,7 +95,7 @@ class DiscordOAuthVerifier extends OAuthVerifier<DiscordTokenRequest> {
         );
 
         if (!resp.data || !resp.data.access_token) {
-          console.error('No access token received from Discord');
+          log.error('discord', 'No access token received from Discord', {});
           return Result.err({
             message: 'Failed to obtain access token',
             extendedMessage: 'Discord did not return an access token',
@@ -163,7 +164,7 @@ class DiscordOAuthVerifier extends OAuthVerifier<DiscordTokenRequest> {
         throw apiError;
       }
     } catch (err: any) {
-      console.error('Discord token error:', err);
+      log.error('discord', 'Discord token error', { error: err });
       if (err.response) {
         return httpResponseToError(
           err.response.status,
@@ -197,18 +198,20 @@ class DiscordOAuthVerifier extends OAuthVerifier<DiscordTokenRequest> {
       const jsonToken = Buffer.from(base64Token, 'base64').toString('utf8');
       payload = JSON.parse(jsonToken);
     } catch (e: any) {
-      console.error(
-        '[Discord.isTokenValid] Failed to decode/parse challenge response:',
-        e,
+      log.error(
+        'discord',
+        'Failed to decode/parse challenge response:',
+        { error: e },
       );
       return Result.err({
         message: 'Invalid token data format for Discord verification.',
       });
     }
     if (!payload || !payload.token) {
-      console.error(
-        '[Discord.isTokenValid] Decoded Discord payload missing token:',
-        payload,
+      log.error(
+        'discord',
+        'Decoded Discord payload missing token:',
+        { payload },
       );
       return Result.err({
         message: 'Incomplete token data for Discord verification.',
@@ -245,9 +248,10 @@ class DiscordOAuthVerifier extends OAuthVerifier<DiscordTokenRequest> {
 
       return Result.ok();
     } catch (err: any) {
-      console.error(
-        '[Discord.isTokenValid] Discord API verification error:',
-        err.response ? JSON.stringify(err.response.data) : err.message,
+      log.error(
+        'discord',
+        'Discord API verification error:',
+        { error: err.response ? JSON.stringify(err.response.data) : err.message },
       );
       if (err.response) {
         if (err.response.status === StatusCodes.UNAUTHORIZED) {

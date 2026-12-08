@@ -1,4 +1,5 @@
 import { type PolycentricActor, SyncStrategy } from '@polycentric/js-sdk';
+import { log } from '@polycentric/service-log';
 import type { IncomingHttpHeaders } from 'http';
 import {
   type DecodedClaim,
@@ -134,11 +135,11 @@ export abstract class Verifier {
     // locally and will be pushed on the next sync if this fails.
     try {
       await actor.sync(SyncStrategy.PARTIAL_PUSH);
-    } catch (e) {
-      console.warn('Failed to push verification to servers:', e);
+    } catch (error) {
+      log.warn('verifier', 'Failed to push verification to servers:', { error });
     }
 
-    console.info('requestVerify(200): Verified claim.', verifyId);
+    log.info('verifier', 'requestVerify(200): Verified claim.', { verifyId });
     return done('ok', Result.ok(verifyId));
   }
 
@@ -235,7 +236,7 @@ export abstract class TextVerifier extends Verifier {
   }
 
   protected async shouldVerify(claim: DecodedClaim): Promise<Result<void>> {
-    console.info(`Expected token: '${claim.expectedToken}'.`);
+    log.info('verifier', `Expected token: '${claim.expectedToken}'.`, { claim });
     return this.checkFields(claim.fields, claim.expectedToken);
   }
 
