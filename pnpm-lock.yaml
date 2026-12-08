@@ -1070,6 +1070,9 @@ importers:
 
   services/scraper:
     dependencies:
+      '@polycentric/service-log':
+        specifier: workspace:*
+        version: link:../common/log
       browserless:
         specifier: ^14.0.0
         version: 14.7.3(@types/node@26.6.11)(debug@4.4.3(supports-color@8.1.1))(puppeteer@26.0.0)(supports-color@8.1.1)
