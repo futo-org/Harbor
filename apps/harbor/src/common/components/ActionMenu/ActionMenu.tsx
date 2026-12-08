@@ -17,7 +17,6 @@ export type ActionMenuProps = Pick<
   };
 
 // TODO: switch the remaining DropdownMenu menus to ActionMenu:
-// - src/features/profile/ProfileMenu.tsx
 // - src/features/calendar-events/view/CalendarEventMenu.tsx
 // - src/features/calendar-events/view/CalendarEventShareMenu.tsx
 // - src/features/verifications/claims/ClaimMenu.tsx
