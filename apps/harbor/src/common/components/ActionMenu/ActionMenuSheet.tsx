@@ -10,6 +10,7 @@ export type ActionMenuItem = {
   label: string;
   icon: IconName;
   destructive?: boolean;
+  disabled?: boolean;
   onPress: () => void;
 };
 
@@ -41,6 +42,7 @@ export function ActionMenuSheet() {
             item && (
               <Pressable
                 key={item.label}
+                disabled={item.disabled}
                 onPress={() => {
                   close();
                   item.onPress();
@@ -48,6 +50,7 @@ export function ActionMenuSheet() {
                 style={({ pressed }) => [
                   styles.item,
                   pressed && styles.itemPressed,
+                  item.disabled && styles.itemDisabled,
                 ]}
               >
                 <Icon
@@ -80,5 +83,6 @@ const useStyles = createThemedStyles((theme, define) =>
       Atoms.px_lg,
     ],
     itemPressed: theme.atoms.box.primary.bg_hover,
+    itemDisabled: Atoms.faded,
   }),
 );

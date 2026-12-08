@@ -8,7 +8,7 @@ import {
 
 export type ActionMenuProps = Pick<
   PressableProps,
-  'children' | 'style' | 'hitSlop'
+  'children' | 'style' | 'hitSlop' | 'accessibilityLabel'
 > &
   // Dropdown placement on web, ignored by the native sheet
   Pick<DropdownMenuPrimitive.ContentProps, 'align' | 'side'> & {
@@ -19,8 +19,6 @@ export type ActionMenuProps = Pick<
 // TODO: switch the remaining DropdownMenu menus to ActionMenu:
 // - src/features/calendar-events/view/CalendarEventMenu.tsx
 // - src/features/calendar-events/view/CalendarEventShareMenu.tsx
-// - src/features/verifications/claims/ClaimMenu.tsx
-// - src/features/verifications/claims/ClaimVerifierMenu.tsx
 export function ActionMenu({
   items,
   asChild,

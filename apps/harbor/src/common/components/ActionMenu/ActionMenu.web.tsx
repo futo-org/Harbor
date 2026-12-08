@@ -23,7 +23,11 @@ export function ActionMenu({
         {items.map(
           (item) =>
             item && (
-              <DropdownMenu.Item key={item.label} onPress={item.onPress}>
+              <DropdownMenu.Item
+                key={item.label}
+                disabled={item.disabled}
+                onPress={item.onPress}
+              >
                 <Icon
                   name={item.icon}
                   color={item.destructive ? 'danger' : 'muted'}

@@ -1,9 +1,8 @@
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { View } from 'react-native';
-import DropdownMenu from '@/src/common/components/DropdownMenu';
+import { ActionMenu } from '@/src/common/components/ActionMenu/ActionMenu';
 import Icon, { type IconName } from '@/src/common/components/Icon';
-import { Text } from '@/src/common/components/primitives/Text';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
@@ -48,56 +47,50 @@ export function ClaimMenu({
   };
 
   return (
-    <DropdownMenu>
-      <DropdownMenu.Trigger hitSlop={16} style={Atoms.outline_none}>
-        {({ pressed, hovered }) => (
-          <View
-            style={[
-              Atoms.p_xs,
-              Atoms.rounded_full,
-              Atoms.overflow_hidden,
-              (hovered || pressed) && theme.atoms.box.raised.bg,
-            ]}
-          >
-            <Icon name={icon} color="muted" size={iconSize} />
-          </View>
-        )}
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Content>
-        {cloneLink ? (
-          <DropdownMenu.Item
-            onPress={() =>
-              openClaimLinkShareSheet({
-                link: cloneLink,
-                title: 'Clone claim',
-                caption: claim.schemaName,
-                hint: 'Scanning this opens the same claim for someone else to make.',
-                start: {
-                  title: 'Clone this claim',
-                  onPress: () => router.navigate(claimLinkRoute(cloneLink)),
-                },
-              })
-            }
-            testID="claim-clone"
-          >
-            <Icon name="copy" color="muted" size={16} />
-            <Text fontWeight="bold">Clone</Text>
-          </DropdownMenu.Item>
-        ) : null}
-        {isAuthor ? (
-          <DropdownMenu.Item onPress={onDeletePress}>
-            <Icon name="trashBin" color="danger" size={16} />
-            <Text fontWeight="bold" color="danger">
-              Delete
-            </Text>
-          </DropdownMenu.Item>
-        ) : (
-          <DropdownMenu.Item onPress={() => openReportSheet(claim.id)}>
-            <Icon name="flag" color="muted" size={16} />
-            <Text fontWeight="bold">Report</Text>
-          </DropdownMenu.Item>
-        )}
-      </DropdownMenu.Content>
-    </DropdownMenu>
+    <ActionMenu
+      hitSlop={16}
+      style={Atoms.outline_none}
+      items={[
+        !!cloneLink && {
+          label: 'Clone',
+          icon: 'copy',
+          onPress: () =>
+            openClaimLinkShareSheet({
+              link: cloneLink,
+              title: 'Clone claim',
+              caption: claim.schemaName,
+              hint: 'Scanning this opens the same claim for someone else to make.',
+              start: {
+                title: 'Clone this claim',
+                onPress: () => router.navigate(claimLinkRoute(cloneLink)),
+              },
+            }),
+        },
+        isAuthor && {
+          label: 'Delete',
+          icon: 'trashBin',
+          destructive: true,
+          onPress: onDeletePress,
+        },
+        !isAuthor && {
+          label: 'Report',
+          icon: 'flag',
+          onPress: () => openReportSheet(claim.id),
+        },
+      ]}
+    >
+      {({ pressed, hovered }) => (
+        <View
+          style={[
+            Atoms.p_xs,
+            Atoms.rounded_full,
+            Atoms.overflow_hidden,
+            (hovered || pressed) && theme.atoms.box.raised.bg,
+          ]}
+        >
+          <Icon name={icon} color="muted" size={iconSize} />
+        </View>
+      )}
+    </ActionMenu>
   );
 }
