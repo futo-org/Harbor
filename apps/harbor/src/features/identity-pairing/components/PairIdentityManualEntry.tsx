@@ -34,6 +34,7 @@ export function PairIdentityManualEntry({
           autoCapitalize="none"
           monospace
           multiline
+          style={{ height: 150 }}
           placeholder={copy.placeholder}
         />
       </View>
