@@ -1,14 +1,11 @@
 import type { v2 } from '@polycentric/react-native-sdk';
-import { fireEvent, render } from '@testing-library/react-native';
-import { Linking, StyleSheet } from 'react-native';
+import { render } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { COMPACT_IMAGE_WIDTH, LinkPreviewCard } from './LinkPreviewCard';
 
-let mockIsWeb = false;
-jest.mock('@/src/common/util/platform', () => ({
-  get isWeb() {
-    return mockIsWeb;
-  },
-}));
+// ExternalLink's long-press sheet: not rendered here, and TrueSheet ships ESM
+// that Jest can't load.
+jest.mock('@/src/common/components/sheet/Sheet', () => ({}));
 
 // The card pulls its colors/atoms from the theme; under test we don't render
 // the real ThemeProvider (it blocks on font + storage loads), so stub the
@@ -60,7 +57,6 @@ const makeLink = (overrides: Partial<v2.Link> = {}): v2.Link =>
 describe('LinkPreviewCard', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockIsWeb = false;
   });
 
   it('renders the host, title, and description', async () => {
@@ -106,6 +102,7 @@ describe('LinkPreviewCard', () => {
     const style = StyleSheet.flatten(
       getByTestId('linkPreviewImage').props.style,
     );
+
     expect(style.width).toBe(COMPACT_IMAGE_WIDTH);
     expect(style.aspectRatio).toBeUndefined();
   });
@@ -114,35 +111,9 @@ describe('LinkPreviewCard', () => {
     const { queryByTestId, queryAllByText } = await render(
       <LinkPreviewCard link={makeLink()} />,
     );
+
     expect(queryByTestId('linkPreviewImage')).toBeNull();
     // Title/description are omitted, leaving just the host text.
     expect(queryAllByText(/.+/)).toHaveLength(1);
-  });
-
-  it('on web, renders an anchor that opens the url in a new tab', async () => {
-    mockIsWeb = true;
-    const { toJSON } = await render(
-      <LinkPreviewCard link={makeLink({ url: 'https://example.com/path' })} />,
-    );
-
-    expect(toJSON()).toMatchObject({
-      props: {
-        href: 'https://example.com/path',
-        hrefAttrs: { target: '_blank' },
-      },
-    });
-  });
-
-  it('on native, opens the url when pressed', async () => {
-    const openURL = jest
-      .spyOn(Linking, 'openURL')
-      .mockResolvedValue(true as never);
-    const { getByText } = await render(
-      <LinkPreviewCard link={makeLink({ url: 'https://example.com/path' })} />,
-    );
-
-    // Press the card via its host text; the tap bubbles to the card's handler.
-    await fireEvent.press(getByText('example.com'));
-    expect(openURL).toHaveBeenCalledWith('https://example.com/path');
   });
 });
