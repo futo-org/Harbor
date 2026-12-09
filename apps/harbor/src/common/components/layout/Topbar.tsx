@@ -26,9 +26,20 @@ type TopbarProps = {
   center?: ReactNode;
   /** Content rendered on the right side, mirroring the avatar slot. */
   right?: ReactNode;
+  /**
+   * In the browser extension, spans the whole panel instead of the centered
+   * post column the bar sits in.
+   */
+  spansExtensionPanel?: boolean;
 };
 
-function Topbar({ title, left, center, right }: TopbarProps) {
+function Topbar({
+  title,
+  left,
+  center,
+  right,
+  spansExtensionPanel = false,
+}: TopbarProps) {
   const { identity: currentIdentity } = useCurrentIdentity();
   const { theme } = useTheme();
 
@@ -48,11 +59,11 @@ function Topbar({ title, left, center, right }: TopbarProps) {
     <View
       style={[
         Atoms.w_full,
-        // Spans the extension's panel, out of the centered post column it's in.
-        isBrowserExtension && {
-          width: windowWidth,
-          marginLeft: (columnWidth - windowWidth) / 2,
-        },
+        isBrowserExtension &&
+          spansExtensionPanel && {
+            width: windowWidth,
+            marginLeft: (columnWidth - windowWidth) / 2,
+          },
         Atoms.align_center,
         Atoms.flex_row,
         Atoms.px_md,
