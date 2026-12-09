@@ -44,7 +44,7 @@ export const FIXTURES: Record<FixtureName, FixtureManifest> = {
 };
 
 export function fixtureUrl(name: FixtureName): URL {
-  return new URL(`./${FIXTURES[name].file}`, import.meta.url);
+  return new URL(`./fixtures/${FIXTURES[name].file}`, import.meta.url);
 }
 
 export async function fixtureBytes(
