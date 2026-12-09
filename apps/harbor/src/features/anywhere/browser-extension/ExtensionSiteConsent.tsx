@@ -1,6 +1,6 @@
 import type { ApprovalScope } from 'harbor-browser-extension/message-types';
 import { StyleSheet, View } from 'react-native';
-import { TOPBAR_HEIGHT } from '@/src/common/components/metrics';
+import { LAYOUT_SIZES, TOPBAR_HEIGHT } from '@/src/common/components/metrics';
 import { Button } from '@/src/common/components/primitives/Button';
 import { Text } from '@/src/common/components/primitives/Text';
 import { AVATAR_SIZE, Block } from '@/src/common/components/skeletons/Block';
@@ -22,14 +22,16 @@ export function ExtensionSiteConsent({ canPost }: { canPost: boolean }) {
 
   return (
     <View style={styles.container}>
-      <AnywhereCard compact skeleton />
-      <PostSkeletonList />
-      {canPost ? (
-        <View style={styles.composer}>
-          <Block width={AVATAR_SIZE} height={AVATAR_SIZE} />
-          <Block width={140} />
-        </View>
-      ) : null}
+      <View style={styles.column}>
+        <AnywhereCard compact skeleton />
+        <PostSkeletonList />
+        {canPost ? (
+          <View style={styles.composer}>
+            <Block width={AVATAR_SIZE} height={AVATAR_SIZE} />
+            <Block width={140} />
+          </View>
+        ) : null}
+      </View>
       <View style={styles.backdrop}>
         <View style={styles.intro}>
           <View style={styles.question}>
@@ -85,6 +87,13 @@ const useStyles = createThemedStyles((theme, define) =>
       Atoms.fixed,
       Atoms.overflow_hidden,
       { top: TOPBAR_HEIGHT, left: 0, right: 0, bottom: 0 },
+    ],
+    // As `BrowserExtensionScreen`'s content.
+    column: [
+      Atoms.flex_1,
+      Atoms.w_full,
+      Atoms.self_center,
+      { maxWidth: LAYOUT_SIZES.primaryColumnMaxWidth },
     ],
     // As `ExtensionUrlFeed`'s composer bar.
     composer: [
