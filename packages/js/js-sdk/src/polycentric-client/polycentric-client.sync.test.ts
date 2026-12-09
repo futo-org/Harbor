@@ -387,6 +387,7 @@ function makeCoreMock(opts: CoreMockOptions = {}) {
     copyEvents: vi.fn(),
     copyContents: vi.fn(),
     registerMinter: vi.fn(),
+    setApplicationId: vi.fn(),
     unregisterMinter: vi.fn(),
     // No identity documents are known, so actors use the seed servers.
     resolveIdentity: vi.fn(() => undefined),

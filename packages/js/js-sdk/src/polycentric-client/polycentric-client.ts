@@ -54,6 +54,7 @@ export class PolycentricClient {
     this.fileStore = new FileStore(config.filestoreDriver);
     this.persistentStorage = config.persistentStorage ?? true;
     this.application = config.application;
+    this.core.setApplicationId(config.application?.id);
     this.seedServers = config.seedServers?.length
       ? [...config.seedServers]
       : ['http://localhost:3000'];

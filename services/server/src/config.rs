@@ -68,6 +68,9 @@ pub struct Config {
     pub blob_prune_dry_run: bool,
     /// Grace duration for when a deleted identity's data is not yet deleted.
     pub identity_prune_grace: Duration,
+    /// Header the reverse proxy puts the client address in
+    /// (`HARBOR_CLIENT_IP_HEADER`).
+    pub client_ip_header: Option<String>,
     /// The commit this server was built from (`HARBOR_COMMIT`), set by the
     /// chart. Served on `/version`. `None` outside the cluster.
     pub commit: Option<String>,
@@ -162,6 +165,10 @@ pub fn init() -> &'static Config {
                     .and_then(|s| s.trim().parse().ok())
                     .unwrap_or(24), // 1 day.
             ),
+            client_ip_header: std::env::var("HARBOR_CLIENT_IP_HEADER")
+                .ok()
+                .map(|s| s.trim().to_ascii_lowercase())
+                .filter(|s| !s.is_empty()),
             commit: std::env::var("HARBOR_COMMIT")
                 .ok()
                 .map(|s| s.trim().to_string())

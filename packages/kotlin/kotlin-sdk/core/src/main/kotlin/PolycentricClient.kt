@@ -121,6 +121,7 @@ class PolycentricClient(
     private val http = OkHttpClient()
 
     init {
+        core.setApplicationId(application?.id)
         // Authenticate every outgoing gRPC request as the active identity.
         // The core caches each server's token and only calls back when it
         // expires (js-sdk parity: the PolycentricClient constructor).
