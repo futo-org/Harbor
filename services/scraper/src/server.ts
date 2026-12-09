@@ -4,7 +4,7 @@ import {
   type Server,
   type ServerResponse,
 } from 'node:http';
-import { type Fields, hostOf, log } from './log.js';
+import { type Fields, log } from '@polycentric/service-log';
 import {
   httpDuration,
   httpInFlight,
@@ -220,3 +220,11 @@ export const buildServer = (
 
     sendJson(res, 404, { error: 'not found' });
   });
+
+export const hostOf = (url: string): string => {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return 'invalid';
+  }
+};

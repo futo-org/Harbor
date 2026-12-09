@@ -17,6 +17,7 @@
     "@noble/hashes": "catalog:",
     "@polycentric/js-sdk": "workspace:*",
     "@polycentric/node-sdk": "workspace:*",
+    "@polycentric/service-log": "workspace:*",
     "axios": "^1.18.1",
     "body-parser": "^2.3.0",
     "bson": "^7.3.1",
