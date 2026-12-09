@@ -377,6 +377,7 @@ async fn banning_by_non_moderator_fails() {
             kind: ExpectEventKind::Post {
                 text: text.into(),
                 quote: None,
+                reply: None,
             },
         }],
         vec![
@@ -422,6 +423,7 @@ async fn banning_without_auth_fails() {
             kind: ExpectEventKind::Post {
                 text: text.into(),
                 quote: None,
+                reply: None,
             },
         }],
         vec![

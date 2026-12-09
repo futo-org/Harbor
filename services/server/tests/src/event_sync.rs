@@ -1193,6 +1193,7 @@ async fn validation_event_key_sequence_duplicate() {
             kind: ExpectEventKind::Post {
                 text: ORIGINAL_TEXT.into(),
                 quote: None,
+                reply: None,
             },
         }],
     );

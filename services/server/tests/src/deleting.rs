@@ -313,6 +313,7 @@ async fn identity_feed_excludes_posts_from_deleted_identities() {
             kind: ExpectEventKind::Post {
                 text: post_text.into(),
                 quote: None,
+                reply: None,
             },
         }],
         vec![
@@ -375,6 +376,7 @@ async fn get_post_thread_excludes_posts_from_deleted_identities() {
             kind: ExpectEventKind::Post {
                 text: post_text.into(),
                 quote: None,
+                reply: None,
             },
         }],
         vec![
