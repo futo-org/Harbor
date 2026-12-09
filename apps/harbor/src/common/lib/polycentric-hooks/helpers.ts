@@ -36,6 +36,8 @@ export type PostData = {
 
   /** Attached image sets, in author-provided order. */
   images: v2.ImageSet[];
+  /** Video to play in place of the image set at the same index. */
+  videos?: (v2.Video | undefined)[];
 
   /** Attached link previews (Open Graph metadata), in author-provided order. */
   links: v2.Link[];
@@ -238,6 +240,37 @@ export function ffiEventKeyId(eventKey: EventKey): string {
   return eventKeyId(ffiEventKeyToProto(eventKey));
 }
 
+/**
+ * Attachments to display for a post: an image set each, plus the video to play
+ * in its place for animated images and videos.
+ */
+function postAttachments(post: v2.Post): Pick<PostData, 'images' | 'videos'> {
+  const images = [...post.images];
+  const videos: PostData['videos'] = images.map(() => undefined);
+
+  for (const { media } of post.media) {
+    switch (media.oneofKind) {
+      case 'imageSet':
+        images.push(media.imageSet);
+        videos.push(undefined);
+        break;
+      case 'animatedImageSet': {
+        const variants = media.animatedImageSet.images;
+        images.push({ images: variants.flatMap(({ image }) => image ?? []) });
+        videos.push(variants.find((v) => v.transcoded)?.transcoded);
+        break;
+      }
+      case 'videoSet': {
+        const video = media.videoSet.videos[0];
+        images.push(video?.thumbnails ?? { images: [] });
+        videos.push(video);
+        break;
+      }
+    }
+  }
+  return { images, videos };
+}
+
 /** Decode a v2 EventBundle into PostData, or null if not a post. */
 export function decodePostBundle(bundle: v2.EventBundle): PostData | null {
   const decoded = decodeBundle(bundle, 'post');
@@ -266,7 +299,7 @@ export function decodePostBundle(bundle: v2.EventBundle): PostData | null {
       content: post.text,
       createdAt: Number(event.createdAt ?? 0),
       application: event.application,
-      images: post.images,
+      ...postAttachments(post),
       ...postLinks(post, event.application),
       reply,
       quoteId,

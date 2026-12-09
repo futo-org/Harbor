@@ -1,11 +1,18 @@
 import type { v2 } from '@polycentric/react-native-sdk';
 import { memo, useMemo } from 'react';
-import { Pressable, View } from 'react-native';
+import {
+  type ImageStyle,
+  Pressable,
+  type StyleProp,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import { Image } from '@/src/common/components/Image/Image';
 import {
   type ResolvedImageSource,
   resolveImageSources,
 } from '@/src/common/components/ImageViewer/resolveImageSources';
+import { LoopingVideo } from '@/src/common/components/Video/LoopingVideo';
 import {
   MAX_ASPECT_RATIO,
   MIN_ASPECT_RATIO,
@@ -15,6 +22,8 @@ import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { blobUrls } from '@/src/common/lib/polycentric-hooks/media';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
+
+type TileSource = ResolvedImageSource & { videoUri?: string };
 
 /** Target pixel size we want for displayed attachments. */
 const IMAGE_TARGET = 512;
@@ -30,9 +39,12 @@ const GRID_GAP = 2;
  */
 export const ImageGrid = memo(function ImageGrid({
   images,
+  videos,
   onOpenImage,
 }: {
   images: v2.ImageSet[];
+  /** Video to play in place of the image at the same index. */
+  videos?: (v2.Video | undefined)[];
   onOpenImage: (index: number) => void;
 }) {
   const { theme } = useTheme();
@@ -44,8 +56,12 @@ export const ImageGrid = memo(function ImageGrid({
         capped,
         (digest) => blobUrls(polycentric, digest),
         IMAGE_TARGET,
-      ),
-    [polycentric, capped],
+      ).map((source, index): TileSource | null => {
+        const digest = videos?.[index]?.blob?.digest;
+        const videoUri = digest && blobUrls(polycentric, digest)[0];
+        return source && { ...source, videoUri };
+      }),
+    [polycentric, capped, videos],
   );
 
   if (sources.length === 0) return null;
@@ -67,8 +83,8 @@ export const ImageGrid = memo(function ImageGrid({
           pressed && Atoms.faded_subtle,
         ]}
       >
-        <Image
-          uris={sources[0]?.uris ?? []}
+        <TileMedia
+          source={sources[0]}
           contentFit="contain"
           style={[
             Atoms.w_full,
@@ -132,7 +148,7 @@ function GridTile({
   index,
   onOpen,
 }: {
-  source: ResolvedImageSource | null;
+  source: TileSource | null;
   index: number;
   onOpen: (index: number) => void;
 }) {
@@ -147,11 +163,39 @@ function GridTile({
       }}
       style={({ pressed }) => [Atoms.flex_1, pressed && Atoms.faded_subtle]}
     >
-      <Image
-        uris={source?.uris ?? []}
+      <TileMedia
+        source={source}
         contentFit="cover"
         style={[Atoms.w_full, Atoms.h_full, theme.atoms.box.raised.bg]}
       />
     </Pressable>
+  );
+}
+
+/** The tile's video when it has one, its image otherwise. */
+function TileMedia({
+  source,
+  contentFit,
+  style,
+}: {
+  source: TileSource | null | undefined;
+  contentFit: 'contain' | 'cover';
+  style: StyleProp<ViewStyle>;
+}) {
+  if (source?.videoUri) {
+    return (
+      <LoopingVideo
+        uri={source.videoUri}
+        contentFit={contentFit}
+        style={style}
+      />
+    );
+  }
+  return (
+    <Image
+      uris={source?.uris ?? []}
+      contentFit={contentFit}
+      style={style as StyleProp<ImageStyle>}
+    />
   );
 }

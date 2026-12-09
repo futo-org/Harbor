@@ -1,4 +1,4 @@
-import type { v2 } from '@polycentric/react-native-sdk';
+import type { PolycentricActor, v2 } from '@polycentric/react-native-sdk';
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useRef } from 'react';
 import { Keyboard } from 'react-native';
@@ -7,6 +7,7 @@ import {
   ImageImportError,
 } from '@/src/common/lib/images/ImageImportError';
 import { IMAGE_PICKER_DEFAULT_OPTIONS } from '@/src/common/lib/images/loadBoundedImage';
+import { processAndUploadAnimatedImage } from '@/src/common/lib/images/process-and-upload-animated-image';
 import { processAndUploadImage } from '@/src/common/lib/images/processAndUploadImage';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 
@@ -31,8 +32,14 @@ export type ImageAttachment = {
   uri: string;
   width: number;
   height: number;
+  mimeType?: string;
   status: ImageAttachmentStatus;
 };
+
+type ImageAsset = Pick<
+  ImageAttachment,
+  'uri' | 'width' | 'height' | 'mimeType'
+>;
 
 export type UseImageAttachmentsArgs = {
   // A getter, so attaching right after a reset sees the emptied list.
@@ -44,6 +51,8 @@ export type UseImageAttachmentsArgs = {
   disabled: boolean;
   /** Shows (or clears, with null) an attachment error in the host form. */
   setError: (error: string | null) => void;
+  /** Upload GIFs as animated images instead of their first frame. */
+  animated?: boolean;
 };
 
 /**
@@ -57,23 +66,47 @@ export function useImageAttachments({
   removeAttachment,
   disabled,
   setError,
+  animated = false,
 }: UseImageAttachmentsArgs) {
   const { actor, requireActor } = usePolycentric();
 
   // In-flight (or completed) image processing+upload promises, keyed by
   // attachment id. We start the work as soon as an image is attached so the
   // blobs are usually on the server by the time the user submits;
-  // `resolveImageSets` then just awaits these instead of starting from scratch.
-  const uploadCacheRef = useRef(new Map<string, Promise<v2.ImageSet>>());
+  // `resolveMedia` then just awaits these instead of starting from scratch.
+  const uploadCacheRef = useRef(new Map<string, Promise<v2.Media>>());
+
+  const upload = useCallback(
+    async (actor: PolycentricActor, asset: ImageAsset): Promise<v2.Media> => {
+      const { uri, width, height, mimeType } = asset;
+      if (animated && mimeType === 'image/gif') {
+        const image = await processAndUploadAnimatedImage(actor, {
+          uri,
+          width,
+          height,
+          mimeType,
+        });
+        return {
+          media: {
+            oneofKind: 'animatedImageSet',
+            animatedImageSet: { images: [image] },
+          },
+        };
+      }
+      const imageSet = await processAndUploadImage(actor, uri, IMAGE_OPTIONS);
+      return { media: { oneofKind: 'imageSet', imageSet } };
+    },
+    [animated],
+  );
 
   const attachDisabled = disabled || getAttachments().length >= MAX_ATTACHMENTS;
 
   // Begin processing + uploading an attachment immediately, caching the
-  // promise by id so `resolveImageSets` can await the already-running work (it
+  // promise by id so `resolveMedia` can await the already-running work (it
   // waits here if the user submits before processing finishes). The
   // attachment's `status` drives the thumbnail's loading/error overlay.
   const startUpload = useCallback(
-    (id: string, uri: string) => {
+    ({ id, ...asset }: ImageAttachment) => {
       if (!actor) {
         removeAttachment(id);
         setError("Couldn't attach this image.");
@@ -81,7 +114,7 @@ export function useImageAttachments({
       }
 
       const uploadCache = uploadCacheRef.current;
-      const work = processAndUploadImage(actor, uri, IMAGE_OPTIONS);
+      const work = upload(actor, asset);
       uploadCache.set(id, work);
       work.then(
         () => setAttachmentStatus(id, 'ready'),
@@ -90,7 +123,7 @@ export function useImageAttachments({
           uploadCache.delete(id);
           if (err instanceof ImageImportError && err.stage === 'upload') {
             // A failed upload may be transient: keep the attachment, flag the
-            // thumbnail, and let `resolveImageSets` retry it. Rarely reached:
+            // thumbnail, and let `resolveMedia` retry it. Rarely reached:
             // the client's `uploadBlob` swallows server errors and the blob is
             // re-sent on the next sync.
             setAttachmentStatus(id, 'error');
@@ -108,12 +141,12 @@ export function useImageAttachments({
         },
       );
     },
-    [actor, setAttachmentStatus, removeAttachment, setError],
+    [actor, upload, setAttachmentStatus, removeAttachment, setError],
   );
 
   // Turn picked/captured/shared assets into attachments: show the thumbnails
   const ingestAssets = useCallback(
-    (assets: { uri: string; width: number; height: number }[]) => {
+    (assets: ImageAsset[]) => {
       const numAttachments = MAX_ATTACHMENTS - getAttachments().length;
       if (numAttachments <= 0) return;
       // Picking again clears any prior error (permission, failed upload).
@@ -123,12 +156,11 @@ export function useImageAttachments({
         uri: asset.uri,
         width: asset.width,
         height: asset.height,
+        mimeType: asset.mimeType,
         status: 'processing' as const,
       }));
       addAttachments(additions);
-      additions.forEach((a) => {
-        startUpload(a.id, a.uri);
-      });
+      additions.forEach(startUpload);
     },
     [getAttachments, addAttachments, startUpload, setError],
   );
@@ -176,17 +208,23 @@ export function useImageAttachments({
   // blob body is usually already on the server. Await those cached promises;
   // fall back to a fresh run if one is missing or previously failed (the catch
   // in `startUpload` evicts failures).
-  const resolveImageSets = useCallback(async (): Promise<v2.ImageSet[]> => {
+  const resolveMedia = useCallback(async (): Promise<v2.Media[]> => {
     const actor = requireActor();
 
     return Promise.all(
       getAttachments().map(
-        (a) =>
-          uploadCacheRef.current.get(a.id) ??
-          processAndUploadImage(actor, a.uri, IMAGE_OPTIONS),
+        (a) => uploadCacheRef.current.get(a.id) ?? upload(actor, a),
       ),
     );
-  }, [getAttachments, requireActor]);
+  }, [getAttachments, requireActor, upload]);
+
+  /** The still images of `resolveMedia`. */
+  const resolveImageSets = useCallback(async (): Promise<v2.ImageSet[]> => {
+    const media = await resolveMedia();
+    return media.flatMap(({ media }) =>
+      media.oneofKind === 'imageSet' ? [media.imageSet] : [],
+    );
+  }, [resolveMedia]);
 
   return {
     attachDisabled,
@@ -195,5 +233,6 @@ export function useImageAttachments({
     handleCaptureImage,
     handleRemoveAttachment,
     resolveImageSets,
+    resolveMedia,
   };
 }

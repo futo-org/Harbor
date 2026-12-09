@@ -184,7 +184,11 @@ function PostBody({ post }: { post: PostData }) {
       ) : null}
       {post.images?.length > 0 ? (
         <View style={Atoms.mt_xs}>
-          <ImageGrid images={post.images} onOpenImage={openImage} />
+          <ImageGrid
+            images={post.images}
+            videos={post.videos}
+            onOpenImage={openImage}
+          />
         </View>
       ) : null}
     </>

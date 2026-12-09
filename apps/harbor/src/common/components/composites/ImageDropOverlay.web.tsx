@@ -7,7 +7,12 @@ import { readImageDimensions } from '@/src/common/lib/images/loadBoundedImage';
 import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { Atoms } from '@/src/common/theme/tokens';
 
-type DroppedImage = { uri: string; width: number; height: number };
+type DroppedImage = {
+  uri: string;
+  width: number;
+  height: number;
+  mimeType: string;
+};
 
 export function ImageDropOverlay({
   onDrop,
@@ -111,7 +116,7 @@ async function readDroppedImage(file: File): Promise<DroppedImage> {
     width: 0,
     height: 0,
   }));
-  return { uri, width, height };
+  return { uri, width, height, mimeType: file.type };
 }
 
 const useStyles = createThemedStyles((theme, define) =>
