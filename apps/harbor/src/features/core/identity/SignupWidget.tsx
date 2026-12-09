@@ -115,6 +115,11 @@ export function SignupBar({
         <Text variant="small" color="muted">
           Share to the world, not platforms.
         </Text>
+        {!isStoragePersistent && (
+          <Text variant="small" color="muted" style={Atoms.mt_sm}>
+            {PRIVATE_BROWSING_NOTICE}
+          </Text>
+        )}
       </View>
       {isStoragePersistent ? (
         <View style={[Atoms.flex_row, Atoms.gap_sm]}>
