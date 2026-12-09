@@ -1,16 +1,16 @@
 import { Image } from 'expo-image';
 import { router, useIsFocused } from 'expo-router';
 import { memo, type ReactNode, useRef } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import Icon from '@/src/common/components/Icon';
 import HARBOR_LOGO from '../../assets/images/harbor-logo-256.png';
 import { useIsTabRoot } from '../../lib/navigation/useIsTabRoot';
 import { useCurrentIdentity } from '../../lib/polycentric-hooks/PolycentricProvider';
 import { useTheme } from '../../theme/provider';
 import { Atoms, Spacing } from '../../theme/tokens';
-import { isWeb } from '../../util/platform';
+import { isBrowserExtension, isWeb } from '../../util/platform';
 import { ProfileAvatar } from '../Avatar/ProfileAvatar';
-import { TOPBAR_HEIGHT } from '../metrics';
+import { LAYOUT_SIZES, TOPBAR_HEIGHT } from '../metrics';
 import { Text } from '../primitives/Text';
 import { useNavDrawerStore } from './nav/drawer/hooks/useNavDrawerStore';
 
@@ -35,15 +35,24 @@ function Topbar({ title, left, center, right }: TopbarProps) {
   const isFocused = useIsFocused();
   const isTabRoot = useIsTabRoot();
   const isTabRootRef = useRef(isTabRoot);
+
   if (isFocused) isTabRootRef.current = isTabRoot;
+
   const canGoBack = !isTabRootRef.current;
 
   const identityKey = currentIdentity?.identityKey ?? null;
+  const { width: windowWidth } = useWindowDimensions();
+  const columnWidth = Math.min(windowWidth, LAYOUT_SIZES.primaryColumnMaxWidth);
 
   return (
     <View
       style={[
         Atoms.w_full,
+        // Spans the extension's panel, out of the centered post column it's in.
+        isBrowserExtension && {
+          width: windowWidth,
+          marginLeft: (columnWidth - windowWidth) / 2,
+        },
         Atoms.align_center,
         Atoms.flex_row,
         Atoms.px_md,
