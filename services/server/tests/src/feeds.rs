@@ -1519,6 +1519,133 @@ async fn thread_omit_labels_not_matching_keeps_post() {
         );
 }
 
+#[tokio::test]
+async fn regression_2705_self_ref() {
+    // A post that references itself used to crash the `GetPostThread` method.
+
+    let mut client = TestClient::new().await;
+    let mut self_ref_post_key = client.get_last_event_key();
+    self_ref_post_key.collection = COLLECTION_FEED;
+    let text = "Self-referencing post";
+    client.reply(self_ref_post_key.clone(), text, current_timestamp());
+    let post_key = client.get_last_event_key();
+    // NOTE: this is important as this caused the issue.
+    assert_eq!(post_key, self_ref_post_key);
+    client.submit_events().await;
+
+    post_thread(
+        post_key.clone(),
+        &[ExpectEvent {
+            key: post_key.clone(),
+            kind: ExpectEventKind::Post {
+                text: text.into(),
+                quote: None,
+                reply: Some(PostReply {
+                    root: Some(post_key.clone()),
+                    parent: Some(post_key.clone()),
+                }),
+            },
+        }],
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+        ],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn regression_2705_cycle_of_2() {
+    // The first post references the second post that references the first post
+    // (creating a cycle), used to crash the `GetPostThread` method.
+
+    let mut client = TestClient::new().await;
+    let mut post2_key = client.get_last_event_key();
+    post2_key.collection = COLLECTION_FEED;
+    post2_key.sequence = 2;
+    let text1 = "Referencing cycle post 1";
+    client.reply(post2_key.clone(), text1, current_timestamp());
+    let post1_key = client.get_last_event_key();
+    let text2 = "Referencing cycle post 2";
+    client.reply(post1_key.clone(), text2, current_timestamp());
+    // NOTE: this is important as this cycle caused the issue.
+    assert_eq!(post2_key, client.get_last_event_key());
+
+    client.submit_events().await;
+
+    post_thread(
+        post1_key.clone(),
+        // NOTE: because post 2 is ordered both before and after post 1 (it
+        // being a cycle and all) we'll leave the order unspecified and in this
+        // case post 2 comes first. We should be free to change this in the
+        // future.
+        &[
+            ExpectEvent {
+                key: post2_key.clone(),
+                kind: ExpectEventKind::Post {
+                    text: text2.into(),
+                    quote: None,
+                    reply: Some(PostReply {
+                        root: Some(post1_key.clone()),
+                        parent: Some(post1_key.clone()),
+                    }),
+                },
+            },
+            ExpectEvent {
+                key: post1_key.clone(),
+                kind: ExpectEventKind::Post {
+                    text: text1.into(),
+                    quote: None,
+                    reply: Some(PostReply {
+                        root: Some(post2_key.clone()),
+                        parent: Some(post2_key.clone()),
+                    }),
+                },
+            },
+        ],
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+        ],
+    )
+    .await;
+
+    post_thread(
+        post2_key.clone(),
+        // NOTE: see previous call for unexpected ordering (post 1 before post
+        // 2).
+        &[
+            ExpectEvent {
+                key: post1_key.clone(),
+                kind: ExpectEventKind::Post {
+                    text: text1.into(),
+                    quote: None,
+                    reply: Some(PostReply {
+                        root: Some(post2_key.clone()),
+                        parent: Some(post2_key.clone()),
+                    }),
+                },
+            },
+            ExpectEvent {
+                key: post2_key.clone(),
+                kind: ExpectEventKind::Post {
+                    text: text2.into(),
+                    quote: None,
+                    reply: Some(PostReply {
+                        root: Some(post1_key.clone()),
+                        parent: Some(post1_key.clone()),
+                    }),
+                },
+            },
+        ],
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+        ],
+    )
+    .await;
+}
+
 pub(crate) async fn post_thread(
     post_key: EventKey,
     expected_events: &[ExpectEvent<'_>],
@@ -1872,6 +1999,7 @@ async fn get_post_quotes_self_quote() {
             kind: ExpectEventKind::Post {
                 text: quote_text.into(),
                 quote: Some(post_key),
+                reply: None,
             },
         }],
         vec![
@@ -1904,6 +2032,7 @@ async fn get_post_quotes_multiple_quotes() {
             kind: ExpectEventKind::Post {
                 text: quote_text.into(),
                 quote: Some(post_key.clone()),
+                reply: None,
             },
         });
         expected_hints.push(ExpectHint::Identity(identity));
@@ -1944,6 +2073,7 @@ async fn get_post_quotes_filter_by_omit_labels() {
             kind: ExpectEventKind::Post {
                 text: quote_text.into(),
                 quote: Some(post_key.clone()),
+                reply: None,
             },
         }],
         vec![
@@ -1995,6 +2125,7 @@ async fn get_post_quotes_does_not_include_deleted_quotes() {
             kind: ExpectEventKind::Post {
                 text: quote_text.into(),
                 quote: Some(post_key.clone()),
+                reply: None,
             },
         }],
         vec![
@@ -2045,6 +2176,7 @@ async fn get_post_quotes_does_not_include_quotes_by_blocked_users() {
             kind: ExpectEventKind::Post {
                 text: quote_text.into(),
                 quote: Some(post_key.clone()),
+                reply: None,
             },
         }],
     );
@@ -2229,6 +2361,7 @@ async fn get_post_quotes_pagination() {
             kind: ExpectEventKind::Post {
                 text: "Quote 1".into(),
                 quote: Some(post_key.clone()),
+                reply: None,
             },
         },
         ExpectEvent {
@@ -2236,6 +2369,7 @@ async fn get_post_quotes_pagination() {
             kind: ExpectEventKind::Post {
                 text: "Quote 2".into(),
                 quote: Some(post_key.clone()),
+                reply: None,
             },
         },
         ExpectEvent {
@@ -2243,6 +2377,7 @@ async fn get_post_quotes_pagination() {
             kind: ExpectEventKind::Post {
                 text: "Quote 3".into(),
                 quote: Some(post_key.clone()),
+                reply: None,
             },
         },
         ExpectEvent {
@@ -2250,6 +2385,7 @@ async fn get_post_quotes_pagination() {
             kind: ExpectEventKind::Post {
                 text: "Quote 4".into(),
                 quote: Some(post_key.clone()),
+                reply: None,
             },
         },
         ExpectEvent {
@@ -2257,6 +2393,7 @@ async fn get_post_quotes_pagination() {
             kind: ExpectEventKind::Post {
                 text: "Quote 5".into(),
                 quote: Some(post_key.clone()),
+                reply: None,
             },
         },
     ];

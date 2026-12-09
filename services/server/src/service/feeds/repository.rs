@@ -938,7 +938,7 @@ impl Query {
     pub async fn find_event_by_key<C: Connection>(
         db: &mut C,
         collection: i16,
-        identity: &str,
+        identity: String,
         public_key_type: i16,
         public_key: Vec<u8>,
         sequence: i64,
@@ -1030,6 +1030,8 @@ impl Query {
                     AND pe.public_key = sub_cp.reply_parent_public_key
                     AND pe.sequence = sub_cp.reply_parent_sequence
                 WHERE sub_e.id = $1
+                  -- Filter out self-referencing events (see #2705).
+                  AND pe.id != $1
 
                 UNION ALL
 
@@ -1048,8 +1050,12 @@ impl Query {
                     AND npe.public_key = acp.reply_parent_public_key
                     AND npe.sequence = acp.reply_parent_sequence
                 WHERE a.height < $2
+                  -- Filter out self-referencing events (see #2705).
+                  AND npe.id != $1
             )
-            SELECT event_id, height FROM ancestor ORDER BY height DESC
+            SELECT DISTINCT ON (event_id) event_id, height
+            FROM ancestor
+            ORDER BY event_id, height DESC
             "#,
             vec![subject_event_id.into(), max_height.into()],
         );
@@ -1083,6 +1089,8 @@ impl Query {
                         reply.content_digest_type = content.digest_type
                     AND reply.content_digest_bytes = content.digest_bytes
                 WHERE events.id = $1
+                  -- Filter out self-referencing events (see #2705).
+                  AND reply.id != $1
 
                 UNION ALL
 
@@ -1100,10 +1108,12 @@ impl Query {
                         reply.content_digest_type = content.digest_type
                     AND reply.content_digest_bytes = content.digest_bytes
                 WHERE descendant.depth < $2
+                  -- Filter out self-referencing events (see #2705).
+                  AND reply.id != $1
             )
-            SELECT event_id, parent_event_id
+            SELECT DISTINCT ON (event_id) event_id, parent_event_id
             FROM descendant
-            ORDER BY depth ASC, created_at DESC
+            ORDER BY event_id, depth ASC, created_at DESC
             LIMIT $3
             "#,
             vec![
