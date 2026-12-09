@@ -1125,6 +1125,9 @@ importers:
       '@polycentric/node-sdk':
         specifier: workspace:*
         version: link:../../packages/js/node-sdk
+      '@polycentric/service-log':
+        specifier: workspace:*
+        version: link:../common/log
       axios:
         specifier: ^1.18.1
         version: 1.22.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
