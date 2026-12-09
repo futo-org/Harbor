@@ -117,7 +117,7 @@ export function SignupBar({
           {APP_TAGLINE}
         </Text>
         {!isStoragePersistent && (
-          <Text variant="small" color="muted" style={Atoms.mt_sm}>
+          <Text variant="small" color="muted" style={Atoms.mt_xs}>
             {PRIVATE_BROWSING_NOTICE}
           </Text>
         )}
