@@ -20,40 +20,52 @@ impl Content {
     }
 
     /// Gather all of the blobs referenced by this content.
+    #[allow(deprecated)] // We still want to collect the blobs in any legacy posts encoded with the image set field
     pub fn blobs(&self) -> Vec<&Blob> {
         let mut blobs = vec![];
-
-        let mut image_sets = vec![];
 
         if let Some(ref body) = self.content_body {
             match body {
                 Post(post) => {
-                    image_sets.extend(&post.images);
+                    blobs.extend(
+                        post.images.iter().flat_map(|set| {
+                            set.images.iter().filter_map(|image| image.blob.as_ref())
+                        }),
+                    );
+                    for media in &post.media {
+                        media.collect_blobs(&mut blobs);
+                    }
                 }
                 ProfileUpdate(update) => {
                     if let Some(ref avatar) = update.avatar {
-                        image_sets.push(avatar);
+                        blobs.extend(avatar.images.iter().filter_map(|image| image.blob.as_ref()));
                     }
 
                     if let Some(ref banner) = update.banner {
-                        image_sets.push(banner);
+                        blobs.extend(banner.images.iter().filter_map(|image| image.blob.as_ref()));
                     }
                 }
                 VerificationClaim(claim) => {
-                    image_sets.extend(&claim.images);
+                    blobs.extend(
+                        claim.images.iter().flat_map(|set| {
+                            set.images.iter().filter_map(|image| image.blob.as_ref())
+                        }),
+                    );
+                    for media in &claim.media {
+                        media.collect_blobs(&mut blobs);
+                    }
                 }
                 CalendarEvent(event) => {
-                    image_sets.extend(&event.image);
+                    if let Some(ref image_set) = event.image {
+                        blobs.extend(
+                            image_set
+                                .images
+                                .iter()
+                                .filter_map(|image| image.blob.as_ref()),
+                        );
+                    }
                 }
                 _ => {}
-            }
-        }
-
-        for set in image_sets {
-            for image in &set.images {
-                if let Some(ref blob) = image.blob {
-                    blobs.push(blob);
-                }
             }
         }
 

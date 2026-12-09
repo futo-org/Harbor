@@ -1,10 +1,11 @@
-//! `resolve_report`: records a moderator's decision on a report.
+//! `resolve_report`: records a moderator's decision on an event's reports.
 
 use tonic::Status;
 
 use crate::service::context::AuthContext;
 use crate::service::identity::rpc::common::require_moderator;
 use crate::service::moderation::repository;
+use crate::service::moderation::rpc::common::target_key;
 use crate::service::proto::{
     ReportStatus, ResolveReportRequest, ResolveReportResponse,
 };
@@ -20,12 +21,13 @@ pub async fn handle(
         ReportStatus::Unspecified => {
             return Err(Status::invalid_argument("status is required"));
         }
-        status => status as i16,
+        status => status,
     };
+    let key = target_key(req.target.as_ref())?;
 
-    repository::Mutation::resolve_report(
+    repository::Mutation::set_status_on_target(
         &mut ctx.db,
-        req.report_id,
+        &key,
         status,
         moderator,
     )
@@ -37,8 +39,8 @@ pub async fn handle(
 
     tracing::info!(
         moderator = moderator,
-        report_id = req.report_id,
-        status,
+        target = ?req.target,
+        status = status as i16,
         "report status changed"
     );
     Ok(ResolveReportResponse {})

@@ -227,12 +227,7 @@ async fn search_posts_excludes_posts_from_deleted_identites() {
         },
         vec![Post {
             text: post_text.to_owned(),
-            reply: None,
-            images: vec![],
-            quote: None,
-            links: vec![],
-            labels: vec![],
-            attributed_to: vec![],
+            ..Default::default()
         }],
     )
     .await;
@@ -315,7 +310,10 @@ async fn identity_feed_excludes_posts_from_deleted_identities() {
         to_delete_identity.clone(),
         &[ExpectEvent {
             key: post_key,
-            kind: ExpectEventKind::Post { text: &post_text },
+            kind: ExpectEventKind::Post {
+                text: post_text.into(),
+                quote: None,
+            },
         }],
         vec![
             ExpectHint::Identity(to_delete_identity.clone()),
@@ -374,7 +372,10 @@ async fn get_post_thread_excludes_posts_from_deleted_identities() {
         post_key.clone(),
         &[ExpectEvent {
             key: post_key.clone(),
-            kind: ExpectEventKind::Post { text: &post_text },
+            kind: ExpectEventKind::Post {
+                text: post_text.into(),
+                quote: None,
+            },
         }],
         vec![
             ExpectHint::moderator_identity(),

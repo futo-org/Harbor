@@ -162,7 +162,7 @@ service FeedsService {
   rpc GetPostThread(GetPostThreadRequest) returns (GetPostThreadResponse);
   // Quotes of a post.
   rpc GetPostQuotes(GetPostQuotesRequest) returns (GetFeedResponse);
-  // Reposters of a post.
+  // Reposts of a post.
   rpc GetPostReposts(GetPostRepostsRequest) returns (GetFeedResponse);
   // Posts attributed to the same target (e.g. all posts about a URL)
   rpc GetAttributionFeed(GetAttributionFeedRequest) returns (GetFeedResponse);

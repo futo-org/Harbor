@@ -1,5 +1,6 @@
 use tonic::Status;
 
+use crate::service::events::TargetEventKey;
 use crate::service::proto::{EventKey, PageInfo, PublicKey};
 
 pub const DEFAULT_LIMIT: i32 = 10;
@@ -50,4 +51,20 @@ pub fn event_key(
         }),
         sequence: sequence as u64,
     }
+}
+
+pub fn target_key(target: Option<&EventKey>) -> Result<TargetEventKey, Status> {
+    let Some(target) = target else {
+        return Err(Status::invalid_argument("target is required"));
+    };
+    let Some(signed_by) = target.signed_by.as_ref() else {
+        return Err(Status::invalid_argument("target signer is required"));
+    };
+    Ok(TargetEventKey {
+        collection: target.collection as i16,
+        identity: target.identity.clone(),
+        public_key_type: signed_by.key_type as i16,
+        public_key: signed_by.key.clone(),
+        sequence: target.sequence as i64,
+    })
 }
