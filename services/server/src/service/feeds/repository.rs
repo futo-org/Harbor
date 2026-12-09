@@ -1030,8 +1030,8 @@ impl Query {
                     AND pe.public_key = sub_cp.reply_parent_public_key
                     AND pe.sequence = sub_cp.reply_parent_sequence
                 WHERE sub_e.id = $1
-                  -- Filter out self-referencing events (see #2705).
-                  AND pe.id != $1
+                    -- Filter out self-referencing events (see #2705).
+                    AND pe.id != $1
 
                 UNION ALL
 
@@ -1050,8 +1050,8 @@ impl Query {
                     AND npe.public_key = acp.reply_parent_public_key
                     AND npe.sequence = acp.reply_parent_sequence
                 WHERE a.height < $2
-                  -- Filter out self-referencing events (see #2705).
-                  AND npe.id != $1
+                    -- Filter out self-referencing events (see #2705).
+                    AND npe.id != $1
             )
             SELECT DISTINCT ON (event_id) event_id, height
             FROM ancestor
@@ -1089,8 +1089,8 @@ impl Query {
                         reply.content_digest_type = content.digest_type
                     AND reply.content_digest_bytes = content.digest_bytes
                 WHERE events.id = $1
-                  -- Filter out self-referencing events (see #2705).
-                  AND reply.id != $1
+                    -- Filter out self-referencing events (see #2705).
+                    AND reply.id != $1
 
                 UNION ALL
 
@@ -1108,8 +1108,8 @@ impl Query {
                         reply.content_digest_type = content.digest_type
                     AND reply.content_digest_bytes = content.digest_bytes
                 WHERE descendant.depth < $2
-                  -- Filter out self-referencing events (see #2705).
-                  AND reply.id != $1
+                    -- Filter out self-referencing events (see #2705).
+                    AND reply.id != $1
             )
             SELECT DISTINCT ON (event_id) event_id, parent_event_id
             FROM descendant
