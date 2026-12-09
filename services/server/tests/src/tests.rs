@@ -1553,6 +1553,12 @@ fn assert_is_labels_bundle(
     }
 }
 
+fn media_image_set(images: Vec<Image>) -> Media {
+    Media {
+        media: Some(media::Media::ImageSet(ImageSet { images })),
+    }
+}
+
 async fn run_admin_cli(args: &[&str]) -> std::process::Output {
     // Build the admin CLI tool once and use the created binary below. This
     // avoids Cargo checking all the files and contention on the build lock.
