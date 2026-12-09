@@ -54,11 +54,20 @@ export function ExtensionLoginCode({
         },
       ]}
     >
-      <Text fontWeight="bold">Your matching code</Text>
-      <EmojiFingerprint
-        publicKey={myPublicKey ? publicKeyToString(myPublicKey) : undefined}
-        bare
-      />
+      <View
+        style={[
+          Atoms.items_center,
+          Atoms.gap_md,
+          Atoms.p_lg,
+          Atoms.rounded_lg,
+          theme.atoms.box.secondary.bg,
+        ]}
+      >
+        <Text fontWeight="bold">Your matching code</Text>
+        <EmojiFingerprint
+          publicKey={myPublicKey ? publicKeyToString(myPublicKey) : undefined}
+        />
+      </View>
       <Text variant="small" color="muted" style={Atoms.text_center}>
         Approve in the Harbor tab if it shows the same emoji.
       </Text>

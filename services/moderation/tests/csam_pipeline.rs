@@ -372,6 +372,7 @@ fn make_identity(key: &SigningKey) -> (String, EventBundle) {
 }
 
 /// A feed post referencing `blob` as its single image, plus the post's key.
+#[allow(deprecated)] // We're creating posts with the deprecated images field until moderation for media lands
 fn make_image_post(key: &SigningKey, identity: &str, blob: &Blob) -> (EventKey, EventBundle) {
     let post = Post {
         text: "moderation e2e post with image".to_string(),
@@ -383,10 +384,7 @@ fn make_image_post(key: &SigningKey, identity: &str, blob: &Blob) -> (EventKey, 
                 height: 1,
             }],
         }],
-        quote: None,
-        links: vec![],
-        labels: vec![],
-        attributed_to: vec![],
+        ..Default::default()
     };
     let bundle = signed_bundle(
         identity,

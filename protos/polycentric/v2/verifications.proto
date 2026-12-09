@@ -55,8 +55,9 @@ message VerificationClaim {
   SerializedVerificationSchema schema = 1;
   // Values keyed by FieldDef.key, decoded per the schema's FieldKind.
   map<string, bytes> fields = 2;
-  // Images attached to the claim, outside the schema.
-  repeated ImageSet images = 3;
+  // Deprecated: use `media` field for uploading images
+  repeated ImageSet images = 3 [deprecated=true];
+  repeated Media media = 4;
 }
 
 // Targets a claim at one or more identities. Separate from the claim so

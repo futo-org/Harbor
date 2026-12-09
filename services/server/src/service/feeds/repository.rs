@@ -16,12 +16,12 @@ use crate::data::EventWithContentRow;
 use crate::data::{Cursor, CursorFilter};
 use crate::db::Connection;
 use crate::service::events::TargetEventKey;
+use crate::service::feeds::rpc::get_post_quotes;
 use crate::util::db::{CONTENT_PREFIX, EVENT_PREFIX, select_model_columns};
 use ::entity::{
     application, attributed_to_reaction_summary, content, content_delete,
-    content_label, content_post_attributed_url,
-    content_reaction as Contentreaction, event, follow, interaction_tally,
-    profile, quote, reaction, reply, repost,
+    content_label, content_post_attributed_url, content_reaction, event,
+    follow, interaction_tally, profile, quote, reaction, reply, repost,
 };
 
 /// Application identifiers hidden from the global Explore feed.
@@ -1155,30 +1155,30 @@ impl Query {
             .join(JoinType::InnerJoin, content_join())
             .join(
                 JoinType::InnerJoin,
-                content::Entity::belongs_to(Contentreaction::Entity)
+                content::Entity::belongs_to(content_reaction::Entity)
                     .from(content::Column::Id)
-                    .to(Contentreaction::Column::ContentId)
+                    .to(content_reaction::Column::ContentId)
                     .into(),
             )
             // Keep only reactions targetting the requested post:
             .filter(
-                Contentreaction::Column::EventKeyCollection
+                content_reaction::Column::EventKeyCollection
                     .eq(target.collection),
             )
             .filter(
-                Contentreaction::Column::EventKeyIdentity
+                content_reaction::Column::EventKeyIdentity
                     .eq(target.identity.clone()),
             )
             .filter(
-                Contentreaction::Column::EventKeyPublicKeyType
+                content_reaction::Column::EventKeyPublicKeyType
                     .eq(target.public_key_type),
             )
             .filter(
-                Contentreaction::Column::EventKeyPublicKey
+                content_reaction::Column::EventKeyPublicKey
                     .eq(target.public_key.clone()),
             )
             .filter(
-                Contentreaction::Column::EventKeySequence.eq(target.sequence),
+                content_reaction::Column::EventKeySequence.eq(target.sequence),
             )
             // Deterministically sort by newest
             .order_by_desc(event::Column::CreatedAt)
@@ -1189,10 +1189,89 @@ impl Query {
         // We may filter out the newest reaction and send back an outdated reaction.
         // With no tombstone, it will be rendered as active.
         if let Some(emoji) = emoji {
-            query = query.filter(Contentreaction::Column::Emoji.eq(emoji));
+            query = query.filter(content_reaction::Column::Emoji.eq(emoji));
         }
 
         query.limit(limit).all(db).await
+    }
+
+    #[tracing::instrument(skip_all)]
+    pub async fn quotes<C: Connection>(
+        db: &mut C,
+        post: &TargetEventKey,
+        cursor: &CursorFilter<get_post_quotes::SortedBy>,
+        limit: u64,
+    ) -> Result<Vec<EventWithContentRow>, DbErr> {
+        let mut query = event::Entity::find()
+            .select_also(content::Entity)
+            .join(JoinType::InnerJoin, content_join())
+            .join(
+                JoinType::InnerJoin,
+                event::Entity::belongs_to(quote::Entity)
+                    .from(event::Column::Id)
+                    .to(quote::Column::EventId)
+                    .into(),
+            )
+            // Filter quote to the specific post.
+            .filter(
+                Expr::col(quote::Column::Post.as_column_ref()).eq(
+                    Expr::SubQuery(
+                        None,
+                        Box::new(
+                            event::Entity::find_by_event_key((
+                                post.collection,
+                                post.identity.clone(),
+                                post.public_key_type,
+                                post.public_key.clone(),
+                                post.sequence,
+                            ))
+                            .select_only()
+                            .column(event::Column::Id)
+                            .into_query()
+                            .into(),
+                        ),
+                    ),
+                ),
+            );
+
+        let forward = match cursor {
+            CursorFilter::Forward(cur) => {
+                match cur {
+                    Cursor::Start => { /* No filtering. */ }
+                    Cursor::Mid(marker) => {
+                        query = query.filter(
+                            Expr::col(quote::Column::EventId.as_column_ref())
+                                .gt(Expr::from(marker.event_id)),
+                        );
+                    }
+                    Cursor::End => return Ok(Vec::new()),
+                }
+                true // Forwards.
+            }
+            CursorFilter::Backward(cur) => {
+                match cur {
+                    Cursor::Start => return Ok(Vec::new()),
+                    Cursor::Mid(marker) => {
+                        query = query.filter(
+                            Expr::col(quote::Column::EventId.as_column_ref())
+                                .lt(Expr::from(marker.event_id)),
+                        );
+                    }
+                    Cursor::End => { /* No filtering. */ }
+                }
+                false // Backwards.
+            }
+        };
+        let order = if forward { Order::Asc } else { Order::Desc };
+        query = query
+            .order_by(Expr::col(quote::Column::EventId.as_column_ref()), order)
+            .limit(limit);
+
+        let mut results = query.all(db).await?;
+        if !forward {
+            results.reverse()
+        };
+        Ok(results)
     }
 }
 
