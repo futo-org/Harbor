@@ -28,18 +28,49 @@ export type ImageEncodingOptions = {
 
 export type ProcessAndUploadOptions = ImageEncodingOptions;
 
-/** The raw bytes and metadata of an encoded image variant. */
-export type ImageVariant = {
-  meta: v2.Image;
-  /** Same as `meta.blob`, but non-optional. */
+/** A blob with its (non-optional) digest and raw bytes. */
+export type BlobBytes = {
   blob: v2.Blob;
-  /** Same as `blob.digest`, but non-optional. */
   digest: v2.ContentDigest;
   bytes: Uint8Array;
 };
 
+/** The raw bytes and metadata of an encoded image variant. */
+export type ImageVariant = BlobBytes & { meta: v2.Image };
+
+export function createBlob(bytes: Uint8Array, mimeType: string): BlobBytes {
+  const digest = v2.ContentDigest.create({
+    type: v2.ContentDigestType.SHA256,
+    value: sha256(bytes),
+  });
+  const blob = v2.Blob.create({
+    digest,
+    mimeType,
+    size: BigInt(bytes.length),
+  });
+  return { blob, digest, bytes };
+}
+
+/** Commit the blobs locally, then upload them to the actor's servers. */
+export async function storeBlobs(
+  actor: PolycentricActor,
+  blobs: BlobBytes[],
+): Promise<void> {
+  await runStage('persist', () =>
+    Promise.all(
+      blobs.map(({ digest, bytes }) =>
+        actor.client.fileStore.put(actor.identity, digest, bytes),
+      ),
+    ),
+  );
+
+  await runStage('upload', () =>
+    Promise.all(blobs.map(({ blob, bytes }) => actor.uploadBlob(blob, bytes))),
+  );
+}
+
 /** Read a local/remote image URI into raw bytes. */
-async function readBytes(uri: string): Promise<Uint8Array> {
+export async function readBytes(uri: string): Promise<Uint8Array> {
   // RN's `fetch` can't read `file://` URIs on Android (and is unreliable on
   // iOS), so go through `expo-file-system` on native. Web stays on `fetch` to
   // handle `blob:` / `data:` URIs from `<input type="file">`.
@@ -82,20 +113,10 @@ export async function encodeImageVariants(
           mode,
         );
 
-        const digest = v2.ContentDigest.create({
-          type: v2.ContentDigestType.SHA256,
-          value: sha256(bytes),
-        });
+        const blob = createBlob(bytes, 'image/jpeg');
+        const meta = v2.Image.create({ blob: blob.blob, width, height });
 
-        const blob = v2.Blob.create({
-          digest,
-          mimeType: 'image/jpeg',
-          size: BigInt(bytes.length),
-        });
-
-        const meta = v2.Image.create({ blob, width, height });
-
-        return { meta, blob, digest, bytes };
+        return { ...blob, meta };
       }),
     ),
   );
@@ -113,26 +134,13 @@ export async function processAndUploadImage(
   options: ProcessAndUploadOptions = {},
 ): Promise<v2.ImageSet> {
   const variants = await encodeImageVariants(uri, options);
-
-  await runStage('persist', () =>
-    Promise.all(
-      variants.map(({ digest, bytes }) =>
-        actor.client.fileStore.put(actor.identity, digest, bytes),
-      ),
-    ),
-  );
-
-  await runStage('upload', () =>
-    Promise.all(
-      variants.map(({ blob, bytes }) => actor.uploadBlob(blob, bytes)),
-    ),
-  );
+  await storeBlobs(actor, variants);
 
   return v2.ImageSet.create({ images: variants.map(({ meta }) => meta) });
 }
 
 /** Log whatever the step throws and re-throw it tagged with the stage. */
-async function runStage<T>(
+export async function runStage<T>(
   stage: ImageImportStage,
   work: () => Promise<T>,
 ): Promise<T> {

@@ -256,6 +256,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         initialOrientation: 'DEFAULT',
       },
     ],
+    'expo-video',
     './plugins/withDisableForceDark',
     './plugins/withDisableEmojiCompat',
     './plugins/withMinimalWindowControls',
