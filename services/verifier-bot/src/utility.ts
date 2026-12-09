@@ -1,9 +1,9 @@
+import { log } from '@polycentric/service-log';
 import axios, { type AxiosInstance } from 'axios';
 import bodyParser from 'body-parser';
 import type { NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { CookieJar, MemoryCookieStore } from 'tough-cookie';
-import { log } from '@polycentric/service-log';
 import { Result } from './result.js';
 
 const binaryParser = bodyParser.raw({ type: 'application/octet-stream' });

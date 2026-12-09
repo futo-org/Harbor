@@ -1,5 +1,5 @@
-import { StatusCodes } from 'http-status-codes';
 import { log } from '@polycentric/service-log';
+import { StatusCodes } from 'http-status-codes';
 import type { ClaimField, Platform, TokenResponse } from '../models.js';
 import { Result } from '../result.js';
 import {

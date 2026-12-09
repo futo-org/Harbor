@@ -1,6 +1,6 @@
+import { log } from '@polycentric/service-log';
 import axios from 'axios';
 import { StatusCodes } from 'http-status-codes';
-import { log } from '@polycentric/service-log';
 import type { ClaimField, Platform, TokenResponse } from '../models.js';
 import { Result } from '../result.js';
 import {

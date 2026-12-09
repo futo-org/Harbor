@@ -2,6 +2,8 @@
 // profile (text) or confirms its credentials (OAuth); the results feed the
 // per-platform gauges on the dashboard. The loop runs the checks one after
 // another so the headless-browser verifiers never overlap.
+
+import { log } from '@polycentric/service-log';
 import {
   healthCheckDuration,
   healthCheckLastSuccess,
@@ -11,7 +13,6 @@ import {
 import { Result } from './result.js';
 import { slug } from './utility.js';
 import type { Verifier } from './verifier.js';
-import { log } from '@polycentric/service-log';
 
 export const DEFAULT_HEALTH_CHECK_INTERVAL_SECONDS = 900;
 

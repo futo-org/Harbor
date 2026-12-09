@@ -1,8 +1,8 @@
+import { log } from '@polycentric/service-log';
 import { StatusCodes } from 'http-status-codes';
 // Named import: the default resolves to the module object under tsx's CJS
 // interop ("TwitterApi is not a constructor").
 import { ApiResponseError, TwitterApi } from 'twitter-api-v2';
-import { log } from '@polycentric/service-log';
 import type { ClaimField, Platform, TokenResponse } from '../models.js';
 import { Result } from '../result.js';
 import {
