@@ -6,6 +6,7 @@ import {
   v2,
 } from '@polycentric/react-native-sdk';
 import type { UseQueryResult } from '@/src/common/query/hooks/useQuery';
+import { postMedia } from './post-media';
 
 export function toBase64(bytes: Uint8Array): string {
   return btoa(String.fromCharCode.apply(null, Array.from(bytes)));
@@ -240,37 +241,6 @@ export function ffiEventKeyId(eventKey: EventKey): string {
   return eventKeyId(ffiEventKeyToProto(eventKey));
 }
 
-/**
- * Attachments to display for a post: an image set each, plus the video to play
- * in its place for animated images and videos.
- */
-function postAttachments(post: v2.Post): Pick<PostData, 'images' | 'videos'> {
-  const images = [...post.images];
-  const videos: PostData['videos'] = images.map(() => undefined);
-
-  for (const { media } of post.media) {
-    switch (media.oneofKind) {
-      case 'imageSet':
-        images.push(media.imageSet);
-        videos.push(undefined);
-        break;
-      case 'animatedImageSet': {
-        const variants = media.animatedImageSet.images;
-        images.push({ images: variants.flatMap(({ image }) => image ?? []) });
-        videos.push(variants.find((v) => v.transcoded)?.transcoded);
-        break;
-      }
-      case 'videoSet': {
-        const video = media.videoSet.videos[0];
-        images.push(video?.thumbnails ?? { images: [] });
-        videos.push(video);
-        break;
-      }
-    }
-  }
-  return { images, videos };
-}
-
 /** Decode a v2 EventBundle into PostData, or null if not a post. */
 export function decodePostBundle(bundle: v2.EventBundle): PostData | null {
   const decoded = decodeBundle(bundle, 'post');
@@ -299,7 +269,7 @@ export function decodePostBundle(bundle: v2.EventBundle): PostData | null {
       content: post.text,
       createdAt: Number(event.createdAt ?? 0),
       application: event.application,
-      ...postAttachments(post),
+      ...postMedia(post),
       ...postLinks(post, event.application),
       reply,
       quoteId,

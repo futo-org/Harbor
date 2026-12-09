@@ -215,13 +215,8 @@ export function useComposer({
           text,
           useComposerStore.getState().mentionRanges,
         ).trim(),
-        // TODO: move still images to `media` once clients display it
-        images: attachedMedia.flatMap(({ media }) =>
-          media.oneofKind === 'imageSet' ? [media.imageSet] : [],
-        ),
-        media: attachedMedia.filter(
-          ({ media }) => media.oneofKind !== 'imageSet',
-        ),
+        images: [],
+        media: attachedMedia,
         links: link ? [link] : [],
         // Tag posts authored in Harbor with the client label (Post.labels).
         labels: ['harbor'],
