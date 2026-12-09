@@ -55,7 +55,7 @@ export const formatJson = (
     // <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Errors/BigInt_not_serializable>.
     // Here we serialise it as a number if it safely fits in the Number type, a
     // string otherwise.
-    (key, value) =>
+    (_, value) =>
       typeof value === 'bigint'
         ? value >= BigInt(Number.MAX_SAFE_INTEGER)
           ? value.toString()
