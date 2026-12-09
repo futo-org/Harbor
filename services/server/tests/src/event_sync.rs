@@ -7448,3 +7448,14 @@ async fn validation_content_content_body_verification_claim_imageset_images_too_
         }],
     );
 }
+
+#[tokio::test]
+async fn regression_2700() {
+    let mut client = TestClient::new().await;
+    client.post_text("regression_2700", current_timestamp());
+    let post_key = client.get_last_event_key();
+    // NOTE: must be 2 labels with the same value.
+    let labels = vec!["Label1".to_owned(), "Label1".to_owned()];
+    client.label_key(post_key.clone(), labels.clone(), current_timestamp());
+    client.submit_events().await; // This should work.
+}
