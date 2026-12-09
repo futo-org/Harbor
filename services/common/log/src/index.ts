@@ -43,13 +43,25 @@ export const formatJson = (
   message: string,
   fields: Fields,
 ): string =>
-  JSON.stringify({
-    timestamp: new Date().toISOString(),
-    level,
-    target,
-    message,
-    ...serializeFields(fields),
-  });
+  JSON.stringify(
+    {
+      timestamp: new Date().toISOString(),
+      level,
+      target,
+      message,
+      ...serializeFields(fields),
+    },
+    // BigInt can't be serialised using JSON.stringify, see
+    // <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Errors/BigInt_not_serializable>.
+    // Here we serialise it as a number if it safely fits in the Number type, a
+    // string otherwise.
+    (key, value) =>
+      typeof value === 'bigint'
+        ? value >= BigInt(Number.MAX_SAFE_INTEGER)
+          ? value.toString()
+          : Number(value)
+        : value,
+  );
 
 export const formatText = (
   level: Level,
