@@ -12,10 +12,10 @@ import {
 import Icon from '@/src/common/components/Icon';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
+import { GifBadge } from './GifBadge';
 import { useAutoplay } from './hooks/useAutoplay';
 
-const PLAY_ICON_SIZE = 48;
-const PAUSED_DIM = 0.2;
+const PLAY_BUTTON_SIZE = 56;
 
 /**
  * Muted, looping video without controls, like an animated image. Pressing it
@@ -70,22 +70,25 @@ export function LoopingVideo({
           Atoms.justify_center,
         ]}
       >
-        {!isPlaying && (
-          <View
-            style={[
-              Atoms.absolute,
-              Atoms.inset_0,
-              theme.atoms.backdrop.media,
-              { opacity: PAUSED_DIM },
-            ]}
-          />
-        )}
         {status === 'loading' ? (
           <ActivityIndicator size="large" color={theme.colors.light} />
         ) : (
-          !isPlaying && <Icon name="play" size={PLAY_ICON_SIZE} color="light" />
+          !isPlaying && (
+            <View
+              style={[
+                Atoms.items_center,
+                Atoms.justify_center,
+                Atoms.rounded_full,
+                theme.atoms.media_control.bg,
+                { width: PLAY_BUTTON_SIZE, height: PLAY_BUTTON_SIZE },
+              ]}
+            >
+              <Icon name="play" size={PLAY_BUTTON_SIZE / 2} color="light" />
+            </View>
+          )
         )}
       </Pressable>
+      <GifBadge isPlaying={isPlaying} onToggle={toggle} />
     </View>
   );
 }

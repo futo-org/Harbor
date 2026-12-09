@@ -12,7 +12,7 @@ import {
   type ResolvedImageSource,
   resolveImageSources,
 } from '@/src/common/components/ImageViewer/resolveImageSources';
-import { Text } from '@/src/common/components/primitives/Text';
+import { GifBadge } from '@/src/common/components/Video/GifBadge';
 import { LoopingVideo } from '@/src/common/components/Video/LoopingVideo';
 import {
   MAX_ASPECT_RATIO,
@@ -22,7 +22,7 @@ import { MAX_ATTACHMENTS } from '@/src/common/lib/images/useImageAttachments';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { blobUrls } from '@/src/common/lib/polycentric-hooks/media';
 import { useTheme } from '@/src/common/theme/provider';
-import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { Atoms } from '@/src/common/theme/tokens';
 
 type TileSource = ResolvedImageSource & { videoUri?: string };
 
@@ -58,9 +58,18 @@ export const ImageGrid = memo(function ImageGrid({
         (digest) => blobUrls(polycentric, digest),
         IMAGE_TARGET,
       ).map((source, index): TileSource | null => {
-        const digest = videos?.[index]?.blob?.digest;
-        const videoUri = digest && blobUrls(polycentric, digest)[0];
-        return source && { ...source, videoUri };
+        const video = videos?.[index];
+        const digest = video?.blob?.digest;
+        if (!source || !digest) return source;
+        return {
+          ...source,
+          videoUri: blobUrls(polycentric, digest)[0],
+          // Sized like an image, by the video's own dimensions if it has them.
+          aspectRatio:
+            video.width && video.height
+              ? video.width / video.height
+              : source.aspectRatio,
+        };
       }),
     [polycentric, capped, videos],
   );
@@ -195,29 +204,8 @@ function TileMedia({
   return (
     <>
       {media}
-      {source?.mimeType === 'image/gif' && <GifBadge />}
+      {/* A video shows its own, with its play state. */}
+      {source?.mimeType === 'image/gif' && !source.videoUri && <GifBadge />}
     </>
-  );
-}
-
-/** Marks a tile as an animated image. */
-function GifBadge() {
-  const { theme } = useTheme();
-
-  return (
-    <View
-      pointerEvents="none"
-      style={[
-        Atoms.absolute,
-        Atoms.rounded_sm,
-        Atoms.px_xs,
-        theme.atoms.media_control.bg,
-        { right: Spacing.xs, bottom: Spacing.xs },
-      ]}
-    >
-      <Text variant="small" color="light">
-        GIF
-      </Text>
-    </View>
   );
 }

@@ -83,6 +83,7 @@ export const IconsMap = {
   more: defineIcon(Ionicons, 'ellipsis-horizontal'),
   notification: defineIcon(MaterialCommunityIcons, 'bell-outline'),
   people: defineIcon(Ionicons, 'people'),
+  pause: defineIcon(Ionicons, 'pause'),
   paw: defineIcon(MaterialCommunityIcons, 'paw'),
   personAdd: defineIcon(MaterialCommunityIcons, 'account-plus'),
   personAddOutline: defineIcon(MaterialCommunityIcons, 'account-plus-outline'),
