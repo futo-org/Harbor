@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use polycentric_common::models::blob;
 use tonic::{Request, Response, Status};
 
 use crate::service::content::content_filestore::ContentFilestore;
@@ -18,6 +19,9 @@ use crate::service::proto::{
 pub mod sync_content;
 pub mod upload_blob;
 pub mod url_info;
+
+/// Largest blob plus room for the `Blob` describing it.
+const MAX_UPLOAD_BLOB_REQUEST_SIZE: usize = blob::MAX_SIZE as usize + 1024;
 
 pub struct ContentServiceImpl {
     ctx: Arc<ServiceContext>,
@@ -61,4 +65,6 @@ pub fn build_content_service(
     filestore: ContentFilestore,
 ) -> ContentServiceServer<ContentServiceImpl> {
     ContentServiceServer::new(ContentServiceImpl { ctx, filestore })
+        // The default of 4 MB is too small for videos.
+        .max_decoding_message_size(MAX_UPLOAD_BLOB_REQUEST_SIZE)
 }

@@ -22,8 +22,7 @@ pub(super) fn add_query(
         links: _,
         labels: _,
         attributed_to,
-        // TODO: store media
-        media: _,
+        media,
     } = post;
     let (reply_root, reply_parent) = match reply {
         Some(reply) => (
@@ -140,11 +139,7 @@ pub(super) fn add_query(
         with.cte(cte);
     }
 
-    if let Some(query) = Mutation::store_image_sets(images, content_id)? {
-        let mut cte = CommonTableExpression::new();
-        cte.table_name("post_images").query(query);
-        with.cte(cte);
-    }
+    Mutation::store_media(with, images, media, content_id)?;
 
     Ok(query)
 }

@@ -1,6 +1,8 @@
 //! Tests for the content service (`UploadBlob`) and the `/blob/{digest_id}`
 //! HTTP route that serves uploaded bodies.
 
+use polycentric_common::models::protos_v2::media::Media as MediaVariant;
+
 use crate::*;
 
 /// A fresh blob with a random body, so each test uploads a new digest.
@@ -331,6 +333,169 @@ async fn verification_claim_with_three_images() {
         .await;
     test_blob_upload(&verification_image_blob2, verification_image_bytes2)
         .await;
+}
+
+#[tokio::test]
+async fn post_with_video() {
+    let (thumbnail, thumbnail_bytes) = random_image();
+    // Larger than gRPC's default maximum message size of 4 MB.
+    let (mut video, video_bytes) = random_video(5 * 1024 * 1024);
+    video.thumbnails = Some(ImageSet {
+        images: vec![thumbnail.clone()],
+    });
+    let blobs = vec![
+        (thumbnail.blob.unwrap(), thumbnail_bytes),
+        (video.blob.clone().unwrap(), video_bytes),
+    ];
+    let media = MediaVariant::VideoSet(VideoSet {
+        videos: vec![video],
+    });
+
+    test_post_with_media(media, blobs).await;
+}
+
+#[tokio::test]
+async fn post_with_animated_image() {
+    let (image, image_bytes) = random_image();
+    let (thumbnail, thumbnail_bytes) = random_image();
+    let (mut video, video_bytes) = random_video(16);
+    video.thumbnails = Some(ImageSet {
+        images: vec![thumbnail.clone()],
+    });
+    let blobs = vec![
+        (image.blob.clone().unwrap(), image_bytes),
+        (thumbnail.blob.unwrap(), thumbnail_bytes),
+        (video.blob.clone().unwrap(), video_bytes),
+    ];
+    let media = MediaVariant::AnimatedImageSet(AnimatedImageSet {
+        images: vec![AnimatedImage {
+            image: Some(image),
+            transcoded: Some(video),
+        }],
+    });
+
+    test_post_with_media(media, blobs).await;
+}
+
+/// The blobs of the media must be stored and survive pruning.
+async fn test_post_with_media(
+    media: MediaVariant,
+    blobs: Vec<(Blob, Vec<u8>)>,
+) {
+    let mut client = TestClient::new().await;
+    let post = Post {
+        text: "Hello, media!".to_owned(),
+        media: vec![Media { media: Some(media) }],
+        ..Default::default()
+    };
+    client.post(post, current_timestamp());
+    client.submit_events().await;
+
+    for (blob, bytes) in &blobs {
+        test_blob_upload(blob, bytes).await;
+    }
+
+    // Prune, the unused blob shows it ran.
+    let (unused_blob, unused_bytes) = random_blob();
+    upload(&unused_blob, &unused_bytes)
+        .await
+        .expect("failed to upload blob");
+    crate::banning::prune_blob(vec![unused_blob]).await;
+
+    for (blob, bytes) in &blobs {
+        let got = get_blob(blob).await.expect("blob is pruned");
+        assert_eq!(&got, bytes);
+    }
+}
+
+#[tokio::test]
+async fn upload_blob_again_after_prune() {
+    let (image, bytes) = random_image();
+    let blob = image.blob.clone().unwrap();
+
+    // Unused, so it's pruned.
+    upload(&blob, &bytes).await.expect("failed to upload blob");
+    crate::banning::prune_blob(vec![blob.clone()]).await;
+
+    // Now used, so it must be stored again.
+    let mut client = TestClient::new().await;
+    let media = MediaVariant::ImageSet(ImageSet {
+        images: vec![image],
+    });
+    let post = Post {
+        text: "Hello, again!".to_owned(),
+        media: vec![Media { media: Some(media) }],
+        ..Default::default()
+    };
+    client.post(post, current_timestamp());
+    client.submit_events().await;
+
+    test_blob_upload(&blob, &bytes).await;
+}
+
+#[tokio::test]
+async fn upload_blob_rejects_non_h264_video() {
+    let (mut video, mut bytes) = random_video(16);
+    // The last one, the first is the brand in the `ftyp` box.
+    let codec = bytes
+        .windows(4)
+        .rposition(|window| window == b"avc1".as_slice())
+        .expect("missing codec");
+    bytes[codec..codec + 4].copy_from_slice(b"hvc1");
+    let blob = video.blob.as_mut().unwrap();
+    blob.digest = Some(content_digest(&bytes));
+
+    let err = upload(blob, &bytes).await.unwrap_err();
+    assert_eq!(err.code(), tonic::Code::InvalidArgument);
+    assert_eq!(
+        err.message(),
+        "upload_blob: video is invalid: unsupported video codec \"hvc1\", only H.264 is supported",
+    );
+}
+
+/// Minimal (unplayable) H.264 MP4 with `size` bytes of random media data.
+pub(crate) fn random_video(size: usize) -> (Video, Vec<u8>) {
+    fn mp4_box(r#type: &[u8; 4], body: &[u8]) -> Vec<u8> {
+        let mut out = ((body.len() + 8) as u32).to_be_bytes().to_vec();
+        out.extend_from_slice(r#type);
+        out.extend_from_slice(body);
+        out
+    }
+
+    fn full_box(r#type: &[u8; 4], body: &[u8]) -> Vec<u8> {
+        mp4_box(r#type, &[&[0u8; 4][..], body].concat())
+    }
+
+    let hdlr =
+        full_box(b"hdlr", &[&[0u8; 4][..], b"vide", &[0u8; 12]].concat());
+    let stsd =
+        [&1u32.to_be_bytes()[..], &mp4_box(b"avc1", &[0u8; 78])].concat();
+    let stbl = mp4_box(b"stbl", &full_box(b"stsd", &stsd));
+    let minf = mp4_box(b"minf", &stbl);
+    let trak = mp4_box(b"trak", &mp4_box(b"mdia", &[hdlr, minf].concat()));
+
+    let mut rng = rand::rng();
+    let data: Vec<u8> =
+        StandardUniform.sample_iter(&mut rng).take(size).collect();
+    let bytes = [
+        mp4_box(b"ftyp", b"isom\0\0\0\0isomavc1"),
+        mp4_box(b"moov", &trak),
+        mp4_box(b"mdat", &data),
+    ]
+    .concat();
+
+    let video = Video {
+        blob: Some(Blob {
+            digest: Some(content_digest(&bytes)),
+            mime_type: "video/mp4".to_owned(),
+            size: bytes.len() as _,
+        }),
+        thumbnails: None,
+        duration_ms: 1500,
+        width: 32,
+        height: 32,
+    };
+    (video, bytes)
 }
 
 macro_rules! image_fn {
