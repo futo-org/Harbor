@@ -1,6 +1,6 @@
 import { useEvent, useEventListener } from 'expo';
 import { useVideoPlayer, type VideoContentFit, VideoView } from 'expo-video';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -46,6 +46,18 @@ export function LoopingVideo({
   useEventListener(player, 'statusChange', ({ status }) => {
     if (uri && status === 'error') onError(uri);
   });
+
+  // Android's player retries for seconds before it reports a missing file.
+  useEffect(() => {
+    if (!uri) return;
+    const abort = new AbortController();
+    fetch(uri, { method: 'HEAD', signal: abort.signal })
+      .then((response) => {
+        if (!response.ok) onError(uri);
+      })
+      .catch(() => {});
+    return () => abort.abort();
+  }, [uri, onError]);
 
   const { isPlaying } = useEvent(player, 'playingChange', {
     isPlaying: player.playing,
