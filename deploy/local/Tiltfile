@@ -33,7 +33,7 @@ WIRING = {
     'harbor-verifier-bot': {
         'image': {
             'dockerfile': 'services/verifier-bot/Dockerfile.dev',
-            'only': RUST_SOURCES + JS_SOURCES + ['packages/js/drivers/js-wasm', 'packages/js/js-sdk', 'packages/js/drivers/js-datastore-sqlite', 'packages/js/drivers/js-datastore-postgres', 'packages/js/node-sdk'],
+            'only': RUST_SOURCES + JS_SOURCES + ['buf.yaml', 'buf.gen.yaml', 'packages/js/drivers/js-wasm', 'packages/js/js-sdk', 'packages/js/drivers/js-datastore-sqlite', 'packages/js/drivers/js-datastore-postgres', 'packages/js/node-sdk'],
             'ignore': ['services/scraper'],
         },
         'ports': ['3002:3002'],

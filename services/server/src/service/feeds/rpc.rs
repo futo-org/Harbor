@@ -26,6 +26,7 @@ pub mod get_explore_feed;
 pub mod get_following_feed;
 pub mod get_identity_feed;
 pub mod get_post;
+pub mod get_post_quotes;
 pub mod get_post_thread;
 pub mod get_recommended_feed;
 
@@ -97,9 +98,12 @@ impl FeedsService for FeedsServiceImpl {
 
     async fn get_post_quotes(
         &self,
-        _: Request<GetPostQuotesRequest>,
+        request: Request<GetPostQuotesRequest>,
     ) -> Result<Response<GetFeedResponse>, Status> {
-        Err(Status::unimplemented("todo"))
+        let ctx = self.ctx.public_ro(&request).await?;
+        Ok(Response::new(
+            get_post_quotes::handle(ctx, request.into_inner()).await?,
+        ))
     }
 
     async fn get_post_reposts(

@@ -374,7 +374,10 @@ async fn banning_by_non_moderator_fails() {
         post_key.clone(),
         &[ExpectEvent {
             key: post_key,
-            kind: ExpectEventKind::Post { text },
+            kind: ExpectEventKind::Post {
+                text: text.into(),
+                quote: None,
+            },
         }],
         vec![
             ExpectHint::moderator_identity(),
@@ -416,7 +419,10 @@ async fn banning_without_auth_fails() {
         post_key.clone(),
         &[ExpectEvent {
             key: post_key,
-            kind: ExpectEventKind::Post { text },
+            kind: ExpectEventKind::Post {
+                text: text.into(),
+                quote: None,
+            },
         }],
         vec![
             ExpectHint::moderator_identity(),
@@ -426,7 +432,7 @@ async fn banning_without_auth_fails() {
     .await;
 }
 
-async fn set_ban_status(identity: &str, banned: bool) {
+pub(crate) async fn set_ban_status(identity: &str, banned: bool) {
     let (mut moderator, guard) = TestClient::trusted_moderator().await;
     moderator.submit_events().await;
     drop(guard);
