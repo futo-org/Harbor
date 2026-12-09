@@ -122,6 +122,7 @@ function EditProfileSheet({ identityKey }: { identityKey: string }) {
             ) : null}
             <Link
               href="https://join.harbor.social/docs/guides/setting-up-an-alias"
+              target="_blank"
               accessibilityRole="link"
             >
               <Text variant="small" color="muted">
