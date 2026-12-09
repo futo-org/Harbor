@@ -24,7 +24,7 @@ import { blobUrls } from '@/src/common/lib/polycentric-hooks/media';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 
-type TileSource = ResolvedImageSource & { videoUri?: string };
+type TileSource = ResolvedImageSource & { videoUris?: string[] };
 
 /** Target pixel size we want for displayed attachments. */
 const IMAGE_TARGET = 512;
@@ -63,7 +63,7 @@ export const ImageGrid = memo(function ImageGrid({
         if (!source || !digest) return source;
         return {
           ...source,
-          videoUri: blobUrls(polycentric, digest)[0],
+          videoUris: blobUrls(polycentric, digest),
           // Sized like an image, by the video's own dimensions if it has them.
           aspectRatio:
             video.width && video.height
@@ -192,8 +192,12 @@ function TileMedia({
   contentFit: 'contain' | 'cover';
   style: StyleProp<ViewStyle>;
 }) {
-  const media = source?.videoUri ? (
-    <LoopingVideo uri={source.videoUri} contentFit={contentFit} style={style} />
+  const media = source?.videoUris ? (
+    <LoopingVideo
+      uris={source.videoUris}
+      contentFit={contentFit}
+      style={style}
+    />
   ) : (
     <Image
       uris={source?.uris ?? []}
@@ -205,7 +209,7 @@ function TileMedia({
     <>
       {media}
       {/* A video shows its own, with its play state. */}
-      {source?.mimeType === 'image/gif' && !source.videoUri && <GifBadge />}
+      {source?.mimeType === 'image/gif' && !source.videoUris && <GifBadge />}
     </>
   );
 }

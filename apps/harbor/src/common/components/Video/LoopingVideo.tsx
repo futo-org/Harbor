@@ -1,4 +1,4 @@
-import { useEvent } from 'expo';
+import { useEvent, useEventListener } from 'expo';
 import { useVideoPlayer, type VideoContentFit, VideoView } from 'expo-video';
 import { useRef } from 'react';
 import {
@@ -10,33 +10,42 @@ import {
   type ViewStyle,
 } from 'react-native';
 import Icon from '@/src/common/components/Icon';
+import { useFallbackUri } from '@/src/common/components/Image/useFallbackUri';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 import { GifBadge } from './GifBadge';
 import { useAutoplay } from './hooks/useAutoplay';
 
 const PLAY_BUTTON_SIZE = 56;
+const PLAY_ICON_SIZE = PLAY_BUTTON_SIZE / 2;
+// The glyph's box is centred but its triangle sits left of it.
+const PLAY_ICON_NUDGE = PLAY_ICON_SIZE / 12;
 
 /**
  * Muted, looping video without controls, like an animated image. Pressing it
- * pauses or plays it.
+ * pauses or plays it. Falls through to the next URL when one fails to load.
  */
 export function LoopingVideo({
-  uri,
+  uris,
   contentFit,
   style,
 }: {
-  uri: string;
+  uris: string[];
   contentFit: VideoContentFit;
   style?: StyleProp<ViewStyle>;
 }) {
   const { theme } = useTheme();
   const ref = useRef<ViewInstance>(null);
-  const player = useVideoPlayer(uri, (player) => {
+  const { uri, onError } = useFallbackUri(uris);
+  const player = useVideoPlayer(uri ?? null, (player) => {
     player.loop = true;
     player.muted = true;
   });
   const toggle = useAutoplay(player, ref);
+
+  useEventListener(player, 'statusChange', ({ status }) => {
+    if (uri && status === 'error') onError(uri);
+  });
 
   const { isPlaying } = useEvent(player, 'playingChange', {
     isPlaying: player.playing,
@@ -83,7 +92,12 @@ export function LoopingVideo({
                 { width: PLAY_BUTTON_SIZE, height: PLAY_BUTTON_SIZE },
               ]}
             >
-              <Icon name="play" size={PLAY_BUTTON_SIZE / 2} color="light" />
+              <Icon
+                name="play"
+                size={PLAY_ICON_SIZE}
+                color="light"
+                style={{ transform: [{ translateX: PLAY_ICON_NUDGE }] }}
+              />
             </View>
           )
         )}
