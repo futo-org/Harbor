@@ -436,9 +436,10 @@ async fn upload_blob_again_after_prune() {
 #[tokio::test]
 async fn upload_blob_rejects_non_h264_video() {
     let (mut video, mut bytes) = random_video(16);
+    // The last one, the first is the brand in the `ftyp` box.
     let codec = bytes
         .windows(4)
-        .position(|window| window == b"avc1".as_slice())
+        .rposition(|window| window == b"avc1".as_slice())
         .expect("missing codec");
     bytes[codec..codec + 4].copy_from_slice(b"hvc1");
     let blob = video.blob.as_mut().unwrap();

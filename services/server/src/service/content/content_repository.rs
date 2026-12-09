@@ -145,7 +145,7 @@ impl Mutation {
                 .filter(content::Column::DigestType.eq(digest_type))
                 .filter(content::Column::DigestBytes.eq(blob_bytes_digest))
                 .into_tuple::<i64>()
-                .one(&mut *db)
+                .one(&*db)
                 .await?
                 .ok_or_else(|| {
                     DbErr::RecordNotFound(
