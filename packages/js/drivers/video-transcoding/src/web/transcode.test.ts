@@ -2,11 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { commands } from 'vitest/browser';
 
 import { TranscodeError, transcode } from '../../index.web';
-import {
-  FIXTURES,
-  type FixtureName,
-  fixtureUrl,
-} from '../tests/fixtures/index';
+import { FIXTURES, type FixtureName, fixtureUrl } from '../tests/fixtures';
 
 declare module 'vitest/browser' {
   interface BrowserCommands {

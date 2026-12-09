@@ -15,6 +15,10 @@ android {
   defaultConfig {
     testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
   }
+  sourceSets {
+    test.resources.srcDirs += '../src/tests/fixtures'
+    androidTest.assets.srcDirs += '../src/tests/fixtures'
+  }
 }
 
 dependencies {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { FIXTURES, fixtureBytes } from '../tests/fixtures/index';
+import { FIXTURES, fixtureBytes } from '../tests/fixtures';
 import { parseGifHeader } from './gif-header';
 
 async function fixtureBlob(name: keyof typeof FIXTURES): Promise<Blob> {

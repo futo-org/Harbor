@@ -9,7 +9,7 @@ enum TestFixtures {
       let url = Bundle.module.url(
         forResource: name,
         withExtension: nil,
-        subdirectory: "Fixtures"
+        subdirectory: "Gifs"
       )
     else {
       fatalError("Missing test fixture \(name)")

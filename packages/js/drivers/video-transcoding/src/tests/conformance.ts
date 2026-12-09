@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { FIXTURES, type FixtureName, fixtureUrl } from './fixtures/index.ts';
+import { FIXTURES, type FixtureName, fixtureUrl } from './fixtures.ts';
 
 /** Mean color value difference allowed, in absolute value, between input and output frames. */
 const MAX_MEAN_DIFF = 8;

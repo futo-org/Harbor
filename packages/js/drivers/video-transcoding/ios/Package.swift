@@ -16,7 +16,7 @@ let package = Package(
       name: "HarborVideoTranscodingCoreTests",
       dependencies: ["HarborVideoTranscodingCore"],
       path: "Tests",
-      resources: [.copy("Fixtures")]
+      resources: [.copy("Gifs")]
     ),
   ]
 )
