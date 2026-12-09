@@ -1,0 +1,32 @@
+import type * as DropdownMenuPrimitive from '@rn-primitives/dropdown-menu';
+import { Slot } from '@rn-primitives/slot';
+import { Pressable, type PressableProps } from 'react-native';
+import {
+  type ActionMenuItem,
+  useActionMenuSheetStore,
+} from './ActionMenuSheet';
+
+export type ActionMenuProps = Pick<
+  PressableProps,
+  'children' | 'style' | 'hitSlop' | 'accessibilityLabel'
+> &
+  // Dropdown placement on web, ignored by the native sheet
+  Pick<DropdownMenuPrimitive.ContentProps, 'align' | 'side'> & {
+    asChild?: boolean;
+    items: (ActionMenuItem | false)[];
+  };
+
+export function ActionMenu({
+  items,
+  asChild,
+  align: _align,
+  side: _side,
+  ...triggerProps
+}: ActionMenuProps) {
+  const openActionMenuSheet = useActionMenuSheetStore((s) => s.openFor);
+  const Trigger = asChild ? Slot : Pressable;
+
+  return (
+    <Trigger {...triggerProps} onPress={() => openActionMenuSheet(items)} />
+  );
+}

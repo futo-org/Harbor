@@ -1,11 +1,7 @@
 import type { Href } from 'expo-router';
 import { useMemo } from 'react';
-import {
-  type GestureResponderEvent,
-  Linking,
-  Pressable,
-  View,
-} from 'react-native';
+import { Pressable, View } from 'react-native';
+import { ExternalLinkPressable } from '@/src/common/components/ExternalLinkPressable';
 import { Image } from '@/src/common/components/Image/Image';
 import { Text } from '@/src/common/components/primitives/Text';
 import { Routes } from '@/src/common/constants/routes';
@@ -15,7 +11,6 @@ import { proxiedImageUrls } from '@/src/common/lib/polycentric-hooks/media';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 import { urlHost } from '@/src/common/util/anywhere-url';
-import { isWeb } from '@/src/common/util/platform';
 import {
   commentCountLabel,
   rememberCommentCount,
@@ -74,17 +69,8 @@ export function AnywhereRow({ link: known, postCount }: AnywhereFeedItem) {
           {commentCountLabel(postCount)} · {urlHost(link.url) ?? link.url}
         </Text>
       </View>
-      <Pressable
-        // The Pressable keeps the click from the row and lets the browser
-        // follow the link.
-        {...(isWeb
-          ? { href: link.url, hrefAttrs: { target: '_blank' } }
-          : {
-              onPress: (e: GestureResponderEvent) => {
-                e.stopPropagation?.();
-                void Linking.openURL(link.url).catch(() => {});
-              },
-            })}
+      <ExternalLinkPressable
+        url={link.url}
         style={({ pressed }) => [
           Atoms.rounded_md,
           Atoms.overflow_hidden,
@@ -103,7 +89,7 @@ export function AnywhereRow({ link: known, postCount }: AnywhereFeedItem) {
             style={{ width: THUMBNAIL_SIZE, height: THUMBNAIL_SIZE }}
           />
         ) : null}
-      </Pressable>
+      </ExternalLinkPressable>
     </Pressable>
   );
 }
