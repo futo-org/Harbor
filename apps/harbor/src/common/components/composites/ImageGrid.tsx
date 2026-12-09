@@ -12,6 +12,7 @@ import {
   type ResolvedImageSource,
   resolveImageSources,
 } from '@/src/common/components/ImageViewer/resolveImageSources';
+import { Text } from '@/src/common/components/primitives/Text';
 import { LoopingVideo } from '@/src/common/components/Video/LoopingVideo';
 import {
   MAX_ASPECT_RATIO,
@@ -21,7 +22,7 @@ import { MAX_ATTACHMENTS } from '@/src/common/lib/images/useImageAttachments';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { blobUrls } from '@/src/common/lib/polycentric-hooks/media';
 import { useTheme } from '@/src/common/theme/provider';
-import { Atoms } from '@/src/common/theme/tokens';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 
 type TileSource = ResolvedImageSource & { videoUri?: string };
 
@@ -182,20 +183,41 @@ function TileMedia({
   contentFit: 'contain' | 'cover';
   style: StyleProp<ViewStyle>;
 }) {
-  if (source?.videoUri) {
-    return (
-      <LoopingVideo
-        uri={source.videoUri}
-        contentFit={contentFit}
-        style={style}
-      />
-    );
-  }
-  return (
+  const media = source?.videoUri ? (
+    <LoopingVideo uri={source.videoUri} contentFit={contentFit} style={style} />
+  ) : (
     <Image
       uris={source?.uris ?? []}
       contentFit={contentFit}
       style={style as StyleProp<ImageStyle>}
     />
+  );
+  return (
+    <>
+      {media}
+      {source?.mimeType === 'image/gif' && <GifBadge />}
+    </>
+  );
+}
+
+/** Marks a tile as an animated image. */
+function GifBadge() {
+  const { theme } = useTheme();
+
+  return (
+    <View
+      pointerEvents="none"
+      style={[
+        Atoms.absolute,
+        Atoms.rounded_sm,
+        Atoms.px_xs,
+        theme.atoms.media_control.bg,
+        { right: Spacing.xs, bottom: Spacing.xs },
+      ]}
+    >
+      <Text variant="small" color="light">
+        GIF
+      </Text>
+    </View>
   );
 }

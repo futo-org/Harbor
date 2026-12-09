@@ -89,6 +89,7 @@ export const IconsMap = {
   personCheck: defineIcon(MaterialCommunityIcons, 'account-check'),
   personOutline: defineIcon(MaterialCommunityIcons, 'account-outline'),
   personRemove: defineIcon(MaterialCommunityIcons, 'account-minus'),
+  play: defineIcon(Ionicons, 'play'),
   pound: defineIcon(MaterialCommunityIcons, 'pound'),
   qrCode: defineIcon(Ionicons, 'qr-code-outline'),
   quote: defineHarborIcon('quote'),
