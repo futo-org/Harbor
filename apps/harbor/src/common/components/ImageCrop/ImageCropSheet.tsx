@@ -33,7 +33,11 @@ export function ImageCropSheet({
   const [areaSize, setAreaSize] = useState({ width: 0, height: 0 });
   const [cropping, setCropping] = useState(false);
 
-  const cropWidth = Math.min(areaSize.width - 2 * Spacing.lg, MAX_CROP_WIDTH);
+  const cropWidth = Math.min(
+    areaSize.width - 2 * Spacing.lg,
+    (areaSize.height - 2 * Spacing.lg) * aspectRatio,
+    MAX_CROP_WIDTH,
+  );
   const cropSize = { width: cropWidth, height: cropWidth / aspectRatio };
 
   const crop = async () => {
