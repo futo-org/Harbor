@@ -143,7 +143,7 @@ async function loadActor(): Promise<PolycentricActor> {
   return actor;
 }
 
-async function main(): void {
+async function main(): Promise<void> {
   const actor = await loadActor();
   log.info('app', 'Identity loaded', {
     identity: actor.identity,
@@ -644,7 +644,7 @@ async function main(): void {
 
 try {
   await main();
-} catch (error) {
-  const backtrace = error.stack;
+} catch (error: any) {
+  const backtrace = error.stack ?? undefined;
   log.error('app', 'Failed to run verifier', { error, backtrace });
 }
