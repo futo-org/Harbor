@@ -424,14 +424,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ncmec = match &config.ncmec {
         Some(ncmec_config) => {
             let quarantine_config = ObjectStoreConfig::csam_quarantine_from_env()?;
-            let blobs_config = ObjectStoreConfig::from_env()?;
-            if quarantine_config.bucket == blobs_config.bucket
-                && quarantine_config.endpoint == blobs_config.endpoint
-            {
-                return Err(
-                    "HARBOR_CSAM_QUARANTINE_OS_BUCKET must not be the content blob bucket".into(),
-                );
-            }
             let quarantine = ObjectStore::new(quarantine_config).await;
             let ncmec = NcmecReportContext {
                 client: NcmecClient::new(

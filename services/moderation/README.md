@@ -28,7 +28,8 @@ All service variables are read and validated once at startup by
 | `HARBOR_NCMEC_ENDPOINT` | _(unset)_ | Required when NCMEC reporting is enabled. CyberTipline web service root: `https://report.cybertip.org/ispws` (production) or `https://exttest.cybertip.org/ispws` (test). |
 | `HARBOR_NCMEC_REPORTER_EMAIL` | _(unset)_ | Required when NCMEC reporting is enabled. Email of the reporting person on each report. |
 | `HARBOR_NCMEC_REPORTER_FIRST_NAME` / `HARBOR_NCMEC_REPORTER_LAST_NAME` | _(unset)_ | Name of the reporting person. |
-| `HARBOR_CSAM_QUARANTINE_OS_BUCKET` | _(unset)_ | Required when NCMEC reporting is enabled. Bucket CSAM matches are preserved in. Must differ from the content blob bucket. |
+| `HARBOR_CSAM_QUARANTINE_OS_BUCKET` | _(unset)_ | Required when NCMEC reporting is enabled. Bucket CSAM matches are preserved in. May be the content blob bucket if `HARBOR_CSAM_QUARANTINE_OS_KEY_PREFIX` is set. |
+| `HARBOR_CSAM_QUARANTINE_OS_KEY_PREFIX` | _(empty)_ | Key prefix for quarantined images, ending in `/` (e.g. `csam-quarantine/`). Required when the quarantine bucket is the content blob bucket. |
 | `HARBOR_CSAM_QUARANTINE_OS_{REGION,ENDPOINT,FORCE_PATH_STYLE,ACCESS_KEY,SECRET_KEY}` | `HARBOR_CONTENT_BLOB_OS_*` | Quarantine store settings, which fall back to the content blob settings. |
 | `HARBOR_MODERATION_APP_URL` | _(unset)_ | Harbor web app base URL used to link the reported post in NCMEC reports. |
 

@@ -503,6 +503,7 @@ async fn test_object_store(bucket: &str) -> ObjectStore {
         force_path_style: true,
         access_key: Some("rustfsadmin".to_string()),
         secret_key: Some("rustfsadmin".to_string()),
+        key_prefix: String::new(),
     })
     .await
 }
