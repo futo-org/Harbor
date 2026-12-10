@@ -138,9 +138,12 @@ export function EditProfileHeader({
           <CameraOverlay round />
         </ImagePickMenu>
 
-        <Text variant="small" color="muted" style={styles.bannerNotice}>
-          Your banner may look slightly different on different screens.
-        </Text>
+        <View style={styles.bannerNotice}>
+          <Icon name="infoOutline" size={15} color="muted" />
+          <Text variant="small" color="muted" style={Atoms.flex_shrink_1}>
+            Your banner may look slightly different on different screens.
+          </Text>
+        </View>
       </View>
     </View>
   );
@@ -220,7 +223,13 @@ const useStyles = createThemedStyles((theme, define) =>
     },
     avatarRow: [Atoms.flex_row, Atoms.gap_md],
     // Centered in the part of the row below the banner: the avatar's negative margin keeps the row that tall
-    bannerNotice: [Atoms.flex_1, Atoms.self_center],
+    bannerNotice: [
+      Atoms.flex_1,
+      Atoms.self_center,
+      Atoms.flex_row,
+      Atoms.items_center,
+      Atoms.gap_xs,
+    ],
     avatar: [
       Atoms.self_start,
       {
