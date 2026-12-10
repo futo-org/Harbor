@@ -3,6 +3,7 @@ import { COLLECTION, SyncStrategy } from '../constants';
 import type {
   LoginDetails,
   LoginId,
+  LoginOverview,
   LoginStatus,
 } from '../platform-interfaces/login-repository';
 import * as Proto from '../proto/v2';
@@ -39,6 +40,31 @@ export type PendingLogin = LoginDetails & {
   keyPair: KeyPair;
   actor: PolycentricActor;
 };
+
+/**
+ * Derive the new status that a login should have based on its existing status
+ * and the power derived from resolving the latest identity state.
+ * Returns `null` when no status update should be made.
+ */
+export function deriveKeyStatus(
+  status: LoginStatus,
+  power: KeyAuthorization | null,
+): LoginStatus | null {
+  if (status === 'pendingDeletion') return null;
+
+  let target: LoginStatus;
+  if (power === 'rotation') {
+    target = 'liveRotationKey';
+  } else if (power === 'signing') {
+    target = 'liveSigningKey';
+  } else if (status === 'liveRotationKey' || status === 'liveSigningKey') {
+    target = 'revoked';
+  } else {
+    return null;
+  }
+
+  return target === status ? null : target;
+}
 
 export class LoginManager {
   constructor(private readonly client: PolycentricClient) {}
@@ -77,6 +103,7 @@ export class LoginManager {
 
   /**
    * Publish a new login event and mark the login as live.
+   * Does not set the active login or actor.
    * This method does not check that we are properly authorized to log in as
    * this identity.
    */
@@ -102,13 +129,12 @@ export class LoginManager {
     const signedEvent = await actor.signEvent(event);
     await actor.commitEvent({ signedEvent, content, contentBytes });
 
-    // At this point, we have saved the identity event authorizing us locally
-    // and are fully committed to the switch.
+    // At this point, we have saved the identity event authorizing us locally.
     await this.finishLogin({ identity: actor.identity, publicKey }, power);
-    await this.client.loginAs(actor);
 
     // Push to servers
     // Push errors are currently swallowed
+    actor.refreshServers();
     await actor.sync(SyncStrategy.PARTIAL_PUSH);
 
     return { identityKey: actor.identity, signedEvent };
@@ -118,10 +144,11 @@ export class LoginManager {
    * Attempt to claim an identity:
    * - Fetch the identity's chain
    * - Check that we are authorized
-   * - Adopt the identity and pull its events
+   * - Persist the chain locally
    * - Re-publish the identity event under our signing key
+   * - Pull in this identity's events in the background
    *
-   * Returns the adopted identity state. Throws on any failure.
+   * Returns the latest identity state. Throws on any failure.
    */
   async claim(
     pendingLogin: PendingLogin,
@@ -150,8 +177,6 @@ export class LoginManager {
 
     // Re-publish the same identity document signed by our own key,
     // proving this key acknowledged its membership.
-    // This call will commit another identity event and switch our active
-    // identity to `identity`.
     await this.publishLogin(actor, { ...state });
 
     // Sync in this identity's other events in the background.
@@ -233,7 +258,7 @@ export class LoginManager {
   }
 
   /**
-   * Use the backup to authorize `actor`'s key pair and log in.
+   * Use the backup to authorize `actor`'s key pair and publish a login event.
    */
   async recoverIdentity(
     actor: PolycentricActor,
@@ -303,7 +328,8 @@ export class LoginManager {
     const identityChain = this.client.resolveIdentityChain(identityKey);
     await actor.saveBundles(identityChain);
 
-    // This call will attempt the identity switch and bail if it fails.
+    // Publish the latest identity state under our key and finalize the login
+    // entry.
     await this.publishLogin(actor, publishArgs);
 
     // Best effort sync.
@@ -434,5 +460,56 @@ export class LoginManager {
       loginId.publicKey,
       status,
     );
+  }
+
+  /**
+   * Update the status of every local login from the latest identity state
+   * known to rs-core.
+   * Errors from resolving an identity or updating a login status are logged.
+   */
+  async refreshLoginStatuses(): Promise<void> {
+    // Group logins by identity
+    const logins = await this.client.storage.logins.listLogins();
+
+    const loginsForIdentity: Map<string, LoginOverview[]> = new Map();
+    for (const login of logins) {
+      const group = loginsForIdentity.get(login.identity);
+
+      if (group) {
+        group.push(login);
+      } else {
+        loginsForIdentity.set(login.identity, [login]);
+      }
+    }
+
+    // Update login statuses from the latest identity state
+    for (const [identity, group] of loginsForIdentity) {
+      try {
+        const state = this.client.identityManager.resolveIdentity(identity);
+        if (!state) continue;
+
+        for (const login of group) {
+          try {
+            const power = IdentityManager.checkAuthorization(
+              state,
+              login.publicKey,
+            );
+
+            const next = deriveKeyStatus(login.status, power);
+            if (!next) continue;
+
+            await this.client.storage.logins.changeLoginStatus(
+              identity,
+              login.publicKey,
+              next,
+            );
+          } catch (e) {
+            console.warn('refreshLoginStatuses: updating login failed:', e);
+          }
+        }
+      } catch (e) {
+        console.warn('refreshLoginStatuses: resolving identity failed:', e);
+      }
+    }
   }
 }

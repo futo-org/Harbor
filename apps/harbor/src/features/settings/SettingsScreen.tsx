@@ -37,6 +37,7 @@ import { serverHost } from '@/src/features/moderation/serverHost';
 import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
 import { Username } from '@/src/features/profile/Username';
 import { ErrorReportsSettingRow } from '@/src/features/telemetry/TelemetrySettingRows';
+import { useIdentitySwitcher } from '../core/identity/useIdentitySwitcher';
 import { SyncIssuesChip, useSyncIssues } from './sync-events/SyncIssues';
 import { useLastSyncedLabel } from './sync-events/useLastSyncedLabel';
 
@@ -107,6 +108,8 @@ export default function SettingsTabScreen() {
   const { canRotate } = useCurrentAuthorization();
   const { moderatedServers } = useModerationStatus();
 
+  const { open: openIdentitySwitcher } = useIdentitySwitcher();
+
   return (
     <Screen>
       <Screen.PrimaryColumn>
@@ -160,6 +163,9 @@ export default function SettingsTabScreen() {
                   }
                 >
                   <Text variant="body">Test Backup</Text>
+                </ListItemWrapper>
+                <ListItemWrapper onPress={openIdentitySwitcher}>
+                  <Text variant="body">Switch Identity</Text>
                 </ListItemWrapper>
                 {identityKey && (
                   <ListItemWrapper

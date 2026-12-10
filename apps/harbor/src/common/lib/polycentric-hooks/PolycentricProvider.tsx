@@ -20,6 +20,7 @@ import { DEFAULT_IDENTITY_NAME } from '@/src/common/constants/constants';
 import { HARBOR_APPLICATION } from '@/src/common/util/application';
 import { publicEnv } from '@/src/common/util/env';
 import useBlocks from '@/src/features/block/hooks/useBlocks';
+import useCalendarStore from '@/src/features/calendar-events/hooks/useCalendarStore';
 import { showPushIssueToasts } from '@/src/features/core/event-push-issues/pushIssueToasts';
 import { useEventPushIssuesStore } from '@/src/features/core/event-push-issues/useEventPushIssuesStore';
 import { useServerFailuresStore } from '@/src/features/core/server-failures/useServerFailuresStore';
@@ -174,6 +175,7 @@ function bootstrapClient(): Promise<Bootstrap> {
       useReposts.getState().refresh(client);
       useReactions.getState().refresh(client);
       useBlocks.getState().refresh(client);
+      useCalendarStore.getState().refreshOwn(client);
     }
 
     return { client };
@@ -282,6 +284,11 @@ export function PolycentricProvider({
         ...s,
         currentIdentity: resolveCurrentIdentity(client),
       }));
+
+      // TODO: none of the store refreshes actually await anything.
+      // They could all be made to be non-async.
+      useCalendarStore.getState().refreshOwn(client);
+
       await Promise.all([
         useFollows.getState().refresh(client),
         useReposts.getState().refresh(client),

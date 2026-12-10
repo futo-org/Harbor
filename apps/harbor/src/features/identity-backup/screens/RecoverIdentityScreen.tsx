@@ -3,10 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { View } from 'react-native';
 import { Button } from '@/src/common/components/primitives/Button';
 import { Text } from '@/src/common/components/primitives/Text';
-import {
-  usePolycentric,
-  usePolycentricContext,
-} from '@/src/common/lib/polycentric-hooks/context';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { Atoms } from '@/src/common/theme/tokens';
 import {
   decodeIdentityBackup,
@@ -18,7 +15,7 @@ import {
 } from '@/src/features/identity-backup/components/BackupFilePicker';
 import { BackupStatus } from '@/src/features/identity-backup/components/BackupStatus';
 import { useOnboardingLinks } from '@/src/features/onboarding/hooks/useOnboardingLinks';
-import { redirectIfLoggedIn } from '@/src/features/onboarding/redirectIfLoggedIn';
+import { redirectIfLoggedInAs } from '@/src/features/onboarding/redirectIfLoggedInAs';
 
 /** State for the current stage in the recovery flow */
 type RecoverState =
@@ -31,7 +28,6 @@ type RecoverState =
  */
 export default function RecoverIdentityScreen() {
   const { client } = usePolycentric();
-  const { refreshCurrentIdentity } = usePolycentricContext();
   const { to } = useOnboardingLinks();
 
   const [state, setState] = useState<RecoverState>({ stage: 'input' });
@@ -53,8 +49,8 @@ export default function RecoverIdentityScreen() {
     }
 
     try {
-      // Bail if the user was logged in elsewhere in the meantime
-      if (await redirectIfLoggedIn(client)) return;
+      // Bail if this device already has a login for the backup's identity
+      if (await redirectIfLoggedInAs(client, backup.identityKey)) return;
 
       const pendingLogin = await client.loginManager.beginLogin(
         backup.identityKey,
@@ -62,6 +58,8 @@ export default function RecoverIdentityScreen() {
       );
 
       await client.loginManager.recoverIdentity(pendingLogin.actor, backup);
+      await client.loginAs(pendingLogin.actor);
+      router.replace(to('/login/recover/success'));
     } catch (err: unknown) {
       console.warn('Recovery failed:', err);
 
@@ -70,11 +68,7 @@ export default function RecoverIdentityScreen() {
         : undefined;
 
       setState({ stage: 'failure', message });
-      return;
     }
-
-    await refreshCurrentIdentity();
-    router.replace(to('/login/recover/success'));
   };
 
   let buttonTitle: string;

@@ -11,6 +11,7 @@ import { PolycentricClient } from './polycentric-client';
 
 const IDENTITY = 'ab'.repeat(32);
 const OTHER = 'cd'.repeat(32);
+const PENDING = '00'.repeat(32);
 const SERVERS = ['https://a.example', 'https://b.example'];
 
 const publicKey = Proto.PublicKey.create({
@@ -34,11 +35,22 @@ function makeRow(owner: string): EventRow {
   };
 }
 
-async function makeClient() {
+async function makeClient(opts?: { pendingSignup?: boolean }) {
   const storageDriver = new MemoryStorageDriver();
   const filestoreDriver = new MemoryFileStoreDriver();
   const eventRepository = storageDriver.createEventRepository();
   const loginRepository = storageDriver.createLoginRepository();
+
+  // Inserted first so that it is listed before the live logins.
+  if (opts?.pendingSignup) {
+    await loginRepository.putLogin(
+      PENDING,
+      Proto.KeyType.ED25519,
+      publicKey.key,
+      privateKey,
+      'pendingSignup',
+    );
+  }
 
   for (const identity of [IDENTITY, OTHER]) {
     await loginRepository.putLogin(
@@ -81,20 +93,14 @@ async function makeClient() {
   const actor = client.currentActor;
   if (!actor) throw new Error('Login did not set an actor');
 
-  return { client, actor, storageDriver, filestoreDriver };
+  return { client, actor, storageDriver, loginRepository, filestoreDriver };
 }
 
 describe('deleteLocalIdentity', () => {
-  it('logs out and erases only that identity', async () => {
-    const { client, storageDriver, filestoreDriver } = await makeClient();
-    const actorChanged = vi.fn();
-    client.events.onActorChanged(actorChanged);
+  it('erases only that identity', async () => {
+    const { client, filestoreDriver } = await makeClient();
 
     await client.deleteLocalIdentity(IDENTITY);
-
-    expect(client.currentActor).toBeNull();
-    expect(actorChanged).toHaveBeenCalledWith(null);
-    expect(await storageDriver.getActiveLogin()).toBeNull();
 
     expect(await client.storage.logins.listLogins(IDENTITY)).toEqual([]);
     expect(await client.storage.events.getAll(IDENTITY)).toEqual([]);
@@ -104,6 +110,33 @@ describe('deleteLocalIdentity', () => {
     expect(await client.storage.logins.listLogins(OTHER)).toHaveLength(1);
     expect(await client.storage.events.getAll(OTHER)).toHaveLength(1);
     expect(await filestoreDriver.has(`blobs/${OTHER}/1_aa`)).toBe(true);
+  });
+
+  it('falls back to another live login when present', async () => {
+    const { client, storageDriver } = await makeClient({ pendingSignup: true });
+
+    await client.deleteLocalIdentity(IDENTITY);
+
+    expect(await storageDriver.getActiveLogin()).toMatchObject({
+      identity: OTHER,
+      publicKey,
+    });
+  });
+
+  it('logs out when no other live login remains', async () => {
+    const { client, storageDriver, loginRepository } = await makeClient({
+      pendingSignup: true,
+    });
+    await loginRepository.changeLoginStatus(
+      OTHER,
+      Proto.KeyType.ED25519,
+      publicKey.key,
+      'revoked',
+    );
+
+    await client.deleteLocalIdentity(IDENTITY);
+
+    expect(await storageDriver.getActiveLogin()).toBeNull();
   });
 
   it('can run again after it already finished', async () => {

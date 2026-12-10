@@ -83,6 +83,11 @@ export class PolycentricClient {
     // Restore active login and hydrate rs-core
     await this.loginManager.restore();
 
+    // Load all local identities and refresh login statuses in the background.
+    this.refreshLocalIdentities().catch((e) => {
+      console.error('refreshing local identities failed:', e);
+    });
+
     // Start background task to ensure blobs are migrated.
     this.fileStore.migrate({ storage: this.storageDriver }).catch((e) => {
       console.error('migrating blobs failed:', e);
@@ -119,12 +124,12 @@ export class PolycentricClient {
   }
 
   /**
-   * Log out of `identity` if it is active, then delete its key pairs, events
-   * and blobs from this device. Safe to call again after a failure.
+   * Delete all of an identities key pairs, events, and blobs from this device.
+   * Sets the persisted login to something other than `identity` if needed.
    */
   async deleteLocalIdentity(identity: string): Promise<void> {
     if (this.currentActor?.identity === identity) {
-      await this.loginAs(null);
+      await this.storageDriver.setActiveLogin(null);
     }
 
     const logins = await this.storage.logins.listLogins(identity);
@@ -135,12 +140,25 @@ export class PolycentricClient {
 
     await this.storage.events.deleteAll(identity);
     await this.fileStore.deleteAll(identity);
+
+    // Fall back to an existing local login if we can.
+    const remainingLogins = await this.storage.logins.listLogins();
+    const liveLogins = remainingLogins.filter(
+      (login) =>
+        login.status === 'liveRotationKey' || login.status === 'liveSigningKey',
+    );
+
+    if (liveLogins.length > 0 && this.currentActor?.identity === identity) {
+      // Copy the fields we need so that we don't store the other fields as well
+      const { identity, publicKey } = liveLogins[0];
+      await this.storageDriver.setActiveLogin({ identity, publicKey });
+    }
   }
 
   /**
    * Copy an identity's locally persisted events and content to rs-core.
    */
-  private async hydrateIdentity(identity: string): Promise<void> {
+  async hydrateIdentity(identity: string): Promise<void> {
     const localEvents = await this.storage.events.getAll(identity);
 
     const bundles: LocalBundle[] = localEvents.map(
@@ -155,6 +173,30 @@ export class PolycentricClient {
     );
 
     this.copyBundles(bundles);
+  }
+
+  /**
+   * Copy the identity and profile events of every local identity to rs-core,
+   * then use them to update the login statuses.
+   * Errors from copying events are thrown.
+   * Errors from updating a login status are logged.
+   */
+  async refreshLocalIdentities(): Promise<void> {
+    const rows = await this.storage.events.getProfiles();
+
+    const bundles: LocalBundle[] = rows.map(
+      ({ eventBytes, eventSignature, contentBytes }) => ({
+        signedEvent: Proto.SignedEvent.create({
+          eventBytes,
+          signature: eventSignature,
+        }),
+        contentBytes,
+      }),
+    );
+
+    this.copyBundles(bundles);
+
+    await this.loginManager.refreshLoginStatuses();
   }
 
   /**

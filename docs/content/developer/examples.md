@@ -51,8 +51,8 @@ implementation.
 
 ## Creating an identity
 
-Clients will restore the last active identity on startup, so create one only
-when `client.currentActor` is null.
+Clients will restore the last active identity on startup, so you only need to
+create one when `client.currentActor` is null.
 The actor is the object that takes actions on behalf of the identity.
 
 ### JavaScript

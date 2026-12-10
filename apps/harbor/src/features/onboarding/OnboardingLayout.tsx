@@ -21,7 +21,6 @@ import { useVirtualKeyboardOverlap } from '@/src/common/lib/useVirtualKeyboardOv
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms, Breakpoints } from '@/src/common/theme/tokens';
 import { isIOS, isWeb } from '@/src/common/util/platform';
-import { useRedirectWhenLoggedIn } from '@/src/features/onboarding/hooks/useRedirectWhenLoggedIn';
 
 /** Content column width, matching the feed's. */
 const CONTENT_WIDTH = 600;
@@ -51,10 +50,6 @@ export default function OnboardingLayout() {
   const isFlowEnd = pathname.endsWith('/success');
   const showBack =
     !isFlowEnd && !FLOW_ENTRY_ROUTES.includes(pathname) && router.canGoBack();
-
-  // Guard the user from accessing an onboarding screen while already logged in.
-  // Exempt flow end screens since they should be shown after a successful login.
-  useRedirectWhenLoggedIn(!isFlowEnd);
 
   return (
     <View

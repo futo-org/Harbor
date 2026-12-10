@@ -1,14 +1,14 @@
-import type {
-  PolycentricActor,
-  PolycentricClient,
+import {
+  type PolycentricActor,
+  type PolycentricClient,
+  SyncStrategy,
 } from '@polycentric/react-native-sdk';
 import { router, usePathname } from 'expo-router';
 import { useState } from 'react';
 import { create } from 'zustand';
-import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { useOnboardingLinks } from '@/src/features/onboarding/hooks/useOnboardingLinks';
-import { redirectIfLoggedIn } from '@/src/features/onboarding/redirectIfLoggedIn';
 import { profileQueryKey } from '@/src/features/profile/hooks/useProfile';
 import { draftProfileUpdate } from '@/src/features/profile/lib/updateProfile';
 import { getNextStep, isLastStep, type SignupRoute } from './flow';
@@ -64,7 +64,7 @@ export function useSignup() {
   const [submitting, setSubmitting] = useState(false);
   // Where the signup prompt was opened from, carried across the steps.
   const links = useOnboardingLinks();
-  const { client, refreshCurrentIdentity } = usePolycentricContext();
+  const { client } = usePolycentric();
   const { data, setDisplayName, setAbout, setAvatarUri, setModeration, reset } =
     useSignupStore();
 
@@ -93,19 +93,16 @@ export function useSignup() {
     setSubmitting(true);
 
     try {
-      // Bail if the user was logged in between starting the onboarding flow and now
-      if (await redirectIfLoggedIn(client)) {
-        reset();
-        return;
-      }
-
       const actor = await initializeIdentity(client, data);
-      await actor.sync();
-      await refreshCurrentIdentity();
+      await actor.sync(SyncStrategy.FULL_PUSH);
+
       invalidateQuery(client, profileQueryKey(actor.identity));
-      reset();
-      // Back to the screen the signup prompt was opened from, if any.
+
+      // Navigate back to the intended landing page logged in as the newly
+      // created identity.
+      await client.loginAs(actor);
       router.dismissTo(links.landing);
+      reset();
     } catch (error) {
       console.error('Failed to create identity:', error);
       setSubmitting(false);
@@ -171,6 +168,5 @@ async function initializeIdentity(
 
   // Use the new identity
   await client.loginManager.finishSignup(login);
-  await client.loginAs(actor);
   return actor;
 }

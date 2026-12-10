@@ -40,6 +40,7 @@ import {
   initialWindowMetrics,
   SafeAreaProvider,
 } from 'react-native-safe-area-context';
+import { IdentitySwitcherSheet } from '@/src/features/core/identity/IdentitySwitcherSheet';
 
 // Otherwise expo-router hides the splash as soon as navigation mounts, before
 // the providers below have anything to show; the root stack hides it once a
@@ -236,6 +237,7 @@ export default function RootLayout() {
                   <LoggedOutShareNotice />
                   {isWeb ? <ExtensionLoginSheet /> : null}
                   <EmojiPickerSheet />
+                  <IdentitySwitcherSheet />
                   <ModerationWarningSheet />
                   <ReportSheet />
                   <EventInfoSheet />

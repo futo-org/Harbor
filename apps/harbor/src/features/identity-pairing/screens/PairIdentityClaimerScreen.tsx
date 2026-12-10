@@ -16,7 +16,7 @@ import { Text } from '@/src/common/components/primitives/Text';
 import { Block } from '@/src/common/components/skeletons/Block';
 import { useShimmerOpacity } from '@/src/common/components/skeletons/useShimmerOpacity';
 import { PAIRING_CODE_PARAM, Routes } from '@/src/common/constants/routes';
-import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { publicKeyToString } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
@@ -26,13 +26,14 @@ import { PairIdentityCamera } from '@/src/features/identity-pairing/components/P
 import { usePairIdentityClaimer } from '@/src/features/identity-pairing/hooks/usePairIdentityClaimer';
 import { extractPairingInfo } from '@/src/features/identity-pairing/pairingCode';
 import { useOnboardingLinks } from '@/src/features/onboarding/hooks/useOnboardingLinks';
+import { useRedirectWhenLoggedInAs } from '@/src/features/onboarding/hooks/useRedirectWhenLoggedInAs';
 import { TermsAgreement } from '@/src/features/onboarding/TermsAgreement';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';
 import { Username } from '@/src/features/profile/Username';
 
 export default function PairIdentityClaimerScreen() {
   const { theme } = useTheme();
-  const { refreshCurrentIdentity } = usePolycentricContext();
+  const { client } = usePolycentric();
   const { to } = useOnboardingLinks();
   const code = useLocalSearchParams()[PAIRING_CODE_PARAM];
 
@@ -49,17 +50,26 @@ export default function PairIdentityClaimerScreen() {
     router.setParams({ [PAIRING_CODE_PARAM]: scanned });
   }, []);
 
-  const { error, approved, stage, issuerIdentity, myPublicKey, join } =
+  const { error, approved, stage, issuerIdentity, pendingLogin, join } =
     usePairIdentityClaimer(pairingInfo);
 
+  // Bail before joining if this device already has a login for the identity
+  useRedirectWhenLoggedInAs(issuerIdentity);
+
+  // Handle pairing completion
   useEffect(() => {
-    if (!approved) return;
+    if (!approved || !pendingLogin) return;
     void (async () => {
-      await refreshCurrentIdentity();
-      // Carry the origin route through to the success screen.
-      router.replace(to('/login/pair/success'));
+      try {
+        await client.loginAs(pendingLogin.actor);
+        router.replace(to('/login/pair/success'));
+      } catch (e) {
+        console.error('Login failed:', e);
+      }
     })();
-  }, [approved, refreshCurrentIdentity, to]);
+  }, [approved, pendingLogin, client, to]);
+
+  const myPublicKey = pendingLogin?.publicKey;
 
   let body: ReactNode;
   if (stage === 'unstarted' && pairingInfo !== undefined) {
