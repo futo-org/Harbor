@@ -25,8 +25,6 @@ import {
   WEB_BANNER_MAX_HEIGHT,
 } from './ProfileBanner';
 
-const CAMERA_ICON_SIZE = 28;
-
 export function EditProfileHeader({
   identityKey,
   edit,
@@ -129,7 +127,7 @@ export function EditProfileHeader({
           ) : (
             <ProfileAvatar identityKey={identityKey} size="xl" />
           )}
-          <CameraOverlay round />
+          <CameraOverlay />
         </ImagePickMenu>
 
         <View style={styles.bannerNotice}>
@@ -166,14 +164,13 @@ function ImagePickMenu({
   return <ActionMenu items={items} align={align} {...triggerProps} />;
 }
 
-function CameraOverlay({ round = false }: { round?: boolean }) {
+function CameraOverlay() {
   const styles = useStyles();
   return (
-    <View
-      pointerEvents="none"
-      style={[styles.overlay, round && Atoms.rounded_full]}
-    >
-      <Icon name="camera" color="light" size={CAMERA_ICON_SIZE} />
+    <View pointerEvents="none" style={styles.overlay}>
+      <View style={styles.cameraBadge}>
+        <Icon name="camera" color="light" size={26} />
+      </View>
     </View>
   );
 }
@@ -212,7 +209,13 @@ const useStyles = createThemedStyles((theme, define) =>
       StyleSheet.absoluteFill,
       Atoms.items_center,
       Atoms.justify_center,
+    ],
+    cameraBadge: [
+      Atoms.rounded_full,
+      Atoms.items_center,
+      Atoms.justify_center,
       theme.atoms.backdrop.modal,
+      { width: 48, height: 48 },
     ],
   }),
 );
