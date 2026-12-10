@@ -1,14 +1,11 @@
 import { FetchMode } from '@polycentric/react-native-sdk';
 import { FlashList } from '@shopify/flash-list';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { type ReactNode, useCallback } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import SCENE_SPLASH from '@/src/common/assets/images/harbor-scene-splash.svg';
 import Icon from '@/src/common/components/Icon';
 import { Button } from '@/src/common/components/primitives/Button';
 import { IconButton } from '@/src/common/components/primitives/IconButton';
-import { Text } from '@/src/common/components/primitives/Text';
 import { Sheet } from '@/src/common/components/sheet/Sheet';
 import { Routes } from '@/src/common/constants/routes';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
@@ -147,32 +144,21 @@ export function IdentitySwitcherSheet() {
 /** Sheet content for adding a new identity. */
 function AddIdentityForm({ onAction }: { onAction: () => void }) {
   return (
-    <View>
-      <Image
-        source={SCENE_SPLASH}
-        contentFit="cover"
-        contentPosition={{ top: 0, left: 'center' }}
-        style={{ width: '100%', height: 150 }}
+    <View style={Atoms.gap_sm}>
+      <Button
+        title="Create new identity"
+        variant="primary"
+        fullWidth
+        href={Routes.onboarding.signup.index}
+        onPress={onAction}
       />
-      <View style={[Atoms.p_lg, Atoms.gap_md]}>
-        <Text>Add a new identity to this device</Text>
-        <View style={Atoms.gap_sm}>
-          <Button
-            title="Create new identity"
-            variant="primary"
-            fullWidth
-            href={Routes.onboarding.signup.index}
-            onPress={onAction}
-          />
-          <Button
-            title="Use existing identity"
-            variant="tertiary"
-            fullWidth
-            href={Routes.onboarding.login}
-            onPress={onAction}
-          />
-        </View>
-      </View>
+      <Button
+        title="Use existing identity"
+        variant="tertiary"
+        fullWidth
+        href={Routes.onboarding.login}
+        onPress={onAction}
+      />
     </View>
   );
 }
