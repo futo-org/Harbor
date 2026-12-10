@@ -137,13 +137,13 @@ async function loadActor(): Promise<PolycentricActor> {
   try {
     await actor.sync();
   } catch (error) {
-    log.warn('app', 'Initial sync failed:', { error });
+    log.warn('app', 'Initial sync failed', { error });
   }
 
   return actor;
 }
 
-(async () => {
+async function main(): Promise<void> {
   const actor = await loadActor();
   log.info('app', 'Identity loaded', {
     identity: actor.identity,
@@ -640,4 +640,11 @@ async function loadActor(): Promise<PolycentricActor> {
     );
     log.info('app', `Health checks every ${intervalMs / 1000}s`);
   }
-})();
+}
+
+try {
+  await main();
+} catch (error: any) {
+  const backtrace = error.stack ?? undefined;
+  log.error('app', 'Failed to run verifier', { error, backtrace });
+}
