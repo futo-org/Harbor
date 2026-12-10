@@ -20,7 +20,7 @@ import { isWeb } from '@/src/common/util/platform';
 import { type IconName, type IconRenderFn, renderIcon } from '../Icon';
 
 type IconButtonSize = 'sm' | 'md' | 'lg';
-type IconButtonVariant = 'filled' | 'ghost';
+type IconButtonVariant = 'filled' | 'ghost' | 'overlay';
 
 interface IconButtonProps {
   icon: IconName | IconRenderFn;
@@ -52,7 +52,7 @@ export function IconButton({
   disabled = false,
   size = 'md',
   variant = 'filled',
-  iconColor = 'primary',
+  iconColor = variant === 'overlay' ? 'light' : 'primary',
   borderRadius,
   style,
   compact = false,
@@ -75,11 +75,13 @@ export function IconButton({
   const { box } = theme.atoms;
   const showChrome = !(variant === 'ghost' && compact);
   const surfaceFill =
-    variant === 'ghost'
-      ? hovered && box.raised.bg
-      : hovered
-        ? box.raised.bg_hover
-        : box.raised.bg;
+    variant === 'overlay'
+      ? theme.atoms.backdrop.modal
+      : variant === 'ghost'
+        ? hovered && box.raised.bg
+        : hovered
+          ? box.raised.bg_hover
+          : box.raised.bg;
 
   return (
     <Animated.View pointerEvents="box-none" style={[animatedStyle, style]}>
@@ -108,8 +110,7 @@ export function IconButton({
           <View
             style={[
               styles.surface,
-              box.raised.border,
-              Atoms.border,
+              variant !== 'overlay' && [box.raised.border, Atoms.border],
               { borderRadius: resolvedBorderRadius },
               surfaceFill,
             ]}

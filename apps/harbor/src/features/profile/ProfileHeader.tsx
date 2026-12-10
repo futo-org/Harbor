@@ -120,7 +120,10 @@ function ProfileHeaderInner({ onBack, scrollY }: ProfileHeaderProps) {
             Atoms.mt_md,
           ]}
         >
-          <BackButton onPress={onBack} />
+          <BackButton
+            onPress={onBack}
+            overlay={!!profile.banner && !obscured}
+          />
         </View>
       </View>
 
