@@ -2,17 +2,22 @@ use std::path::PathBuf;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
-use polycentric_identity::{default_dir, IdentityStore, KeyKind};
+use polycentric_identity::{
+    default_dir, identity_dir, identity_names, open_identity, KeyKind, DEFAULT_IDENTITY,
+};
 
 #[derive(Parser)]
 #[command(
     name = "polycentric-identity",
-    about = "Create and manage a Polycentric identity (rotation + signing keys)"
+    about = "Create and manage Polycentric identities (rotation + signing keys)"
 )]
 struct Cli {
     /// Storage directory (default: ~/.polycentric)
     #[arg(long, global = true, value_name = "DIR")]
     dir: Option<PathBuf>,
+    /// Name of the identity to use
+    #[arg(long, short, global = true, value_name = "NAME", default_value = DEFAULT_IDENTITY)]
+    identity: String,
     #[command(subcommand)]
     command: Command,
 }
@@ -21,6 +26,8 @@ struct Cli {
 enum Command {
     /// Create a new identity (generates the primary rotation key)
     Create,
+    /// List the identities in the storage directory
+    List,
     /// Generate a rotation key and append an identity event adding it
     AddRotationKey,
     /// Generate a signing key and append an identity event adding it
@@ -40,6 +47,9 @@ enum Command {
         /// Server URL (e.g. https://srv1.polycentric.io)
         server: String,
     },
+    /// Print the signed events (identity + profile), for a server to read
+    /// its identity from
+    ExportEvents,
     /// Print a private key as hex (defaults to the genesis/primary key)
     PrivateKey {
         /// Public key (hex) whose private key to print; omit for the genesis key
@@ -55,7 +65,11 @@ fn main() -> Result<()> {
         Some(dir) => dir,
         None => default_dir()?,
     };
-    let mut store = IdentityStore::open(&dir)?;
+    if matches!(cli.command, Command::List) {
+        return list(&dir);
+    }
+    let mut store = open_identity(&dir, &cli.identity)?;
+    let dir = identity_dir(&dir, &cli.identity)?;
 
     match cli.command {
         Command::Create => {
@@ -63,6 +77,7 @@ fn main() -> Result<()> {
             println!("Created identity {identity}");
             println!("Stored in {}", dir.display());
         }
+        Command::List => unreachable!("handled above"),
         Command::AddRotationKey => {
             let key = store.add_key(KeyKind::Rotation)?;
             println!("Added rotation key {}", key.public_hex());
@@ -88,6 +103,7 @@ fn main() -> Result<()> {
             let count = store.publish(&server)?;
             println!("Published {count} events to {server}");
         }
+        Command::ExportEvents => print!("{}", store.encoded_events()?),
         Command::PrivateKey { public_key } => {
             let private = store.private_key(public_key.as_deref())?;
             println!("{}", hex::encode(private));
@@ -123,6 +139,14 @@ fn main() -> Result<()> {
                 );
             }
         }
+    }
+    Ok(())
+}
+
+/// Print the name and identity string of every identity under `dir`.
+fn list(dir: &std::path::Path) -> Result<()> {
+    for name in identity_names(dir)? {
+        println!("{name}\t{}", open_identity(dir, &name)?.identity()?);
     }
     Ok(())
 }
