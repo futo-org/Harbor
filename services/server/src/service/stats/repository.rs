@@ -110,7 +110,7 @@ impl Query {
             let tally = ReactionTally {
                 emoji: row.try_get_by(1)?,
                 positive: row.try_get_by(2)?,
-                count: row.try_get_by(3)?,
+                count: row.try_get_by::<i64, _>(3)? as i32,
             };
             let reactions: &mut Vec<ReactionTally> =
                 map.entry(on_post).or_default();
