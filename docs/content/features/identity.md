@@ -47,9 +47,10 @@ to whatever set you choose. Anyone can run one; see
 
 ## Switching between identities on one device
 
-You can access the identity switcher by opening the sidebar and then pressing
-the area with your profile information.
-It's located at the top of the sidebar on mobile and the bottom of it on web.
+You can access the identity switcher on mobile by opening the sidebar and
+pressing the chevron button to the right of your profile avatar.
+On web, click on the area with your profile information near the bottom
+of the sidebar to open it.
 
 The view that opens by default shows a list of the identities available on your
 device.
