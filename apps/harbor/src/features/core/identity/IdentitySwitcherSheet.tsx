@@ -39,7 +39,10 @@ export function IdentitySwitcherSheet() {
 
   const mode = useIdentitySwitcherStore((state) => state.mode);
   const close = useIdentitySwitcherStore((state) => state.close);
-  const toggleMode = useIdentitySwitcherStore((state) => state.toggleMode);
+  const showAdding = useIdentitySwitcherStore((state) => state.showAdding);
+  const showSwitching = useIdentitySwitcherStore(
+    (state) => state.showSwitching,
+  );
   const switchTo = useIdentitySwitcherStore((state) => state.switchTo);
   const rows = useIdentitySwitcherStore((state) => state.rows);
   const switchingIdentity = useIdentitySwitcherStore(
@@ -94,24 +97,23 @@ export function IdentitySwitcherSheet() {
       header={
         <Sheet.Header
           title={isAdding ? 'Add identity' : 'Identities'}
-          onClose={close}
+          closeIcon={isAdding ? 'chevronBack' : undefined}
+          onClose={isAdding ? showSwitching : close}
+          disabled={switchingIdentity !== null}
           right={
-            <IconButton
-              icon={(props) => (
-                <Icon
-                  name={isAdding ? 'accountSwitch' : 'personAddOutline'}
-                  {...props}
-                />
-              )}
-              accessibilityLabel={isAdding ? 'Switch identity' : 'Add identity'}
-              variant="ghost"
-              size="md"
-              hitSlop={Spacing.sm}
-              disabled={switchingIdentity !== null}
-              // IconButton doesn't dim itself when disabled.
-              style={switchingIdentity !== null && { opacity: 0.5 }}
-              onPress={toggleMode}
-            />
+            isAdding ? undefined : (
+              <IconButton
+                icon={(props) => <Icon name="personAddOutline" {...props} />}
+                accessibilityLabel="Add identity"
+                variant="ghost"
+                size="md"
+                hitSlop={Spacing.sm}
+                disabled={switchingIdentity !== null}
+                // IconButton doesn't dim itself when disabled.
+                style={switchingIdentity !== null && Atoms.faded}
+                onPress={showAdding}
+              />
+            )
           }
         />
       }

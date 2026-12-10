@@ -93,8 +93,11 @@ type IdentitySwitcherState = {
 
   close: () => void;
 
-  /** Toggle whether the sheet is switching identities or adding an identity. */
-  toggleMode: () => void;
+  /** Switch sheet to the "add identity" view if it is open. */
+  showAdding: () => void;
+
+  /** Switch the sheet to the identity list view if it is open. */
+  showSwitching: () => void;
 
   /** Switch the active login and close the sheet. */
   switchTo: (client: PolycentricClient, login: LoginId) => Promise<void>;
@@ -131,10 +134,14 @@ export const useIdentitySwitcherStore = create<IdentitySwitcherState>(
 
       close: () => set({ mode: 'closed' }),
 
-      toggleMode: () => {
-        const { mode } = get();
-        if (mode === 'closed') return;
-        set({ mode: mode === 'switching' ? 'adding' : 'switching' });
+      showAdding: () => {
+        if (get().mode === 'closed') return;
+        set({ mode: 'adding' });
+      },
+
+      showSwitching: () => {
+        if (get().mode === 'closed') return;
+        set({ mode: 'switching' });
       },
 
       switchTo: async (client, login) => {

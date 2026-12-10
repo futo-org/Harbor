@@ -153,7 +153,7 @@ describe('useIdentitySwitcherStore', () => {
 
   it('reopens in switching mode after closing while adding', () => {
     store.getState().openWith(client);
-    store.getState().toggleMode();
+    store.getState().showAdding();
     store.getState().close();
     store.getState().openWith(client);
     expect(mode()).toBe('switching');
@@ -161,7 +161,7 @@ describe('useIdentitySwitcherStore', () => {
 
   it('resets to switching mode when opened while adding', () => {
     store.getState().openWith(client);
-    store.getState().toggleMode();
+    store.getState().showAdding();
     store.getState().openWith(client);
     expect(mode()).toBe('switching');
   });
@@ -172,16 +172,11 @@ describe('useIdentitySwitcherStore', () => {
     expect(mode()).toBe('closed');
   });
 
-  it('toggles between switching and adding', () => {
-    store.getState().openWith(client);
-    store.getState().toggleMode();
-    expect(mode()).toBe('adding');
-    store.getState().toggleMode();
-    expect(mode()).toBe('switching');
-  });
-
-  it('does not toggle while closed', () => {
-    store.getState().toggleMode();
-    expect(mode()).toBe('closed');
-  });
+  it.each(['showAdding', 'showSwitching'] as const)(
+    'does not open via %s while closed',
+    (action) => {
+      store.getState()[action]();
+      expect(mode()).toBe('closed');
+    },
+  );
 });
