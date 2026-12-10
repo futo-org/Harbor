@@ -120,7 +120,7 @@ impl NcmecClient {
     }
 
     /// Check connectivity and credentials.
-    #[allow(dead_code)] // Used by the manual real-API test.
+    #[cfg(test)]
     pub async fn status(&self) -> Result<(), NcmecError> {
         let request = self.http.get(self.url("status"));
         self.send(request).await.map(|_| ())

@@ -32,10 +32,10 @@ use crate::{
 
 /// How often the worker looks for reports to file, besides when woken by a
 /// newly queued one.
-const FILING_BATCH_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60); // Set to 24 hours. Our MSRV doesn't support `Duration::from_hours`.
+const FILING_BATCH_INTERVAL: Duration = Duration::from_hours(24);
 const FILING_BATCH_SIZE: u64 = 5;
 /// How long a worker reserves a report it is filing.
-const CLAIM_DURATION: Duration = Duration::from_secs(10 * 60); // Set to 10 minutes. Our MSRV doesn't support `Duration::from_mins`.
+const CLAIM_DURATION: Duration = Duration::from_mins(10);
 
 #[derive(Clone)]
 pub struct NcmecReportContext {
@@ -128,8 +128,7 @@ async fn file_batch(db: &DatabaseConnection, ncmec: &NcmecReportContext) {
                     row.digest_type,
                     row.digest_bytes.clone(),
                     error,
-                    // 1 hour duration. Our MSRV doesn't support `Duration::from_hours`.
-                    Duration::from_secs(60 * 60),
+                    Duration::from_hours(1),
                 )
                 .await;
                 ("failed", recorded)

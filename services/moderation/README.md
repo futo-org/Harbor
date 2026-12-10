@@ -25,10 +25,10 @@ All service variables are read and validated once at startup by
 | `HARBOR_PHOTODNA_ENDPOINT` | `https://api.microsoftmoderator.com/photodna/v1.0` | PhotoDNA endpoint. |
 | `HARBOR_NCMEC_USERNAME` | _(unset)_ | NCMEC CyberTipline username. Must be set together with the password; unset disables NCMEC reporting (see [CSAM reporting](#csam-reporting)). |
 | `HARBOR_NCMEC_PASSWORD` | _(unset)_ | NCMEC CyberTipline password. |
-| `HARBOR_NCMEC_ENDPOINT` | _(required with credentials)_ | CyberTipline web service root: `https://report.cybertip.org/ispws` (production) or `https://exttest.cybertip.org/ispws` (test). |
-| `HARBOR_NCMEC_REPORTER_EMAIL` | _(required with credentials)_ | Email of the reporting person on each report. |
+| `HARBOR_NCMEC_ENDPOINT` | _(unset)_ | Required when NCMEC reporting is enabled. CyberTipline web service root: `https://report.cybertip.org/ispws` (production) or `https://exttest.cybertip.org/ispws` (test). |
+| `HARBOR_NCMEC_REPORTER_EMAIL` | _(unset)_ | Required when NCMEC reporting is enabled. Email of the reporting person on each report. |
 | `HARBOR_NCMEC_REPORTER_FIRST_NAME` / `HARBOR_NCMEC_REPORTER_LAST_NAME` | _(unset)_ | Name of the reporting person. |
-| `HARBOR_CSAM_QUARANTINE_OS_BUCKET` | _(required with credentials)_ | Bucket CSAM matches are preserved in. Must differ from the content blob bucket. |
+| `HARBOR_CSAM_QUARANTINE_OS_BUCKET` | _(unset)_ | Required when NCMEC reporting is enabled. Bucket CSAM matches are preserved in. Must differ from the content blob bucket. |
 | `HARBOR_CSAM_QUARANTINE_OS_{REGION,ENDPOINT,FORCE_PATH_STYLE,ACCESS_KEY,SECRET_KEY}` | `HARBOR_CONTENT_BLOB_OS_*` | Quarantine store settings, which fall back to the content blob settings. |
 | `HARBOR_MODERATION_APP_URL` | _(unset)_ | Harbor web app base URL used to link the reported post in NCMEC reports. |
 

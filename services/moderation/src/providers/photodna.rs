@@ -194,12 +194,11 @@ mod tests {
             let path = entry.path();
             if path.is_dir() {
                 images.extend(collect_images(&path));
-            } else if path.is_file() {
-                if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
-                    if IMAGE_EXTENSIONS.iter().any(|v| ext.eq_ignore_ascii_case(v)) {
-                        images.push(path);
-                    }
-                }
+            } else if path.is_file()
+                && let Some(ext) = path.extension().and_then(|e| e.to_str())
+                && IMAGE_EXTENSIONS.iter().any(|v| ext.eq_ignore_ascii_case(v))
+            {
+                images.push(path);
             }
         }
         images.sort();
