@@ -77,11 +77,8 @@ export function deriveIdentityRows(
     .sort((a, b) => compareStrings(a.identity, b.identity));
 }
 
-/** The current display mode of the sheet. */
-export type IdentitySwitcherMode = 'closed' | 'switching' | 'adding';
-
 type IdentitySwitcherState = {
-  mode: IdentitySwitcherMode;
+  mode: 'closed' | 'switching' | 'adding';
 
   /**
    * Cached rows from the most recent refresh.
