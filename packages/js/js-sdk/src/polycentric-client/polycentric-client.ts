@@ -157,7 +157,7 @@ export class PolycentricClient {
   /**
    * Copy an identity's locally persisted events and content to rs-core.
    */
-  private async hydrateIdentity(identity: string): Promise<void> {
+  async hydrateIdentity(identity: string): Promise<void> {
     const localEvents = await this.storage.events.getAll(identity);
 
     const bundles: LocalBundle[] = localEvents.map(

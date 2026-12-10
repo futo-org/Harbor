@@ -149,21 +149,48 @@ export const useIdentitySwitcherStore = create<IdentitySwitcherState>(
         if (get().switchingIdentity !== null) return;
         set({ switchingIdentity: login.identity });
 
+        // TODO: find a cleaner way to do this.
+        // We need the sheet to close before we change the active actor,
+        // but it's reactive on the store.
+        // Currently, the login logic is inlined and we do the final steps
+        // in a `setTimeout()` after closing the sheet so that it doesn't
+        // get orphaned.
+
         // Do identity switch
         try {
-          await client.loginAs(login);
+          // Fetch the login details
+          const loginDetails = await client.storage.logins.getLoginDetails(
+            login.identity,
+            login.publicKey,
+          );
+          if (!loginDetails) throw new Error('Login not found.');
+
+          // Copy new login's local events to rs-core
+          await client.hydrateIdentity(loginDetails.identity);
+          await client.storageDriver.setActiveLogin(login);
+
+          const actor = client.createActor(loginDetails.identity, {
+            keyType: loginDetails.publicKey.keyType,
+            privateKey: loginDetails.privateKey,
+            publicKey: loginDetails.publicKey,
+          });
 
           get().close();
 
-          // Dismiss pages since they may contain stale data from the old
-          // identity.
-          if (router.canDismiss()) router.dismissAll();
-          router.replace(Routes.tabs.feed.index);
+          setTimeout(() => {
+            // Dismiss pages since they may contain stale data from the old
+            // identity.
+            if (router.canDismiss()) router.dismissAll();
+            router.replace(Routes.tabs.feed.index);
 
-          // Sync in the background
-          client.currentActor?.sync().catch((e) => {
-            console.warn('Sync after identity switch failed:', e);
-          });
+            client.currentActor = actor;
+            client.events.emitActorChanged(actor);
+
+            // Sync in the background
+            client.currentActor?.sync().catch((e) => {
+              console.warn('Sync after identity switch failed:', e);
+            });
+          }, 0);
         } catch (e) {
           console.warn('IdentitySwitcher: failed to switch identity:', e);
           toast.error('Failed to switch identity');
