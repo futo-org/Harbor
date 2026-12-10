@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import {
   type GestureResponderEvent,
   Linking,
@@ -7,7 +6,8 @@ import {
 } from 'react-native';
 import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
 import { nativeShareUrl } from '@/src/common/util/nativeShareUrl';
-import { isAndroid, isWeb } from '@/src/common/util/platform';
+import { isWeb } from '@/src/common/util/platform';
+import { playLongPressHaptic } from '@/src/common/util/playLongPressHaptic';
 import { useActionMenuSheetStore } from './ActionMenu/ActionMenuSheet';
 
 /** Opens `url` in a new tab on web; on native, long press shows open/copy/share. */
@@ -72,12 +72,4 @@ export function useExternalLinkPress(url: string) {
 
 function openUrl(url: string) {
   void Linking.openURL(url).catch(() => {});
-}
-
-function playLongPressHaptic() {
-  if (isAndroid) {
-    void Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Long_Press);
-  } else {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-  }
 }

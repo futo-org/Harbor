@@ -7,11 +7,14 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
+import { useActionMenuSheetStore } from '@/src/common/components/ActionMenu/ActionMenuSheet';
 import { Image } from '@/src/common/components/Image/Image';
 import {
   type ResolvedImageSource,
   resolveImageSources,
 } from '@/src/common/components/ImageViewer/resolveImageSources';
+import { saveImage } from '@/src/common/components/ImageViewer/saveImage';
+import { shareImage } from '@/src/common/components/ImageViewer/shareImage';
 import { GifBadge } from '@/src/common/components/Video/GifBadge';
 import { LoopingVideo } from '@/src/common/components/Video/LoopingVideo';
 import {
@@ -23,6 +26,8 @@ import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { blobUrls } from '@/src/common/lib/polycentric-hooks/media';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
+import { playLongPressHaptic } from '@/src/common/util/playLongPressHaptic';
 
 type TileSource = ResolvedImageSource & { videoUris?: string[] };
 
@@ -36,7 +41,8 @@ const GRID_GAP = 2;
 /**
  * Image grid for attached images (posts, claims). Twitter-style layouts for
  * 1-4 images; extras are dropped (matches the composer's `MAX_ATTACHMENTS`).
- * Tapping a tile calls `onOpenImage` with its index.
+ * Tapping a tile calls `onOpenImage` with its index; long-pressing one on
+ * native opens a Share/Save menu.
  */
 export const ImageGrid = memo(function ImageGrid({
   images,
@@ -73,6 +79,35 @@ export const ImageGrid = memo(function ImageGrid({
       }),
     [polycentric, capped, videos],
   );
+  const openActionMenuSheet = useActionMenuSheetStore((s) => s.openFor);
+
+  // No long-press menu on web: the browser's own context menu saves images
+  const onLongPressImage = isWeb
+    ? undefined
+    : (index: number) => {
+        const image = capped[index];
+        if (!image) return;
+
+        // Share and Save use the viewer's full-size variant, not the tile's
+        const [source] = resolveImageSources([image], (digest) =>
+          blobUrls(polycentric, digest),
+        );
+        if (!source) return;
+
+        playLongPressHaptic();
+        openActionMenuSheet([
+          {
+            label: 'Share image',
+            icon: 'share',
+            onPress: () => void shareImage(source),
+          },
+          {
+            label: 'Save image',
+            icon: 'download',
+            onPress: () => void saveImage(source),
+          },
+        ]);
+      };
 
   if (sources.length === 0) return null;
 
@@ -86,6 +121,7 @@ export const ImageGrid = memo(function ImageGrid({
           e.stopPropagation?.();
           onOpenImage(0);
         }}
+        onLongPress={onLongPressImage && (() => onLongPressImage(0))}
         style={({ pressed }) => [
           Atoms.w_full,
           Atoms.rounded_md,
@@ -126,26 +162,71 @@ export const ImageGrid = memo(function ImageGrid({
     >
       {sources.length === 2 ? (
         <>
-          <GridTile source={sources[0]} index={0} onOpen={onOpenImage} />
-          <GridTile source={sources[1]} index={1} onOpen={onOpenImage} />
+          <GridTile
+            source={sources[0]}
+            index={0}
+            onOpen={onOpenImage}
+            onLongPress={onLongPressImage}
+          />
+          <GridTile
+            source={sources[1]}
+            index={1}
+            onOpen={onOpenImage}
+            onLongPress={onLongPressImage}
+          />
         </>
       ) : sources.length === 3 ? (
         <>
-          <GridTile source={sources[0]} index={0} onOpen={onOpenImage} />
+          <GridTile
+            source={sources[0]}
+            index={0}
+            onOpen={onOpenImage}
+            onLongPress={onLongPressImage}
+          />
           <View style={[Atoms.flex_1, Atoms.flex_col, { gap: GRID_GAP }]}>
-            <GridTile source={sources[1]} index={1} onOpen={onOpenImage} />
-            <GridTile source={sources[2]} index={2} onOpen={onOpenImage} />
+            <GridTile
+              source={sources[1]}
+              index={1}
+              onOpen={onOpenImage}
+              onLongPress={onLongPressImage}
+            />
+            <GridTile
+              source={sources[2]}
+              index={2}
+              onOpen={onOpenImage}
+              onLongPress={onLongPressImage}
+            />
           </View>
         </>
       ) : (
         <>
           <View style={[Atoms.flex_1, Atoms.flex_col, { gap: GRID_GAP }]}>
-            <GridTile source={sources[0]} index={0} onOpen={onOpenImage} />
-            <GridTile source={sources[2]} index={2} onOpen={onOpenImage} />
+            <GridTile
+              source={sources[0]}
+              index={0}
+              onOpen={onOpenImage}
+              onLongPress={onLongPressImage}
+            />
+            <GridTile
+              source={sources[2]}
+              index={2}
+              onOpen={onOpenImage}
+              onLongPress={onLongPressImage}
+            />
           </View>
           <View style={[Atoms.flex_1, Atoms.flex_col, { gap: GRID_GAP }]}>
-            <GridTile source={sources[1]} index={1} onOpen={onOpenImage} />
-            <GridTile source={sources[3]} index={3} onOpen={onOpenImage} />
+            <GridTile
+              source={sources[1]}
+              index={1}
+              onOpen={onOpenImage}
+              onLongPress={onLongPressImage}
+            />
+            <GridTile
+              source={sources[3]}
+              index={3}
+              onOpen={onOpenImage}
+              onLongPress={onLongPressImage}
+            />
           </View>
         </>
       )}
@@ -157,10 +238,12 @@ function GridTile({
   source,
   index,
   onOpen,
+  onLongPress,
 }: {
   source: TileSource | null;
   index: number;
   onOpen: (index: number) => void;
+  onLongPress: ((index: number) => void) | undefined;
 }) {
   const { theme } = useTheme();
 
@@ -171,6 +254,7 @@ function GridTile({
         e.stopPropagation?.();
         onOpen(index);
       }}
+      onLongPress={onLongPress && (() => onLongPress(index))}
       style={({ pressed }) => [Atoms.flex_1, pressed && Atoms.faded_subtle]}
     >
       <TileMedia
