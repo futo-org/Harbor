@@ -7,8 +7,8 @@ import {
 import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
 import { nativeShareUrl } from '@/src/common/util/nativeShareUrl';
 import { isWeb } from '@/src/common/util/platform';
-import { playLongPressHaptic } from '@/src/common/util/playLongPressHaptic';
 import { useActionMenuSheetStore } from './ActionMenu/ActionMenuSheet';
+import { LongPressable } from './primitives/LongPressable';
 
 /** Opens `url` in a new tab on web; on native, long press shows open/copy/share. */
 export function ExternalLinkPressable({
@@ -30,7 +30,7 @@ export function ExternalLinkPressable({
   }
 
   return (
-    <Pressable
+    <LongPressable
       {...pressableProps}
       accessibilityRole="link"
       {...pressHandlers}
@@ -40,7 +40,8 @@ export function ExternalLinkPressable({
 
 /**
  * Native press handlers of an external link, for links that can't be an
- * ExternalLinkPressable, such as ones inline in a Text.
+ * ExternalLinkPressable, such as ones inline in a Text. Without a
+ * LongPressable, the caller plays the long-press haptic itself.
  */
 export function useExternalLinkPress(url: string) {
   const openActionMenuSheet = useActionMenuSheetStore((s) => s.openFor);
@@ -52,7 +53,6 @@ export function useExternalLinkPress(url: string) {
       openUrl(url);
     },
     onLongPress: () => {
-      playLongPressHaptic();
       openActionMenuSheet([
         { label: 'Open link', icon: 'globe', onPress: () => openUrl(url) },
         {

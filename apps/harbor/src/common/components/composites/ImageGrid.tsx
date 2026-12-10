@@ -2,7 +2,6 @@ import type { v2 } from '@polycentric/react-native-sdk';
 import { memo, useMemo } from 'react';
 import {
   type ImageStyle,
-  Pressable,
   type StyleProp,
   View,
   type ViewStyle,
@@ -15,6 +14,7 @@ import {
 } from '@/src/common/components/ImageViewer/resolveImageSources';
 import { saveImage } from '@/src/common/components/ImageViewer/saveImage';
 import { shareImage } from '@/src/common/components/ImageViewer/shareImage';
+import { LongPressable } from '@/src/common/components/primitives/LongPressable';
 import { GifBadge } from '@/src/common/components/Video/GifBadge';
 import { LoopingVideo } from '@/src/common/components/Video/LoopingVideo';
 import {
@@ -25,9 +25,8 @@ import { MAX_ATTACHMENTS } from '@/src/common/lib/images/useImageAttachments';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { blobUrls } from '@/src/common/lib/polycentric-hooks/media';
 import { useTheme } from '@/src/common/theme/provider';
-import { Atoms } from '@/src/common/theme/tokens';
+import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
-import { playLongPressHaptic } from '@/src/common/util/playLongPressHaptic';
 
 type TileSource = ResolvedImageSource & { videoUris?: string[] };
 
@@ -94,7 +93,6 @@ export const ImageGrid = memo(function ImageGrid({
         );
         if (!source) return;
 
-        playLongPressHaptic();
         openActionMenuSheet([
           {
             label: 'Share image',
@@ -115,7 +113,7 @@ export const ImageGrid = memo(function ImageGrid({
   // or super-wide upload doesn't blow out the card.
   if (sources.length === 1) {
     return (
-      <Pressable
+      <LongPressable
         // unstable_pressDelay={300}
         onPress={(e) => {
           e.stopPropagation?.();
@@ -144,7 +142,7 @@ export const ImageGrid = memo(function ImageGrid({
             theme.atoms.box.raised.bg,
           ]}
         />
-      </Pressable>
+      </LongPressable>
     );
   }
 
@@ -153,10 +151,7 @@ export const ImageGrid = memo(function ImageGrid({
       style={[
         Atoms.w_full,
         Atoms.flex_row,
-        Atoms.rounded_md,
-        Atoms.overflow_hidden,
         Atoms.mt_sm,
-        theme.atoms.box.raised.bg,
         { aspectRatio: GRID_ASPECT, gap: GRID_GAP },
       ]}
     >
@@ -165,12 +160,14 @@ export const ImageGrid = memo(function ImageGrid({
           <GridTile
             source={sources[0]}
             index={0}
+            roundedCorners={{ topLeft: true, bottomLeft: true }}
             onOpen={onOpenImage}
             onLongPress={onLongPressImage}
           />
           <GridTile
             source={sources[1]}
             index={1}
+            roundedCorners={{ topRight: true, bottomRight: true }}
             onOpen={onOpenImage}
             onLongPress={onLongPressImage}
           />
@@ -180,6 +177,7 @@ export const ImageGrid = memo(function ImageGrid({
           <GridTile
             source={sources[0]}
             index={0}
+            roundedCorners={{ topLeft: true, bottomLeft: true }}
             onOpen={onOpenImage}
             onLongPress={onLongPressImage}
           />
@@ -187,12 +185,14 @@ export const ImageGrid = memo(function ImageGrid({
             <GridTile
               source={sources[1]}
               index={1}
+              roundedCorners={{ topRight: true }}
               onOpen={onOpenImage}
               onLongPress={onLongPressImage}
             />
             <GridTile
               source={sources[2]}
               index={2}
+              roundedCorners={{ bottomRight: true }}
               onOpen={onOpenImage}
               onLongPress={onLongPressImage}
             />
@@ -204,12 +204,14 @@ export const ImageGrid = memo(function ImageGrid({
             <GridTile
               source={sources[0]}
               index={0}
+              roundedCorners={{ topLeft: true }}
               onOpen={onOpenImage}
               onLongPress={onLongPressImage}
             />
             <GridTile
               source={sources[2]}
               index={2}
+              roundedCorners={{ bottomLeft: true }}
               onOpen={onOpenImage}
               onLongPress={onLongPressImage}
             />
@@ -218,12 +220,14 @@ export const ImageGrid = memo(function ImageGrid({
             <GridTile
               source={sources[1]}
               index={1}
+              roundedCorners={{ topRight: true }}
               onOpen={onOpenImage}
               onLongPress={onLongPressImage}
             />
             <GridTile
               source={sources[3]}
               index={3}
+              roundedCorners={{ bottomRight: true }}
               onOpen={onOpenImage}
               onLongPress={onLongPressImage}
             />
@@ -237,32 +241,53 @@ export const ImageGrid = memo(function ImageGrid({
 function GridTile({
   source,
   index,
+  roundedCorners,
   onOpen,
   onLongPress,
 }: {
   source: TileSource | null;
   index: number;
+  roundedCorners: {
+    topLeft?: boolean;
+    topRight?: boolean;
+    bottomLeft?: boolean;
+    bottomRight?: boolean;
+  };
   onOpen: (index: number) => void;
   onLongPress: ((index: number) => void) | undefined;
 }) {
   const { theme } = useTheme();
 
   return (
-    <Pressable
+    <LongPressable
       onPress={(e) => {
         // Stop the outer card press from also firing.
         e.stopPropagation?.();
         onOpen(index);
       }}
       onLongPress={onLongPress && (() => onLongPress(index))}
-      style={({ pressed }) => [Atoms.flex_1, pressed && Atoms.faded_subtle]}
+      style={({ pressed }) => [
+        Atoms.flex_1,
+        Atoms.overflow_hidden,
+        {
+          borderTopLeftRadius: roundedCorners.topLeft ? BorderRadius.md : 0,
+          borderTopRightRadius: roundedCorners.topRight ? BorderRadius.md : 0,
+          borderBottomLeftRadius: roundedCorners.bottomLeft
+            ? BorderRadius.md
+            : 0,
+          borderBottomRightRadius: roundedCorners.bottomRight
+            ? BorderRadius.md
+            : 0,
+        },
+        pressed && Atoms.faded_subtle,
+      ]}
     >
       <TileMedia
         source={source}
         contentFit="cover"
         style={[Atoms.w_full, Atoms.h_full, theme.atoms.box.raised.bg]}
       />
-    </Pressable>
+    </LongPressable>
   );
 }
 
