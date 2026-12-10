@@ -1,15 +1,11 @@
 use std::collections::HashMap;
 
-use polycentric_common::models::protos_v2::{
-    EventMetadata, ReactionTally as ProtoReactionTally,
-};
+use polycentric_common::models::protos_v2::{EventMetadata, ReactionTally};
 use sea_orm::DbErr;
 
 use crate::data::EventId;
 use crate::db::Connection;
-use crate::service::stats::repository::{
-    InteractionTally, Query, ReactionTally,
-};
+use crate::service::stats::repository::{InteractionTally, Query};
 
 #[derive(Default)]
 pub struct EventStats {
@@ -60,14 +56,7 @@ pub fn include_stats(
     }
 
     if let Some(tallies) = stats.reaction_tallies.get(&event_id) {
-        meta.get_or_insert_default().emoji_reactions = tallies
-            .iter()
-            .map(|tally| ProtoReactionTally {
-                emoji: tally.emoji.clone(),
-                positive: tally.positive,
-                count: truncate_count(tally.count),
-            })
-            .collect();
+        meta.get_or_insert_default().emoji_reactions = tallies.clone();
     }
 }
 

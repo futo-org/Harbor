@@ -63,6 +63,7 @@
 //! `events` table.
 
 pub mod application;
+pub mod attributed_to_reaction;
 pub mod attributed_to_reaction_summary;
 pub mod ban;
 pub mod blob_index;
