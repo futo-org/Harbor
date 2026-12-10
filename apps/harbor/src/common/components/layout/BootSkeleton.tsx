@@ -100,6 +100,7 @@ export const BOOT_SKELETON_STYLE = `
 .sk-ext{display:flex;flex-direction:column;height:100%}
 .sk-ext-topbar{display:flex;flex-shrink:0;align-items:center;gap:${Spacing.sm}px;height:${TOPBAR_HEIGHT}px;padding:0 ${Spacing.md}px;box-sizing:border-box;border-bottom:1px solid var(--sk-border)}
 .sk-ext-title{flex:1}
+.sk-ext-column{position:relative;flex:1;min-height:0;overflow:hidden;width:100%;max-width:${LAYOUT_SIZES.primaryColumnMaxWidth}px;margin:0 auto}
 .sk-ext-page{padding:0 ${Spacing.md}px ${Spacing.md}px}
 .sk-ext-card{display:flex;margin-top:${Spacing.md}px;border:1px solid var(--sk-outline);border-radius:${BorderRadius.md}px;overflow:hidden;animation:sk-pulse ${PULSE_MS}ms ease-in-out infinite alternate}
 .sk-ext-card-text{flex:1;display:flex;flex-direction:column;gap:${Spacing.sm}px;padding:${Spacing.md}px}
@@ -236,25 +237,27 @@ function ExtensionBones() {
           height={EXTENSION_TOPBAR_AVATAR_SIZE}
         />
       </div>
-      <div className="sk-ext-page">
-        <div className="sk-ext-card">
-          <div className="sk-ext-card-text">
-            <Bone width={96} />
-            <Bone width="80%" />
-            <Bone width="100%" />
-            <Bone width="60%" />
+      <div className="sk-ext-column">
+        <div className="sk-ext-page">
+          <div className="sk-ext-card">
+            <div className="sk-ext-card-text">
+              <Bone width={96} />
+              <Bone width="80%" />
+              <Bone width="100%" />
+              <Bone width="60%" />
+            </div>
+            <div className="sk-ext-card-image" />
           </div>
-          <div className="sk-ext-card-image" />
+          <div className="sk-ext-comment-count" />
         </div>
-        <div className="sk-ext-comment-count" />
-      </div>
-      {Array.from({ length: POST_SKELETON_LIST_COUNT }, (_, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder rows never reorder
-        <PostBones key={i} />
-      ))}
-      <div className="sk-ext-composer sk-signed-in">
-        <Bone width={AVATAR_SIZE} height={AVATAR_SIZE} />
-        <Bone width={140} />
+        {Array.from({ length: POST_SKELETON_LIST_COUNT }, (_, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder rows never reorder
+          <PostBones key={i} />
+        ))}
+        <div className="sk-ext-composer sk-signed-in">
+          <Bone width={AVATAR_SIZE} height={AVATAR_SIZE} />
+          <Bone width={140} />
+        </div>
       </div>
     </div>
   );
@@ -264,6 +267,7 @@ function ExtensionBones() {
 export function hideBootSkeleton() {
   const skeleton = document.getElementById(BOOT_SKELETON_ID);
   if (!skeleton) return;
+
   // Lets clicks reach the app during the fade.
   skeleton.style.pointerEvents = 'none';
   skeleton.style.opacity = '0';
