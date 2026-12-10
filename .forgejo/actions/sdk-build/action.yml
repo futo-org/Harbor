@@ -108,7 +108,7 @@ runs:
         retention-days: 7
     - if: inputs.rn-sdk == 'true'
       shell: bash
-      run: pnpm --filter @polycentric/react-native-sdk... build
+      run: pnpm --filter @polycentric/react-native-sdk build
     - if: inputs.rn-sdk == 'true'
       uses: forgejo/upload-artifact@v4
       with:

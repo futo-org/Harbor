@@ -12,7 +12,7 @@ runs:
     - shell: bash
       run: pnpm install --filter @polycentric/js-wasm
     - shell: bash
-      run: pnpm --filter @polycentric/js-wasm build... --profile wasm-release
+      run: pnpm --filter @polycentric/js-wasm build --profile wasm-release
     - shell: bash
       run: |
         wasm=packages/js/drivers/js-wasm/src/generated/wasm/polycentric_core.wasm
@@ -20,7 +20,7 @@ runs:
         wasm-opt -Oz -g "$wasm" -o "$wasm"
         echo "wasm-opt: $before -> $(stat -c%s "$wasm") bytes"
     - shell: bash
-      run: pnpm --filter @polycentric/react-native-sdk... generate
+      run: pnpm --filter @polycentric/react-native-sdk generate
     - uses: forgejo/upload-artifact@v4
       with:
         name: js-wasm-build

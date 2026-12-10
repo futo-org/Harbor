@@ -432,7 +432,7 @@ jobs:
       - name: Generate js-sdk protos
         run: pnpm -C packages/js/js-sdk generate
       - name: js-sdk
-        run: pnpm --filter @polycentric/js-sdk... test:ci
+        run: pnpm --filter @polycentric/js-sdk test:ci
 
   scraper:
     name: Test scraper

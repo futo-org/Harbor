@@ -61,7 +61,7 @@ RUN pnpm install --frozen-lockfile --config.allowUnusedPatches=true
 # Build the Rust->wasm core (its postbuild compiles the generated bindings to
 # .js so plain node can load them), then the JS SDKs, then typecheck and
 # tsc-compile the bot to dist/.
-RUN pnpm --filter @polycentric/js-wasm... build
+RUN pnpm --filter @polycentric/js-wasm build
 RUN pnpm -C packages/js/js-sdk generate
 RUN pnpm --filter @polycentric/js-sdk \
          --filter @polycentric/js-datastore-sqlite \
