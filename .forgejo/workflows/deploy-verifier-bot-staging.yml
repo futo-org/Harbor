@@ -16,6 +16,7 @@ on:
       - packages/js/drivers/js-filestore-*/**
       - packages/js/drivers/js-wasm/**
       - services/verifier-bot/**
+      - services/common/log/**
       - deploy/charts/harbor-verifier-bot/**
       - .forgejo/workflows/deploy-verifier-bot-staging.yml
       - .forgejo/actions/plan/**

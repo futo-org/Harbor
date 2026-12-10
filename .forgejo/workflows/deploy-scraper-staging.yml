@@ -11,6 +11,7 @@ on:
       - tools/**
       - patches/**
       - services/scraper/**
+      - services/common/log/**
       - deploy/charts/harbor-scraper/**
       - .forgejo/workflows/deploy-scraper-staging.yml
       - .forgejo/actions/setup-pnpm/**
