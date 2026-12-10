@@ -898,13 +898,15 @@ jobs:
   server-integration:
     name: Test server integration
     needs: [ changes, service-images ]
-    if: ${{ !cancelled() && needs.service-images.result != 'failure' && fromJSON(needs.changes.outputs.plan).flags.server_integration }}
+    if: >-
+      ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.server_integration &&
+      (fromJSON(needs.changes.outputs.plan).images.server == 'staging' || needs.service-images.result == 'success') }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 15
     container:
       image: ${{ needs.changes.outputs.registry }}/ci/rust-dind:${{ needs.changes.outputs.images_tag }}
     env:
-      HARBOR_SERVER_IMAGE: ${{ needs.changes.outputs.registry }}/server:${{ github.sha }}
+      HARBOR_SERVER_IMAGE: ${{ needs.changes.outputs.registry }}/server:${{ fromJSON(needs.changes.outputs.plan).images.server }}
       RUST_LOG: warn
       HARBOR_SERVER_FALLBACK_IMAGE: ${{ needs.changes.outputs.registry }}/server:staging
     steps:
@@ -929,13 +931,15 @@ jobs:
   moderation-integration:
     name: Test moderation integration
     needs: [ changes, service-images ]
-    if: ${{ !cancelled() && needs.service-images.result != 'failure' && fromJSON(needs.changes.outputs.plan).flags.moderation_integration }}
+    if: >-
+      ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.moderation_integration &&
+      (fromJSON(needs.changes.outputs.plan).images.server == 'staging' || needs.service-images.result == 'success') }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 15
     container:
       image: ${{ needs.changes.outputs.registry }}/ci/rust-dind:${{ needs.changes.outputs.images_tag }}
     env:
-      HARBOR_SERVER_IMAGE: ${{ needs.changes.outputs.registry }}/server:${{ github.sha }}
+      HARBOR_SERVER_IMAGE: ${{ needs.changes.outputs.registry }}/server:${{ fromJSON(needs.changes.outputs.plan).images.server }}
       RUST_LOG: warn
       HARBOR_SERVER_FALLBACK_IMAGE: ${{ needs.changes.outputs.registry }}/server:staging
     steps:
