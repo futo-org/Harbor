@@ -1,6 +1,7 @@
 import createBrowserless from 'browserless';
 import getHTML from 'html-get';
-import { hostOf, log } from './log.js';
+import { log } from '@polycentric/service-log';
+import { hostOf } from './server.js';
 import { browserContexts, throttleWait } from './metrics.js';
 import { fetchMode } from './mode.js';
 

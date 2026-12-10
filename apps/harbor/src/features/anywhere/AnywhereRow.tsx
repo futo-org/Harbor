@@ -1,9 +1,11 @@
-import { type Href, router } from 'expo-router';
+import type { Href } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
+import { ExternalLinkPressable } from '@/src/common/components/ExternalLinkPressable';
 import { Image } from '@/src/common/components/Image/Image';
 import { Text } from '@/src/common/components/primitives/Text';
 import { Routes } from '@/src/common/constants/routes';
+import { useCardLinkPress } from '@/src/common/lib/navigation/useCardLinkPress';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { proxiedImageUrls } from '@/src/common/lib/polycentric-hooks/media';
 import { useTheme } from '@/src/common/theme/provider';
@@ -18,7 +20,10 @@ import type { AnywhereFeedItem } from './hooks/useAttributedToFeed';
 
 const THUMBNAIL_SIZE = 80;
 
-/** A commented-on web page in a list; opens its comments. */
+/**
+ * A commented-on web page in a list; opens its comments, while the thumbnail
+ * opens the page itself.
+ */
 export function AnywhereRow({ link: known, postCount }: AnywhereFeedItem) {
   const { theme } = useTheme();
   const polycentric = usePolycentric();
@@ -33,14 +38,18 @@ export function AnywhereRow({ link: known, postCount }: AnywhereFeedItem) {
     [polycentric, link.image],
   );
 
+  const cardLinkProps = useCardLinkPress(
+    Routes.tabs.anywhere.url(link.url) as Href,
+    () => {
+      rememberCommentCount(link.url, postCount);
+      rememberAnywhereLink(link);
+    },
+  );
+
   return (
     <Pressable
       accessibilityRole="link"
-      onPress={() => {
-        rememberCommentCount(link.url, postCount);
-        rememberAnywhereLink(link);
-        router.navigate(Routes.tabs.anywhere.url(link.url) as Href);
-      }}
+      {...cardLinkProps}
       style={({ pressed }) => [
         Atoms.flex_row,
         Atoms.align_center,
@@ -60,8 +69,9 @@ export function AnywhereRow({ link: known, postCount }: AnywhereFeedItem) {
           {commentCountLabel(postCount)} · {urlHost(link.url) ?? link.url}
         </Text>
       </View>
-      <View
-        style={[
+      <ExternalLinkPressable
+        url={link.url}
+        style={({ pressed }) => [
           Atoms.rounded_md,
           Atoms.overflow_hidden,
           {
@@ -69,6 +79,7 @@ export function AnywhereRow({ link: known, postCount }: AnywhereFeedItem) {
             height: THUMBNAIL_SIZE,
             backgroundColor: theme.colors.box.raised.bg,
           },
+          pressed && Atoms.faded_subtle,
         ]}
       >
         {imageUris.length > 0 ? (
@@ -78,7 +89,7 @@ export function AnywhereRow({ link: known, postCount }: AnywhereFeedItem) {
             style={{ width: THUMBNAIL_SIZE, height: THUMBNAIL_SIZE }}
           />
         ) : null}
-      </View>
+      </ExternalLinkPressable>
     </Pressable>
   );
 }

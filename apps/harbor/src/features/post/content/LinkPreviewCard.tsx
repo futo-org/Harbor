@@ -1,6 +1,7 @@
 import type { v2 } from '@polycentric/react-native-sdk';
 import { memo, useMemo } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { ExternalLinkPressable } from '@/src/common/components/ExternalLinkPressable';
 import { Image } from '@/src/common/components/Image/Image';
 import { Text } from '@/src/common/components/primitives/Text';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
@@ -8,7 +9,6 @@ import { proxiedImageUrls } from '@/src/common/lib/polycentric-hooks/media';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 import { urlHost } from '@/src/common/util/anywhere-url';
-import { isWeb } from '@/src/common/util/platform';
 
 /** Open-Graph standard image ratio (1200×630). */
 const OG_ASPECT = 1.91;
@@ -16,9 +16,8 @@ const OG_ASPECT = 1.91;
 export const COMPACT_IMAGE_WIDTH = 96;
 
 /**
- * Open-Graph style preview card for a `Link` attached to a post. On web it's
- * an anchor opening the URL in a new tab; on native a press opens it. Either
- * way the press doesn't reach the surrounding post card.
+ * Open-Graph style preview card for a `Link` attached to a post, linking to
+ * its URL.
  *
  * Metadata fields are best-effort — proto3 leaves unset strings empty, so each
  * is rendered only when present.
@@ -86,19 +85,8 @@ export const LinkPreviewCard = memo(function LinkPreviewCard({
   );
 
   return (
-    <Pressable
-      // The Pressable keeps the click from the post card and lets the browser
-      // follow the link.
-      href={isWeb ? link.url : undefined}
-      hrefAttrs={isWeb ? { target: '_blank' } : undefined}
-      onPress={
-        isWeb
-          ? undefined
-          : (e) => {
-              e.stopPropagation?.();
-              void Linking.openURL(link.url).catch(() => {});
-            }
-      }
+    <ExternalLinkPressable
+      url={link.url}
       style={({ pressed }) => [
         Atoms.rounded_md,
         Atoms.mt_md,
@@ -120,6 +108,6 @@ export const LinkPreviewCard = memo(function LinkPreviewCard({
           {text}
         </>
       )}
-    </Pressable>
+    </ExternalLinkPressable>
   );
 });

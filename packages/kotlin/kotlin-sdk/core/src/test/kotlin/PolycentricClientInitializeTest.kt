@@ -78,6 +78,19 @@ class PolycentricClientInitializeTest {
             assertEquals(ClientState.READY, f.client.eventService.state.value)
             assertEquals(keyPair.publicKey, f.client.currentKeyPair!!.publicKey)
             assertEquals("identity-hex", f.client.activeIdentityKey)
+            assertEquals(f.client.currentLogin, f.core.registerMinterCalls.single())
+            assertNotNull(f.core.minters[requireNotNull(f.client.currentLogin)])
+
+            // Check to make sure that reloading the same credentials preserves the
+            // minter and its tokens
+            val login = requireNotNull(f.client.currentLogin)
+            val minter = f.core.minters.getValue(login)
+            f.client.setCurrentKeyPair(
+                StoredKeyPair(keyPair.keyType, keyPair.publicKey.copyOf(), keyPair.privateKey.copyOf()),
+            )
+            assertEquals(listOf(login), f.core.registerMinterCalls)
+            assertTrue(f.core.unregisterMinterCalls.isEmpty())
+            assertTrue(minter === f.core.minters.getValue(requireNotNull(f.client.currentLogin)))
         }
 
     @Test
@@ -94,6 +107,8 @@ class PolycentricClientInitializeTest {
             assertEquals(ClientState.READY, f.client.eventService.state.value)
             assertEquals(keyPair.publicKey, f.client.currentKeyPair!!.publicKey)
             assertNull(f.client.activeIdentityKey)
+            assertNull(f.client.currentLogin)
+            assertTrue(f.core.minters.isEmpty())
         }
 
     @Test
@@ -129,15 +144,19 @@ class PolycentricClientInitializeTest {
     @Test
     fun `later step failure leaves hydration COMPLETED and fails the client`() =
         runTest {
-            val core = FakeCore { setServersError = RuntimeException("server refresh exploded") }
+            val core = FakeCore { registerMinterError = RuntimeException("login restore exploded") }
             val f = makeClient { this.core = core }
+            val keyPair = storedKeyPair()
+            f.storageDriver.keysRepository.save(keyPair.publicKey, keyPair.keyType, keyPair.privateKey)
+            f.storageDriver.saveActiveIdentityKey(keyPair.publicKey, "identity-hex")
+            f.storageDriver.saveActiveSession("identity-hex")
 
             val thrown = runCatching { f.client.initialize() }.exceptionOrNull()
 
             assertEquals(ClientState.ERROR, f.client.eventService.state.value)
             // The distinction is deliberate: hydration itself finished.
             assertEquals(HydrationStatus.COMPLETED, f.client.eventService.hydrationStatus.value)
-            assertTrue("expected the refresh error, got $thrown", thrown?.message == "server refresh exploded")
+            assertTrue("expected the restore error, got $thrown", thrown?.message == "login restore exploded")
         }
 
     @Test
@@ -169,7 +188,10 @@ class PolycentricClientInitializeTest {
 
             // Every stored event was replayed (1 call with all events).
             assertEquals(1, f.core.copyEventsCalls.size)
-            assertEquals(events.map { SignedEvent.ADAPTER.encode(it) }.map { it.toList() }, f.core.copyEventsCalls[0].map { it.toList() })
+            assertEquals(
+                events.map { SignedEvent.ADAPTER.encode(it) }.map { it.toList() },
+                f.core.copyEventsCalls[0].map { it.toList() },
+            )
             // Every stored content was replayed with its digest bytes.
             assertEquals(1, f.core.copyContentsCalls.size)
             assertEquals(

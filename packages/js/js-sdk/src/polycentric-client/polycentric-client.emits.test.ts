@@ -58,6 +58,7 @@ const keyPair: KeyPair = {
 function makeCore() {
   return {
     registerMinter: vi.fn(),
+    setApplicationId: vi.fn(),
     unregisterMinter: vi.fn(),
     resolveIdentity: vi.fn(() => undefined),
     copyEvents: vi.fn(),

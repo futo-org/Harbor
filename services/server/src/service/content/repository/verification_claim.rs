@@ -18,10 +18,12 @@ pub(super) fn add_query(
     claim: VerificationClaim,
     content_id: (DynIden, DynIden),
 ) -> Result<InsertStatement, Status> {
+    #[allow(deprecated)] // Continue storing deprecated images field
     let VerificationClaim {
         schema,
         fields,
         images,
+        media,
     } = claim;
     let schema = schema.ok_or_else(|| {
         Status::invalid_argument("verification claim missing schema")
@@ -82,16 +84,11 @@ pub(super) fn add_query(
             Status::internal("internal server error")
         })?;
 
-    let result =  Mutation::store_image_sets(images, content_id)
+    Mutation::store_media(with, images, media, content_id)
         .map_err(|error| {
-            tracing::error!(%error, "failed to create query to store verification claim images");
+            tracing::error!(%error, "failed to create query to store verification claim media");
             Status::internal("internal server error")
         })?;
-    if let Some(query) = result {
-        let mut cte = CommonTableExpression::new();
-        cte.table_name("verification_claim_images").query(query);
-        with.cte(cte);
-    }
 
     Ok(query)
 }

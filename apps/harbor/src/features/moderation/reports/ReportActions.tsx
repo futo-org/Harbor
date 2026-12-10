@@ -5,25 +5,28 @@ import { Button } from '@/src/common/components/primitives/Button';
 import { confirm } from '@/src/common/lib/dialogs/alert';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
-import type { ServerReport } from '../hooks/useReports';
+import type { ReportEntry } from '../lib/combine-reports';
 import { serverHost } from '../serverHost';
+import { LabelSheet } from './LabelSheet';
 
 export function ReportActions({
-  report: entry,
+  report,
   deletePost,
   banAuthor,
+  label,
   setStatus,
 }: {
-  report: ServerReport;
-  deletePost: (report: ServerReport) => Promise<void>;
-  banAuthor: (report: ServerReport) => Promise<void>;
-  setStatus: (report: ServerReport, status: v2.ReportStatus) => Promise<void>;
+  report: ReportEntry;
+  deletePost: (report: ReportEntry) => Promise<void>;
+  banAuthor: (report: ReportEntry) => Promise<void>;
+  label: (report: ReportEntry, category: v2.ReportCategory) => Promise<void>;
+  setStatus: (report: ReportEntry, status: v2.ReportStatus) => Promise<void>;
 }) {
   const { theme } = useTheme();
-  const { server, report } = entry;
   const [pending, setPending] = useState<boolean>(false);
-  const host = serverHost(server);
-  const isPost = report.target?.collection !== COLLECTION.IDENTITY;
+  const [labelOpen, setLabelOpen] = useState<boolean>(false);
+  const hosts = report.servers.map(serverHost).join(', ');
+  const isPost = report.target.collection !== COLLECTION.IDENTITY;
 
   const run = async (label: string, action: () => Promise<void>) => {
     setPending(true);
@@ -48,85 +51,100 @@ export function ReportActions({
   };
 
   return (
-    <View
-      style={[
-        Atoms.flex_row,
-        Atoms.flex_wrap,
-        Atoms.items_center,
-        Atoms.gap_sm,
-        Atoms.px_md,
-        Atoms.pb_md,
-      ]}
-    >
-      {pending ? (
-        <ActivityIndicator size="small" color={theme.colors.accent} />
-      ) : report.status === v2.ReportStatus.OPEN ? (
-        <>
-          {isPost ? (
+    <>
+      <LabelSheet
+        open={labelOpen}
+        onClose={() => setLabelOpen(false)}
+        onSelect={(category) =>
+          void run('label', () => label(report, category))
+        }
+      />
+      <View
+        style={[
+          Atoms.flex_row,
+          Atoms.flex_wrap,
+          Atoms.items_center,
+          Atoms.gap_sm,
+          Atoms.px_md,
+          Atoms.pb_md,
+        ]}
+      >
+        {pending ? (
+          <ActivityIndicator size="small" color={theme.colors.accent} />
+        ) : report.status === v2.ReportStatus.OPEN ? (
+          <>
+            {isPost ? (
+              <Button
+                size="sm"
+                variant="destructive"
+                title="Delete post"
+                onPress={() =>
+                  void confirmed(
+                    'Delete Post',
+                    `Delete this post from ${hosts}?`,
+                    'Delete',
+                    () => deletePost(report),
+                  )
+                }
+              />
+            ) : null}
             <Button
               size="sm"
               variant="destructive"
-              title="Delete post"
-              disabled={!report.target}
+              title="Ban user"
               onPress={() =>
                 void confirmed(
-                  'Delete Post',
-                  `Delete this post from ${host}?`,
-                  'Delete',
-                  () => deletePost(entry),
+                  'Ban User',
+                  `Ban this user on ${hosts}? Their posts there are removed.`,
+                  'Ban',
+                  () => banAuthor(report),
                 )
               }
             />
-          ) : null}
-          <Button
-            size="sm"
-            variant="destructive"
-            title="Ban user"
-            disabled={!report.target}
-            onPress={() =>
-              void confirmed(
-                'Ban User',
-                `Ban this user on ${host}? Their posts there are removed.`,
-                'Ban',
-                () => banAuthor(entry),
-              )
-            }
-          />
-          <View style={Atoms.flex_1} />
-          <Button
-            size="sm"
-            variant="tertiary"
-            title="Dismiss"
-            onPress={() =>
-              void run('dismiss', () =>
-                setStatus(entry, v2.ReportStatus.DISMISSED),
-              )
-            }
-          />
-          <Button
-            size="sm"
-            variant="tertiary"
-            title="Mark as resolved"
-            onPress={() =>
-              void run('resolve', () =>
-                setStatus(entry, v2.ReportStatus.RESOLVED),
-              )
-            }
-          />
-        </>
-      ) : (
-        <>
-          <View style={Atoms.flex_1} />
-          <Button
-            size="sm"
-            variant="tertiary"
-            title="Reopen"
-            onPress={() =>
-              void run('reopen', () => setStatus(entry, v2.ReportStatus.OPEN))
-            }
-          />
-        </>
-      )}
-    </View>
+            <Button
+              size="sm"
+              variant="secondary"
+              title="Label"
+              onPress={() => setLabelOpen(true)}
+            />
+            <View style={Atoms.flex_1} />
+            <Button
+              size="sm"
+              variant="tertiary"
+              title="Dismiss"
+              onPress={() =>
+                void run('dismiss', () =>
+                  setStatus(report, v2.ReportStatus.DISMISSED),
+                )
+              }
+            />
+            <Button
+              size="sm"
+              variant="tertiary"
+              title="Mark as resolved"
+              onPress={() =>
+                void run('resolve', () =>
+                  setStatus(report, v2.ReportStatus.RESOLVED),
+                )
+              }
+            />
+          </>
+        ) : (
+          <>
+            <View style={Atoms.flex_1} />
+            <Button
+              size="sm"
+              variant="tertiary"
+              title="Reopen"
+              onPress={() =>
+                void run('reopen', () =>
+                  setStatus(report, v2.ReportStatus.OPEN),
+                )
+              }
+            />
+          </>
+        )}
+      </View>
+    </>
   );
 }

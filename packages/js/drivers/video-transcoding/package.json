@@ -14,13 +14,20 @@
     "ios",
     "expo-module.config.json",
     "!android/build",
+    "!android/src/test",
+    "!android/src/androidTest",
     "!ios/build",
+    "!ios/.build",
+    "!ios/Tests",
+    "!ios/Package.swift",
     "!**/tests",
     "!**/*.test.ts"
   ],
   "scripts": {
     "typecheck": "tsc",
     "lint": "biome lint .",
+    "test": "vitest",
+    "test:ci": "vitest run",
     "test:conformance": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/tests/conformance.ts"
   },
   "keywords": [
@@ -44,10 +51,16 @@
   "license": "MIT",
   "devDependencies": {
     "@types/node": "catalog:",
+    "@vitest/browser-playwright": "5.1.2",
     "expo": "^58.0.21",
-    "typescript": "catalog:"
+    "playwright": "~1.65.1",
+    "typescript": "catalog:",
+    "vitest": "5.1.2"
   },
   "peerDependencies": {
     "expo": ">=58.0.0"
+  },
+  "dependencies": {
+    "mediabunny": "^1.66.0"
   }
 }

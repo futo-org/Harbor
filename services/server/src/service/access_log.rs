@@ -5,6 +5,7 @@
 //! request. `identity` comes from the auth middleware (response
 //! extensions), so authenticated traffic can be attributed to users.
 
+use std::net::IpAddr;
 use std::sync::{Arc, LazyLock, OnceLock};
 use std::time::Instant;
 
@@ -55,6 +56,22 @@ fn is_server_error(grpc_status: &str) -> bool {
     matches!(grpc_status, "2" | "4" | "12" | "13" | "14" | "15")
 }
 
+pub const APPLICATION_ID_HEADER: &str = "x-harbor-application-id";
+
+/// The address in `header`, else the last hop of `x-forwarded-for`: earlier
+/// hops are client supplied.
+fn client_ip(headers: &HeaderMap, header: Option<&str>) -> Option<String> {
+    let ip = |value: &str| value.trim().parse::<IpAddr>().ok();
+    let trusted = header
+        .and_then(|name| headers.get(name))
+        .and_then(|v| ip(v.to_str().ok()?));
+    let forwarded = || {
+        let last = headers.get_all("x-forwarded-for").iter().next_back()?;
+        ip(last.to_str().ok()?.rsplit(',').next()?)
+    };
+    trusted.or_else(forwarded).map(|ip| ip.to_string())
+}
+
 pub async fn access_log_middleware(
     headers: HeaderMap,
     request: Request,
@@ -76,9 +93,11 @@ pub async fn access_log_middleware(
             .map(str::to_owned)
     };
     let user_agent = header("user-agent");
-    // First hop in x-forwarded-for is the client, set by the gateway.
-    let client_ip = header("x-forwarded-for")
-        .map(|v| v.split(',').next().unwrap_or_default().trim().to_owned());
+    let client_ip =
+        client_ip(&headers, crate::config::get().client_ip_header.as_deref());
+    // Client supplied.
+    let application_id =
+        header(APPLICATION_ID_HEADER).filter(|id| id.len() <= 100);
     let route = route_of(&path);
 
     let rpc = rpc_of(&path);
@@ -101,6 +120,7 @@ pub async fn access_log_middleware(
         http.response.status_code = Empty,
         client.address = client_ip,
         user_agent.original = user_agent,
+        harbor.application_id = application_id,
         harbor.identity = Empty,
         harbor.public_key = Empty,
         trace_id = Empty,
@@ -183,6 +203,7 @@ pub async fn access_log_middleware(
         method_latency_ms = method_elapsed.as_millis() as u64,
         identity,
         public_key,
+        application_id,
         client_ip,
         user_agent,
         trace_id,
@@ -308,6 +329,35 @@ mod tests {
         assert!(
             body.end_time.duration_since(body.start_time).unwrap() >= delay
         );
+    }
+
+    #[test]
+    fn client_ip_ignores_hops_the_client_can_forge() {
+        let headers = |pairs: &[(&'static str, &'static str)]| {
+            let mut headers = HeaderMap::new();
+            for (name, value) in pairs {
+                headers.append(*name, value.parse().unwrap());
+            }
+            headers
+        };
+        // Hops: client sent, Cloudflare, Envoy.
+        let forwarded = ("x-forwarded-for", "6.6.6.6, 1.2.3.4,10.0.0.7");
+        let cloudflare = headers(&[forwarded, ("cf-connecting-ip", "1.2.3.4")]);
+        assert_eq!(
+            client_ip(&cloudflare, Some("cf-connecting-ip")).as_deref(),
+            Some("1.2.3.4")
+        );
+        assert_eq!(client_ip(&cloudflare, None).as_deref(), Some("10.0.0.7"));
+        assert_eq!(
+            client_ip(&headers(&[forwarded]), Some("cf-connecting-ip"))
+                .as_deref(),
+            Some("10.0.0.7")
+        );
+        let split = headers(&[forwarded, ("x-forwarded-for", "2001:db8::1")]);
+        assert_eq!(client_ip(&split, None).as_deref(), Some("2001:db8::1"));
+        assert_eq!(client_ip(&headers(&[]), None), None);
+        let junk = headers(&[("x-forwarded-for", "unknown")]);
+        assert_eq!(client_ip(&junk, None), None);
     }
 
     #[test]

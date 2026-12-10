@@ -163,9 +163,7 @@ async fn banning_removes_posts_with_images() {
     let mut banned_client = TestClient::new().await;
     let post = Post {
         text: "Hello, World!".to_owned(),
-        images: vec![ImageSet {
-            images: vec![banned_post_image],
-        }],
+        media: vec![media_image_set(vec![banned_post_image])],
         ..Default::default()
     };
     banned_client.post(post, current_timestamp());
@@ -186,9 +184,7 @@ async fn banning_removes_verification_claims_with_images() {
 
     let mut banned_client = TestClient::new().await;
     let mut claim = github_verification_claim("test");
-    claim.images = vec![ImageSet {
-        images: vec![banned_verification_image],
-    }];
+    claim.media = vec![media_image_set(vec![banned_verification_image])];
     banned_client.verification_claim(claim, current_timestamp());
     banned_client.submit_events().await;
     test_blob_upload(
@@ -374,7 +370,11 @@ async fn banning_by_non_moderator_fails() {
         post_key.clone(),
         &[ExpectEvent {
             key: post_key,
-            kind: ExpectEventKind::Post { text },
+            kind: ExpectEventKind::Post {
+                text: text.into(),
+                quote: None,
+                reply: None,
+            },
         }],
         vec![
             ExpectHint::moderator_identity(),
@@ -416,7 +416,11 @@ async fn banning_without_auth_fails() {
         post_key.clone(),
         &[ExpectEvent {
             key: post_key,
-            kind: ExpectEventKind::Post { text },
+            kind: ExpectEventKind::Post {
+                text: text.into(),
+                quote: None,
+                reply: None,
+            },
         }],
         vec![
             ExpectHint::moderator_identity(),
@@ -426,7 +430,7 @@ async fn banning_without_auth_fails() {
     .await;
 }
 
-async fn set_ban_status(identity: &str, banned: bool) {
+pub(crate) async fn set_ban_status(identity: &str, banned: bool) {
     let (mut moderator, guard) = TestClient::trusted_moderator().await;
     moderator.submit_events().await;
     drop(guard);
@@ -466,7 +470,7 @@ async fn set_ban_status(identity: &str, banned: bool) {
     }
 }
 
-async fn prune_blob(mut blobs: Vec<Blob>) {
+pub(crate) async fn prune_blob(mut blobs: Vec<Blob>) {
     for _ in 0..=5 {
         if remove_deleted_blobs(&mut blobs).await {
             // Another prune call already removed the blob(s).

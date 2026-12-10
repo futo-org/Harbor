@@ -1,19 +1,30 @@
 appId: ${MAESTRO_APP_ID}
 ---
 - runFlow: ../launch.yaml
-- tapOn: 'Create new identity'
-- tapOn: 'Enter display name'
-- inputText: 'Maestro'
+- tapOn: "Create new identity"
+- tapOn: "Enter display name"
+- inputText: "Maestro"
 # Not hideKeyboard: on Android that is a blind Back press, which pops this
 # screen whenever Gboard has no soft keyboard up (its physical-keyboard or
 # stylus toolbar modes). Enter blurs the field and dismisses the keyboard.
 - pressKey: Enter
-- tapOn: 'Continue'
+# iOS builds always show the store terms, which rename the button. A plain
+# 'Continue' there falls back to a contains-match on the terms text instead.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Agree and continue"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: "Continue"
 # Registering for push prompts once per install.
 - tapOn:
-    text: 'Allow'
+    text: "Allow"
     optional: true
 # Creating the identity publishes to the server, so give it room.
 - extendedWaitUntil:
-    visible: 'Explore'
+    visible: "Explore"
     timeout: 120000

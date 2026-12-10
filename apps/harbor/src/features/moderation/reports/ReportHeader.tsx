@@ -6,7 +6,7 @@ import { TimeAgo } from '@/src/common/components/TimeAgo';
 import { Atoms } from '@/src/common/theme/tokens';
 import { Username } from '@/src/features/profile/Username';
 import { REPORT_OPTIONS } from '../hooks/useReportOptions';
-import type { ServerReport } from '../hooks/useReports';
+import type { ReportEntry } from '../lib/combine-reports';
 import { serverHost } from '../serverHost';
 import { ReporterChip } from './ReporterChip';
 
@@ -17,26 +17,31 @@ function categoryName(category: v2.ReportCategory): string {
   );
 }
 
-export function ReportHeader({
-  report: { server, report },
-}: {
-  report: ServerReport;
-}) {
+export function ReportHeader({ report }: { report: ReportEntry }) {
   const more = report.reportCount - report.reporters.length;
 
   return (
     <View style={[Atoms.px_md, Atoms.pt_md, Atoms.gap_xs]}>
-      <View style={[Atoms.flex_row, Atoms.items_center, Atoms.gap_sm]}>
-        <Text fontWeight="bold">{categoryName(report.category)}</Text>
-        <Text variant="small" color="muted">
-          {report.reportCount === 1
-            ? '1 report'
-            : `${report.reportCount} reports`}
-          {' · '}
-          <TimeAgo since={report.latestReportedAt} />
-        </Text>
-      </View>
-      {report.additionalInfo ? <Text>{report.additionalInfo}</Text> : null}
+      <Text variant="small" color="muted">
+        {report.reportCount === 1
+          ? '1 report'
+          : `${report.reportCount} reports`}
+        {' · '}
+        <TimeAgo since={report.latestReportedAt} />
+      </Text>
+      {report.reasons.map((reason) => (
+        <View key={`${reason.category}|${reason.additionalInfo}`}>
+          <View style={[Atoms.flex_row, Atoms.items_center, Atoms.gap_sm]}>
+            <Text fontWeight="bold">{categoryName(reason.category)}</Text>
+            {reason.reportCount > 1 ? (
+              <Text variant="small" color="muted">
+                ×{reason.reportCount}
+              </Text>
+            ) : null}
+          </View>
+          {reason.additionalInfo ? <Text>{reason.additionalInfo}</Text> : null}
+        </View>
+      ))}
       <View style={[Atoms.flex_row, Atoms.items_center, Atoms.gap_xs]}>
         <Icon name="shieldAccount" size={14} color="muted" />
         <Text variant="small" color="muted">
@@ -50,7 +55,7 @@ export function ReportHeader({
           numberOfLines={1}
           style={Atoms.flex_shrink_1}
         >
-          {serverHost(server)}
+          {report.servers.map(serverHost).join(', ')}
         </Text>
       </View>
       <View

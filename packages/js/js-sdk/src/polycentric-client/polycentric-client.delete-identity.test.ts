@@ -68,6 +68,7 @@ async function makeClient(opts?: { pendingSignup?: boolean }) {
   const client = new PolycentricClient({
     core: {
       registerMinter: vi.fn(),
+      setApplicationId: vi.fn(),
       unregisterMinter: vi.fn(),
       resolveIdentity: vi.fn(() => undefined),
       copyEvents: vi.fn(),

@@ -926,12 +926,7 @@ async fn validation_invalid_event_collection() {
 
     let post = Post {
         text: "Hello!".to_owned(),
-        reply: None,
-        images: Vec::new(),
-        quote: None,
-        links: Vec::new(),
-        labels: Vec::new(),
-        attributed_to: Vec::new(),
+        ..Default::default()
     };
     let content = Content {
         content_body: Some(ContentBody::Post(post)),
@@ -1196,7 +1191,9 @@ async fn validation_event_key_sequence_duplicate() {
         &[ExpectEvent {
             key: post_key,
             kind: ExpectEventKind::Post {
-                text: ORIGINAL_TEXT,
+                text: ORIGINAL_TEXT.into(),
+                quote: None,
+                reply: None,
             },
         }],
     );
@@ -1944,12 +1941,7 @@ async fn validation_content_content_body_post_event_key_collection_invalid() {
     let content = Content {
         content_body: Some(ContentBody::Post(Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: Vec::new(),
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -1981,12 +1973,7 @@ async fn validation_content_content_body_post_text_too_long() {
     client.post(
         Post {
             text: "a".repeat(8001),
-            reply: None,
-            images: Vec::new(),
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2020,11 +2007,7 @@ async fn validation_content_content_body_post_reply_root_invalid() {
                 }),
                 parent: Some(post_key),
             }),
-            images: Vec::new(),
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2054,11 +2037,7 @@ async fn validation_content_content_body_post_reply_root_missing() {
                 root: None,
                 parent: Some(post_key),
             }),
-            images: Vec::new(),
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2092,11 +2071,7 @@ async fn validation_content_content_body_post_reply_parent_invalid() {
                     key
                 }),
             }),
-            images: Vec::new(),
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2126,11 +2101,7 @@ async fn validation_content_content_body_post_reply_parent_missing() {
                 root: Some(post_key),
                 parent: None,
             }),
-            images: Vec::new(),
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2165,11 +2136,7 @@ async fn validation_content_content_body_post_reply_invalid() {
             root: Some(post.clone()),
             parent: Some(post),
         }),
-        images: Vec::new(),
-        quote: None,
-        links: Vec::new(),
-        labels: Vec::new(),
-        attributed_to: Vec::new(),
+        ..Default::default()
     };
     client.post(post, current_timestamp());
     let post_with_reply = client.get_last_event_key();
@@ -2195,22 +2162,29 @@ async fn validation_content_content_body_post_reply_invalid() {
     .await;
 }
 
+fn valid_image_set() -> Media {
+    media_image_set(vec![Image {
+        blob: Some(Blob {
+            digest: Some(ContentDigest {
+                r#type: ContentDigestType::Sha256 as i32,
+                value: sha256(&[]),
+            }),
+            mime_type: "image/png".to_owned(),
+            size: 1,
+        }),
+        width: 1,
+        height: 1,
+    }])
+}
+
 #[tokio::test]
 async fn validation_content_content_body_post_imageset_too_many() {
     let mut client = TestClient::new().await;
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: {
-                let mut i = Vec::new();
-                i.resize(5, ImageSet { images: Vec::new() });
-                i
-            },
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            media: vec![valid_image_set(); 5],
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2222,7 +2196,7 @@ async fn validation_content_content_body_post_imageset_too_many() {
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body post image set is too long (5), maximum is 4",
+                "content body post media is too long (5), maximum is 4",
             ),
         }],
     );
@@ -2234,32 +2208,26 @@ async fn validation_content_content_body_post_imageset_images_too_many() {
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: vec![ImageSet {
-                images: {
-                    let mut i = Vec::new();
-                    i.resize(
-                        11,
-                        Image {
-                            blob: Some(Blob {
-                                digest: Some(ContentDigest {
-                                    r#type: ContentDigestType::Sha256 as i32,
-                                    value: sha256(&[]),
-                                }),
-                                mime_type: "image/png".to_owned(),
-                                size: 1,
+            media: vec![media_image_set({
+                let mut i = Vec::new();
+                i.resize(
+                    11,
+                    Image {
+                        blob: Some(Blob {
+                            digest: Some(ContentDigest {
+                                r#type: ContentDigestType::Sha256 as i32,
+                                value: sha256(&[]),
                             }),
-                            width: 1,
-                            height: 1,
-                        },
-                    );
-                    i
-                },
-            }],
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+                            mime_type: "image/png".to_owned(),
+                            size: 1,
+                        }),
+                        width: 1,
+                        height: 1,
+                    },
+                );
+                i
+            })],
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2271,7 +2239,7 @@ async fn validation_content_content_body_post_imageset_images_too_many() {
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body post image set 0-th images is too long (11), maximum is 10",
+                "content body post media 0-th images is too long (11), maximum is 10",
             ),
         }],
     );
@@ -2284,25 +2252,19 @@ async fn validation_content_content_body_post_imageset_images_blob_digest_invali
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: vec![ImageSet {
-                images: vec![Image {
-                    blob: Some(Blob {
-                        digest: Some(ContentDigest {
-                            r#type: ContentDigestType::Unspecified as i32,
-                            value: sha256(&[]),
-                        }),
-                        mime_type: "image/png".to_owned(),
-                        size: 1,
+            media: vec![media_image_set(vec![Image {
+                blob: Some(Blob {
+                    digest: Some(ContentDigest {
+                        r#type: ContentDigestType::Unspecified as i32,
+                        value: sha256(&[]),
                     }),
-                    width: 1,
-                    height: 1,
-                }],
-            }],
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+                    mime_type: "image/png".to_owned(),
+                    size: 1,
+                }),
+                width: 1,
+                height: 1,
+            }])],
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2314,7 +2276,7 @@ async fn validation_content_content_body_post_imageset_images_blob_digest_invali
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body post image set 0-th images 0-th blob digest type is invalid",
+                "content body post media 0-th images 0-th blob digest type is invalid",
             ),
         }],
     );
@@ -2327,22 +2289,16 @@ async fn validation_content_content_body_post_imageset_images_blob_digest_missin
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: vec![ImageSet {
-                images: vec![Image {
-                    blob: Some(Blob {
-                        digest: None,
-                        mime_type: "image/png".to_owned(),
-                        size: 1,
-                    }),
-                    width: 1,
-                    height: 1,
-                }],
-            }],
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            media: vec![media_image_set(vec![Image {
+                blob: Some(Blob {
+                    digest: None,
+                    mime_type: "image/png".to_owned(),
+                    size: 1,
+                }),
+                width: 1,
+                height: 1,
+            }])],
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2354,7 +2310,7 @@ async fn validation_content_content_body_post_imageset_images_blob_digest_missin
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body post image set 0-th images 0-th blob digest is missing",
+                "content body post media 0-th images 0-th blob digest is missing",
             ),
         }],
     );
@@ -2367,25 +2323,19 @@ async fn validation_content_content_body_post_imageset_images_blob_mime_type_too
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: vec![ImageSet {
-                images: vec![Image {
-                    blob: Some(Blob {
-                        digest: Some(ContentDigest {
-                            r#type: ContentDigestType::Sha256 as i32,
-                            value: sha256(&[]),
-                        }),
-                        mime_type: "a".repeat(51),
-                        size: 1,
+            media: vec![media_image_set(vec![Image {
+                blob: Some(Blob {
+                    digest: Some(ContentDigest {
+                        r#type: ContentDigestType::Sha256 as i32,
+                        value: sha256(&[]),
                     }),
-                    width: 1,
-                    height: 1,
-                }],
-            }],
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+                    mime_type: "a".repeat(51),
+                    size: 1,
+                }),
+                width: 1,
+                height: 1,
+            }])],
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2397,7 +2347,7 @@ async fn validation_content_content_body_post_imageset_images_blob_mime_type_too
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body post image set 0-th images 0-th blob mime type is too long (51), maximum is 50",
+                "content body post media 0-th images 0-th blob mime type is too long (51), maximum is 50",
             ),
         }],
     );
@@ -2410,25 +2360,19 @@ async fn validation_content_content_body_post_imageset_images_blob_size_too_larg
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: vec![ImageSet {
-                images: vec![Image {
-                    blob: Some(Blob {
-                        digest: Some(ContentDigest {
-                            r#type: ContentDigestType::Sha256 as i32,
-                            value: sha256(&[]),
-                        }),
-                        mime_type: "image/png".to_owned(),
-                        size: (100 * 1024 * 1024) + 1,
+            media: vec![media_image_set(vec![Image {
+                blob: Some(Blob {
+                    digest: Some(ContentDigest {
+                        r#type: ContentDigestType::Sha256 as i32,
+                        value: sha256(&[]),
                     }),
-                    width: 1,
-                    height: 1,
-                }],
-            }],
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+                    mime_type: "image/png".to_owned(),
+                    size: (100 * 1024 * 1024) + 1,
+                }),
+                width: 1,
+                height: 1,
+            }])],
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2440,7 +2384,7 @@ async fn validation_content_content_body_post_imageset_images_blob_size_too_larg
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body post image set 0-th images 0-th blob size is too large (104857601), maximum is 104857600",
+                "content body post media 0-th images 0-th blob size is too large (104857601), maximum is 104857600",
             ),
         }],
     );
@@ -2452,18 +2396,12 @@ async fn validation_content_content_body_post_imageset_images_blob_missing() {
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: vec![ImageSet {
-                images: vec![Image {
-                    blob: None,
-                    width: 1,
-                    height: 1,
-                }],
-            }],
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            media: vec![media_image_set(vec![Image {
+                blob: None,
+                width: 1,
+                height: 1,
+            }])],
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2475,7 +2413,7 @@ async fn validation_content_content_body_post_imageset_images_blob_missing() {
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body post image set 0-th images 0-th blob is missing",
+                "content body post media 0-th images 0-th blob is missing",
             ),
         }],
     );
@@ -2522,9 +2460,6 @@ async fn validation_content_content_body_post_links_too_many() {
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: Vec::new(),
-            quote: None,
             links: {
                 let mut l = Vec::new();
                 l.resize(
@@ -2538,8 +2473,7 @@ async fn validation_content_content_body_post_links_too_many() {
                 );
                 l
             },
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2563,17 +2497,13 @@ async fn validation_content_content_body_post_links_title_too_long() {
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: Vec::new(),
-            quote: None,
             links: vec![Link {
                 title: "t".repeat(1001),
                 description: None,
                 image: None,
                 url: "https://harbor.social".to_owned(),
             }],
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2597,17 +2527,13 @@ async fn validation_content_content_body_post_links_description_too_long() {
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: Vec::new(),
-            quote: None,
             links: vec![Link {
                 title: "Harbor".to_owned(),
                 description: Some("a".repeat(2001)),
                 image: None,
                 url: "https://harbor.social".to_owned(),
             }],
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2631,17 +2557,13 @@ async fn validation_content_content_body_post_links_image_too_long() {
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: Vec::new(),
-            quote: None,
             links: vec![Link {
                 title: "Harbor".to_owned(),
                 description: None,
                 image: Some("a".repeat(201)),
                 url: "https://harbor.social".to_owned(),
             }],
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2665,17 +2587,13 @@ async fn validation_content_content_body_post_links_url_empty() {
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: Vec::new(),
-            quote: None,
             links: vec![Link {
                 title: "Harbor".to_owned(),
                 description: None,
                 image: None,
                 url: "".to_owned(),
             }],
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2699,17 +2617,13 @@ async fn validation_content_content_body_post_links_url_too_long() {
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: Vec::new(),
-            quote: None,
             links: vec![Link {
                 title: "Harbor".to_owned(),
                 description: None,
                 image: None,
                 url: "a".repeat(1001),
             }],
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2733,16 +2647,12 @@ async fn validation_content_content_body_post_labels_too_many() {
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: Vec::new(),
-            quote: None,
-            links: Vec::new(),
             labels: {
                 let mut l = Vec::new();
                 l.resize(11, "label".to_owned());
                 l
             },
-            attributed_to: Vec::new(),
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2766,12 +2676,8 @@ async fn validation_content_content_body_post_labels_value_too_long() {
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: Vec::new(),
-            quote: None,
-            links: Vec::new(),
             labels: vec!["a".repeat(201)],
-            attributed_to: Vec::new(),
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2795,11 +2701,6 @@ async fn validation_content_content_body_post_attribute_to_too_long() {
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: Vec::new(),
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
             attributed_to: {
                 let mut a = Vec::new();
                 a.resize(
@@ -2815,6 +2716,7 @@ async fn validation_content_content_body_post_attribute_to_too_long() {
                 );
                 a
             },
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2839,11 +2741,6 @@ async fn validation_content_content_body_post_attribute_to_to_link_title_too_lon
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: Vec::new(),
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
             attributed_to: vec![AttributedTo {
                 to: Some(To::Link(Link {
                     title: "a".repeat(1001),
@@ -2852,6 +2749,7 @@ async fn validation_content_content_body_post_attribute_to_to_link_title_too_lon
                     url: "https://harbor.social".to_owned(),
                 })),
             }],
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2876,11 +2774,6 @@ async fn validation_content_content_body_post_attribute_to_to_link_description_t
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: Vec::new(),
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
             attributed_to: vec![AttributedTo {
                 to: Some(To::Link(Link {
                     title: "Harbor".to_owned(),
@@ -2889,6 +2782,7 @@ async fn validation_content_content_body_post_attribute_to_to_link_description_t
                     url: "https://harbor.social".to_owned(),
                 })),
             }],
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2913,11 +2807,6 @@ async fn validation_content_content_body_post_attribute_to_to_link_image_too_lon
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: Vec::new(),
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
             attributed_to: vec![AttributedTo {
                 to: Some(To::Link(Link {
                     title: "Harbor".to_owned(),
@@ -2926,6 +2815,7 @@ async fn validation_content_content_body_post_attribute_to_to_link_image_too_lon
                     url: "https://harbor.social".to_owned(),
                 })),
             }],
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2949,11 +2839,6 @@ async fn validation_content_content_body_post_attribute_to_to_link_url_empty() {
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: Vec::new(),
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
             attributed_to: vec![AttributedTo {
                 to: Some(To::Link(Link {
                     title: "Harbor".to_owned(),
@@ -2962,6 +2847,7 @@ async fn validation_content_content_body_post_attribute_to_to_link_url_empty() {
                     url: "".to_owned(),
                 })),
             }],
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -2986,11 +2872,6 @@ async fn validation_content_content_body_post_attribute_to_to_link_url_too_long(
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: Vec::new(),
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
             attributed_to: vec![AttributedTo {
                 to: Some(To::Link(Link {
                     title: "Harbor".to_owned(),
@@ -2999,6 +2880,7 @@ async fn validation_content_content_body_post_attribute_to_to_link_url_too_long(
                     url: "a".repeat(1001),
                 })),
             }],
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -3022,12 +2904,8 @@ async fn validation_content_content_body_post_attribute_to_to_missing() {
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            reply: None,
-            images: Vec::new(),
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
             attributed_to: vec![AttributedTo { to: None }],
+            ..Default::default()
         },
         current_timestamp(),
     );
@@ -5282,8 +5160,7 @@ async fn validation_content_content_body_verification_claim_collection() {
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            fields: HashMap::new(),
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5327,8 +5204,7 @@ async fn validation_content_content_body_verification_claim_schema_too_large() {
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            fields: HashMap::new(),
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5372,8 +5248,7 @@ async fn validation_content_content_body_verification_claim_schema_invalid() {
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            fields: HashMap::new(),
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5430,8 +5305,7 @@ async fn validation_content_content_body_verification_claim_digest_invalid() {
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            fields: HashMap::new(),
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5488,8 +5362,7 @@ async fn validation_content_content_body_verification_claim_digest_mismatch() {
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            fields: HashMap::new(),
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5542,8 +5415,7 @@ async fn validation_content_content_body_verification_claim_digest_missing() {
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            fields: HashMap::new(),
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5601,8 +5473,7 @@ async fn validation_content_content_body_verification_claim_schema_name_too_long
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            fields: HashMap::new(),
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5660,8 +5531,7 @@ async fn validation_content_content_body_verification_claim_schema_description_t
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            fields: HashMap::new(),
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5722,8 +5592,7 @@ async fn validation_content_content_body_verification_claim_schema_too_many_fiel
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            fields: HashMap::new(),
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5781,8 +5650,7 @@ async fn validation_content_content_body_verification_claim_schema_fields_key_em
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            fields: HashMap::new(),
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5840,8 +5708,7 @@ async fn validation_content_content_body_verification_claim_schema_fields_key_to
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            fields: HashMap::new(),
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5899,8 +5766,7 @@ async fn validation_content_content_body_verification_claim_schema_fields_kind_v
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            fields: HashMap::new(),
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -5958,8 +5824,7 @@ async fn validation_content_content_body_verification_claim_schema_fields_kind_u
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            fields: HashMap::new(),
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6017,8 +5882,7 @@ async fn validation_content_content_body_verification_claim_schema_fields_format
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            fields: HashMap::new(),
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6076,8 +5940,7 @@ async fn validation_content_content_body_verification_claim_schema_fields_descri
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            fields: HashMap::new(),
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6135,8 +5998,7 @@ async fn validation_content_content_body_verification_claim_schema_fields_regex_
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            fields: HashMap::new(),
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6205,8 +6067,7 @@ async fn validation_content_content_body_verification_claim_schema_fields_duplic
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            fields: HashMap::new(),
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6240,9 +6101,7 @@ async fn validation_content_content_body_verification_claim_schema_missing() {
 
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
-            schema: None,
-            fields: HashMap::new(),
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6304,7 +6163,7 @@ async fn validation_content_content_body_verification_claim_fields_key_empty() {
                 f.insert("".to_owned(), Vec::new());
                 f
             },
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6367,7 +6226,7 @@ async fn validation_content_content_body_verification_claim_fields_key_too_long(
                 f.insert("k".repeat(201), Vec::new());
                 f
             },
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6430,7 +6289,7 @@ async fn validation_content_content_body_verification_claim_fields_value_too_lon
                 f.insert("key1".to_owned(), vec![255; 10001]);
                 f
             },
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6491,7 +6350,7 @@ async fn validation_content_content_body_verification_claim_fields_too_many() {
                 .into_iter()
                 .map(|n| (format!("key{n}"), Vec::new()))
                 .collect(),
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6554,7 +6413,7 @@ async fn validation_content_content_body_verification_claim_fields_key_unknown()
                 f.insert("unknown".to_owned(), vec![0x0]);
                 f
             },
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6617,7 +6476,7 @@ async fn validation_content_content_body_verification_claim_fields_value_not_val
                 f.insert("key1".to_owned(), vec![0x80, 0xBF]);
                 f
             },
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6680,7 +6539,7 @@ async fn validation_content_content_body_verification_claim_fields_value_string_
                 f.insert("key1".to_owned(), vec![b'A'; 2]);
                 f
             },
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6743,7 +6602,7 @@ async fn validation_content_content_body_verification_claim_fields_value_invalid
                 f.insert("key1".to_owned(), vec![b'A']);
                 f
             },
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6806,7 +6665,7 @@ async fn validation_content_content_body_verification_claim_fields_value_invalid
                 f.insert("key1".to_owned(), vec![12]);
                 f
             },
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6869,7 +6728,7 @@ async fn validation_content_content_body_verification_claim_fields_value_bytes_t
                 f.insert("key1".to_owned(), vec![1, 2, 3]);
                 f
             },
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -6927,8 +6786,7 @@ async fn validation_content_content_body_verification_claim_fields_missing_requi
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            fields: HashMap::new(),
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -7482,12 +7340,8 @@ async fn validation_content_content_body_verification_claim_imageset_too_many()
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            fields: HashMap::new(),
-            images: {
-                let mut i = Vec::new();
-                i.resize(5, ImageSet { images: Vec::new() });
-                i
-            },
+            media: vec![valid_image_set(); 5],
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -7507,7 +7361,7 @@ async fn validation_content_content_body_verification_claim_imageset_too_many()
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body verification claim image set is too long (5), maximum is 4",
+                "content body verification claim media is too long (5), maximum is 4",
             ),
         }],
     );
@@ -7535,28 +7389,26 @@ async fn validation_content_content_body_verification_claim_imageset_images_too_
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            fields: HashMap::new(),
-            images: vec![ImageSet {
-                images: {
-                    let mut i = Vec::new();
-                    i.resize(
-                        11,
-                        Image {
-                            blob: Some(Blob {
-                                digest: Some(ContentDigest {
-                                    r#type: ContentDigestType::Sha256 as i32,
-                                    value: sha256(&[]),
-                                }),
-                                mime_type: "image/png".to_owned(),
-                                size: 1,
+            media: vec![media_image_set({
+                let mut i = Vec::new();
+                i.resize(
+                    11,
+                    Image {
+                        blob: Some(Blob {
+                            digest: Some(ContentDigest {
+                                r#type: ContentDigestType::Sha256 as i32,
+                                value: sha256(&[]),
                             }),
-                            width: 1,
-                            height: 1,
-                        },
-                    );
-                    i
-                },
-            }],
+                            mime_type: "image/png".to_owned(),
+                            size: 1,
+                        }),
+                        width: 1,
+                        height: 1,
+                    },
+                );
+                i
+            })],
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -7576,8 +7428,19 @@ async fn validation_content_content_body_verification_claim_imageset_images_too_
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body verification claim image set 0-th images is too long (11), maximum is 10",
+                "content body verification claim media 0-th images is too long (11), maximum is 10",
             ),
         }],
     );
+}
+
+#[tokio::test]
+async fn regression_2700() {
+    let mut client = TestClient::new().await;
+    client.post_text("regression_2700", current_timestamp());
+    let post_key = client.get_last_event_key();
+    // NOTE: must be 2 labels with the same value.
+    let labels = vec!["Label1".to_owned(), "Label1".to_owned()];
+    client.label_key(post_key.clone(), labels.clone(), current_timestamp());
+    client.submit_events().await; // This should work.
 }

@@ -2,8 +2,7 @@ use entity::content_profile_update;
 use sea_orm::DbErr;
 use sea_orm::prelude::Json;
 use sea_orm::sea_query::{
-    CommonTableExpression, DynIden, Expr, InsertStatement, SelectStatement,
-    WithClause,
+    DynIden, Expr, InsertStatement, SelectStatement, WithClause,
 };
 use tonic::Status;
 
@@ -52,31 +51,11 @@ pub(super) fn add_query(
             Status::internal("internal server error")
         })?;
 
-    if let Some(avatar) = avatar
-    && let Some(query) =
-        Mutation::store_image_sets(vec![avatar], content_id.clone())
+    Mutation::store_image_sets(with, avatar.into_iter().chain(banner), content_id)
         .map_err(|err| {
-            tracing::error!(error = %err, "failed to create query to store profile update avatar");
+            tracing::error!(error = %err, "failed to create query to store profile update avatar and banner");
             Status::internal("internal server error")
-        })?
-    {
-            let mut cte = CommonTableExpression::new();
-            cte.table_name("profile_update_avatar").query(query);
-            with.cte(cte);
-    }
-
-    if let Some(banner) = banner
-    && let Some(query) =
-        Mutation::store_image_sets(vec![banner], content_id.clone())
-        .map_err(|err| {
-            tracing::error!(error = %err, "failed to create query to store profile update banner");
-            Status::internal("internal server error")
-        })?
-    {
-            let mut cte = CommonTableExpression::new();
-            cte.table_name("profile_update_banner").query(query);
-            with.cte(cte);
-    }
+        })?;
 
     Ok(query)
 }

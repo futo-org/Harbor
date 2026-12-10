@@ -2,9 +2,11 @@ packages:
   - apps/*
   - packages/js/*
   - packages/js/drivers/*
+  - packages/js/drivers/*/example
   - packages/js/node-sdk/examples/*
   - services/scraper
   - services/verifier-bot
+  - services/common/log
   - tools/*
   - docs/
   - docs/examples

@@ -164,7 +164,7 @@ function PairingEmojiCard({
       ]}
     >
       <Text variant="subtitle" style={{ textAlign: 'center' }}>
-        Your matching code
+        Your matching code emojis
       </Text>
 
       <EmojiFingerprint publicKey={pubKeyStr} />
@@ -249,7 +249,7 @@ function ConfirmationBody({
           </View>
           <View style={Atoms.flex_1}>
             <Button
-              title="Pair"
+              title="Continue"
               variant="primary"
               fullWidth
               disabled={!allowPair}
@@ -258,7 +258,7 @@ function ConfirmationBody({
           </View>
         </View>
         {/* A pairing link lands here without passing the login screen. */}
-        <TermsAgreement action="Pair" />
+        <TermsAgreement action="Continue" />
       </View>
     </View>
   );

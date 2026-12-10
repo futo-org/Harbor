@@ -6,7 +6,7 @@ import { EmojiImage } from '@/src/common/components/EmojiImage';
 import HoverCard from '@/src/common/components/HoverCard';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useTutorialHintsStore } from '@/src/common/lib/useTutorialHintsStore';
-import { Atoms } from '@/src/common/theme/tokens';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { hasPointerHover } from '@/src/common/util/platform';
 import { useReactionDetailsSheetStore } from '@/src/features/reaction/ReactionDetailsSheet';
 import { ReactionSummaryCard } from '@/src/features/reaction/ReactionSummaryCard';
@@ -115,6 +115,7 @@ export default function PostReactionOutput({ post }: PostReactionOutputProps) {
       <HoverCard.Content
         side="top"
         align="end"
+        sideOffset={Spacing.xs}
         ready={!summaryReactions.isLoading && !summaryReactions.isError}
       >
         <ReactionSummaryCard

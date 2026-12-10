@@ -20,6 +20,7 @@
     "typescript": "catalog:"
   },
   "dependencies": {
+    "@polycentric/service-log": "workspace:*",
     "browserless": "^14.0.0",
     "html-get": "^2.24.6",
     "metascraper": "^5.50.6",

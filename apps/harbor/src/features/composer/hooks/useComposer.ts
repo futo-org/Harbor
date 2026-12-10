@@ -113,9 +113,10 @@ export function useComposer({
     handleAttachImage,
     handleCaptureImage,
     handleRemoveAttachment,
-    resolveImageSets,
+    resolveMedia,
     ingestAssets,
   } = useImageAttachments({
+    animated: true,
     getAttachments: getComposerAttachments,
     addAttachments,
     setAttachmentStatus,
@@ -202,7 +203,7 @@ export function useComposer({
     try {
       const actor = requireActor();
 
-      const imageSets = await resolveImageSets();
+      const attachedMedia = await resolveMedia();
 
       // Embed the targeted url's preview in the signed post (best-effort —
       // null yields no card).
@@ -214,7 +215,8 @@ export function useComposer({
           text,
           useComposerStore.getState().mentionRanges,
         ).trim(),
-        images: imageSets,
+        images: [],
+        media: attachedMedia,
         links: link ? [link] : [],
         // Tag posts authored in Harbor with the client label (Post.labels).
         labels: ['harbor'],
@@ -301,7 +303,7 @@ export function useComposer({
     replyTo,
     replyToEventKey,
     replyRootEventKey,
-    resolveImageSets,
+    resolveMedia,
     resolveLinkForPost,
     setSubmitting,
     setError,

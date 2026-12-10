@@ -165,7 +165,7 @@ async fn find_event_by_key<C: Connection>(
     let event = FeedsRepository::find_event_by_key(
         db,
         key.collection as i16,
-        &key.identity,
+        key.identity,
         signer.key_type as i16,
         signer.key,
         key.sequence as i64,

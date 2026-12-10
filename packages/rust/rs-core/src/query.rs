@@ -4,6 +4,7 @@
 //! etc.) is re-exported from this module so consumers don't depend on
 //! the internal file layout.
 
+pub mod application;
 pub mod auth;
 pub(crate) mod blocks;
 pub mod calendar;

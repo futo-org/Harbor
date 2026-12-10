@@ -228,6 +228,11 @@ impl PolycentricCore {
         crate::query::trace::set_traceparent(traceparent).map_err(CoreError::InvalidInput)
     }
 
+    /// Set the application id sent with gRPC requests.
+    pub fn set_application_id(&self, application_id: Option<String>) {
+        crate::query::application::set_application_id(application_id);
+    }
+
     /// Identities that `identity` blocks, derived from its non-tombstoned
     /// social graph events.
     pub fn blocked_identities_for(&self, identity: String) -> Vec<String> {

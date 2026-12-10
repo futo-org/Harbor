@@ -120,16 +120,11 @@ pub(super) fn add_query(
     }
 
     // Stops the cover photo blobs being pruned
-    let result = Mutation::store_image_sets(image.into_iter().collect(), content_id)
+    Mutation::store_image_sets(with, image, content_id)
         .map_err(|error| {
             tracing::error!(%error, "failed to create query to store calendar event image");
             Status::internal("internal server error")
         })?;
-    if let Some(query) = result {
-        let mut cte = CommonTableExpression::new();
-        cte.table_name("calendar_event_images").query(query);
-        with.cte(cte);
-    }
 
     Ok(query)
 }

@@ -11,12 +11,14 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okio.ByteString.Companion.toByteString
 import org.futo.polycentric.ffi.AuthToken
-import org.futo.polycentric.ffi.AuthTokenProvider
 import org.futo.polycentric.ffi.ContentEntry
 import org.futo.polycentric.ffi.ListEventsArgs
+import org.futo.polycentric.ffi.Login
 import org.futo.polycentric.ffi.PolycentricCoreInterface
 import org.futo.polycentric.ffi.Query
+import org.futo.polycentric.ffi.QueryOpts
 import org.futo.polycentric.ffi.SignBytesCallback
+import org.futo.polycentric.ffi.TokenMinter
 import org.futo.polycentric.sdk.ICryptoManager
 import org.futo.polycentric.sdk.IFileStoreDriver
 import org.futo.polycentric.sdk.IStorageDriver
@@ -109,6 +111,7 @@ class PolycentricClient(
                 ClientState.READY -> true
                 ClientState.ERROR ->
                     throw (error ?: PolycentricException("Client initialization failed"))
+
                 else -> false
             }
         }
@@ -118,25 +121,64 @@ class PolycentricClient(
     val currentSystem: PublicKey
         get() = requireNotNull(currentKeyPair) { "No keypair set" }.toPublicKeyProto()
 
+    /** The identity and device key used to authenticate requests, or null when logged out. */
+    val currentLogin: Login?
+        get() {
+            val identity = activeIdentityKey ?: return null
+            val keyPair = currentKeyPair ?: return null
+            registeredLogin?.let { login ->
+                if (login.identity == identity &&
+                    login.publicKey.keyType == keyPair.keyType &&
+                    login.publicKey.key.contentEquals(keyPair.publicKey)
+                ) {
+                    return login
+                }
+            }
+            return Login(identity, keyPair.toPublicKeyProto().toFfi())
+        }
+
+    private var registeredLogin: Login? = null
+
+    private fun refreshAuthMinter() {
+        val login = currentLogin
+        if (login == registeredLogin) return
+        registeredLogin?.let { core.unregisterMinter(it) }
+        registeredLogin = null
+        if (login != null) {
+            val keyPair = requireNotNull(currentKeyPair)
+            core.registerMinter(
+                login,
+                // When calling `registerMinter`, UniFFI requires a TokenMinter
+                // implementation. We capture the login and keypair in an anonymous object
+                // so that an in-flight callback cannot read credentials from a later
+                // registration, and use those for minting a token
+                //
+                // TODO: improve by porting js-sdk's PolycentricActor model
+                object : TokenMinter {
+                    override suspend fun mint(serverUrl: String): AuthToken {
+                        val nowSeconds = System.currentTimeMillis() / 1000
+                        return AuthToken(
+                            token =
+                                ServerJwt.create(
+                                    crypto,
+                                    keyPair,
+                                    iss = login.identity,
+                                    aud = serverUrl,
+                                    nowSeconds = nowSeconds,
+                                ),
+                            expiresAt = (nowSeconds + ServerJwt.DEFAULT_EXPIRY_SECONDS).toULong(),
+                        )
+                    }
+                },
+            )
+            registeredLogin = login
+        }
+    }
+
     private val http = OkHttpClient()
 
     init {
-        // Authenticate every outgoing gRPC request as the active identity.
-        // The core caches each server's token and only calls back when it
-        // expires (js-sdk parity: the PolycentricClient constructor).
-        core.setAuthTokenProvider(
-            object : AuthTokenProvider {
-                override suspend fun authToken(serverUrl: String): AuthToken? {
-                    val keyPair = currentKeyPair ?: return null
-                    val identity = activeIdentityKey ?: return null
-                    val nowSeconds = System.currentTimeMillis() / 1000
-                    return AuthToken(
-                        token = ServerJwt.create(crypto, keyPair, iss = identity, aud = serverUrl, nowSeconds = nowSeconds),
-                        expiresAt = (nowSeconds + ServerJwt.DEFAULT_EXPIRY_SECONDS).toULong(),
-                    )
-                }
-            },
-        )
+        core.setApplicationId(application?.id)
     }
 
     companion object {
@@ -160,9 +202,7 @@ class PolycentricClient(
 
     /**
      * Hydrate the Rust core's ephemeral in-memory stores from persistent
-     * storage, restore (or create) a keypair, and push the server list
-     * into the core. Mirrors js-sdk `initialize()` including its state
-     * machine and progress/hydration signals.
+     * storage and restore (or create) a keypair and minter.
      */
     suspend fun initialize() {
         try {
@@ -197,6 +237,7 @@ class PolycentricClient(
                 keyPairManager.createKeyPair(setAsCurrent = true)
             }
 
+            refreshAuthMinter()
             refreshServers()
 
             eventService.emitProgress(InitializationStep.COMPLETE)
@@ -379,6 +420,7 @@ class PolycentricClient(
         sequenceLt: Long? = null,
         heads: List<EventKey> = emptyList(),
         queryKey: List<String>? = null,
+        authAs: Login? = currentLogin,
     ): List<EventBundle> {
         val bytes =
             coreCall {
@@ -395,7 +437,15 @@ class PolycentricClient(
                         ),
                     ),
                     queryKey = queryKey,
-                    opts = null,
+                    opts =
+                        QueryOpts(
+                            fetchMode = null,
+                            updateMode = null,
+                            servers = servers,
+                            authAs = authAs,
+                            emitMode = null,
+                            serverTimeoutMs = null,
+                        ),
                 )
             } ?: return emptyList()
         return ListEventsResponse.ADAPTER.decode(bytes).event_bundles
@@ -429,7 +479,7 @@ class PolycentricClient(
      */
     suspend fun sync(strategy: SyncStrategy = SyncStrategy.PARTIAL): Int =
         coroutineScope {
-            val identity = activeIdentityKey ?: return@coroutineScope 0
+            val login = currentLogin ?: return@coroutineScope 0
 
             // A pull failure must not cancel in-flight pushes (js-sdk joins
             // both with allSettled): capture it and rethrow after the pushes.
@@ -460,7 +510,7 @@ class PolycentricClient(
                             try {
                                 val result =
                                     coreCall {
-                                        core.pushLocalEvents(identity, server, partialPush)
+                                        core.pushLocalEvents(server, login, partialPush)
                                     } ?: return@async null
                                 for (issues in result.eventIssues) {
                                     log.warning("Issues from event push: $issues")
@@ -469,7 +519,7 @@ class PolycentricClient(
                                 for (blob in response.requested_blobs) {
                                     val digest = blob.digest ?: continue
                                     val body = filestore.get(digest) ?: continue
-                                    uploadBlob(blob, body, listOf(server))
+                                    uploadBlob(blob, body, listOf(server), authAs = login)
                                 }
                                 null
                             } catch (e: CancellationException) {
@@ -632,13 +682,14 @@ class PolycentricClient(
         blob: Blob,
         body: ByteArray,
         targets: List<String> = servers,
+        authAs: Login? = currentLogin,
     ) {
         val requestBytes =
             UploadBlobRequest.ADAPTER.encode(
                 UploadBlobRequest(blob = blob, body = body.toByteString()),
             )
         for (server in targets) {
-            runCatchingExceptCancellation { coreCall { core.uploadBlob(server, requestBytes) } }
+            runCatchingExceptCancellation { coreCall { core.uploadBlob(server, requestBytes, authAs) } }
                 .onFailure { e ->
                     log.warning("uploadBlob failed for $server: $e")
                 }
@@ -650,6 +701,7 @@ class PolycentricClient(
     suspend fun setCurrentKeyPair(keyPair: StoredKeyPair) {
         currentKeyPair = keyPair
         activeIdentityKey = storageDriver.loadActiveIdentityKey(keyPair.publicKey)
+        refreshAuthMinter()
         // Switching to a keypair signs in as its bound identity; persist that
         // session so it (and a subsequent logout) survives a restart.
         storageDriver.saveActiveSession(activeIdentityKey)
@@ -665,8 +717,8 @@ class PolycentricClient(
 
     suspend fun setActiveIdentityKey(identityKey: String?) {
         activeIdentityKey = identityKey
-        // Tokens minted for the previous identity must not be reused.
-        core.clearAuthTokens()
+        refreshAuthMinter()
+        currentLogin?.let { core.clearAuthTokensFor(it) }
         // Persist the session (null = logged out) so it survives a restart.
         storageDriver.saveActiveSession(identityKey)
         // Record the key->identity binding on sign-in. Logout (null) leaves the
@@ -681,26 +733,22 @@ class PolycentricClient(
 
     /**
      * Derive `servers` from the active identity's latest Identity doc
-     * (falling back to seeds) and push the list into the core so its
-     * fan-out queries have targets. Mirrors js-sdk `refreshServers`.
+     * (falling back to seeds).
      */
     suspend fun refreshServers() {
         if (activeIdentityKey != null) {
             identityManager.getCurrent().servers?.let { servers = it }
         }
-        core.setServers(servers)
     }
 
     /**
      * Adopt a server list (e.g. one published on the identity document, the
-     * source of truth) and propagate it to the core. Used by IdentityManager
-     * right after publishing so a newly added server receives the push, and by
-     * clients that need to point at a negotiated server before claiming an
-     * identity during device pairing (js-sdk exposes `servers` as settable).
+     * source of truth). Used by IdentityManager right after publishing so a
+     * newly added server receives the push, and by clients that need to point
+     * at a negotiated server before claiming an identity during device pairing
      */
     fun adoptServers(list: List<String>) {
         servers = list.toList()
-        core.setServers(servers)
     }
 
     private fun sha256(bytes: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(bytes)

@@ -54,18 +54,41 @@ export class ContentManager {
    */
   static collectBlobs(content: Proto.Content): Proto.Blob[] {
     const out: Proto.Blob[] = [];
-    const pushSet = (set?: Proto.ImageSet) => {
-      if (!set) return;
-      for (const img of set.images) {
-        if (img.blob) out.push(img.blob);
-      }
+    const pushBlob = (blob?: Proto.Blob) => {
+      if (blob) out.push(blob);
     };
+    const pushImageSet = (set?: Proto.ImageSet) => {
+      for (const image of set?.images ?? []) pushBlob(image.blob);
+    };
+    const pushVideo = (video?: Proto.Video) => {
+      if (!video) return;
+      pushBlob(video.blob);
+      pushImageSet(video.thumbnails);
+    };
+
     const body = content.contentBody;
     if (body.oneofKind === 'post') {
-      for (const set of body.post.images) pushSet(set);
+      // We still want to collect blobs from the deprecated images field
+      for (const set of body.post.images) pushImageSet(set);
+      for (const { media } of body.post.media) {
+        switch (media.oneofKind) {
+          case 'imageSet':
+            pushImageSet(media.imageSet);
+            break;
+          case 'videoSet':
+            for (const video of media.videoSet.videos) pushVideo(video);
+            break;
+          case 'animatedImageSet':
+            for (const animated of media.animatedImageSet.images) {
+              pushBlob(animated.image?.blob);
+              pushVideo(animated.transcoded);
+            }
+            break;
+        }
+      }
     } else if (body.oneofKind === 'profileUpdate') {
-      pushSet(body.profileUpdate.avatar);
-      pushSet(body.profileUpdate.banner);
+      pushImageSet(body.profileUpdate.avatar);
+      pushImageSet(body.profileUpdate.banner);
     }
     return out;
   }

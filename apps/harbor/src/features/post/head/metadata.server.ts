@@ -8,6 +8,7 @@ import {
   toHeadImage,
 } from '@/src/common/lib/head/content';
 import { unaryCall } from '@/src/common/lib/head/unary-call.server';
+import { postMedia } from '@/src/common/lib/polycentric-hooks/post-media';
 import type { Author } from '@/src/features/profile/head';
 import { createAuthoredMetadata } from '@/src/features/profile/head/create-authored-metadata.server';
 import { postHead } from './index';
@@ -43,7 +44,9 @@ async function loadPostHead(
     author,
     path,
     text: post.text,
-    images: post.images.map(toHeadImage).filter((image) => image !== null),
+    images: postMedia(post)
+      .images.map(toHeadImage)
+      .filter((image) => image !== null),
     createdAt: Number(found.event.createdAt),
   });
 }
