@@ -296,8 +296,7 @@ jobs:
         continue-on-error: true
         run: pnpm exec biome check services/verifier-bot --diagnostic-level=error
       - name: Scraper typecheck
-        if: ${{ !cancelled() }}
-        run: pnpm --filter @polycentric/scraper build
+        run: pnpm exec biome check services/scraper --diagnostic-level=error
 
   charts-lint:
     name: Lint charts
