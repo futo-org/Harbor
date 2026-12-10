@@ -35,6 +35,9 @@ services:
       - HARBOR_CONTENT_BLOB_OS_ACCESS_KEY=${HARBOR_CONTENT_BLOB_OS_ACCESS_KEY:-rustfsadmin}
       - HARBOR_CONTENT_BLOB_OS_SECRET_KEY=${HARBOR_CONTENT_BLOB_OS_SECRET_KEY:-rustfsadmin}
       - HARBOR_MODERATION_IDENTITY=${HARBOR_MODERATION_IDENTITY:-}
+      # The server's own identity, see tools/identity/create-server-identity.sh.
+      - HARBOR_SERVER_IDENTITY_EVENTS_PATH=${HARBOR_SERVER_IDENTITY_EVENTS_PATH:-}
+      - HARBOR_SERVER_SIGNING_KEY=${HARBOR_SERVER_SIGNING_KEY:-}
       # Canonical name of this server. Must exactly match the server URL
       # clients use.
       - HARBOR_SERVER_NAME=${HARBOR_SERVER_NAME:-http://localhost:3000}
@@ -49,6 +52,8 @@ services:
       # OTLP/HTTP collector for traces; unset disables export.
       - HARBOR_TRACES_URL=${HARBOR_TRACES_URL:-}
       - HARBOR_TRACES_SCHEDULE_DELAY_MS=${HARBOR_TRACES_SCHEDULE_DELAY_MS:-}
+    volumes: &server-volumes
+      - ./deploy/local/identity/events:/identity:ro
     # On both the shared app network and the isolated scraper link, so it can
     # talk to postgres/kafka/etc. AND to the scraper.
     networks:
@@ -80,6 +85,7 @@ services:
       dockerfile: services/server/Dockerfile
     command: [ "/app/server", "workers" ]
     environment: *server-env
+    volumes: *server-volumes
     networks:
       - default
       - scraper_link

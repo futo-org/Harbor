@@ -247,7 +247,7 @@ const rustServices = [
     image: 'server',
     label: 'server',
     dockerfile: 'services/server',
-    packages: 'server server-migration',
+    packages: 'server server-migration polycentric-identity',
     changed: server,
   },
   {

@@ -60,9 +60,15 @@ def load_dotenv():
         env[key.strip()] = value.strip().strip('"').strip("'")
     return env
 
+# Creates the server's identity: its events for the harbor-server app, and
+# its signing key in .env.
+SERVER_EVENTS = 'kubernetes/apps/local/harbor-server/server.events'
+if not os.path.exists(SERVER_EVENTS) or 'HARBOR_SERVER_SIGNING_KEY' not in load_dotenv():
+    local('tools/identity/create-server-identity.sh', dir=ROOT, env={'ENV_FILE': 'deploy/local/.env', 'EVENTS_FILE': 'deploy/local/' + SERVER_EVENTS})
+
 DOTENV = load_dotenv()
-# Restarts the Secret's pods when .env changes.
-DOTENV_STAMP = str(local('sha256sum .env 2>/dev/null | cut -c1-16', quiet=True, echo_off=True)).strip()
+# Restarts the Secret's pods when .env or the server identity's events change.
+DOTENV_STAMP = str(local('cat .env %s 2>/dev/null | sha256sum | cut -c1-16' % SERVER_EVENTS, quiet=True, echo_off=True)).strip()
 
 WORKLOADS = ['Deployment', 'StatefulSet', 'DaemonSet', 'Job', 'CronJob']
 CLUSTER_SCOPED = ['Namespace', 'ClusterRole', 'ClusterRoleBinding', 'CustomResourceDefinition']
@@ -119,6 +125,10 @@ for overlay in listdir('kubernetes/apps/local', recursive=True):
     chart, flags, local_chart = chart_for(release, charts)
     for key, value in release['spec'].get('values', {}).items():
         flags.append('--set-json=%s=%s' % (key, str(encode_json(value)).rstrip('\n')))
+    # The rest of the overlay, and what Infisical supplies on a real cluster.
+    objects += [d for d in overlay_docs if d['kind'] not in ['Namespace', 'Kustomization']]
+    if name == 'harbor-server':
+        objects.append({'apiVersion': 'v1', 'kind': 'Secret', 'metadata': {'name': 'harbor-server-identity', 'namespace': namespace}, 'stringData': {'signing-key': DOTENV.get('HARBOR_SERVER_SIGNING_KEY', '')}})
     if wiring.get('dev_env'):
         objects.append({'apiVersion': 'v1', 'kind': 'Secret', 'metadata': {'name': 'harbor-dev-env', 'namespace': namespace}, 'stringData': DOTENV})
         flags.append('--set-json=podAnnotations={"dev-env":"%s"}' % DOTENV_STAMP)

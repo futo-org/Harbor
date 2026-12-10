@@ -108,6 +108,12 @@ impl ServiceContext {
         RequestContext::new(&self.db, self.kafka_producer.clone(), auth).await
     }
 
+    /// Create an unauthenticated context with read-write database access,
+    /// for the server's own writes.
+    pub(crate) async fn internal_rw(&self) -> Result<PublicContext, Status> {
+        RequestContext::new(&self.db, self.kafka_producer.clone(), None).await
+    }
+
     /// Create a worker request context with read-write database access.
     pub(crate) async fn worker_rw(&self) -> Result<WorkerContext, Status> {
         RequestContext::new(

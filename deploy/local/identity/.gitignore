@@ -1,0 +1,4 @@
+# Made by tools/identity/create-server-identity.sh.
+store/
+events/*
+!events/.gitkeep

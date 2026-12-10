@@ -16,7 +16,8 @@ COPY --from=planner /app/recipe.json recipe.json
 COPY protos protos
 RUN cargo chef cook --release --recipe-path recipe.json \
     --package server \
-    --package server-migration
+    --package server-migration \
+    --package polycentric-identity
 COPY Cargo.toml Cargo.lock ./
 COPY packages packages
 COPY services services
@@ -26,8 +27,10 @@ COPY tools tools
 RUN cargo build --release \
     --package server \
     --package server-migration \
+    --package polycentric-identity \
     && mkdir /out \
-    && mv target/release/server target/release/server-migration /out/ \
+    && mv target/release/server target/release/server-migration \
+          target/release/polycentric-identity /out/ \
     && rm -rf target
 
 # CI builds the binaries outside Docker (.forgejo/actions/rust-binaries) and
@@ -38,4 +41,6 @@ COPY services/common/runtime-deps.sh runtime-deps.sh
 RUN sh runtime-deps.sh
 COPY --chmod=755 --from=builder /out/server /app/server
 COPY --chmod=755 --from=builder /out/server-migration /app/migration
+# For tools/identity/create-server-identity.sh, where there is no cargo.
+COPY --chmod=755 --from=builder /out/polycentric-identity /app/polycentric-identity
 CMD ["/app/server"]
