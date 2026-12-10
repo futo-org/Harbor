@@ -16,7 +16,9 @@ import { useProfile } from './hooks/useProfile';
 import type { BannerDraft } from './hooks/useProfileEdit';
 import { useProfileModeration } from './hooks/useProfileModeration';
 
-export const BANNER_HEIGHT = 150;
+// Of the whole banner, including the part it draws under the status bar on native
+export const BANNER_ASPECT_RATIO = 2.5;
+export const WEB_BANNER_MAX_HEIGHT = 200;
 
 export function ProfileBanner({
   identityKey,

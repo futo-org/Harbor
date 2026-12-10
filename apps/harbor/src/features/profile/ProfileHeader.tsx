@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { memo, useCallback, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import Animated, {
   type SharedValue,
   useAnimatedStyle,
@@ -15,7 +15,7 @@ import { IconButton } from '@/src/common/components/primitives/IconButton';
 import { Text } from '@/src/common/components/primitives/Text';
 import { Routes } from '@/src/common/constants/routes';
 import { useTheme } from '@/src/common/theme/provider';
-import { Atoms } from '@/src/common/theme/tokens';
+import { Atoms, Breakpoints } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import { useIdentityHandle } from '@/src/features/profile/hooks/useIdentityHandle';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';
@@ -26,7 +26,11 @@ import { Username } from '@/src/features/profile/Username';
 import FollowButton from '../follow/FollowButton';
 import { FollowCounts } from './FollowCounts';
 import { IdentityHandle } from './IdentityHandle';
-import { BANNER_HEIGHT, ProfileBanner } from './ProfileBanner';
+import {
+  BANNER_ASPECT_RATIO,
+  ProfileBanner,
+  WEB_BANNER_MAX_HEIGHT,
+} from './ProfileBanner';
 import { useProfileContext } from './ProfileContext';
 import ProfileMenu from './ProfileMenu';
 import ProfileShareSheet from './ProfileShareSheet';
@@ -43,6 +47,7 @@ export interface ProfileHeaderProps {
 function ProfileHeaderInner({ onBack, scrollY }: ProfileHeaderProps) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
   const { identityKey, isSelf } = useProfileContext();
 
   const profile = useProfile(identityKey);
@@ -71,7 +76,8 @@ function ProfileHeaderInner({ onBack, scrollY }: ProfileHeaderProps) {
     if (identityKey) openProfileBanner(identityKey);
   }, [identityKey]);
 
-  const bannerHeight = BANNER_HEIGHT + insets.top;
+  const bannerHeight =
+    Math.min(windowWidth, Breakpoints.sm) / BANNER_ASPECT_RATIO;
   // iOS overscroll at the top pulls the header down; the banner grows up into the gap.
   const bannerStretchStyle = useAnimatedStyle(() => ({
     transform: [{ scale: Math.max(1, 1 - scrollY.value / bannerHeight) }],
@@ -84,12 +90,19 @@ function ProfileHeaderInner({ onBack, scrollY }: ProfileHeaderProps) {
       <View style={{ position: 'relative' }}>
         <Animated.View
           style={[
-            {
-              // Extends under the status bar; the screen draws under it.
-              height: bannerHeight,
-              // Stretches from its bottom edge, keeping the top at the screen's.
-              transformOrigin: 'bottom',
-            },
+            isWeb
+              ? {
+                  // The web column's width isn't the window's, so the ratio sets the height
+                  width: '100%',
+                  aspectRatio: BANNER_ASPECT_RATIO,
+                  maxHeight: WEB_BANNER_MAX_HEIGHT,
+                }
+              : {
+                  // Extends under the status bar; the screen draws under it.
+                  height: bannerHeight,
+                  // Stretches from its bottom edge, keeping the top at the screen's.
+                  transformOrigin: 'bottom',
+                },
             bannerStretchStyle,
           ]}
         >

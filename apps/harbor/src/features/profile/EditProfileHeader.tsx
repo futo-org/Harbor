@@ -21,7 +21,11 @@ import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import { useProfile } from './hooks/useProfile';
 import type { ProfileEditState } from './hooks/useProfileEdit';
-import { BANNER_HEIGHT, ProfileBanner } from './ProfileBanner';
+import {
+  BANNER_ASPECT_RATIO,
+  ProfileBanner,
+  WEB_BANNER_MAX_HEIGHT,
+} from './ProfileBanner';
 
 const CAMERA_ICON_SIZE = 28;
 
@@ -61,44 +65,47 @@ export function EditProfileHeader({
       <ImageCropSheet
         open={bannerCropOpen}
         source={bannerCropSource}
-        aspectRatio={3}
+        aspectRatio={BANNER_ASPECT_RATIO}
         onClose={() => setBannerCropOpen(false)}
         onCrop={(uri) => {
           setBannerCropOpen(false);
           edit.setBannerDraft({ kind: 'picked', uri });
         }}
       />
-      <ImagePickMenu
-        accessibilityLabel="Change banner"
-        align="center"
-        items={[
-          !isWeb && {
-            label: 'Take photo',
-            icon: 'camera',
-            onPress: () => takePhoto(IMAGE_PICKER_DEFAULT_OPTIONS, cropBanner),
-          },
-          {
-            label: 'Choose from library',
-            icon: 'images',
-            onPress: () =>
-              chooseFromLibrary(IMAGE_PICKER_DEFAULT_OPTIONS, cropBanner),
-          },
-          hasBanner && {
-            label: 'Remove banner',
-            icon: 'trash',
-            destructive: true,
-            onPress: () => edit.setBannerDraft({ kind: 'removed' }),
-          },
-        ]}
-        style={styles.banner}
-      >
-        <ProfileBanner
-          identityKey={identityKey}
-          draft={edit.bannerDraft}
-          style={StyleSheet.absoluteFill}
-        />
-        <CameraOverlay />
-      </ImagePickMenu>
+      <View style={styles.bannerFrame}>
+        <ImagePickMenu
+          accessibilityLabel="Change banner"
+          align="center"
+          items={[
+            !isWeb && {
+              label: 'Take photo',
+              icon: 'camera',
+              onPress: () =>
+                takePhoto(IMAGE_PICKER_DEFAULT_OPTIONS, cropBanner),
+            },
+            {
+              label: 'Choose from library',
+              icon: 'images',
+              onPress: () =>
+                chooseFromLibrary(IMAGE_PICKER_DEFAULT_OPTIONS, cropBanner),
+            },
+            hasBanner && {
+              label: 'Remove banner',
+              icon: 'trash',
+              destructive: true,
+              onPress: () => edit.setBannerDraft({ kind: 'removed' }),
+            },
+          ]}
+          style={styles.banner}
+        >
+          <ProfileBanner
+            identityKey={identityKey}
+            draft={edit.bannerDraft}
+            style={StyleSheet.absoluteFill}
+          />
+          <CameraOverlay />
+        </ImagePickMenu>
+      </View>
 
       <ImagePickMenu
         accessibilityLabel="Change avatar"
@@ -199,11 +206,16 @@ async function chooseFromLibrary(
 
 const useStyles = createThemedStyles((theme, define) =>
   define({
-    banner: {
-      height: BANNER_HEIGHT,
+    bannerFrame: {
       // Reaches past the sheet's content padding to its edges
       marginHorizontal: -Spacing.lg,
       marginTop: -Spacing.lg,
+    },
+    banner: {
+      // Set, not stretched: Yoga lays out a stretched aspect-ratio box with negative margins wider than its parent
+      width: '100%',
+      aspectRatio: BANNER_ASPECT_RATIO,
+      maxHeight: isWeb ? WEB_BANNER_MAX_HEIGHT : undefined,
     },
     avatar: [
       Atoms.self_start,
