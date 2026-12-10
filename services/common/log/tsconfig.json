@@ -3,7 +3,7 @@
   "include": ["src"],
   "compilerOptions": {
     "emitDeclarationOnly": false,
-    "declaration": false,
+    "declaration": true,
     "declarationMap": false,
     "outDir": "dist",
     "lib": ["ES2022"],
