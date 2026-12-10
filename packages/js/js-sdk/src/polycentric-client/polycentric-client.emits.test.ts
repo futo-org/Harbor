@@ -59,6 +59,7 @@ function makeCore() {
   return {
     registerMinter: vi.fn(),
     setApplicationId: vi.fn(),
+    setApplicationVersion: vi.fn(),
     unregisterMinter: vi.fn(),
     resolveIdentity: vi.fn(() => undefined),
     copyEvents: vi.fn(),

@@ -30,6 +30,7 @@ function makeActor(
   const core = {
     registerMinter: vi.fn(),
     setApplicationId: vi.fn(),
+    setApplicationVersion: vi.fn(),
     resolveIdentity: vi.fn(() => undefined),
     acknowledgeNotifications: vi.fn(acknowledgeNotifications),
   } satisfies Partial<PolycentricCoreLike> as any;
