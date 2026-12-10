@@ -2,6 +2,7 @@ mod config;
 mod context;
 mod db;
 mod labels;
+mod ncmec_reports;
 mod polycentric;
 mod providers;
 mod repository;
@@ -12,6 +13,7 @@ use std::time::Duration;
 use common_kafka::{BorrowedMessage, Consumer, Message, Offset};
 use common_object_store::{ObjectStore, ObjectStoreConfig};
 use context::Context;
+use ncmec_reports::{NcmecReportContext, ReportedImage};
 use polycentric::{PolycentricClient, PublishError};
 use polycentric_common::models::{
     collections,
@@ -23,6 +25,7 @@ use polycentric_common::models::{
 };
 use providers::{
     azure::{AzureClient, ModerationRequest},
+    ncmec::NcmecClient,
     photodna::PhotoDnaClient,
 };
 // Aliased: `Message` above is rdkafka's message trait; this brings the
@@ -49,6 +52,8 @@ enum Outcome {
 /// The content carried by an `EventBundle`, keyed by its content digest.
 struct BundleContent {
     author_identity: String,
+    event_key: EventKey,
+    created_at_ms: u64,
     digest_type: i32,
     digest_bytes: Vec<u8>,
     content: Content,
@@ -110,8 +115,8 @@ fn content_from_bundle(bundle: EventBundle) -> Option<BundleContent> {
         }
     };
 
-    let author_identity = match event.key {
-        Some(key) => key.identity,
+    let event_key = match event.key {
+        Some(key) => key,
         None => {
             tracing::warn!("event missing key");
             return None;
@@ -127,7 +132,9 @@ fn content_from_bundle(bundle: EventBundle) -> Option<BundleContent> {
     };
 
     Some(BundleContent {
-        author_identity,
+        author_identity: event_key.identity.clone(),
+        event_key,
+        created_at_ms: event.created_at,
         digest_type: digest.r#type,
         digest_bytes: digest.value,
         content,
@@ -253,18 +260,45 @@ fn image_blobs(content: &Content) -> Vec<(&ContentDigest, &str)> {
         .collect()
 }
 
+/// An image fetched from the blob store.
+struct FetchedImage {
+    digest: ContentDigest,
+    bytes: Vec<u8>,
+    mime: String,
+}
+
 /// Fetch the bytes of every image referenced by the content. Images that
 /// fail to fetch are skipped (logged).
-async fn fetch_images(ctx: &Context, content: &Content) -> Vec<(Vec<u8>, String)> {
+async fn fetch_images(ctx: &Context, content: &Content) -> Vec<FetchedImage> {
     let store = &ctx.blobs;
     let mut images = Vec::new();
     for (digest, mime) in image_blobs(content) {
         match store.read_blob(digest).await {
-            Ok(bytes) => images.push((bytes, mime.to_string())),
+            Ok(bytes) => images.push(FetchedImage {
+                digest: digest.clone(),
+                bytes,
+                mime: mime.to_string(),
+            }),
             Err(e) => tracing::warn!(error = %e, "failed to fetch image blob"),
         }
     }
     images
+}
+
+/// Copy images into the quarantine bucket, where they are preserved for
+/// NCMEC reporting after the public blobs are purged.
+async fn quarantine_images(ncmec: &NcmecReportContext, images: &[&FetchedImage]) -> Result<(), ()> {
+    for image in images {
+        if let Err(e) = ncmec
+            .quarantine
+            .write_blob(&image.digest, image.bytes.clone())
+            .await
+        {
+            tracing::error!(error = %e, "failed to quarantine CSAM image");
+            return Err(());
+        }
+    }
+    Ok(())
 }
 
 /// Purge every image blob referenced by `content` from the object store.
@@ -286,7 +320,7 @@ async fn purge_images(ctx: &Context, content: &Content) -> Result<(), ()> {
 async fn moderate(
     ctx: &Context,
     content: &Content,
-    images: &[(Vec<u8>, String)],
+    images: &[FetchedImage],
 ) -> Result<serde_json::Value, ()> {
     let Some(client) = &ctx.azure else {
         return Ok(no_findings());
@@ -308,8 +342,8 @@ async fn moderate(
     // Each image is scanned with the text (multimodal) when text is
     // present, otherwise on its own.
     let mut image_results = Vec::with_capacity(images.len());
-    for (image, _mime) in images {
-        if let Some(request) = ModerationRequest::from_parts(text.as_deref(), Some(image)) {
+    for image in images {
+        if let Some(request) = ModerationRequest::from_parts(text.as_deref(), Some(&image.bytes)) {
             image_results.push(analyze(request).await?);
         }
     }
@@ -336,19 +370,22 @@ fn no_findings() -> serde_json::Value {
     serde_json::json!({ "text": null, "images": [] })
 }
 
-/// Run every image through PhotoDNA and report whether any is a CSAM match.
-/// When PhotoDNA is unconfigured, it will simply accept all images and
-/// never report a CSAM match. Any other error will return an error result,
-/// to ensure that callers retry rather than silently skipping CSAM.
-async fn photodna_filter(ctx: &Context, images: &[(Vec<u8>, String)]) -> Result<bool, ()> {
+/// Run every image through PhotoDNA and return the ones that are a CSAM
+/// match. When PhotoDNA is unconfigured, it will always return an empty
+/// `Vec`.
+async fn photodna_filter<'a>(
+    ctx: &Context,
+    images: &'a [FetchedImage],
+) -> Result<Vec<&'a FetchedImage>, ()> {
     let Some(photodna) = &ctx.photodna else {
-        return Ok(false);
+        return Ok(Vec::new());
     };
 
-    for (image, mime) in images {
-        let hint = (!mime.is_empty()).then_some(mime.as_str());
-        match photodna.is_match(image, hint).await {
-            Ok(true) => return Ok(true),
+    let mut matches = Vec::new();
+    for image in images {
+        let hint = (!image.mime.is_empty()).then_some(image.mime.as_str());
+        match photodna.is_match(&image.bytes, hint).await {
+            Ok(true) => matches.push(image),
             Ok(false) => {}
             Err(e) => {
                 tracing::warn!(error = %e, "photodna match error");
@@ -357,7 +394,7 @@ async fn photodna_filter(ctx: &Context, images: &[(Vec<u8>, String)]) -> Result<
         }
     }
 
-    Ok(false)
+    Ok(matches)
 }
 
 #[tokio::main]
@@ -412,11 +449,40 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         });
     polycentric.sync(created).await;
 
+    // Set up quarantine bucket to store CSAM matches
+    let ncmec = match &config.ncmec {
+        Some(ncmec_config) => {
+            let quarantine_config = ObjectStoreConfig::csam_quarantine_from_env()?;
+            let quarantine = ObjectStore::new(quarantine_config).await;
+            let ncmec = NcmecReportContext {
+                client: NcmecClient::new(
+                    &ncmec_config.endpoint,
+                    &ncmec_config.username,
+                    &ncmec_config.password,
+                ),
+                quarantine,
+                wake: Default::default(),
+            };
+            ncmec_reports::spawn_worker(db.clone(), ncmec.clone());
+            Some(ncmec)
+        }
+        None => {
+            if photodna.is_some() {
+                tracing::error!(
+                    "NCMEC not configured: CSAM matches will not be reported to the \
+                     CyberTipline and their images will not be preserved"
+                );
+            }
+            None
+        }
+    };
+
     let ctx = Context {
         db,
         ro_db,
         azure,
         photodna,
+        ncmec,
         blobs,
         polycentric,
     };
@@ -512,6 +578,8 @@ async fn process(ctx: &Context, message: &BorrowedMessage<'_>) -> Outcome {
 
     let BundleContent {
         author_identity,
+        event_key,
+        created_at_ms,
         digest_type,
         digest_bytes,
         content,
@@ -572,15 +640,37 @@ async fn process(ctx: &Context, message: &BorrowedMessage<'_>) -> Outcome {
             let images = fetch_images(ctx, &content).await;
 
             match photodna_filter(ctx, &images).await {
-                // CSAM: record it, then purge the image blobs and report it.
-                // Do not run Azure or labels.
-                Ok(true) => {
-                    // If we get an error, retry (CSAM should not be ignored).
-                    if let Err(e) =
-                        repository::mark_csam(&ctx.db, digest_type, digest_bytes.clone()).await
+                // CSAM: copy matches to quarantine bucket, ready a NCMEC
+                // report, then purge the original images
+                Ok(matches) if !matches.is_empty() => {
+                    let report = match &ctx.ncmec {
+                        Some(ncmec) => {
+                            if quarantine_images(ncmec, &matches).await.is_err() {
+                                // Retry on every failure until success
+                                return Outcome::Retry;
+                            }
+                            Some(new_ncmec_report(
+                                &author_identity,
+                                &event_key,
+                                created_at_ms,
+                                &matches,
+                            ))
+                        }
+                        None => None,
+                    };
+                    if let Err(e) = repository::mark_csam_and_queue_report(
+                        &ctx.db,
+                        digest_type,
+                        digest_bytes.clone(),
+                        report,
+                    )
+                    .await
                     {
                         tracing::error!(error = %e, digest = digest_fp(&digest_bytes), "mark_csam error");
                         return Outcome::Retry;
+                    }
+                    if let Some(ncmec) = &ctx.ncmec {
+                        ncmec.wake.notify_one();
                     }
                     tracing::error!(key = ?key, digest = digest_fp(&digest_bytes), "CSAM match");
                     opentelemetry::global::meter("moderation")
@@ -593,7 +683,7 @@ async fn process(ctx: &Context, message: &BorrowedMessage<'_>) -> Outcome {
                     report_csam(ctx, &key).await;
                     return Outcome::Commit;
                 }
-                Ok(false) => {}
+                Ok(_) => {}
                 // Retry on error, so that we don't skip the CSAM check.
                 Err(()) => return Outcome::Retry,
             }
@@ -792,6 +882,30 @@ async fn process_moderator_report(
     }
 }
 
+/// The NCMEC report row for a CSAM match on the event `key`.
+fn new_ncmec_report(
+    author_identity: &str,
+    key: &EventKey,
+    created_at_ms: u64,
+    matches: &[&FetchedImage],
+) -> repository::NewNcmecReport {
+    let incident_at =
+        time::OffsetDateTime::from_unix_timestamp_nanos(i128::from(created_at_ms) * 1_000_000)
+            .unwrap_or_else(|_| time::OffsetDateTime::now_utc());
+    repository::NewNcmecReport {
+        author_identity: author_identity.to_string(),
+        event_key: key.encode_to_vec(),
+        incident_at,
+        images: matches
+            .iter()
+            .map(|image| ReportedImage {
+                digest: image.digest.clone(),
+                mime: image.mime.clone(),
+            })
+            .collect(),
+    }
+}
+
 /// Ensure a CHILD_SAFETY report event exists for CSAM `key`. The report records
 /// and propagates the violation, but images should be purged before this runs.
 async fn report_csam(ctx: &Context, key: &Option<EventKey>) {
@@ -847,7 +961,6 @@ async fn report_csam(ctx: &Context, key: &Option<EventKey>) {
             if let Err(e) = repository::persist_created(&ctx.db, &created).await {
                 tracing::warn!(error = %e, key = ?key, "persist_created error");
             }
-            // TODO: report confirmed CSAM to authorities (PhotoDNA? NCMEC?)
         }
         Err(PublishError::NotReady(e)) => {
             tracing::error!(error = %e, key = ?key, "report publish not ready, skipping");
