@@ -43,7 +43,7 @@ COPY services/verifier-bot services/verifier-bot
 # packages (expo, uniffi-bindgen-react-native) absent from this slim install.
 RUN pnpm install --frozen-lockfile --config.allowUnusedPatches=true
 # Compile the bot to dist/ against the prebuilt SDKs (this also typechecks).
-RUN pnpm --filter @polycentric/verifier-bot build
+RUN pnpm --filter @polycentric/verifier-bot... build
 # Flatten the prod dependency closure into a self-contained node_modules with
 # `pnpm deploy`. inject-workspace-packages enables the non-legacy deploy (a
 # correct prod closure) without changing the monorepo's global install.

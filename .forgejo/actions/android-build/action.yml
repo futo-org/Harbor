@@ -12,7 +12,7 @@ runs:
     - shell: bash
       run: pnpm install --filter @polycentric/react-native-sdk
     - shell: bash
-      run: pnpm --filter @polycentric/react-native-sdk ubrn:android --release
+      run: pnpm --filter @polycentric/react-native-sdk... ubrn:android --release
     - uses: forgejo/upload-artifact@v4
       with:
         name: rn-android-build
