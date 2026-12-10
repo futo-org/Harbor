@@ -6,6 +6,7 @@ import { Routes } from '@/src/common/constants/routes';
 import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { Atoms } from '@/src/common/theme/tokens';
 import { useIdentityHandle } from './hooks/useIdentityHandle';
+import { useProfileModeration } from './hooks/useProfileModeration';
 
 const AnimatedText = Animated.createAnimatedComponent(Text);
 
@@ -26,6 +27,10 @@ export function IdentityHandle({
 }: IdentityHandleProps) {
   const styles = useStyles();
   const handle = useIdentityHandle(identity);
+  const { obscured } = useProfileModeration(identity);
+
+  // Hidden along with the name of a profile behind its labels
+  if (obscured) return null;
 
   return (
     <AnimatedText
