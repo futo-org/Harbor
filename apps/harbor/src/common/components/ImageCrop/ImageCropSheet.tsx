@@ -19,12 +19,15 @@ export function ImageCropSheet({
   open,
   source,
   aspectRatio,
+  round = false,
   onClose,
   onCrop,
 }: {
   open: boolean;
   source: ImageCropSource | null;
   aspectRatio: number;
+  // Only the frame is round: the result keeps the frame's rectangle
+  round?: boolean;
   onClose: () => void;
   onCrop: (uri: string) => void;
 }) {
@@ -102,7 +105,11 @@ export function ImageCropSheet({
                 cropSize={cropSize}
                 resolution={{ width: source.width, height: source.height }}
                 OverlayComponent={() => (
-                  <CropOverlay areaSize={areaSize} cropSize={cropSize} />
+                  <CropOverlay
+                    areaSize={areaSize}
+                    cropSize={cropSize}
+                    round={round}
+                  />
                 )}
               >
                 <Image

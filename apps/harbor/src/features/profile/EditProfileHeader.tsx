@@ -64,6 +64,7 @@ export function EditProfileHeader({
         open={cropOpen}
         source={cropRequest?.source ?? null}
         aspectRatio={cropRequest?.target === 'avatar' ? 1 : BANNER_ASPECT_RATIO}
+        round={cropRequest?.target === 'avatar'}
         onClose={() => setCropOpen(false)}
         onCrop={(uri) => {
           setCropOpen(false);
