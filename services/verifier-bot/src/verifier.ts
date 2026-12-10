@@ -136,7 +136,7 @@ export abstract class Verifier {
     try {
       await actor.sync(SyncStrategy.PARTIAL_PUSH);
     } catch (error) {
-      log.warn('verifier', 'Failed to push verification to servers:', {
+      log.warn('verifier', 'Failed to push verification to servers', {
         error,
       });
     }

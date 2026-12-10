@@ -89,6 +89,6 @@ export async function ensureProfile(actor: PolycentricActor): Promise<void> {
     log.info('profile', 'Published bot profile', {});
   } catch (error) {
     // Non-fatal: verifying still works, the bot just shows the old profile.
-    log.warn('profile', 'Failed to publish bot profile:', { error });
+    log.warn('profile', 'Failed to publish bot profile', { error });
   }
 }
