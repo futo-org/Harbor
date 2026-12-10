@@ -177,6 +177,10 @@ class PolycentricClient(
 
     private val http = OkHttpClient()
 
+    init {
+        core.setApplicationId(application?.id)
+    }
+
     companion object {
         private val log = Logger.getLogger("PolycentricClient")
 

@@ -78,13 +78,14 @@ loads a `.env` file from the working directory if one is present.
 
 ### Server
 
-| Variable                     | Default                 | Description                                                                                              |
-| ---------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------- |
-| `HARBOR_SERVER_NAME`         | `http://localhost:3000` | Canonical URL of this server. Stamped as the source on the events it produces.                           |
-| `HARBOR_ALLOW_HOSTS`         | `HARBOR_SERVER_NAME`    | Hosts clients may address this server as, comma-delimited — the audiences accepted on auth tokens.       |
-| `HARBOR_CDN_URL`             | `http://localhost:3000` | Public base URL clients use to fetch blob bodies. Reported by `ServerService.GetInfo`.                   |
-| `HARBOR_SCRAPER_URL`         | `http://localhost:8855` | Base URL of the internal scraper service (link-preview metadata and image proxy).                        |
-| `HARBOR_MODERATION_IDENTITY` | _(unset)_               | Hex identity of the trusted moderation service — see [Content moderation](#content-moderation--removal). |
+| Variable                     | Default                 | Description                                                                                                                   |
+| ---------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `HARBOR_SERVER_NAME`         | `http://localhost:3000` | Canonical URL of this server. Stamped as the source on the events it produces.                                                |
+| `HARBOR_ALLOW_HOSTS`         | `HARBOR_SERVER_NAME`    | Hosts clients may address this server as, comma-delimited — the audiences accepted on auth tokens.                            |
+| `HARBOR_CDN_URL`             | `http://localhost:3000` | Public base URL clients use to fetch blob bodies. Reported by `ServerService.GetInfo`.                                        |
+| `HARBOR_SCRAPER_URL`         | `http://localhost:8855` | Base URL of the internal scraper service (link-preview metadata and image proxy).                                             |
+| `HARBOR_MODERATION_IDENTITY` | _(unset)_               | Hex identity of the trusted moderation service — see [Content moderation](#content-moderation--removal).                      |
+| `HARBOR_CLIENT_IP_HEADER`    | _(unset)_               | Header your reverse proxy sets to the client address, e.g. `cf-connecting-ip`. Defaults to the last hop of `x-forwarded-for`. |
 
 ### Database
 

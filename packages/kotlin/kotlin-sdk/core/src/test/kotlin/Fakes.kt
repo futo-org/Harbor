@@ -290,6 +290,8 @@ class FakeCore(
 
     override fun setTraceparent(traceparent: String?) {}
 
+    override fun setApplicationId(applicationId: String?) {}
+
     override fun copyEvents(signedEvents: List<ByteArray>) {
         options.copyEventsError?.let { throw it }
         copyEventsCalls.add(signedEvents)
