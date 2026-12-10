@@ -193,7 +193,7 @@ jobs:
           environment: prod
       - uses: ./.forgejo/actions/rust-binaries
         with:
-          packages: server server-migration
+          packages: server server-migration polycentric-identity
           release: true
 
   server-image:

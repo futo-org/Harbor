@@ -34,6 +34,11 @@ securityContext: {}
 env: []
 envFrom: []
 
+# Mounted in the server and its workers, e.g. the identity events that
+# HARBOR_SERVER_IDENTITY_EVENTS_PATH points at.
+volumes: []
+volumeMounts: []
+
 # The server binds 0.0.0.0:3000 (hardcoded, not configurable at runtime).
 containerPort: 3000
 

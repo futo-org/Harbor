@@ -42,7 +42,7 @@ jobs:
           environment: staging
       - uses: ./.forgejo/actions/rust-binaries
         with:
-          packages: server server-migration
+          packages: server server-migration polycentric-identity
           release: true
 
   deploy:

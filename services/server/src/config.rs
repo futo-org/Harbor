@@ -3,6 +3,8 @@
 use std::sync::OnceLock;
 use std::time::Duration;
 
+use crate::service::server::identity::ServerIdentity;
+
 pub struct Config {
     /// The canonical URL of this server (`HARBOR_SERVER_NAME`). Also
     /// stamped as the source on produced Kafka events.
@@ -24,6 +26,8 @@ pub struct Config {
     /// Hex identity string of the trusted moderation service
     /// (`HARBOR_MODERATION_IDENTITY`). `None` means no content labels.
     pub trusted_moderator: Option<String>,
+    /// This server's own identity. `None` means it has none.
+    pub identity: Option<ServerIdentity>,
     /// Valkey URL for live sync (`HARBOR_VALKEY_URL`). `None` turns it off.
     pub valkey_url: Option<String>,
     /// Whether `put_events` requires an auth token
@@ -76,6 +80,14 @@ pub struct Config {
     pub commit: Option<String>,
 }
 
+/// An environment variable, trimmed. `None` when unset or empty.
+fn env_non_empty(name: &str) -> Option<String> {
+    std::env::var(name)
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
 static CONFIG: OnceLock<Config> = OnceLock::new();
 
 /// Read the environment into the process-wide [`Config`]. Called once at
@@ -112,6 +124,11 @@ pub fn init() -> &'static Config {
                 .ok()
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty()),
+            identity: ServerIdentity::load(
+                env_non_empty("HARBOR_SERVER_IDENTITY_EVENTS_PATH"),
+                env_non_empty("HARBOR_SERVER_SIGNING_KEY"),
+            )
+            .unwrap_or_else(|err| panic!("{err}")),
             valkey_url: std::env::var("HARBOR_VALKEY_URL")
                 .ok()
                 .map(|s| s.trim().to_string())
