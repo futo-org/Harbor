@@ -10,11 +10,15 @@ import {
   type ImageVariant,
 } from '@/src/common/lib/images/processAndUploadImage';
 
+const BANNER_VARIANT_SIZES = [640, 1280, 2048];
+
 type UpdateProfileInput = {
   name: string;
   description: string;
   /** New avatar to upload; when absent, `avatar` is republished as-is. */
   avatarUri?: string | null;
+  /** New banner to upload; when absent, `banner` is republished as-is. */
+  bannerUri?: string | null;
   /** Existing image sets to carry forward — a ProfileUpdate is a full
    *  snapshot and readers only use the newest one. */
   avatar?: v2.ImageSet | null;
@@ -25,20 +29,25 @@ type UpdateProfileInput = {
 /** Assemble the full profile update in-memory but don't persist it. */
 export async function draftProfileUpdate(
   client: PolycentricClient,
-  { name, description, avatarUri, avatar, banner, alias }: UpdateProfileInput,
+  {
+    name,
+    description,
+    avatarUri,
+    bannerUri,
+    avatar,
+    banner,
+    alias,
+  }: UpdateProfileInput,
 ): Promise<CreateEventArgs> {
-  // Build profile update event
-  let avatarMeta: v2.ImageSet | undefined;
-  let newAvatarVariants: ImageVariant[] = [];
-
-  if (avatarUri) {
-    newAvatarVariants = await encodeImageVariants(avatarUri);
-    avatarMeta = v2.ImageSet.create({
-      images: newAvatarVariants.map(({ meta }) => meta),
-    });
-  } else {
-    avatarMeta = avatar ?? undefined;
-  }
+  const [newAvatarVariants, newBannerVariants] = await Promise.all([
+    avatarUri ? encodeImageVariants(avatarUri) : [],
+    bannerUri
+      ? encodeImageVariants(bannerUri, {
+          mode: 'fit',
+          sizes: BANNER_VARIANT_SIZES,
+        })
+      : [],
+  ]);
 
   const trimmedAlias = alias?.trim();
 
@@ -47,14 +56,14 @@ export async function draftProfileUpdate(
     profileUpdate: {
       name,
       description: description ? description : undefined,
-      avatar: avatarMeta,
-      banner: banner ?? undefined,
+      avatar: avatarUri ? toImageSet(newAvatarVariants) : (avatar ?? undefined),
+      banner: bannerUri ? toImageSet(newBannerVariants) : (banner ?? undefined),
       alias: trimmedAlias ? trimmedAlias : undefined,
     },
   });
 
   // Types are already compatible
-  const blobs = newAvatarVariants;
+  const blobs = [...newAvatarVariants, ...newBannerVariants];
 
   return { collection: COLLECTION.PROFILE, content, blobs };
 }
@@ -66,4 +75,8 @@ export async function updateProfile(
 ): Promise<void> {
   const args = await draftProfileUpdate(actor.client, input);
   await actor.createEvent(args);
+}
+
+function toImageSet(variants: ImageVariant[]): v2.ImageSet {
+  return v2.ImageSet.create({ images: variants.map(({ meta }) => meta) });
 }

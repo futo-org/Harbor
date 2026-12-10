@@ -20,17 +20,18 @@ import { isWeb } from '@/src/common/util/platform';
 import { useIdentityHandle } from '@/src/features/profile/hooks/useIdentityHandle';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';
 import { useProfileModeration } from '@/src/features/profile/hooks/useProfileModeration';
+import { openProfileBanner } from '@/src/features/profile/ProfileBannerScreen';
 import { openProfilePhoto } from '@/src/features/profile/ProfilePhotoScreen';
 import { Username } from '@/src/features/profile/Username';
 import FollowButton from '../follow/FollowButton';
 import { FollowCounts } from './FollowCounts';
 import { IdentityHandle } from './IdentityHandle';
+import { BANNER_HEIGHT, ProfileBanner } from './ProfileBanner';
 import { useProfileContext } from './ProfileContext';
 import ProfileMenu from './ProfileMenu';
 import ProfileShareSheet from './ProfileShareSheet';
 import { ProfileVerifiedPlatforms } from './ProfileVerifiedPlatforms';
 
-const BANNER_HEIGHT = 150;
 const HEADER_ROW_ICON_SIZE = 13;
 
 export interface ProfileHeaderProps {
@@ -66,6 +67,10 @@ function ProfileHeaderInner({ onBack, scrollY }: ProfileHeaderProps) {
     openProfilePhoto(identityKey);
   }, [identityKey]);
 
+  const handleBannerPress = useCallback(() => {
+    if (identityKey) openProfileBanner(identityKey);
+  }, [identityKey]);
+
   const bannerHeight = BANNER_HEIGHT + insets.top;
   // iOS overscroll at the top pulls the header down; the banner grows up into the gap.
   const bannerStretchStyle = useAnimatedStyle(() => ({
@@ -85,10 +90,15 @@ function ProfileHeaderInner({ onBack, scrollY }: ProfileHeaderProps) {
               // Stretches from its bottom edge, keeping the top at the screen's.
               transformOrigin: 'bottom',
             },
-            theme.atoms.box.secondary.bg,
             bannerStretchStyle,
           ]}
-        />
+        >
+          <ProfileBanner
+            identityKey={identityKey}
+            onPress={handleBannerPress}
+            style={Atoms.flex_1}
+          />
+        </Animated.View>
         <View
           style={[
             Atoms.absolute,
@@ -102,6 +112,8 @@ function ProfileHeaderInner({ onBack, scrollY }: ProfileHeaderProps) {
       </View>
 
       <View
+        // The row overlaps the banner's bottom half; let taps beside the avatar reach it
+        pointerEvents="box-none"
         style={[
           Atoms.mx_lg,
           Atoms.flex_row,
@@ -222,6 +234,7 @@ function IdentityKeyText({ value }: { value: string }) {
       </Text>
     );
   }
+
   return (
     <View style={[Atoms.flex_row, { flexShrink: 1, minWidth: 0 }]}>
       <Text

@@ -194,6 +194,10 @@ function RootStack() {
           name="[identityId]/photo"
           options={imageViewerScreenOptions}
         />
+        <Stack.Screen
+          name="[identityId]/banner"
+          options={imageViewerScreenOptions}
+        />
 
         <Stack.Protected guard={APP_VARIANT === 'dev'}>
           <Stack.Screen
