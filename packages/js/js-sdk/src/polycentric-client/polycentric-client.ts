@@ -55,6 +55,7 @@ export class PolycentricClient {
     this.persistentStorage = config.persistentStorage ?? true;
     this.application = config.application;
     this.core.setApplicationId(config.application?.id);
+    this.core.setApplicationVersion(config.application?.version);
     this.seedServers = config.seedServers?.length
       ? [...config.seedServers]
       : ['http://localhost:3000'];

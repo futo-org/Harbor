@@ -233,6 +233,12 @@ impl PolycentricCore {
         crate::query::application::set_application_id(application_id);
     }
 
+    /// Set the application version, sent after the application id as
+    /// `id@version`.
+    pub fn set_application_version(&self, application_version: Option<String>) {
+        crate::query::application::set_application_version(application_version);
+    }
+
     /// Identities that `identity` blocks, derived from its non-tombstoned
     /// social graph events.
     pub fn blocked_identities_for(&self, identity: String) -> Vec<String> {
