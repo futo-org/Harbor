@@ -1,13 +1,15 @@
 use ::entity::{
-    application, block, calendar_event_rsvp, content, content_calendar_event,
+    application, attributed_to_reaction, attributed_to_reaction_summary, block,
+    calendar_event_rsvp, content, content_calendar_event,
     content_calendar_event_host, content_delete, event, follow,
     interaction_tally, profile, quote, reaction, reply, repost,
 };
+use polycentric_common::models::protos_v2::attributed_to::To;
 use polycentric_common::models::protos_v2::content::ContentBody;
 use polycentric_common::models::protos_v2::{
-    Application, Block, CalendarEventRsvp, CalendarEventRsvpStatus, Content,
-    ContentDigest, Delete, EventKey, Follow, Post, ProfileUpdate, Reaction,
-    Repost,
+    Application, AttributedTo, AttributedToReaction, Block, CalendarEventRsvp,
+    CalendarEventRsvpStatus, Content, ContentDigest, Delete, EventKey, Follow,
+    Link, Post, ProfileUpdate, Reaction, Repost,
 };
 use polycentric_common::models::{collections, content_types};
 use sea_orm::sea_query::{
@@ -380,6 +382,14 @@ impl Mutation {
             ContentBody::Reaction(reaction) => {
                 Mutation::reaction_query(with, reaction, event_id_identity)
                     .map(|q| Some(q.into()))
+            }
+            ContentBody::AttributedToReaction(reaction) => {
+                Mutation::attributed_to_reaction_query(
+                    with,
+                    reaction,
+                    event_id_identity,
+                )
+                .map(|q| q.map(Into::into))
             }
             ContentBody::ProfileUpdate(update) => {
                 Mutation::profile_update_query(with, update, event_id_identity)
@@ -870,6 +880,114 @@ impl Mutation {
             );
 
         Ok(query)
+    }
+
+    fn attributed_to_reaction_query(
+        with: &mut WithClause,
+        reaction: &AttributedToReaction,
+        (event_table, event_id, identity): (DynIden, DynIden, DynIden),
+    ) -> Result<Option<InsertStatement>, DbErr> {
+        let AttributedToReaction {
+            attributed_to:
+                Some(AttributedTo {
+                    to: Some(To::Link(Link { url, .. })),
+                }),
+            emoji,
+            positive,
+        } = reaction
+        else {
+            return Ok(None);
+        };
+
+        let mut insert_reaction = InsertStatement::new();
+        insert_reaction
+            .into_table(attributed_to_reaction::Entity)
+            .columns([
+                attributed_to_reaction::Column::EventId,
+                attributed_to_reaction::Column::Identity,
+                attributed_to_reaction::Column::Url,
+                attributed_to_reaction::Column::Emoji,
+                attributed_to_reaction::Column::Positive,
+            ])
+            .select_from({
+                let mut q = SelectStatement::new();
+                q.from(event_table.clone())
+                    .expr(Expr::col((event_table.clone(), event_id.clone())))
+                    .expr(Expr::col((event_table.clone(), identity)))
+                    .expr(Expr::from(url.clone()))
+                    .expr(Expr::from(emoji.clone()))
+                    .expr(Expr::from(positive));
+                q
+            })
+            .map_err(|err| {
+                DbErr::Custom(format!("incorrect amount of values: {err}"))
+            })?
+            // If the user already reacted to the URL overwrite it with the new
+            // reaction.
+            .on_conflict({
+                let mut c = OnConflict::columns([
+                    attributed_to_reaction::Column::Url,
+                    attributed_to_reaction::Column::Identity,
+                ]);
+                c.update_columns([
+                    attributed_to_reaction::Column::EventId,
+                    attributed_to_reaction::Column::Emoji,
+                    attributed_to_reaction::Column::Positive,
+                ]);
+                c
+            })
+            .returning(ReturningClause::Exprs(vec![
+                Expr::cust("WITH (NEW AS NEW, OLD AS OLD) NEW.url"),
+                // Map old positive -> new positive transition to a tuple of
+                // positive and negative count changes.
+                Expr::cust(
+                    "CASE (OLD.positive, NEW.positive)
+                      WHEN (NULL::BOOLEAN, true) THEN ARRAY[1, 0]
+                      WHEN (NULL::BOOLEAN, false) THEN ARRAY[0, 1]
+                      WHEN (true, true) THEN ARRAY[0, 0]
+                      WHEN (true, false) THEN ARRAY[-1, 1]
+                      WHEN (false, true) THEN ARRAY[1, -1]
+                      WHEN (false, false) THEN ARRAY[0, 0]
+                      ELSE ARRAY[0, 0]
+                    END AS count_diffs",
+                ),
+            ]));
+
+        let mut cte = CommonTableExpression::new();
+        const INSERTED_REACTION: &str = "inserted_attributed_to_reaction";
+        cte.table_name(INSERTED_REACTION).query(insert_reaction);
+        with.cte(cte);
+
+        let mut query = InsertStatement::new();
+        query
+            .into_table(attributed_to_reaction_summary::Entity)
+            .columns([
+                attributed_to_reaction_summary::Column::Url,
+                attributed_to_reaction_summary::Column::UpvoteCount,
+                attributed_to_reaction_summary::Column::DownvoteCount,
+            ])
+            .select_from({
+                let mut q = SelectStatement::new();
+                q.from(INSERTED_REACTION)
+                    .expr_as(Expr::col((INSERTED_REACTION, "url")), "url")
+                    .expr_as(Expr::cust("inserted_attributed_to_reaction.count_diffs[1]"), "upvote_count")
+                    .expr_as(Expr::cust("inserted_attributed_to_reaction.count_diffs[2]"), "downvote_count");
+                q
+            })
+            .map_err(|err| {
+                DbErr::Custom(format!("incorrect amount of values: {err}"))
+            })?
+            // If another user already reacted to the URL update the counts.
+            .on_conflict({
+                let mut c = OnConflict::column(attributed_to_reaction_summary::Column::Url);
+                c.values([
+                    (attributed_to_reaction_summary::Column::UpvoteCount, Expr::cust("attributed_to_reaction_summaries.upvote_count + EXCLUDED.upvote_count")),
+                    (attributed_to_reaction_summary::Column::DownvoteCount, Expr::cust("attributed_to_reaction_summaries.downvote_count + EXCLUDED.downvote_count")),
+                ]);
+                c
+            });
+
+        Ok(Some(query))
     }
 
     fn calendar_event_rsvp_query(
@@ -1501,14 +1619,16 @@ impl Mutation {
                 // All delete queries are added a CTEs.
                 Ok(None)
             }
-            // Deletion of a reaction and updating the tally.
+            // Deletion of a reaction and updating the tally for both reactions
+            // on posts and attributed to reactions.
             COLLECTION_INTERACTIONS => {
+                // Delete reaction on a post.
                 let mut delete_reaction = DeleteStatement::new();
                 delete_reaction
                     .from_table(reaction::Entity)
                     .cond_where(
                         Expr::col(reaction::Column::EventId)
-                            .in_subquery(event_id),
+                            .in_subquery(event_id.clone()),
                     )
                     .returning_all();
                 let mut cte = CommonTableExpression::new();
@@ -1516,8 +1636,9 @@ impl Mutation {
                 cte.table_name(DELETED_REACTION).query(delete_reaction);
                 with.cte(cte);
 
-                let mut query = UpdateStatement::new();
-                query
+                // Delete the reaction on a post from the interaction tally.
+                let mut update_interaction_tally = UpdateStatement::new();
+                update_interaction_tally
                     .table(interaction_tally::Entity)
                     .values([
                         (
@@ -1589,8 +1710,69 @@ impl Mutation {
                         Expr::col(interaction_tally::Column::EventId.as_column_ref())
                             .eq(Expr::col((DELETED_REACTION, reaction::Column::OnPost))),
                     );
+                let mut cte = CommonTableExpression::new();
+                cte.table_name("updated_interaction_tally")
+                    .query(update_interaction_tally);
+                with.cte(cte);
 
-                Ok(Some(query.into()))
+                // Delete attributed to reaction.
+                let mut delete_attributed_to_reaction = DeleteStatement::new();
+                delete_attributed_to_reaction
+                    .from_table(attributed_to_reaction::Entity)
+                    .cond_where(
+                        Expr::col(attributed_to_reaction::Column::EventId)
+                            .in_subquery(event_id),
+                    )
+                    .returning_all();
+                let mut cte = CommonTableExpression::new();
+                const DELETED_ATTRIBUTED_TO_REACTION: &str =
+                    "deleted_attributed_to_reaction";
+                cte.table_name(DELETED_ATTRIBUTED_TO_REACTION)
+                    .query(delete_attributed_to_reaction);
+                with.cte(cte);
+
+                // Delete the attributed to reaction post from the sumarry.
+                let mut update_attributed_to_reaction_summary =
+                    UpdateStatement::new();
+                update_attributed_to_reaction_summary
+                    .table(attributed_to_reaction_summary::Entity)
+                    .values([
+                        (
+                            attributed_to_reaction_summary::Column::UpvoteCount,
+                            Expr::col(
+                                attributed_to_reaction_summary::Column::UpvoteCount
+                                    .as_column_ref(),
+                            )
+                            .sub(
+                                Expr::case(
+                                    Expr::col((DELETED_ATTRIBUTED_TO_REACTION, attributed_to_reaction::Column::Positive)),
+                                    Expr::Constant(1.into()),
+                                )
+                                .finally(Expr::Constant(0.into())),
+                            ),
+                        ),
+                        (
+                            attributed_to_reaction_summary::Column::DownvoteCount,
+                            Expr::col(
+                                attributed_to_reaction_summary::Column::DownvoteCount
+                                    .as_column_ref(),
+                            )
+                            .sub(
+                                Expr::case(
+                                    Expr::col((DELETED_ATTRIBUTED_TO_REACTION, attributed_to_reaction::Column::Positive)),
+                                    Expr::Constant(0.into()),
+                                )
+                                .finally(Expr::Constant(1.into())),
+                            ),
+                        ),
+                    ])
+                    .from(DELETED_ATTRIBUTED_TO_REACTION)
+                    .and_where(
+                        Expr::col(attributed_to_reaction_summary::Column::Url.as_column_ref())
+                            .eq(Expr::col((DELETED_ATTRIBUTED_TO_REACTION, attributed_to_reaction::Column::Url))),
+                    );
+
+                Ok(Some(update_attributed_to_reaction_summary.into()))
             }
             // Deletion of an RSVP, or of a calendar event and the RSVPs to it.
             COLLECTION_CALENDAR => {

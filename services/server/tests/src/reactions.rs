@@ -10,58 +10,91 @@ async fn attributed_to_reaction() {
 
     let mut client = TestClient::new().await;
     client.thumbs_up_to(&url, current_timestamp());
-    client.thumbs_down_to(&url, current_timestamp());
     client.submit_events().await;
 
-    work_around_eventual_consistency();
+    let mut other_client = TestClient::new().await;
+    other_client.thumbs_down_to(&url, current_timestamp());
+    other_client.submit_events().await;
 
-    let response = client
-        .event_sync_client()
-        .get_attributed_to_reaction_counts(
-            GetAttributedToReactionCountsRequest {
-                attributed_to: Some(AttributedTo {
-                    to: Some(To::Link(Link {
-                        title: String::new(),
-                        description: None,
-                        image: None,
-                        url,
-                    })),
-                }),
+    get_attributed_to_reaction_counts(
+        url,
+        1,
+        1,
+        vec![
+            ReactionTally {
+                emoji: "👍".to_owned(),
+                positive: true,
+                count: 1,
             },
-        )
-        .await
-        .unwrap()
-        .into_inner();
-
-    assert_eq!(response.upvote_count, 1);
-    assert_eq!(response.downvote_count, 1);
+            ReactionTally {
+                emoji: "👎".to_owned(),
+                positive: false,
+                count: 1,
+            },
+        ],
+    )
+    .await;
 }
 
 #[tokio::test]
 async fn attributed_to_reaction_unknown_url() {
     let url = format!("https://harbor.social/{}", random_string());
 
-    let mut client = connect_event_sync().await;
+    get_attributed_to_reaction_counts(url, 0, 0, Vec::new()).await;
+}
 
-    let response = client
-        .get_attributed_to_reaction_counts(
-            GetAttributedToReactionCountsRequest {
-                attributed_to: Some(AttributedTo {
-                    to: Some(To::Link(Link {
-                        title: String::new(),
-                        description: None,
-                        image: None,
-                        url,
-                    })),
-                }),
+#[tokio::test]
+async fn attributed_to_reaction_does_not_consider_deleted_events() {
+    let url = format!("https://harbor.social/{}", random_string());
+
+    let mut client = TestClient::new().await;
+    client.thumbs_up_to(&url, current_timestamp());
+    let upvote_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    let mut other_client = TestClient::new().await;
+    other_client.thumbs_down_to(&url, current_timestamp());
+    let downvote_key = other_client.get_last_event_key();
+    other_client.submit_events().await;
+
+    get_attributed_to_reaction_counts(
+        url.clone(),
+        1,
+        1,
+        vec![
+            ReactionTally {
+                emoji: "👍".to_owned(),
+                positive: true,
+                count: 1,
             },
-        )
-        .await
-        .unwrap()
-        .into_inner();
+            ReactionTally {
+                emoji: "👎".to_owned(),
+                positive: false,
+                count: 1,
+            },
+        ],
+    )
+    .await;
 
-    assert_eq!(response.upvote_count, 0);
-    assert_eq!(response.downvote_count, 0);
+    client.delete_key(upvote_key, current_timestamp());
+    client.submit_events().await;
+
+    get_attributed_to_reaction_counts(
+        url.clone(),
+        0,
+        1,
+        vec![ReactionTally {
+            emoji: "👎".to_owned(),
+            positive: false,
+            count: 1,
+        }],
+    )
+    .await;
+
+    other_client.delete_key(downvote_key, current_timestamp());
+    other_client.submit_events().await;
+
+    get_attributed_to_reaction_counts(url.clone(), 0, 0, Vec::new()).await;
 }
 
 #[tokio::test]
@@ -112,6 +145,31 @@ async fn attributed_to_reaction_wrong_usage() {
     assert_eq!(err.message(), "attributed_to link url is required");
 }
 
-fn work_around_eventual_consistency() {
-    std::thread::sleep(std::time::Duration::from_millis(500));
+async fn get_attributed_to_reaction_counts(
+    url: String,
+    upvote_count: i64,
+    downvote_count: i64,
+    emoji_reactions: Vec<ReactionTally>,
+) {
+    let response = connect_event_sync()
+        .await
+        .get_attributed_to_reaction_counts(
+            GetAttributedToReactionCountsRequest {
+                attributed_to: Some(AttributedTo {
+                    to: Some(To::Link(Link {
+                        title: String::new(),
+                        description: None,
+                        image: None,
+                        url,
+                    })),
+                }),
+            },
+        )
+        .await
+        .unwrap()
+        .into_inner();
+
+    assert_eq!(response.upvote_count, upvote_count);
+    assert_eq!(response.downvote_count, downvote_count);
+    assert_eq!(response.emoji_reactions, emoji_reactions);
 }
