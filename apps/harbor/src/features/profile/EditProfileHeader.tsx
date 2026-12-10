@@ -1,4 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import {
   ActionMenu,
@@ -8,12 +9,16 @@ import type { ActionMenuItem } from '@/src/common/components/ActionMenu/ActionMe
 import { AVATAR_SIZE_MAP, Avatar } from '@/src/common/components/Avatar/Avatar';
 import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
 import Icon from '@/src/common/components/Icon';
+import {
+  ImageCropSheet,
+  type ImageCropSource,
+} from '@/src/common/components/ImageCrop/ImageCropSheet';
 import { Text } from '@/src/common/components/primitives/Text';
 import { toast } from '@/src/common/components/toast/useToast';
 import { IMAGE_PICKER_DEFAULT_OPTIONS } from '@/src/common/lib/images/loadBoundedImage';
 import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { Atoms, Spacing } from '@/src/common/theme/tokens';
-import { isAndroid, isWeb } from '@/src/common/util/platform';
+import { isWeb } from '@/src/common/util/platform';
 import { useProfile } from './hooks/useProfile';
 import type { ProfileEditState } from './hooks/useProfileEdit';
 import { BANNER_HEIGHT, ProfileBanner } from './ProfileBanner';
@@ -24,13 +29,6 @@ const AVATAR_PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
   ...IMAGE_PICKER_DEFAULT_OPTIONS,
   allowsEditing: true,
   aspect: [1, 1],
-};
-
-const BANNER_PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
-  ...IMAGE_PICKER_DEFAULT_OPTIONS,
-  // No crop step on iOS: its crop frame is always square, ignoring `aspect`
-  allowsEditing: isAndroid,
-  aspect: [3, 1],
 };
 
 export function EditProfileHeader({
@@ -47,11 +45,29 @@ export function EditProfileHeader({
     edit.bannerDraft.kind === 'picked' ||
     (edit.bannerDraft.kind === 'unchanged' && !!profile.banner);
 
-  const pickBanner = (uri: string) =>
-    edit.setBannerDraft({ kind: 'picked', uri });
+  // Kept after closing, so the sheet still shows the image while it animates away
+  const [bannerCropSource, setBannerCropSource] =
+    useState<ImageCropSource | null>(null);
+
+  const [bannerCropOpen, setBannerCropOpen] = useState(false);
+
+  const cropBanner = (asset: ImageCropSource) => {
+    setBannerCropSource(asset);
+    setBannerCropOpen(true);
+  };
 
   return (
     <View pointerEvents={edit.saving ? 'none' : 'auto'}>
+      <ImageCropSheet
+        open={bannerCropOpen}
+        source={bannerCropSource}
+        aspectRatio={3}
+        onClose={() => setBannerCropOpen(false)}
+        onCrop={(uri) => {
+          setBannerCropOpen(false);
+          edit.setBannerDraft({ kind: 'picked', uri });
+        }}
+      />
       <ImagePickMenu
         accessibilityLabel="Change banner"
         align="center"
@@ -59,12 +75,13 @@ export function EditProfileHeader({
           !isWeb && {
             label: 'Take photo',
             icon: 'camera',
-            onPress: () => takePhoto(BANNER_PICKER_OPTIONS, pickBanner),
+            onPress: () => takePhoto(IMAGE_PICKER_DEFAULT_OPTIONS, cropBanner),
           },
           {
             label: 'Choose from library',
             icon: 'images',
-            onPress: () => chooseFromLibrary(BANNER_PICKER_OPTIONS, pickBanner),
+            onPress: () =>
+              chooseFromLibrary(IMAGE_PICKER_DEFAULT_OPTIONS, cropBanner),
           },
           hasBanner && {
             label: 'Remove banner',
@@ -89,13 +106,18 @@ export function EditProfileHeader({
           !isWeb && {
             label: 'Take photo',
             icon: 'camera',
-            onPress: () => takePhoto(AVATAR_PICKER_OPTIONS, edit.setAvatarUri),
+            onPress: () =>
+              takePhoto(AVATAR_PICKER_OPTIONS, (asset) =>
+                edit.setAvatarUri(asset.uri),
+              ),
           },
           {
             label: 'Choose from library',
             icon: 'images',
             onPress: () =>
-              chooseFromLibrary(AVATAR_PICKER_OPTIONS, edit.setAvatarUri),
+              chooseFromLibrary(AVATAR_PICKER_OPTIONS, (asset) =>
+                edit.setAvatarUri(asset.uri),
+              ),
           },
         ]}
         style={styles.avatar}
@@ -153,7 +175,7 @@ function CameraOverlay({ round = false }: { round?: boolean }) {
 
 async function takePhoto(
   options: ImagePicker.ImagePickerOptions,
-  onPick: (uri: string) => void,
+  onPick: (asset: ImagePicker.ImagePickerAsset) => void,
 ) {
   const permission = await ImagePicker.requestCameraPermissionsAsync();
 
@@ -164,15 +186,15 @@ async function takePhoto(
 
   const result = await ImagePicker.launchCameraAsync(options);
 
-  if (!result.canceled && result.assets[0]) onPick(result.assets[0].uri);
+  if (!result.canceled && result.assets[0]) onPick(result.assets[0]);
 }
 
 async function chooseFromLibrary(
   options: ImagePicker.ImagePickerOptions,
-  onPick: (uri: string) => void,
+  onPick: (asset: ImagePicker.ImagePickerAsset) => void,
 ) {
   const result = await ImagePicker.launchImageLibraryAsync(options);
-  if (!result.canceled && result.assets[0]) onPick(result.assets[0].uri);
+  if (!result.canceled && result.assets[0]) onPick(result.assets[0]);
 }
 
 const useStyles = createThemedStyles((theme, define) =>
