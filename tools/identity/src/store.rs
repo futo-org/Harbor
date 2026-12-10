@@ -2,7 +2,7 @@
 //!
 //! An identity is a chain of signed events in the IDENTITY collection. Each
 //! event references (but does not embed) its content; we store both. On-disk
-//! layout under the storage directory:
+//! layout under the identity's directory:
 //!
 //! ```text
 //! <dir>/identity                 # the identity string (genesis hash), text
@@ -23,6 +23,8 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{anyhow, bail, Context, Result};
+use base64::engine::general_purpose::STANDARD;
+use base64::Engine;
 use polycentric_common::models::collections::{IDENTITY, PROFILE};
 use polycentric_common::models::protos_v2::{
     content::ContentBody, Content, Event, Identity, ProfileUpdate, PublicKey, RevocationBound,
@@ -300,6 +302,23 @@ impl IdentityStore {
             });
         }
         Ok(exported)
+    }
+
+    /// The identity chain as text, for a server to read its identity from:
+    /// one base64 `EventBundle` per line, genesis first. Holds no secrets.
+    pub fn encoded_chain(&self) -> Result<String> {
+        let mut chain = String::new();
+        for (sequence, signed_event) in self.load_signed_events_seq()? {
+            let content = fs::read(self.content_path(sequence))
+                .with_context(|| format!("reading content for sequence {sequence}"))?;
+            let bundle = crate::polycentric::bundle(ExportedEvent {
+                signed_event,
+                content,
+            });
+            chain.push_str(&STANDARD.encode(bundle.encode_to_vec()));
+            chain.push('\n');
+        }
+        Ok(chain)
     }
 
     // ----- internals -----

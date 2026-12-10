@@ -22,13 +22,18 @@ simple linear sequence. Keys are Ed25519. Everything is stored as plain files
 (no database):
 
 ```text
-~/.polycentric/identity              # the identity string (genesis hash)
-~/.polycentric/keys/<pubhex>.private  # raw 32-byte Ed25519 private key
-~/.polycentric/events/000001.event    # SignedEvent protobuf bytes
-~/.polycentric/events/000001.content  # Content protobuf bytes (the identity doc)
-~/.polycentric/events/profile-000001.event    # profile SignedEvent protobuf bytes
-~/.polycentric/events/profile-000001.content  # Content bytes (a ProfileUpdate)
+~/.polycentric/identities/<name>/identity              # the identity string (genesis hash)
+~/.polycentric/identities/<name>/keys/<pubhex>.private  # raw 32-byte Ed25519 private key
+~/.polycentric/identities/<name>/events/000001.event    # SignedEvent protobuf bytes
+~/.polycentric/identities/<name>/events/000001.content  # Content protobuf bytes (the identity doc)
+~/.polycentric/identities/<name>/events/profile-000001.event    # profile SignedEvent protobuf bytes
+~/.polycentric/identities/<name>/events/profile-000001.content  # Content bytes (a ProfileUpdate)
 ```
+
+The directory holds any number of identities, each under its name.
+`--identity <name>` selects one, and without it the commands use the identity
+named `default`. An identity that an earlier version stored directly in
+`~/.polycentric` is moved to `identities/default` the first time the tool runs.
 
 On Unix the directory and files are created with owner-only permissions
 (`0700` / `0600`). Private keys are stored unencrypted — protect the directory
@@ -56,12 +61,21 @@ polycentric-identity set-name "Alice"
 # Show the identity, profile name, current key set, and event chain
 polycentric-identity show
 
+# Print the identity chain: the signed identity events, one base64
+# EventBundle per line. It holds no secrets.
+polycentric-identity chain > server.chain
+
 # Print a private key as hex (defaults to the genesis/primary key)
 polycentric-identity private-key
 polycentric-identity private-key <public-key-hex>
 
 # Publish the event chain (identity + profile) to a Polycentric server
 polycentric-identity publish https://srv.harbor.social
+
+# Keep more than one identity: name them, and list them
+polycentric-identity --identity server create
+polycentric-identity --identity server show
+polycentric-identity list
 
 # Use a custom storage directory
 polycentric-identity --dir /path/to/store create
@@ -70,9 +84,9 @@ polycentric-identity --dir /path/to/store create
 ## As a library
 
 ```rust
-use polycentric_identity::{default_dir, IdentityStore, KeyKind};
+use polycentric_identity::{default_dir, open_identity, KeyKind, DEFAULT_IDENTITY};
 
-let mut store = IdentityStore::open(&default_dir()?)?;
+let mut store = open_identity(&default_dir()?, DEFAULT_IDENTITY)?;
 let identity = store.create_identity()?;     // genesis event + primary rotation key
 let signing = store.add_key(KeyKind::Signing)?;  // append an event adding a signing key
 store.revoke_key(&signing.public_hex())?;     // append a revocation event

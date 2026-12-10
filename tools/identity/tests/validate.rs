@@ -76,3 +76,50 @@ fn generated_identity_chain_validates_against_core() {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn named_identities_are_kept_apart() {
+    use polycentric_identity::{identity_dir, identity_names, open_identity};
+
+    let dir = std::env::temp_dir().join(format!("polyid-named-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+
+    let mut created = Vec::new();
+    for name in ["default", "server", "moderation"] {
+        created.push(open_identity(&dir, name).unwrap().create_identity().unwrap());
+    }
+    assert_eq!(identity_names(&dir).unwrap(), ["default", "moderation", "server"]);
+    assert_eq!(open_identity(&dir, "server").unwrap().identity().unwrap(), created[1]);
+    created.dedup();
+    assert_eq!(created.len(), 3, "each name has its own identity");
+
+    for name in ["", "..", "a/b"] {
+        assert!(identity_dir(&dir, name).is_err());
+    }
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn identity_in_the_old_layout_becomes_the_default() {
+    use polycentric_identity::{identity_names, open_identity};
+
+    let dir = std::env::temp_dir().join(format!("polyid-migrate-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+
+    // The old layout: one identity directly in the storage directory.
+    let mut old = IdentityStore::open(&dir).unwrap();
+    let identity = old.create_identity().unwrap();
+    let signing = old.add_key(KeyKind::Signing).unwrap();
+
+    let store = open_identity(&dir, "default").unwrap();
+    assert_eq!(store.identity().unwrap(), identity);
+    assert_eq!(store.chain().unwrap().len(), 2);
+    assert!(store.private_key(Some(&signing.public_hex())).is_ok());
+    assert_eq!(identity_names(&dir).unwrap(), ["default"]);
+    for moved in ["identity", "keys", "events"] {
+        assert!(!dir.join(moved).exists(), "{moved} was left behind");
+    }
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

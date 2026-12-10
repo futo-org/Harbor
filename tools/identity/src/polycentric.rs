@@ -12,6 +12,17 @@ use crate::store::ExportedEvent;
 
 const TOKEN_TTL_SECS: u64 = 300;
 
+pub(crate) fn bundle(event: ExportedEvent) -> EventBundle {
+    EventBundle {
+        signed_event: Some(event.signed_event),
+        serialized_content: Some(SerializedContent {
+            content_bytes: event.content,
+        }),
+        event_proofs: vec![],
+        meta: None,
+    }
+}
+
 /// Push `events` (signed events with their content) to `server` via the gRPC
 /// `PutEvents` RPC, authenticated as `identity` with `key`. Returns the
 /// number of events sent.
@@ -21,17 +32,7 @@ pub fn publish(
     identity: &str,
     key: &SigningKey,
 ) -> Result<usize> {
-    let event_bundles: Vec<EventBundle> = events
-        .into_iter()
-        .map(|e| EventBundle {
-            signed_event: Some(e.signed_event),
-            serialized_content: Some(SerializedContent {
-                content_bytes: e.content,
-            }),
-            event_proofs: vec![],
-            meta: None,
-        })
-        .collect();
+    let event_bundles: Vec<EventBundle> = events.into_iter().map(bundle).collect();
     let count = event_bundles.len();
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
