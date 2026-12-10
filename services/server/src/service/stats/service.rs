@@ -56,8 +56,7 @@ pub fn include_stats(
     }
 
     if let Some(tallies) = stats.reaction_tallies.get(&event_id) {
-        meta.get_or_insert_default().emoji_reactions =
-            tallies.iter().cloned().collect();
+        meta.get_or_insert_default().emoji_reactions = tallies.clone();
     }
 }
 
