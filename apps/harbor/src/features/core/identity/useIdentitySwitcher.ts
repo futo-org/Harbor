@@ -167,6 +167,8 @@ export const useIdentitySwitcherStore = create<IdentitySwitcherState>(
 
           // Copy new login's local events to rs-core
           await client.hydrateIdentity(loginDetails.identity);
+
+          // Switch active login on disk
           await client.storageDriver.setActiveLogin(login);
 
           const actor = client.createActor(loginDetails.identity, {
@@ -175,6 +177,7 @@ export const useIdentitySwitcherStore = create<IdentitySwitcherState>(
             publicKey: loginDetails.publicKey,
           });
 
+          // Close the sheet now that we've done the async work
           get().close();
 
           setTimeout(() => {
