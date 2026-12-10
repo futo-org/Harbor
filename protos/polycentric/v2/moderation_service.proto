@@ -18,30 +18,41 @@ enum ReportStatus {
 }
 
 /**
- * The reports against one event with the same category and text, grouped
- * as one entry with every identity that filed one of them.
+ * One category and text reported against an event.
+ */
+message ReportReason {
+  ReportCategory category = 1;
+  string additional_info = 2;
+  // How many reports gave this category and text.
+  uint32 report_count = 3;
+}
+
+/**
+ * Every report against one event, grouped as one entry.
  */
 message ReportSummary {
-  // Server-local id, used in `ResolveReport`.
-  int64 report_id = 1;
+  reserved 1, 3, 4;
+  reserved "report_id", "category", "additional_info";
+
   EventKey target = 2;
-  ReportCategory category = 3;
-  string additional_info = 4;
-  // How many identities filed this report.
+  // How many reports were filed against the event.
   uint32 report_count = 5;
-  // Some of the identities that filed it.
+  // Some of the identities that filed them.
   repeated string reporters = 6;
   // Unix milliseconds of the most recent filing.
   int64 latest_reported_at = 7;
+  // Open while any of the reports is open.
   ReportStatus status = 8;
   // Moderator who resolved or dismissed it; empty while open.
   string resolved_by = 9;
   // Unix milliseconds; 0 while open.
   int64 resolved_at = 10;
+  // The distinct categories and texts reported, oldest first.
+  repeated ReportReason reasons = 11;
 }
 
 /**
- * ListReports: reports filed on this server, oldest first.
+ * ListReports: reported events on this server, oldest first.
  */
 message ListReportsRequest {
   // Forward paging only: `forward_token` is a previous response's
@@ -57,11 +68,15 @@ message ListReportsResponse {
 }
 
 /**
- * ResolveReport: set a report's status. `REPORT_STATUS_OPEN` reopens it.
+ * ResolveReport: set the status of every report on `target`.
+ * `REPORT_STATUS_OPEN` reopens them.
  */
 message ResolveReportRequest {
-  int64 report_id = 1;
+  reserved 1;
+  reserved "report_id";
+
   ReportStatus status = 2;
+  EventKey target = 3;
 }
 
 message ResolveReportResponse {}

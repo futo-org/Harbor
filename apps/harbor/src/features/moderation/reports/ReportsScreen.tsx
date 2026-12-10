@@ -1,12 +1,13 @@
-import { Text } from '@/src/common/components';
-import { Screen } from '@/src/common/components/layout';
-import Topbar from '@/src/common/components/layout/Topbar';
-import { ScrollView } from '@/src/common/components/ScrollView';
-import { Tabs } from '@/src/common/components/tabs';
-import { Atoms, useTheme } from '@/src/common/theme';
 import { v2 } from '@polycentric/react-native-sdk';
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import { Screen } from '@/src/common/components/layout/Layout';
+import Topbar from '@/src/common/components/layout/Topbar';
+import { Text } from '@/src/common/components/primitives/Text';
+import { ScrollView } from '@/src/common/components/ScrollView';
+import { Tabs } from '@/src/common/components/tabs/Tabs';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import useReports, { REPORTS_PER_SERVER } from '../hooks/useReports';
 import { ReportItem } from './ReportItem';
 
@@ -26,6 +27,7 @@ export default function ReportsScreen() {
     truncated,
     deletePost,
     banAuthor,
+    label,
     setStatus: setReportStatus,
   } = useReports(status);
 
@@ -71,13 +73,15 @@ export default function ReportsScreen() {
                   report={report}
                   deletePost={deletePost}
                   banAuthor={banAuthor}
+                  label={label}
                   setStatus={setReportStatus}
                 />
               ))
             )}
             {truncated ? (
               <Text variant="small" color="muted" style={Atoms.p_lg}>
-                Showing the oldest {REPORTS_PER_SERVER} reports per server.
+                Showing the oldest {REPORTS_PER_SERVER} reported posts per
+                server.
               </Text>
             ) : null}
           </ScrollView>

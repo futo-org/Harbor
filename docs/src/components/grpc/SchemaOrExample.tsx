@@ -1,8 +1,8 @@
 import CodeBlock from '@theme/CodeBlock';
 import clsx from 'clsx';
 import { useState } from 'react';
-import { model, schemaAnchor, shortName } from './api';
 import styles from './ApiReference.module.css';
+import { model, schemaAnchor, shortName } from './api';
 import { Comment } from './Comment';
 import { messageExample } from './example';
 import { MessageSchema } from './SchemaTable';

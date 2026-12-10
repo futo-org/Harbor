@@ -1,20 +1,22 @@
-import { ImageDropOverlay } from '@/src/common/components/composites';
-import { Screen } from '@/src/common/components/layout';
-import Topbar from '@/src/common/components/layout/Topbar';
-import { Button, Text } from '@/src/common/components/primitives';
-import { Sheet } from '@/src/common/components/sheet';
-import { MAX_ATTACHMENTS } from '@/src/common/lib/images/useImageAttachments';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
-import { isWeb } from '@/src/common/util/platform';
 import type { types, v2 } from '@polycentric/react-native-sdk';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView } from 'react-native';
-import { ComposeSheetFooterBar } from './ComposeSheetFooterBar';
+import { ImageDropOverlay } from '@/src/common/components/composites/ImageDropOverlay';
+import { Screen } from '@/src/common/components/layout/Layout';
+import Topbar from '@/src/common/components/layout/Topbar';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { MAX_ATTACHMENTS } from '@/src/common/lib/images/useImageAttachments';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
 import { ComposerFields } from './ComposerFields';
-import { useComposer } from './hooks/useComposer';
+import { ComposeSheetFooterBar } from './ComposeSheetFooterBar';
 import { MentionSearchOverlay } from './components/MentionSearchOverlay';
+import { useComposer } from './hooks/useComposer';
 import { MentionProvider } from './hooks/useMentionStore';
 
 type ComposeSheetProps = {

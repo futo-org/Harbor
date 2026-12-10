@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import {
+  createServer,
   type IncomingMessage,
   type Server,
   type ServerResponse,
-  createServer,
 } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before, describe, test } from 'node:test';
 import { type LinkMetadata, UpstreamStatusError } from './scrape.js';
-import { buildServer, isValidHttpUrl } from './server.js';
+import { buildServer, isValidHttpUrl, hostOf } from './server.js';
 
 const listen = async (
   server: Server,
@@ -176,5 +176,12 @@ describe('server /image proxy', () => {
       `${base}/image?url=${encodeURIComponent('ftp://nope/x.png')}`,
     );
     assert.equal(res.status, 400);
+  });
+});
+
+describe('hostOf', () => {
+  test('hostOf tolerates garbage', () => {
+    assert.equal(hostOf('https://a.example/x'), 'a.example');
+    assert.equal(hostOf('nope'), 'invalid');
   });
 });

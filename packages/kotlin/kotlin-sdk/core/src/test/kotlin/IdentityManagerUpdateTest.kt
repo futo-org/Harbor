@@ -184,7 +184,12 @@ class IdentityManagerUpdateTest {
             assertEquals(head.recovery_key, state.recoveryKey)
             assertEquals(listOf("https://issuer"), f.client.servers)
             // The given servers were adopted before hydrating the identity chain.
-            assertEquals(listOf("https://issuer"), f.core.setServersCalls.first())
+            assertEquals(
+                listOf("https://issuer"),
+                f.core.pullQueryOpts
+                    .first()
+                    .servers,
+            )
             val hydration = f.core.pullQueryArgs.first()
             assertEquals(Collections.IDENTITY, hydration.collection)
 
@@ -205,7 +210,13 @@ class IdentityManagerUpdateTest {
             assertTrue("expected UnauthorizedKeyException, got $e", e is UnauthorizedKeyException)
             assertNull(f.client.activeIdentityKey)
             assertEquals(listOf("https://default"), f.client.servers)
-            assertEquals(listOf("https://default"), f.core.setServersCalls.last())
+            assertEquals(
+                listOf("https://issuer"),
+                f.core.pullQueryOpts
+                    .first()
+                    .servers,
+            )
+            assertNull(f.client.currentLogin)
             assertTrue(f.eventRepository.saved.isEmpty())
         }
 

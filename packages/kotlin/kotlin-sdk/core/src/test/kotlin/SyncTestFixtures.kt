@@ -109,6 +109,7 @@ fun makeBlob(
     )
 
 /** A post Content, optionally referencing blobs via a single ImageSet. */
+@Suppress("DEPRECATION") // Posts are still created with `images` until media display lands
 fun makeContent(
     text: String,
     blobs: List<Blob> = emptyList(),

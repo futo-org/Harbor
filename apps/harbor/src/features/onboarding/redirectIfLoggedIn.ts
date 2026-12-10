@@ -1,8 +1,8 @@
-import { toast } from '@/src/common/components/toast';
-import { Routes } from '@/src/common/constants';
-import { isWeb } from '@/src/common/util/platform';
 import type { PolycentricClient } from '@polycentric/react-native-sdk';
 import { type Href, router } from 'expo-router';
+import { toast } from '@/src/common/components/toast/useToast';
+import { Routes } from '@/src/common/constants/routes';
+import { isWeb } from '@/src/common/util/platform';
 
 /**
  * Redirects to the home page if the user is already logged in.
@@ -13,7 +13,7 @@ export async function redirectIfLoggedIn(
 ): Promise<boolean> {
   // If the current session already has identity information loaded, then we
   // can just navigate away.
-  if (client.activeIdentityKey) {
+  if (client.currentActor) {
     toast.info("You're already logged in");
     router.dismissTo(Routes.tabs.feed.index as Href);
     return true;

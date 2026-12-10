@@ -428,7 +428,7 @@ fn mentioned_report_id(body: &str) -> Option<i64> {
 // ── server clients ──
 
 async fn put_events(bundles: Vec<EventBundle>) -> Result<(), String> {
-    let mut client = EventSyncServiceClient::new(channel(&server_endpoint()).await?);
+    let mut client = EventSyncServiceClient::new(channel(&server_endpoint(), None).await?);
     let errors = client
         .put_events(PutEventsRequest {
             event_bundles: bundles,
@@ -445,7 +445,7 @@ async fn put_events(bundles: Vec<EventBundle>) -> Result<(), String> {
 }
 
 async fn upload_blob(blob: Blob, body: Vec<u8>) -> Result<(), String> {
-    ContentServiceClient::new(channel(&server_endpoint()).await?)
+    ContentServiceClient::new(channel(&server_endpoint(), None).await?)
         .upload_blob(UploadBlobRequest {
             blob: Some(blob),
             body,
@@ -457,7 +457,7 @@ async fn upload_blob(blob: Blob, body: Vec<u8>) -> Result<(), String> {
 
 /// Whether a CHILD_SAFETY report targeting `target` exists under `identity`.
 async fn report_exists(identity: &str, target: &EventKey) -> Result<bool, String> {
-    let bundles = EventSyncServiceClient::new(channel(&server_endpoint()).await?)
+    let bundles = EventSyncServiceClient::new(channel(&server_endpoint(), None).await?)
         .list_events(ListEventsRequest {
             filters: Some(ListEventsFilters {
                 collection: Some(collections::REPORTS),
@@ -534,6 +534,7 @@ fn make_identity(key: &SigningKey) -> (String, EventBundle) {
 }
 
 /// A feed post referencing `blob` as its single image, plus the post's key.
+#[allow(deprecated)] // We're creating posts with the deprecated images field until moderation for media lands
 fn make_image_post(key: &SigningKey, identity: &str, blob: &Blob) -> (EventKey, EventBundle) {
     let post = Post {
         text: "moderation e2e post with image".to_string(),
@@ -545,10 +546,7 @@ fn make_image_post(key: &SigningKey, identity: &str, blob: &Blob) -> (EventKey, 
                 height: 1,
             }],
         }],
-        quote: None,
-        links: vec![],
-        labels: vec![],
-        attributed_to: vec![],
+        ..Default::default()
     };
     let bundle = signed_bundle(
         identity,

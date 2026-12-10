@@ -1,19 +1,17 @@
-import { Text } from '@/src/common/components/primitives/Text';
-import DropdownMenu from '@/src/common/components/DropdownMenu';
+import { View } from 'react-native';
+import { ActionMenu } from '@/src/common/components/ActionMenu/ActionMenu';
 import Icon from '@/src/common/components/Icon';
 import { withIdentity } from '@/src/common/lib/authGate';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
-import {
-  type PostData,
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { Alert } from '@/src/common/util/Alert';
-import { View } from 'react-native';
 import { useEventInfoSheetStore } from '@/src/features/core/event-info/EventInfoSheet';
+import { useReportSheetStore } from '@/src/features/moderation/report-sheet/useReportSheetStore';
 import useBlocks from '../block/hooks/useBlocks';
-import { useReportSheetStore } from '../moderation/ReportSheet';
 import { buildPostLink } from './buildPostLink';
 import usePostActions from './hooks/usePostActions';
 
@@ -32,7 +30,7 @@ export default function PostMenu({ post }: PostMenuProps) {
 
   const openReportSheet = useReportSheetStore((s) => s.openFor);
   const openEventInfoSheet = useEventInfoSheetStore((s) => s.openFor);
-  const client = usePolycentric();
+  const { actor } = usePolycentric();
   const addBlock = useBlocks((s) => s.addBlock);
 
   const onBlockPress = () =>
@@ -43,7 +41,9 @@ export default function PostMenu({ post }: PostMenuProps) {
         [
           {
             text: 'Block',
-            onPress: () => void addBlock(client, post.identity),
+            onPress: () => {
+              if (actor) void addBlock(actor, post.identity);
+            },
             style: 'destructive',
           },
           { text: 'Cancel', style: 'cancel' },
@@ -70,66 +70,58 @@ export default function PostMenu({ post }: PostMenuProps) {
     });
 
     if (!userConfirmed) return;
+
     await deleteAsync();
   };
 
   return (
-    <DropdownMenu>
-      <DropdownMenu.Trigger hitSlop={16} style={Atoms.outline_none}>
-        {({ pressed, hovered }) => (
-          <View
-            style={[
-              Atoms.px_xs,
-              Atoms.rounded_full,
-              // overflow:hidden forces a rounded clip on native — without it the
-              // press background renders with square corners.
-              Atoms.overflow_hidden,
-              (hovered || pressed) && theme.atoms.box.raised.bg,
-            ]}
-          >
-            <Icon name="more" color="muted" size={16} />
-          </View>
-        )}
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Content>
-        {/* Copy Link */}
-        <DropdownMenu.Item onPress={() => copyToClipboard(buildPostLink(post))}>
-          <Icon name="copy" color="muted" size={16} />
-          <Text fontWeight="bold">Copy Link</Text>
-        </DropdownMenu.Item>
-        {/* Info */}
-        <DropdownMenu.Item
-          onPress={() => openEventInfoSheet({ signedEvent: post.signedEvent })}
+    <ActionMenu
+      hitSlop={16}
+      style={Atoms.outline_none}
+      items={[
+        {
+          label: 'Copy Link',
+          icon: 'copy',
+          onPress: () => copyToClipboard(buildPostLink(post)),
+        },
+        {
+          label: 'Post info',
+          icon: 'infoOutline',
+          onPress: () => openEventInfoSheet({ signedEvent: post.signedEvent }),
+        },
+        isPostAuthor && {
+          label: 'Delete',
+          icon: 'trashBin',
+          destructive: true,
+          onPress: onDeletePress,
+        },
+        !isPostAuthor && {
+          label: 'Block user',
+          icon: 'personRemove',
+          destructive: true,
+          onPress: onBlockPress,
+        },
+        !isPostAuthor && {
+          label: 'Report',
+          icon: 'flag',
+          onPress: () => withIdentity(() => openReportSheet(post.id)),
+        },
+      ]}
+    >
+      {({ pressed, hovered }) => (
+        <View
+          style={[
+            Atoms.px_xs,
+            Atoms.rounded_full,
+            // overflow:hidden forces a rounded clip on native — without it the
+            // press background renders with square corners.
+            Atoms.overflow_hidden,
+            (hovered || pressed) && theme.atoms.box.raised.bg,
+          ]}
         >
-          <Icon name="infoOutline" color="muted" size={16} />
-          <Text fontWeight="bold">Post info</Text>
-        </DropdownMenu.Item>
-        {/* Delete  */}
-        {isPostAuthor && (
-          <DropdownMenu.Item onPress={onDeletePress}>
-            <Icon name="trashBin" color="danger" size={16} />
-            <Text fontWeight="bold" color="danger">
-              Delete
-            </Text>
-          </DropdownMenu.Item>
-        )}
-        {/* Block */}
-        {!isPostAuthor && (
-          <DropdownMenu.Item onPress={onBlockPress}>
-            <Icon name="personRemove" color="muted" size={16} />
-            <Text fontWeight="bold">Block user</Text>
-          </DropdownMenu.Item>
-        )}
-        {/* Report */}
-        {!isPostAuthor && (
-          <DropdownMenu.Item
-            onPress={() => withIdentity(() => openReportSheet(post.id))}
-          >
-            <Icon name="flag" color="muted" size={16} />
-            <Text fontWeight="bold">Report</Text>
-          </DropdownMenu.Item>
-        )}
-      </DropdownMenu.Content>
-    </DropdownMenu>
+          <Icon name="more" color="muted" size={16} />
+        </View>
+      )}
+    </ActionMenu>
   );
 }

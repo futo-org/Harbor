@@ -13,8 +13,9 @@ use crate::service::proto::{
     GetAttributedToFeedRequest, GetAttributedToFeedResponse,
     GetAttributedToStatsRequest, GetAttributedToStatsResponse,
     GetAttributionFeedRequest, GetExploreFeedRequest, GetFeedResponse,
-    GetFollowingFeedRequest, GetIdentityFeedRequest, GetPostRequest,
-    GetPostResponse, GetPostThreadRequest, GetPostThreadResponse,
+    GetFollowingFeedRequest, GetIdentityFeedRequest, GetPostQuotesRequest,
+    GetPostRepostsRequest, GetPostRequest, GetPostResponse,
+    GetPostThreadRequest, GetPostThreadResponse,
 };
 
 pub mod common;
@@ -25,6 +26,7 @@ pub mod get_explore_feed;
 pub mod get_following_feed;
 pub mod get_identity_feed;
 pub mod get_post;
+pub mod get_post_quotes;
 pub mod get_post_thread;
 pub mod get_recommended_feed;
 
@@ -92,6 +94,23 @@ impl FeedsService for FeedsServiceImpl {
         Ok(Response::new(
             get_post_thread::handle(ctx, request.into_inner()).await?,
         ))
+    }
+
+    async fn get_post_quotes(
+        &self,
+        request: Request<GetPostQuotesRequest>,
+    ) -> Result<Response<GetFeedResponse>, Status> {
+        let ctx = self.ctx.public_ro(&request).await?;
+        Ok(Response::new(
+            get_post_quotes::handle(ctx, request.into_inner()).await?,
+        ))
+    }
+
+    async fn get_post_reposts(
+        &self,
+        _: Request<GetPostRepostsRequest>,
+    ) -> Result<Response<GetFeedResponse>, Status> {
+        Err(Status::unimplemented("todo"))
     }
 
     async fn get_attribution_feed(

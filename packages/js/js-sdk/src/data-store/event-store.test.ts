@@ -2,13 +2,13 @@ import { ed25519 } from '@noble/curves/ed25519.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { COLLECTION } from '../constants';
-import { MemoryStorageDriver } from '../memory-storage';
+import { MemoryStorageDriver } from '../memory-storage/memory-storage';
 import {
   type ContentStatus,
   type EventKey,
-  type EventRow,
   EventRepositoryError,
   type EventRepositoryErrorCode,
+  type EventRow,
   type IEventRepository,
 } from '../platform-interfaces/event-repository';
 import * as Proto from '../proto/v2';
@@ -57,6 +57,7 @@ function makeEvent(args: EventArgs = {}): Proto.SignedEvent {
       createdAt: BigInt(args.createdAt ?? 1),
     }),
   );
+
   return {
     eventBytes,
     signature: ed25519.sign(eventBytes, privateKey),
@@ -72,6 +73,7 @@ async function codeOf(
     expect(err).toBeInstanceOf(EventRepositoryError);
     return (err as EventRepositoryError).code;
   }
+
   return undefined;
 }
 
@@ -107,11 +109,13 @@ describe('EventStore', () => {
         eventBytes: new Uint8Array([0xff, 0xff, 0xff, 0xff]),
         signature: new Uint8Array(64),
       };
+
       expect(await codeOf(store.persist(OWNER, event))).toBe('invalid event');
     });
 
     it('rejects an event without a content digest', async () => {
       const event = makeEvent({ contentDigest: null });
+
       expect(await codeOf(store.persist(OWNER, event))).toBe('invalid event');
       expect(await codeOf(store.create(OWNER, event, content))).toBe(
         'invalid event',
@@ -148,6 +152,7 @@ describe('EventStore', () => {
       await store.persist(OWNER, makeEvent(), content);
 
       const row = await store.get(OWNER, makeEventKey());
+
       expect(row?.contentStatus).toBe('present');
       expect(row?.contentBytes).toEqual(content);
     });
@@ -162,6 +167,7 @@ describe('EventStore', () => {
     it('rejects an invalid signature', async () => {
       const event = makeEvent();
       const signature = event.signature.slice();
+
       signature[0] ^= 1;
 
       expect(
@@ -209,6 +215,7 @@ describe('EventStore', () => {
       await store.persist(OWNER, makeEvent(), content);
 
       const row = await store.get(OWNER, makeEventKey());
+
       expect(row?.contentStatus).toBe('present');
       expect(row?.contentBytes).toEqual(content);
     });
@@ -220,6 +227,7 @@ describe('EventStore', () => {
       await store.addContent(OWNER, makeEventKey(), content);
 
       const row = await store.get(OWNER, makeEventKey());
+
       expect(row?.contentStatus).toBe('present');
       expect(row?.contentBytes).toEqual(content);
     });
@@ -230,7 +238,9 @@ describe('EventStore', () => {
       expect(
         await codeOf(store.addContent(OWNER, makeEventKey(), tampered)),
       ).toBe('invalid content');
+
       const row = await store.get(OWNER, makeEventKey());
+
       expect(row?.contentStatus).toBe('absent');
     });
 

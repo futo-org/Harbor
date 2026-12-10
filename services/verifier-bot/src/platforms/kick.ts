@@ -1,13 +1,14 @@
 import parse from 'node-html-parser';
 import puppeteer from 'puppeteer-extra';
-import StealthPlugin from 'puppeteer-extra-plugin-stealth';
 import type { Browser } from 'puppeteer-extra-plugin/dist/puppeteer';
+import StealthPlugin from 'puppeteer-extra-plugin-stealth';
 
 // Kick's bot protection blocks vanilla headless Chrome outright.
 puppeteer.use(StealthPlugin());
+
 import type { ClaimField, Platform } from '../models.js';
-import { PUPPETEER_EXECUTABLE_PATH } from '../utility.js';
 import { Result } from '../result.js';
+import { PUPPETEER_EXECUTABLE_PATH } from '../utility.js';
 import {
   TextVerifier,
   type TextVerifierGetClaimFieldsTestData,

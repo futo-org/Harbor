@@ -1,23 +1,31 @@
+import {
+  COLLECTION,
+  FetchMode,
+  type PolycentricClient,
+  Query,
+  type types,
+  v2,
+} from '@polycentric/react-native-sdk';
+import { usePreventRemove } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from '@/src/common/components/toast/useToast';
-import { confirm } from '@/src/common/lib/dialogs';
+import { confirm } from '@/src/common/lib/dialogs/alert';
+import { formatImageImportErrorOrFallback } from '@/src/common/lib/images/ImageImportError';
 import { useImageAttachments } from '@/src/common/lib/images/useImageAttachments';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import {
+  decodePostBundle,
   eventKeyId,
+  getKeyFingerprint,
   hexToBytes,
-  truncateName,
-  useCurrentIdentity,
-  usePolycentric,
-  useUsername,
   type PostData,
-} from '@/src/common/lib/polycentric-hooks';
+} from '@/src/common/lib/polycentric-hooks/helpers';
+import { useUsername } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
+import { truncateText as truncateName } from '@/src/common/util/truncateText';
 import {
-  type PendingShareImage,
-  usePendingShareStore,
-} from '@/src/features/share-intake/usePendingShareStore';
-import {
-  alterPostReplyCount,
   alterPostQuoteCount,
+  alterPostReplyCount,
   feedQueryKeys,
   injectPostIntoFeedCache,
   injectReplyIntoThreadCache,
@@ -25,23 +33,12 @@ import {
 } from '@/src/features/feed/hooks/feedCache';
 import { linkAttribution } from '@/src/features/feed/hooks/useAttributionFeed';
 import {
-  COLLECTION,
-  type types,
-  v2,
-  type PolycentricClient,
-  FetchMode,
-  Query,
-} from '@polycentric/react-native-sdk';
-import { usePreventRemove } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useComposerStore } from './useComposerStore';
+  type PendingShareImage,
+  usePendingShareStore,
+} from '@/src/features/share-intake/usePendingShareStore';
 import { spliceMentions } from '../utils/spliceMentions';
+import { useComposerStore } from './useComposerStore';
 import { useLinkPreview } from './useLinkPreview';
-import { formatImageImportErrorOrFallback } from '@/src/common/lib/images/ImageImportError';
-import {
-  decodePostBundle,
-  getKeyFingerprint,
-} from '@/src/common/lib/polycentric-hooks/helpers';
 
 export const MAX_POST_LENGTH = 2000;
 
@@ -78,8 +75,8 @@ export function useComposer({
   attachOnMount = false,
   onClose,
 }: UseComposerArgs) {
-  const client = usePolycentric();
-  const { identityKey: currentIdentityKey } = useCurrentIdentity();
+  const { client, actor, requireActor } = usePolycentric();
+  const currentIdentityKey = actor?.identity ?? null;
 
   const onPostCreatedRef = useRef(onPostCreated);
   onPostCreatedRef.current = onPostCreated;
@@ -116,9 +113,10 @@ export function useComposer({
     handleAttachImage,
     handleCaptureImage,
     handleRemoveAttachment,
-    resolveImageSets,
+    resolveMedia,
     ingestAssets,
   } = useImageAttachments({
+    animated: true,
     getAttachments: getComposerAttachments,
     addAttachments,
     setAttachmentStatus,
@@ -203,7 +201,9 @@ export function useComposer({
     setError(null);
     setSubmitting(true);
     try {
-      const imageSets = await resolveImageSets();
+      const actor = requireActor();
+
+      const attachedMedia = await resolveMedia();
 
       // Embed the targeted url's preview in the signed post (best-effort —
       // null yields no card).
@@ -215,7 +215,8 @@ export function useComposer({
           text,
           useComposerStore.getState().mentionRanges,
         ).trim(),
-        images: imageSets,
+        images: [],
+        media: attachedMedia,
         links: link ? [link] : [],
         // Tag posts authored in Harbor with the client label (Post.labels).
         labels: ['harbor'],
@@ -238,7 +239,7 @@ export function useComposer({
         post,
       });
 
-      const { signedEvent, contentBytes } = await client.createEvent({
+      const { signedEvent, contentBytes } = await actor.createEvent({
         collection: COLLECTION.FEED,
         content,
       });
@@ -247,7 +248,7 @@ export function useComposer({
         signedEvent,
         serializedContent: { contentBytes },
       });
-      const identity = currentIdentityKey ?? '';
+      const identity = actor.identity;
 
       // Optimistically add the new event to feeds and threads
       injectLocally(
@@ -271,7 +272,7 @@ export function useComposer({
       // closes the composer. Its draft is cleared when the composer unmounts.
       setPosted(true);
 
-      void client
+      void actor
         .sync()
         .then(() => refreshAfterPosting(client, identity, post))
         .catch((err) => {
@@ -293,7 +294,7 @@ export function useComposer({
     attachments,
     submitting,
     client,
-    currentIdentityKey,
+    requireActor,
     isReply,
     quote,
     quotesPost,
@@ -302,7 +303,7 @@ export function useComposer({
     replyTo,
     replyToEventKey,
     replyRootEventKey,
-    resolveImageSets,
+    resolveMedia,
     resolveLinkForPost,
     setSubmitting,
     setError,
@@ -512,7 +513,7 @@ async function getParentPost(
           sequence: key.sequence,
           signerKeyPrefix: getKeyFingerprint(key.signedBy),
         }),
-        { fetchMode: FetchMode.OfflineOnly },
+        { fetchMode: FetchMode.OfflineOnly, servers: [] },
       )
       .subscribe({
         next: (result) => {

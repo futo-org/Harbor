@@ -24,6 +24,11 @@ use crate::service::server::rpc::ServerConfig;
 
 const HANDLER_TIMEOUT: Duration = Duration::from_secs(10);
 
+/// Uploading a blob (up to 100 MB) takes longer than [`HANDLER_TIMEOUT`].
+const UPLOAD_BLOB_TIMEOUT: Duration = Duration::from_secs(5 * 60);
+
+const UPLOAD_BLOB_PATH: &str = "/polycentric.v2.ContentService/UploadBlob";
+
 /// Builds reflection for gRPC docs. The file descriptors are created in ./build.rs.
 fn build_reflection_service() -> Result<
     tonic_reflection::server::v1::ServerReflectionServer<
@@ -52,12 +57,14 @@ pub fn build_grpc_router(
     let feeds_service = service::feeds::rpc::build_feeds_service(ctx.clone());
     let events_service =
         service::events::rpc::build_events_service(ctx.clone());
-    let content_service =
-        service::content::rpc::build_content_service(ctx.clone(), filestore);
+    let content_service = service::content::rpc::build_content_service(
+        ctx.clone(),
+        filestore.clone(),
+    );
     let pairing_service =
         service::identity::pairing::rpc::build_pairing_service(ctx.clone());
     let identity_service =
-        service::identity::rpc::build_identity_service(ctx.clone());
+        service::identity::rpc::build_identity_service(ctx.clone(), filestore);
     let server_info_service =
         service::server::rpc::build_server_service(server_config);
     let search_service =
@@ -127,8 +134,13 @@ pub fn build_grpc_router(
 
 /// Timeout middle for the gRPC handlers.
 async fn timeout(request: Request, next: Next) -> Response {
+    let duration = if request.uri().path() == UPLOAD_BLOB_PATH {
+        UPLOAD_BLOB_TIMEOUT
+    } else {
+        HANDLER_TIMEOUT
+    };
     let mut next = pin!(next.run(request));
-    let mut timeout = pin!(tokio::time::sleep(HANDLER_TIMEOUT));
+    let mut timeout = pin!(tokio::time::sleep(duration));
 
     future::poll_fn(move |ctx| {
         if let Poll::Ready(response) = next.as_mut().poll(ctx) {

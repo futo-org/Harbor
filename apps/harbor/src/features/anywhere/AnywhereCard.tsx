@@ -1,33 +1,41 @@
-import { Block, useShimmerOpacity } from '@/src/common/components/skeletons';
-import { Atoms, useTheme } from '@/src/common/theme';
+import type { v2 } from '@polycentric/react-native-sdk';
+import { View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Block } from '@/src/common/components/skeletons/Block';
+import { useShimmerOpacity } from '@/src/common/components/skeletons/useShimmerOpacity';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import {
   COMPACT_IMAGE_WIDTH,
   LinkPreviewCard,
 } from '@/src/features/post/content/LinkPreviewCard';
-import type { v2 } from '@polycentric/react-native-sdk';
-import { View } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { Text } from '@/src/common/components/primitives';
 import { commentCountLabel } from './hooks/useAnywhereCommentCount';
 
 /** The page the posts below are about. */
 export function AnywhereCard({
   link,
   loading,
+  skeleton,
   compact,
   commentCount,
 }: {
-  link: v2.Link;
   /** How many comments the page has; its line is held open until known. */
   commentCount?: number;
-  /** Stands in for the card while what it shows is being fetched. */
-  loading?: boolean;
   /** For narrow views: the image beside the text, not over it. */
   compact?: boolean;
-}) {
+} & (
+  | {
+      link: v2.Link;
+      /** Stands in for the card while what it shows is being fetched. */
+      loading?: boolean;
+      skeleton?: never;
+    }
+  | { skeleton: true; link?: never; loading?: never }
+)) {
   return (
     <View style={[Atoms.px_md, Atoms.pb_md]}>
-      {loading ? (
+      {skeleton || loading ? (
         <AnywhereCardSkeleton compact={compact} />
       ) : (
         <LinkPreviewCard link={link} compact={compact} />

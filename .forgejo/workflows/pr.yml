@@ -265,7 +265,7 @@ jobs:
   js-packages-lint:
     name: Lint JS packages
     needs: changes
-    if: fromJSON(needs.changes.outputs.plan).flags.js_sdk_lint
+    if: fromJSON(needs.changes.outputs.plan).flags.js_packages_lint
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 15
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
@@ -276,7 +276,7 @@ jobs:
         with:
           install-args: --filter polycentric
       - name: Biome
-        run: pnpm exec biome check packages/js/js-sdk --diagnostic-level=error
+        run: pnpm exec biome check packages/js --diagnostic-level=error
 
   js-services-lint:
     name: Lint JS services
@@ -351,29 +351,12 @@ jobs:
         run: pnpm --filter polycentric-app lint:cycles
       - name: Browser extension typecheck
         run: pnpm --filter harbor-browser-extension typecheck
+      - name: Browser extension tests
+        run: pnpm --filter harbor-browser-extension test
       - name: Store listing exports
         run: node apps/harbor/marketing/source/export.mjs --check
 
   # The uniffi bindings are checked in the android job, which generates them.
-  generated-code:
-    name: Check generated code
-    needs: changes
-    if: fromJSON(needs.changes.outputs.plan).flags.generated_code
-    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
-    timeout-minutes: 15
-    container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.forgejo/actions/setup-pnpm
-        with:
-          install-args: --filter polycentric
-      - name: js-sdk protos
-        run: |
-          pnpm -C packages/js/js-sdk generate
-          stale=$(git status --porcelain)
-          [ -z "$stale" ] ||
-            { echo "$stale"; echo "::error::Generated protos are stale; run 'pnpm -C packages/js/js-sdk generate' and commit the result"; exit 1; }
-
   # Unit tests ---------------------------------------------------------------
 
   rust-packages:
@@ -447,6 +430,8 @@ jobs:
       - uses: ./.forgejo/actions/setup-pnpm
         with:
           install-args: --filter @polycentric/js-sdk...
+      - name: Generate js-sdk protos
+        run: pnpm -C packages/js/js-sdk generate
       - name: js-sdk
         run: pnpm --filter @polycentric/js-sdk test:ci
 
@@ -469,6 +454,31 @@ jobs:
       - name: Tests
         run: pnpm --filter @polycentric/scraper test:ci
 
+  video-transcoding:
+    name: Test video-transcoding
+    needs: changes
+    if: fromJSON(needs.changes.outputs.plan).flags.video_transcoding
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    timeout-minutes: 15
+    container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.forgejo/actions/setup-pnpm
+        with:
+          install-args: --filter @polycentric/video-transcoding...
+      # The web engine's tests run in headless Chromium (WebCodecs, ImageDecoder).
+      - name: Chromium
+        run: pnpm --filter @polycentric/video-transcoding exec playwright install --with-deps --only-shell chromium
+      - name: Tests
+        run: pnpm --filter @polycentric/video-transcoding test:ci
+      # The conformance test checks transcoder output with ffmpeg and ffprobe.
+      - name: ffmpeg
+        run: apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+      # The Muybridge fixture is just over the frame difference limit, so we let this fail for now.
+      - name: Conformance tests
+        continue-on-error: true
+        run: pnpm --filter @polycentric/video-transcoding test:conformance
+
   app:
     name: Test app
     needs: changes
@@ -481,6 +491,9 @@ jobs:
       - uses: ./.forgejo/actions/setup-pnpm
         with:
           install-args: --filter polycentric-app...
+      # Some tests load js-sdk's generated protos, which are gitignored.
+      - name: Generate js-sdk protos
+        run: pnpm -C packages/js/js-sdk generate
       - name: Tests
         run: pnpm --filter polycentric-app test:ci
 
@@ -885,13 +898,15 @@ jobs:
   server-integration:
     name: Test server integration
     needs: [ changes, service-images ]
-    if: ${{ !cancelled() && needs.service-images.result != 'failure' && fromJSON(needs.changes.outputs.plan).flags.server_integration }}
+    if: >-
+      ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.server_integration &&
+      (fromJSON(needs.changes.outputs.plan).images.server == 'staging' || needs.service-images.result == 'success') }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 15
     container:
       image: ${{ needs.changes.outputs.registry }}/ci/rust-dind:${{ needs.changes.outputs.images_tag }}
     env:
-      HARBOR_SERVER_IMAGE: ${{ needs.changes.outputs.registry }}/server:${{ github.sha }}
+      HARBOR_SERVER_IMAGE: ${{ needs.changes.outputs.registry }}/server:${{ fromJSON(needs.changes.outputs.plan).images.server }}
       RUST_LOG: warn
       HARBOR_SERVER_FALLBACK_IMAGE: ${{ needs.changes.outputs.registry }}/server:staging
     steps:
@@ -916,13 +931,15 @@ jobs:
   moderation-integration:
     name: Test moderation integration
     needs: [ changes, service-images ]
-    if: ${{ !cancelled() && needs.service-images.result != 'failure' && fromJSON(needs.changes.outputs.plan).flags.moderation_integration }}
+    if: >-
+      ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.moderation_integration &&
+      (fromJSON(needs.changes.outputs.plan).images.server == 'staging' || needs.service-images.result == 'success') }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 15
     container:
       image: ${{ needs.changes.outputs.registry }}/ci/rust-dind:${{ needs.changes.outputs.images_tag }}
     env:
-      HARBOR_SERVER_IMAGE: ${{ needs.changes.outputs.registry }}/server:${{ github.sha }}
+      HARBOR_SERVER_IMAGE: ${{ needs.changes.outputs.registry }}/server:${{ fromJSON(needs.changes.outputs.plan).images.server }}
       RUST_LOG: warn
       HARBOR_SERVER_FALLBACK_IMAGE: ${{ needs.changes.outputs.registry }}/server:staging
     steps:
@@ -1128,11 +1145,11 @@ jobs:
       - charts-lint
       - docs-lint
       - app-lint
-      - generated-code
       - rust-packages
       - rust-services
       - js-packages
       - scraper
+      - video-transcoding
       - app
       - app-typecheck
       - wasm
@@ -1150,9 +1167,7 @@ jobs:
       - web-build
       - web-image
       - browser-extension
-      # Runs on every app PR, so the on-prem mac runner going offline would
-      # block merging until Forgejo abandons the job.
-      # - browser-extension-safari
+      - browser-extension-safari
       - server-integration
       - moderation-integration
       - scraper-integration

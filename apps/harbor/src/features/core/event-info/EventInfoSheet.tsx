@@ -1,16 +1,3 @@
-import { Text } from '@/src/common/components/primitives';
-import Icon from '@/src/common/components/Icon';
-import { Sheet } from '@/src/common/components/sheet';
-import { toast } from '@/src/common/components/toast';
-import {
-  bytesToHex,
-  publicKeyToString,
-} from '@/src/common/lib/polycentric-hooks/helpers';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
-import { Atoms, type Theme, useTheme } from '@/src/common/theme';
-import { isWeb } from '@/src/common/util/platform';
-import { useIdentityState } from '@/src/features/profile/hooks/useIdentityState';
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { bytesEqual, COLLECTION, v2 } from '@polycentric/react-native-sdk';
 import { type ComponentProps, useEffect, useMemo, useState } from 'react';
@@ -21,6 +8,22 @@ import {
   type TextStyle,
   View,
 } from 'react-native';
+import { create } from 'zustand';
+import Icon from '@/src/common/components/Icon';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { toast } from '@/src/common/components/toast/useToast';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import {
+  bytesToHex,
+  publicKeyToString,
+} from '@/src/common/lib/polycentric-hooks/helpers';
+import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
+import { useTheme } from '@/src/common/theme/provider';
+import type { Theme } from '@/src/common/theme/themes';
+import { Atoms } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
+import { useIdentityState } from '@/src/features/profile/hooks/useIdentityState';
 import {
   decodeEvent,
   type EventLookup,
@@ -31,7 +34,6 @@ import {
   tryOrNull,
   useSignedEvent,
 } from './useSignedEvent';
-import { create } from 'zustand';
 
 const MONO: TextStyle = { fontFamily: 'monospace' };
 
@@ -345,11 +347,17 @@ const CONFIRMATION_CHIPS: Record<
 
 /** Asks the author's servers and ours for this event. */
 function ServerConfirmations({ lookup }: { lookup: EventLookup }) {
-  const client = usePolycentric();
+  const { client, actor } = usePolycentric();
   const { state } = useIdentityState(lookup.identity);
   const servers = useMemo(
-    () => Array.from(new Set([...(state?.servers ?? []), ...client.servers])),
-    [state?.servers, client.servers],
+    () =>
+      Array.from(
+        new Set([
+          ...(state?.servers ?? []),
+          ...client.resolveServersFor(actor),
+        ]),
+      ),
+    [state?.servers, client, actor],
   );
   const [results, setResults] = useState<Record<string, Confirmation>>({});
 
@@ -363,7 +371,7 @@ function ServerConfirmations({ lookup }: { lookup: EventLookup }) {
     for (const server of servers) {
       void client
         .listEvents({
-          ...lookupQuery(lookup),
+          ...lookupQuery(client, lookup),
           // Per-server key, or the page cache answers for all of them.
           queryKey: ['event-info', 'confirm', server, keyId],
           queryOpts: { servers: [server] },
@@ -492,7 +500,7 @@ function usePreviousSignatureLookup(
   previousLookup: EventLookup | null,
   previousSigned: v2.SignedEvent | null,
 ): EventLookup | null {
-  const client = usePolycentric();
+  const { client } = usePolycentric();
   const key = event.key as v2.EventKey;
   const target = bytesToHex(event.previousSignature);
   const [resolved, setResolved] = useState<{
@@ -522,7 +530,7 @@ function usePreviousSignatureLookup(
     void Promise.all(
       candidates.map(async (candidate) => {
         const bundles = await client
-          .listEvents(lookupQuery(candidate))
+          .listEvents(lookupQuery(client, candidate))
           .catch(() => []);
         return bundles.some(
           (b) =>

@@ -1,0 +1,18 @@
+{
+  "name": "@polycentric/service-log",
+  "description": "Logging for services",
+  "version": "0.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "build": "tsc -p .",
+    "dev": "tsc -p . --watch",
+    "test": "tsx --test \"src/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@polycentric/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "tsx": "^4.20.0",
+    "typescript": "catalog:"
+  }
+}

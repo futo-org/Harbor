@@ -34,6 +34,15 @@ fn sdk_err<E: Error>(e: E) -> io::Error {
     io::Error::other(err_chain(&e))
 }
 
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(1);
+
+const OPERATION_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// Write timeout: the default plus a second per MiB.
+fn write_timeout(size: usize) -> Duration {
+    OPERATION_TIMEOUT + Duration::from_secs((size / (1024 * 1024)) as u64)
+}
+
 /// Storage key for a blob in the object store. Layout:
 /// `{digest_type}_{hex(digest_value)}`.
 pub fn blob_key(digest: &ContentDigest) -> String {
@@ -164,8 +173,8 @@ impl ObjectStore {
         let aws = loader.load().await;
 
         let timeout_config = TimeoutConfig::builder()
-            .connect_timeout(Duration::from_secs(1))
-            .operation_timeout(Duration::from_secs(5))
+            .connect_timeout(CONNECT_TIMEOUT)
+            .operation_timeout(OPERATION_TIMEOUT)
             .build();
         let s3_cfg = aws_sdk_s3::config::Builder::from(&aws)
             .force_path_style(cfg.force_path_style)
@@ -188,11 +197,17 @@ impl ObjectStore {
     #[tracing::instrument(name = "object_store.write_blob", skip_all)]
     pub async fn write_blob(&self, digest: &ContentDigest, body: Vec<u8>) -> io::Result<()> {
         let key = self.key(digest);
+        let timeout_config = TimeoutConfig::builder()
+            .connect_timeout(CONNECT_TIMEOUT)
+            .operation_timeout(write_timeout(body.len()))
+            .build();
         self.client
             .put_object()
             .bucket(&self.bucket)
             .key(key)
             .body(ByteStream::from(body))
+            .customize()
+            .config_override(aws_sdk_s3::config::Config::builder().timeout_config(timeout_config))
             .send()
             .await
             .map_err(sdk_err)?;

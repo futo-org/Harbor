@@ -1,10 +1,15 @@
 import 'fast-text-encoding';
 
-// Re-export the ubrn web init as `uniffiInitAsync` — consumers must
-// `await` it before constructing a client (it loads + initializes the
-// wasm module).
+export * from '@polycentric/js-sdk';
+export * as types from '@polycentric/js-sdk';
+export type {
+  EventKey,
+  LabelSet,
+  PostLabel,
+  QueryOpts,
+  QueryResultFfi,
+} from '@polycentric/js-wasm/web';
 export {
-  uniffiInitAsync,
   AttributedToSort,
   EmitMode,
   FeedSort,
@@ -12,14 +17,14 @@ export {
   isModerationLabel,
   labelsChanged,
   labelsFromFeedResponse,
-  labelsFromNotificationsResponse,
-  labelsFromSearchResponse,
-  labelsFromThreadResponse,
   labelsFromGetPostResponse,
   labelsFromGetProfileResponse,
-  labelsFromVerificationClaimsResponse,
-  labelsFromTargetedVerificationClaimsResponse,
   labelsFromGetVerificationClaimResponse,
+  labelsFromNotificationsResponse,
+  labelsFromSearchResponse,
+  labelsFromTargetedVerificationClaimsResponse,
+  labelsFromThreadResponse,
+  labelsFromVerificationClaimsResponse,
   moderationLabels,
   PolycentricCore,
   Query,
@@ -27,20 +32,12 @@ export {
   SearchPostsSort,
   SearchUsersSort,
   UpdateMode,
+  // Consumers must `await` the ubrn web init before constructing a client
+  // (it loads and initializes the wasm module).
+  uniffiInitAsync,
 } from '@polycentric/js-wasm/web';
-export type {
-  EventKey,
-  QueryResultFfi,
-  QueryOpts,
-  LabelSet,
-  PostLabel,
-} from '@polycentric/js-wasm/web';
-
-export * from '@polycentric/js-sdk';
-export * as types from '@polycentric/js-sdk';
-
 export {
-  createPolycentricClient,
+  type CreatePolycentricClientConfig,
   createIdentity,
-} from './create-polycentric-client.web';
-export type { CreatePolycentricClientConfig } from './create-polycentric-client.shared';
+} from './create-polycentric-client.shared';
+export { createPolycentricClient } from './create-polycentric-client.web';

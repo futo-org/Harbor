@@ -1,20 +1,19 @@
-import { Button } from '@/src/common/components/primitives/Button';
-import { Sheet } from '@/src/common/components/sheet';
-import { useToast } from '@/src/common/components/toast';
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
-import useBlocks from '@/src/features/block/hooks/useBlocks';
 import type { v2 } from '@polycentric/react-native-sdk';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { useToast } from '@/src/common/components/toast/useToast';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import useBlocks from '@/src/features/block/hooks/useBlocks';
 import useReportAction from './hooks/useReportAction';
 import { ReportBlockStep } from './report-sheet/ReportBlockStep';
 import { ReportCategoryStep } from './report-sheet/ReportCategoryStep';
 import { ReportDetailsStep } from './report-sheet/ReportDetailsStep';
 import { useReportedAuthor } from './report-sheet/useReportedAuthor';
 import { useReportSheetStore } from './report-sheet/useReportSheetStore';
-
-export { useReportSheetStore };
 
 type Stage = 'option' | 'additional' | 'block';
 
@@ -25,7 +24,7 @@ export function ReportSheet() {
   const { theme } = useTheme();
   const { isPending, submit } = useReportAction();
   const toast = useToast();
-  const client = usePolycentric();
+  const { actor } = usePolycentric();
   const addBlock = useBlocks((s) => s.addBlock);
   const { author, canBlock } = useReportedAuthor(eventId);
 
@@ -74,8 +73,8 @@ export function ReportSheet() {
       additionalInfo,
     });
 
-    const block = canBlock && blockAuthor && author;
-    if (block) void addBlock(client, author);
+    const block = canBlock && blockAuthor && actor && author;
+    if (block) void addBlock(actor, author);
     toast.success(block ? 'Report sent and user blocked' : 'Report sent');
     onClose();
   };

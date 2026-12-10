@@ -1,5 +1,5 @@
-//! Auth tokens for outgoing gRPC requests. The embedder registers an
-//! [`AuthTokenProvider`]; tokens are cached per server until they expire.
+//! Auth tokens for outgoing gRPC requests.
+//! Tokens are cached and reused whenever possible.
 
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, RwLock};
@@ -7,7 +7,9 @@ use std::sync::{Arc, LazyLock, RwLock};
 use tonic::metadata::AsciiMetadataValue;
 use tonic::{Request, Status};
 
+use crate::api::CoreError;
 use crate::lock::RwLockRecover;
+use crate::query::event::key::PublicKey;
 use crate::query::trace;
 use crate::time::now_secs;
 
@@ -21,52 +23,82 @@ pub struct AuthToken {
     pub expires_at: u64,
 }
 
-/// Mints auth tokens. Implemented by the embedder, called only when no
-/// unexpired token is cached for the server.
+/// Wrapper type for an external callback that mints JWTs.
+/// Callers should cache minted tokens per-server and reuse them until they expire.
+/// Each minter is specific to a login.
 // wasm32 runs uniffi single-threaded, where the generated foreign impl returns
 // non-Send futures, so the trait must be declared the same way.
 #[uniffi::export(with_foreign)]
 #[cfg_attr(not(target_arch = "wasm32"), async_trait::async_trait)]
 #[cfg_attr(target_arch = "wasm32", async_trait::async_trait(?Send))]
-pub trait AuthTokenProvider: Send + Sync {
-    /// A fresh token for `server_url`, or `None` to send requests to it
-    /// unauthenticated.
-    async fn auth_token(&self, server_url: String) -> Option<AuthToken>;
+pub trait TokenMinter: Send + Sync {
+    async fn mint(&self, server_url: String) -> Result<AuthToken, CoreError>;
 }
 
-static PROVIDER: RwLock<Option<Arc<dyn AuthTokenProvider>>> = RwLock::new(None);
+#[derive(Clone, Debug, PartialEq, Eq, Hash, uniffi::Record)]
+pub struct Login {
+    pub identity: String,
+    pub public_key: PublicKey,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+struct TokenCacheKey {
+    server_url: String,
+    login: Login,
+}
+
+impl TokenCacheKey {
+    fn new(server_url: &str, login: &Login) -> Self {
+        Self {
+            server_url: server_url.to_string(),
+            login: login.clone(),
+        }
+    }
+}
 
 struct CachedBearer {
     bearer: AsciiMetadataValue,
     expires_at: u64,
 }
 
-/// Bearer values by server, kept until they expire.
-static TOKENS: LazyLock<RwLock<HashMap<String, CachedBearer>>> = LazyLock::new(Default::default);
+/// Global auth token cache.
+static TOKENS: LazyLock<RwLock<HashMap<TokenCacheKey, CachedBearer>>> =
+    LazyLock::new(Default::default);
 
-/// Register the token provider and drop any previously cached tokens.
-pub fn set_auth_token_provider(provider: Arc<dyn AuthTokenProvider>) {
-    *PROVIDER.write_recover() = Some(provider);
-    clear_auth_tokens();
+/// Global token minters by login.
+static MINTERS: LazyLock<RwLock<HashMap<Login, Arc<dyn TokenMinter>>>> =
+    LazyLock::new(Default::default);
+
+/// Set the minter used to authorize as `login`.
+pub fn register_minter(login: Login, minter: Arc<dyn TokenMinter>) {
+    MINTERS.write_recover().insert(login, minter);
 }
 
-/// Drop all cached tokens, e.g. after an identity change.
-pub fn clear_auth_tokens() {
-    TOKENS.write_recover().clear();
+/// Remove the minter and all cached tokens for `login`.
+pub fn unregister_minter(login: &Login) {
+    MINTERS.write_recover().remove(login);
+    clear_auth_tokens_for(login);
 }
 
-/// Adds `authorization: Bearer <token>` and `traceparent` to each outgoing
-/// request. The bearer is looked up in the token cache at call time, so a
-/// token refreshed after the interceptor was built still works for later
-/// requests.
+/// Drop every cached token that authenticates as `login`.
+pub fn clear_auth_tokens_for(login: &Login) {
+    TOKENS.write_recover().retain(|key, _| &key.login != login);
+}
+
+/// Adds `authorization: Bearer <token>` (when authenticated) and
+/// `traceparent` to each outgoing request.
 #[derive(Clone)]
 pub struct AuthInterceptor {
-    server_url: String,
+    /// Cache key that is used to retrieve the auth token to attach.
+    /// Leave as `None` to omit the auth header.
+    key: Option<TokenCacheKey>,
 }
 
 impl tonic::service::Interceptor for AuthInterceptor {
     fn call(&mut self, mut request: Request<()>) -> Result<Request<()>, Status> {
-        if let Some(cached) = TOKENS.read_recover().get(&self.server_url) {
+        if let Some(key) = &self.key
+            && let Some(cached) = TOKENS.read_recover().get(key)
+        {
             request
                 .metadata_mut()
                 .insert("authorization", cached.bearer.clone());
@@ -78,35 +110,52 @@ impl tonic::service::Interceptor for AuthInterceptor {
     }
 }
 
-/// The interceptor for a channel to `server_url`. Ensures a bearer for
-/// `server_url` is minted/cached first (see [`bearer_for`]).
-pub async fn interceptor_for(server_url: &str) -> AuthInterceptor {
-    bearer_for(server_url).await;
-    AuthInterceptor {
-        server_url: server_url.to_string(),
-    }
+/// The interceptor for a channel to `server_url` that adds our auth token.
+pub async fn interceptor_for(
+    server_url: &str,
+    login: Option<&Login>,
+) -> Result<AuthInterceptor, CoreError> {
+    // Mint a token and remember its cache key, if needed
+    let key = match login {
+        Some(login) => {
+            bearer_for(server_url, login).await?;
+            Some(TokenCacheKey::new(server_url, login))
+        }
+        None => None,
+    };
+
+    Ok(AuthInterceptor { key })
 }
 
-/// The bearer header for `server_url`, cached until near expiry.
-async fn bearer_for(server_url: &str) -> Option<AsciiMetadataValue> {
+/// Ensure we have a cached token matching the specified server and login,
+/// then return it.
+async fn bearer_for(server_url: &str, login: &Login) -> Result<AsciiMetadataValue, CoreError> {
+    let key = TokenCacheKey::new(server_url, login);
     let now = now_secs();
-    if let Some(cached) = TOKENS.read_recover().get(server_url)
+    if let Some(cached) = TOKENS.read_recover().get(&key)
         && now < cached.expires_at.saturating_sub(EXPIRY_MARGIN_SECONDS)
     {
-        return Some(cached.bearer.clone());
+        return Ok(cached.bearer.clone());
     }
 
-    let provider = PROVIDER.read_recover().clone()?;
-    let token = provider.auth_token(server_url.to_string()).await?;
-    let bearer: AsciiMetadataValue = format!("Bearer {}", token.token).parse().ok()?;
+    let minter = MINTERS.read_recover().get(login).cloned().ok_or_else(|| {
+        CoreError::InvalidInput(format!("no token minter registered for {}", login.identity))
+    })?;
+
+    let token = minter.mint(server_url.to_string()).await?;
+    let bearer: AsciiMetadataValue = format!("Bearer {}", token.token)
+        .parse()
+        .map_err(|e| CoreError::InvalidInput(format!("Invalid auth token: {e}")))?;
+
     TOKENS.write_recover().insert(
-        server_url.to_string(),
+        key,
         CachedBearer {
             bearer: bearer.clone(),
             expires_at: token.expires_at,
         },
     );
-    Some(bearer)
+
+    Ok(bearer)
 }
 
 #[cfg(test)]
@@ -115,114 +164,188 @@ mod tests {
     use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
     use tonic::service::Interceptor;
 
-    /// Counts mints; hands out tokens that expire `ttl` seconds from now.
-    /// It only mints for `https://a.example` and `https://b.example` as
-    /// server URLs; all other URLs do not receive any tokens. This is done
-    /// so that other tests can request other URLs, and not be counted
-    /// towards mints (tokens are global).
-    struct CountingProvider {
+    /// Counts mints; hands out tokens named `<identity>-<server>-<n>` that
+    /// expire `ttl` seconds from now. Each test uses its own identity, so
+    /// tests don't share entries in the global minter and token caches.
+    struct CountingMinter {
+        identity: String,
         mints: AtomicUsize,
         ttl: AtomicU64,
+        fail: bool,
     }
 
     #[async_trait::async_trait]
-    impl AuthTokenProvider for CountingProvider {
-        async fn auth_token(&self, server_url: String) -> Option<AuthToken> {
-            if !matches!(
-                server_url.as_str(),
-                "https://a.example" | "https://b.example"
-            ) {
-                return None;
+    impl TokenMinter for CountingMinter {
+        async fn mint(&self, server_url: String) -> Result<AuthToken, CoreError> {
+            if self.fail {
+                return Err(CoreError::Callback("mint failed".to_string()));
             }
             let mint = self.mints.fetch_add(1, Ordering::SeqCst) + 1;
-            Some(AuthToken {
-                token: format!("{server_url}-{mint}"),
+            Ok(AuthToken {
+                token: format!("{}-{server_url}-{mint}", self.identity),
                 expires_at: now_secs() + self.ttl.load(Ordering::SeqCst),
             })
         }
     }
 
-    fn register(ttl: u64) -> Arc<CountingProvider> {
-        let provider = Arc::new(CountingProvider {
+    fn login(identity: &str) -> Login {
+        Login {
+            identity: identity.to_string(),
+            public_key: PublicKey {
+                key_type: 1,
+                key: identity.as_bytes().to_vec(),
+            },
+        }
+    }
+
+    fn counting_minter(identity: &str, ttl: u64, fail: bool) -> Arc<CountingMinter> {
+        Arc::new(CountingMinter {
+            identity: identity.to_string(),
             mints: AtomicUsize::new(0),
             ttl: AtomicU64::new(ttl),
-        });
-        set_auth_token_provider(provider.clone());
-        provider
+            fail,
+        })
     }
 
-    /// Single test: the registry and cache are process-global, parallel
-    /// tests would race.
-    #[tokio::test]
-    async fn stamps_caches_and_renews_tokens() {
-        // Valid token: stamped as a bearer header, one mint across two
-        // requests.
-        let provider = register(3600);
-        let request = interceptor_for("https://a.example")
+    /// Register a counting minter for a new login named `identity`.
+    fn minter(identity: &str, ttl: u64) -> (Arc<CountingMinter>, Login) {
+        let counting = counting_minter(identity, ttl, false);
+        let login = login(identity);
+        register_minter(login.clone(), counting.clone());
+        (counting, login)
+    }
+
+    fn stamped(interceptor: &mut AuthInterceptor) -> Option<String> {
+        let request = interceptor.call(Request::new(())).unwrap();
+        request
+            .metadata()
+            .get("authorization")
+            .map(|value| value.to_str().unwrap().to_string())
+    }
+
+    async fn bearer(server_url: &str, login: &Login) -> String {
+        bearer_for(server_url, login)
             .await
-            .call(Request::new(()))
-            .unwrap();
-        assert_eq!(
-            request.metadata().get("authorization").unwrap(),
-            &"Bearer https://a.example-1"
-                .parse::<AsciiMetadataValue>()
-                .unwrap()
-        );
-        assert_eq!(
-            bearer_for("https://a.example")
-                .await
-                .unwrap()
-                .to_str()
-                .unwrap(),
-            "Bearer https://a.example-1"
-        );
-        assert_eq!(provider.mints.load(Ordering::SeqCst), 1);
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .to_string()
+    }
 
-        // Make sure an interceptor keeps working after forcing a new mint
-        // by clearing the cache
-        let mut interceptor = interceptor_for("https://a.example").await;
-        clear_auth_tokens();
-        assert_eq!(
-            bearer_for("https://a.example")
-                .await
-                .unwrap()
-                .to_str()
-                .unwrap(),
-            "Bearer https://a.example-2"
-        );
-        let request = interceptor.call(Request::new(())).unwrap();
-        assert_eq!(
-            request.metadata().get("authorization").unwrap(),
-            &"Bearer https://a.example-2"
-                .parse::<AsciiMetadataValue>()
-                .unwrap()
-        );
+    const SERVER: &str = "https://a.example";
 
-        // Already-expired tokens are re-minted on every request.
-        let provider = register(0);
-        bearer_for("https://b.example").await;
-        let renewed = bearer_for("https://b.example").await;
-        assert_eq!(provider.mints.load(Ordering::SeqCst), 2);
+    #[tokio::test]
+    async fn stamps_and_caches_a_bearer() {
+        let (counting, login) = minter("stamps", 3600);
+        let mut interceptor = interceptor_for(SERVER, Some(&login)).await.unwrap();
         assert_eq!(
-            renewed.unwrap().to_str().unwrap(),
-            "Bearer https://b.example-2"
+            stamped(&mut interceptor).as_deref(),
+            Some("Bearer stamps-https://a.example-1")
+        );
+        assert_eq!(
+            bearer(SERVER, &login).await,
+            "Bearer stamps-https://a.example-1"
+        );
+        assert_eq!(counting.mints.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn interceptor_sees_refreshed_token() {
+        let (_, login) = minter("refresh", 3600);
+        let mut interceptor = interceptor_for(SERVER, Some(&login)).await.unwrap();
+        clear_auth_tokens_for(&login);
+        assert_eq!(stamped(&mut interceptor), None);
+        assert_eq!(
+            bearer(SERVER, &login).await,
+            "Bearer refresh-https://a.example-2"
+        );
+        assert_eq!(
+            stamped(&mut interceptor).as_deref(),
+            Some("Bearer refresh-https://a.example-2")
         );
     }
 
-    #[test]
-    fn sends_nothing_without_a_token() {
-        let mut interceptor = AuthInterceptor {
-            server_url: "https://none.example".to_string(),
-        };
-        let request = interceptor.call(Request::new(())).unwrap();
-        assert!(request.metadata().get("authorization").is_none());
+    #[tokio::test]
+    async fn expired_tokens_are_reminted() {
+        let (counting, login) = minter("expired", 0);
+        bearer(SERVER, &login).await;
+        let renewed = bearer(SERVER, &login).await;
+        assert_eq!(counting.mints.load(Ordering::SeqCst), 2);
+        assert_eq!(renewed, "Bearer expired-https://a.example-2");
+    }
+
+    #[tokio::test]
+    async fn identities_are_cached_separately() {
+        let (alice_mints, alice) = minter("alice", 3600);
+        let (bob_mints, bob) = minter("bob", 3600);
+        let mut alice_interceptor = interceptor_for(SERVER, Some(&alice)).await.unwrap();
+        let mut bob_interceptor = interceptor_for(SERVER, Some(&bob)).await.unwrap();
+        assert_eq!(
+            stamped(&mut alice_interceptor).as_deref(),
+            Some("Bearer alice-https://a.example-1")
+        );
+        assert_eq!(
+            stamped(&mut bob_interceptor).as_deref(),
+            Some("Bearer bob-https://a.example-1")
+        );
+        assert_eq!(alice_mints.mints.load(Ordering::SeqCst), 1);
+        assert_eq!(bob_mints.mints.load(Ordering::SeqCst), 1);
+
+        // Clearing one identity leaves the other's tokens alone.
+        clear_auth_tokens_for(&alice);
+        assert_eq!(stamped(&mut alice_interceptor), None);
+        assert_eq!(
+            stamped(&mut bob_interceptor).as_deref(),
+            Some("Bearer bob-https://a.example-1")
+        );
+    }
+
+    #[tokio::test]
+    async fn mint_errors_propagate() {
+        let login = login("failing");
+        register_minter(login.clone(), counting_minter("failing", 3600, true));
+        assert!(bearer_for(SERVER, &login).await.is_err());
+        assert!(interceptor_for(SERVER, Some(&login)).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn missing_minters_are_an_error() {
+        let login = login("unregistered");
+        assert!(bearer_for(SERVER, &login).await.is_err());
+        assert!(interceptor_for(SERVER, Some(&login)).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn unregistering_drops_minter_and_tokens() {
+        let (_, login) = minter("unregister", 3600);
+        let mut interceptor = interceptor_for(SERVER, Some(&login)).await.unwrap();
+        unregister_minter(&login);
+        assert_eq!(stamped(&mut interceptor), None);
+        assert!(bearer_for(SERVER, &login).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn reregistering_keeps_cached_tokens() {
+        let (_, login) = minter("reregister", 3600);
+        bearer(SERVER, &login).await;
+        let replacement = counting_minter("reregister", 3600, false);
+        register_minter(login.clone(), replacement.clone());
+        assert_eq!(
+            bearer(SERVER, &login).await,
+            "Bearer reregister-https://a.example-1"
+        );
+        assert_eq!(replacement.mints.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn sends_nothing_without_a_token() {
+        let mut interceptor = interceptor_for(SERVER, None).await.unwrap();
+        assert_eq!(stamped(&mut interceptor), None);
     }
 
     #[test]
     fn stamps_a_traceparent_on_every_request() {
-        let mut interceptor = AuthInterceptor {
-            server_url: "https://none.example".to_string(),
-        };
+        let mut interceptor = AuthInterceptor { key: None };
         let request = interceptor.call(Request::new(())).unwrap();
         let traceparent = request
             .metadata()

@@ -1,9 +1,10 @@
-import { type TextColor, useTheme } from '@/src/common/theme';
 // Per-set imports: the package index bundles every icon set and its fonts.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import type { ComponentProps, ComponentType, ReactNode } from 'react';
+import type { TextColor } from '@/src/common/theme/colors';
+import { useTheme } from '@/src/common/theme/provider';
 import { HarborSvg, type HarborSvgName } from './HarborSvg';
 
 function defineIcon<G extends string>(
@@ -82,12 +83,14 @@ export const IconsMap = {
   more: defineIcon(Ionicons, 'ellipsis-horizontal'),
   notification: defineIcon(MaterialCommunityIcons, 'bell-outline'),
   people: defineIcon(Ionicons, 'people'),
+  pause: defineIcon(Ionicons, 'pause'),
   paw: defineIcon(MaterialCommunityIcons, 'paw'),
   personAdd: defineIcon(MaterialCommunityIcons, 'account-plus'),
   personAddOutline: defineIcon(MaterialCommunityIcons, 'account-plus-outline'),
   personCheck: defineIcon(MaterialCommunityIcons, 'account-check'),
   personOutline: defineIcon(MaterialCommunityIcons, 'account-outline'),
   personRemove: defineIcon(MaterialCommunityIcons, 'account-minus'),
+  play: defineIcon(Ionicons, 'play'),
   pound: defineIcon(MaterialCommunityIcons, 'pound'),
   qrCode: defineIcon(Ionicons, 'qr-code-outline'),
   quote: defineHarborIcon('quote'),

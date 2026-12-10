@@ -5,10 +5,13 @@
 use std::time::Duration;
 
 use entity::{
-    blob_index, content, content_blob, content_delete, content_image, event,
+    blob_index, content, content_blob, content_delete, content_media,
+    content_media_animated_image, content_media_image, content_media_video,
+    event,
 };
 use polycentric_common::models::protos_v2::{
-    Blob, ContentDigest, Image, ImageSet,
+    AnimatedImage, Blob, ContentDigest, Image, ImageSet, Media, Video,
+    media::Media as MediaVariant,
 };
 use sea_orm::entity::prelude::DateTimeWithTimeZone;
 use sea_orm::sea_query::extension::postgres::PgExpr;
@@ -17,7 +20,7 @@ use sea_orm::sea_query::{
     InsertStatement, SelectStatement, SubQueryStatement, Value, ValueType,
     WithClause,
 };
-use sea_orm::{ColumnTrait, DbErr};
+use sea_orm::{ColumnTrait, DbErr, EntityTrait};
 use tonic::Status;
 
 use crate::db::{Connection, interval};
@@ -138,76 +141,227 @@ impl Mutation {
         Ok(())
     }
 
-    /// Subquery to store image sets into the `content_image` table.
-    fn store_image_sets(
-        images: Vec<ImageSet>,
+    /// Adds queries to `with` to store all blobs of a content in the
+    /// `content_media` tables. Call at most once per content.
+    fn store_media(
+        with: &mut WithClause,
+        image_sets: impl IntoIterator<Item = ImageSet>,
+        media: impl IntoIterator<Item = Media>,
         content_id: (DynIden, DynIden),
-    ) -> Result<Option<InsertStatement>, DbErr> {
-        if images.is_empty() {
-            return Ok(None);
+    ) -> Result<(), DbErr> {
+        let mut content_media = ContentMedia::default();
+        for image_set in image_sets {
+            content_media.add_image_set(image_set);
         }
+        for media in media {
+            content_media.add_media(media);
+        }
+        content_media.add_queries(with, &content_id)
+    }
 
-        let mut digest_types = Vec::new();
-        let mut digest_bytes = Vec::new();
-        let mut sizes = Vec::new();
-        let mut mime_types = Vec::new();
-        let mut widths = Vec::new();
-        let mut heights = Vec::new();
+    fn store_image_sets(
+        with: &mut WithClause,
+        image_sets: impl IntoIterator<Item = ImageSet>,
+        content_id: (DynIden, DynIden),
+    ) -> Result<(), DbErr> {
+        Self::store_media(with, image_sets, [], content_id)
+    }
+}
 
-        for set in images {
-            let ImageSet { images } = set;
-            for image in images {
-                // NOTE: before this is called the post should be validated,
-                // which check if all these fields below are some. So the we can
-                // safely continue if any of them are none as that should not
-                // happen in practice.
-                #[rustfmt::skip]
-                let Image { blob, width, height } = image;
-                #[rustfmt::skip]
-                let Some(Blob { digest, mime_type, size }) = blob else { continue; };
-                #[rustfmt::skip]
-                let Some(ContentDigest { r#type, value }) = digest else { continue; };
-                digest_types.push(r#type);
-                digest_bytes.push(value);
-                sizes.push(size);
-                mime_types.push(mime_type);
-                widths.push(width);
-                heights.push(height);
+/// Columns of the `content_media` tables for one content. Media without a
+/// blob or digest is skipped, validation rejects it.
+#[derive(Default)]
+struct ContentMedia {
+    // A blob's ordinal is its index.
+    digest_types: Vec<i32>,
+    digest_bytes: Vec<Vec<u8>>,
+    sizes: Vec<i64>,
+    mime_types: Vec<String>,
+    images: Dimensions,
+    videos: Dimensions,
+    video_durations: Vec<i32>,
+    animated_images: Dimensions,
+}
+
+#[derive(Default)]
+struct Dimensions {
+    ordinals: Vec<i16>,
+    widths: Vec<i32>,
+    heights: Vec<i32>,
+}
+
+impl Dimensions {
+    fn push(&mut self, ordinal: i16, width: i32, height: i32) {
+        self.ordinals.push(ordinal);
+        self.widths.push(width);
+        self.heights.push(height);
+    }
+}
+
+impl ContentMedia {
+    fn add_media(&mut self, media: Media) {
+        match media.media {
+            Some(MediaVariant::ImageSet(set)) => self.add_image_set(set),
+            Some(MediaVariant::VideoSet(set)) => {
+                set.videos.into_iter().for_each(|v| self.add_video(v));
+            }
+            Some(MediaVariant::AnimatedImageSet(set)) => {
+                for AnimatedImage { image, transcoded } in set.images {
+                    if let Some(Image {
+                        blob,
+                        width,
+                        height,
+                    }) = image
+                        && let Some(ordinal) = self.add_blob(blob)
+                    {
+                        self.animated_images.push(ordinal, width, height);
+                    }
+                    transcoded.into_iter().for_each(|v| self.add_video(v));
+                }
+            }
+            None => {}
+        }
+    }
+
+    fn add_image_set(&mut self, image_set: ImageSet) {
+        for Image {
+            blob,
+            width,
+            height,
+        } in image_set.images
+        {
+            if let Some(ordinal) = self.add_blob(blob) {
+                self.images.push(ordinal, width, height);
             }
         }
-
-        let mut query = InsertStatement::new();
-        query
-            .into_table(content_image::Entity)
-            .columns([
-                content_image::Column::ContentId,
-                content_image::Column::DigestType,
-                content_image::Column::DigestBytes,
-                content_image::Column::Size,
-                content_image::Column::MimeType,
-                content_image::Column::Width,
-                content_image::Column::Height,
-            ])
-            .select_from({
-                let mut q = SelectStatement::new();
-                q.from(content_id.0.clone())
-                    .expr(Expr::col(content_id))
-                    // NOTE: this can be one UNNEST call, but SeaORM doesn't
-                    // like that.
-                    .expr(Expr::cust_with_expr("UNNEST($1)", digest_types))
-                    .expr(Expr::cust_with_expr("UNNEST($1)", digest_bytes))
-                    .expr(Expr::cust_with_expr("UNNEST($1)", sizes))
-                    .expr(Expr::cust_with_expr("UNNEST($1)", mime_types))
-                    .expr(Expr::cust_with_expr("UNNEST($1)", widths))
-                    .expr(Expr::cust_with_expr("UNNEST($1)", heights));
-                q
-            })
-            .map_err(|err| {
-                DbErr::Custom(format!("incorrect amount of values: {err}"))
-            })?;
-
-        Ok(Some(query))
     }
+
+    fn add_video(&mut self, video: Video) {
+        #[rustfmt::skip]
+        let Video { blob, thumbnails, duration_ms, width, height } = video;
+        if let Some(ordinal) = self.add_blob(blob) {
+            self.videos.push(ordinal, width, height);
+            self.video_durations.push(duration_ms);
+        }
+        thumbnails.into_iter().for_each(|t| self.add_image_set(t));
+    }
+
+    /// Returns the blob's ordinal.
+    fn add_blob(&mut self, blob: Option<Blob>) -> Option<i16> {
+        #[rustfmt::skip]
+        let Blob { digest, mime_type, size } = blob?;
+        let ContentDigest { r#type, value } = digest?;
+        let ordinal = self.digest_types.len().try_into().ok()?;
+        self.digest_types.push(r#type);
+        self.digest_bytes.push(value);
+        self.sizes.push(size);
+        self.mime_types.push(mime_type);
+        Some(ordinal)
+    }
+
+    fn add_queries(
+        self,
+        with: &mut WithClause,
+        content_id: &(DynIden, DynIden),
+    ) -> Result<(), DbErr> {
+        if self.digest_types.is_empty() {
+            return Ok(());
+        }
+
+        let ordinals: Vec<i16> = (0..self.digest_types.len() as i16).collect();
+        add_insert(
+            with,
+            content_media::Entity,
+            content_id,
+            &[
+                "ordinal",
+                "digest_type",
+                "digest_bytes",
+                "size",
+                "mime_type",
+            ],
+            vec![
+                unnest(ordinals),
+                unnest(self.digest_types),
+                unnest(self.digest_bytes),
+                unnest(self.sizes),
+                unnest(self.mime_types),
+            ],
+        )?;
+
+        let images = content_media_image::Entity;
+        let videos = content_media_video::Entity;
+        let animated_images = content_media_animated_image::Entity;
+        let durations = ("duration_ms", self.video_durations);
+        add_dimensions(with, images, content_id, self.images, None)?;
+        add_dimensions(with, videos, content_id, self.videos, Some(durations))?;
+        add_dimensions(
+            with,
+            animated_images,
+            content_id,
+            self.animated_images,
+            None,
+        )
+    }
+}
+
+fn add_dimensions<T: EntityTrait>(
+    with: &mut WithClause,
+    table: T,
+    content_id: &(DynIden, DynIden),
+    dimensions: Dimensions,
+    extra: Option<(&'static str, Vec<i32>)>,
+) -> Result<(), DbErr> {
+    let Dimensions {
+        ordinals,
+        widths,
+        heights,
+    } = dimensions;
+    if ordinals.is_empty() {
+        return Ok(());
+    }
+    let mut columns = vec!["ordinal", "width", "height"];
+    let mut values = vec![unnest(ordinals), unnest(widths), unnest(heights)];
+    if let Some((column, extra)) = extra {
+        columns.push(column);
+        values.push(unnest(extra));
+    }
+    add_insert(with, table, content_id, &columns, values)
+}
+
+/// Adds a query to `with` that inserts one row per array element of `values`.
+fn add_insert<T: EntityTrait>(
+    with: &mut WithClause,
+    table: T,
+    content_id: &(DynIden, DynIden),
+    columns: &[&'static str],
+    values: Vec<Expr>,
+) -> Result<(), DbErr> {
+    let mut select = SelectStatement::new();
+    select
+        .from(content_id.0.clone())
+        .expr(Expr::col(content_id.clone()))
+        .exprs(values);
+
+    let mut query = InsertStatement::new();
+    query
+        .into_table(table)
+        .columns(["content_id"].iter().chain(columns).copied())
+        .select_from(select)
+        .map_err(|err| {
+            DbErr::Custom(format!("incorrect amount of values: {err}"))
+        })?;
+
+    let mut cte = CommonTableExpression::new();
+    cte.table_name(format!("store_{}", table.table_name()))
+        .query(query);
+    with.cte(cte);
+    Ok(())
+}
+
+/// One UNNEST per column, SeaORM doesn't support a multi-array UNNEST.
+fn unnest(values: impl Into<Expr>) -> Expr {
+    Expr::cust_with_expr("UNNEST($1)", values)
 }
 
 pub struct Query;
@@ -221,15 +375,15 @@ impl Query {
     ) -> Result<Vec<(String, ContentDigest)>, DbErr> {
         let mut live_blobs = SelectStatement::new();
         live_blobs
-            .expr(Expr::col(content_image::Column::DigestType.as_column_ref()))
+            .expr(Expr::col(content_media::Column::DigestType.as_column_ref()))
             .expr(Expr::col(
-                content_image::Column::DigestBytes.as_column_ref(),
+                content_media::Column::DigestBytes.as_column_ref(),
             ))
-            .from(content_image::Entity)
+            .from(content_media::Entity)
             .inner_join(
                 content::Entity,
                 Expr::col(content::Column::Id.as_column_ref()).eq(Expr::col(
-                    content_image::Column::ContentId.as_column_ref(),
+                    content_media::Column::ContentId.as_column_ref(),
                 )),
             )
             .inner_join(

@@ -119,6 +119,21 @@ class PolycentricClientSyncTest {
             // Full pull => no heads filter (the client sends null when empty).
             assertNull(pullQueryArgs(core).heads)
             assertEquals(identityA.key, pullQueryArgs(core).identity)
+            assertEquals(f.client.servers, core.pullQueryOpts.single().servers)
+            assertEquals(
+                identityA.key,
+                core.pullQueryOpts
+                    .single()
+                    .authAs
+                    ?.identity,
+            )
+            assertArrayEquals(
+                signerA.publicKey.key.toByteArray(),
+                core.pullQueryOpts
+                    .single()
+                    .authAs!!
+                    .publicKey.key,
+            )
         }
 
     @Test
@@ -166,6 +181,13 @@ class PolycentricClientSyncTest {
             assertTrue(core.pullQueryArgs.isEmpty())
             assertEquals(1, core.pushCalls.size)
             assertEquals(Triple(identityA.key, "http://server-1", false), core.pushCalls[0])
+            assertEquals(identityA.key, core.pushLogins.single().identity)
+            assertArrayEquals(
+                signerA.publicKey.key.toByteArray(),
+                core.pushLogins
+                    .single()
+                    .publicKey.key,
+            )
         }
 
     @Test

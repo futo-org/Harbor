@@ -1,7 +1,7 @@
-import { Atoms, ZIndex } from '@/src/common/theme';
 import { Children, useEffect } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import { useSharedValue, withTiming } from 'react-native-reanimated';
+import { Atoms, ZIndex } from '@/src/common/theme/tokens';
 import type { PagerViewProps } from './types';
 
 // Web scrolls the document, so the pager's header pins to the window.

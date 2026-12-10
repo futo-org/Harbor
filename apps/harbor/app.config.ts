@@ -51,6 +51,7 @@ const GOOGLE_SERVICES_FILE =
 const HAS_GOOGLE_SERVICES = (() => {
   try {
     const config = JSON.parse(fs.readFileSync(GOOGLE_SERVICES_FILE, 'utf8'));
+
     return (config.client ?? []).some(
       (client: {
         client_info?: { android_client_info?: { package_name?: string } };
@@ -103,6 +104,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         ? []
         : ['android.permission.REQUEST_INSTALL_PACKAGES']),
     ],
+    // expo-media-library always declares it, but the app never reads the
+    // photo library
+    blockedPermissions: ['android.permission.READ_MEDIA_VISUAL_USER_SELECTED'],
     ...(HAS_GOOGLE_SERVICES && { googleServicesFile: GOOGLE_SERVICES_FILE }),
     ...(APP_LINK_HOST && {
       intentFilters: [
@@ -207,6 +211,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     [
+      'expo-media-library',
+      {
+        // The image viewer only adds photos, with write-only access
+        photosPermission: false,
+        savePhotosPermission:
+          'Allow $(PRODUCT_NAME) to save images to your photo library.',
+        granularPermissions: [],
+      },
+    ],
+    [
       'expo-dev-client',
       {
         launchMode: 'most-recent',
@@ -242,6 +256,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         initialOrientation: 'DEFAULT',
       },
     ],
+    'expo-video',
     './plugins/withDisableForceDark',
     './plugins/withDisableEmojiCompat',
     './plugins/withMinimalWindowControls',

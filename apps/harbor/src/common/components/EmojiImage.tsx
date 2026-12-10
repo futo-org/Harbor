@@ -1,10 +1,10 @@
-import { twemojiFontFamily } from '@/src/common/assets/twemojiFontFamily';
+import { memo } from 'react';
+import { Text } from 'react-native';
 import {
   TWEMOJI_SPACE_AFTER,
   TWEMOJI_SPACE_BEFORE,
 } from '@/src/common/assets/twemojiFont';
-import { memo } from 'react';
-import { Text } from 'react-native';
+import { twemojiFontFamily } from '@/src/common/assets/twemojiFontFamily';
 
 type Props = {
   sequence: string;

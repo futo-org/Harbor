@@ -77,7 +77,7 @@ pub fn list_events(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: ListEventsArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let ListEventsArgs {
         size,
@@ -123,15 +123,18 @@ pub fn list_events(
     };
 
     let client = query_client.client().clone();
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
         let request = request.clone();
         let client = client.clone();
         async move {
-            let response = EventSyncServiceClient::new(channel(&server_url).await?)
-                .list_events(request)
-                .await
-                .map_err(|e| format!("list_events [{server_url}]: {e}"))?
-                .into_inner();
+            let response =
+                EventSyncServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .list_events(request)
+                    .await
+                    .map_err(|e| format!("list_events [{server_url}]: {e}"))?
+                    .into_inner();
             let bytes = response.encode_to_vec();
             let hint_bundles: Vec<_> = response
                 .event_hints
@@ -160,7 +163,7 @@ pub fn get_event(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetEventArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetEventArgs {
         identity,
@@ -231,18 +234,21 @@ pub fn get_event(
         }
     };
 
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
         let request = request.clone();
         let identity = identity.clone();
         let client = client.clone();
         let signer_key_prefix = signer_key_prefix.clone();
 
         async move {
-            let response = EventSyncServiceClient::new(channel(&server_url).await?)
-                .list_events(request)
-                .await
-                .map_err(|e| format!("get_event [{server_url}]: {e}"))?
-                .into_inner();
+            let response =
+                EventSyncServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .list_events(request)
+                    .await
+                    .map_err(|e| format!("get_event [{server_url}]: {e}"))?
+                    .into_inner();
 
             let hint_bundles: Vec<_> = response
                 .event_hints
@@ -283,6 +289,7 @@ fn get_events_from_stores(
     collection: i32,
     sequence: u64,
     signer_key_prefix: Option<&str>,
+    for_identity: Option<&str>,
 ) -> Vec<EventBundle> {
     let c = client.lock_recover();
 
@@ -294,7 +301,11 @@ fn get_events_from_stores(
         .into_iter()
         .collect();
 
-    retain_unblocked_bundles(&c.blocked_identities(), &mut candidates);
+    if let Some(for_identity) = for_identity {
+        let blocked_identities = c.blocked_identities_for(for_identity);
+        retain_unblocked_bundles(&blocked_identities, &mut candidates);
+    }
+
     candidates
 }
 
@@ -305,7 +316,7 @@ pub fn get_post(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: GetPostArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let GetPostArgs {
         identity,
@@ -317,14 +328,19 @@ pub fn get_post(
         sequence,
         omit_labels: vec![],
     };
+    let auth_as = opts.auth_as.clone();
     let fetch_response = move |server_url: String| {
         let request = request.clone();
+        let auth_as = auth_as.clone();
+
         async move {
-            Ok(FeedsServiceClient::new(channel(&server_url).await?)
-                .get_post(request)
-                .await
-                .map_err(|e| format!("get_post [{server_url}]: {e}"))?
-                .into_inner())
+            Ok(
+                FeedsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .get_post(request)
+                    .await
+                    .map_err(|e| format!("get_post [{server_url}]: {e}"))?
+                    .into_inner(),
+            )
         }
     };
     get_candidates::<GetPostResponse, _, _>(
@@ -350,7 +366,7 @@ pub(crate) fn get_candidates<R, F, Fut>(
     query_key: Option<QueryKey>,
     args: GetEventArgs,
     fetch_response: F,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable>
 where
     R: EventBundleResponse,
@@ -364,6 +380,7 @@ where
         signer_key_prefix,
     } = args;
     let signer_key_prefix = Arc::new(signer_key_prefix);
+    let auth_identity = opts.auth_identity();
 
     let candidates = get_events_from_stores(
         query_client.client(),
@@ -371,6 +388,7 @@ where
         collection,
         sequence,
         signer_key_prefix.as_deref(),
+        auth_identity.as_deref(),
     );
 
     let local_bytes = (!candidates.is_empty()).then(|| {
@@ -412,6 +430,7 @@ where
             collection,
             sequence,
             signer_key_prefix.as_deref(),
+            auth_identity.as_deref(),
         );
 
         merged.encode_to_vec()
@@ -423,7 +442,6 @@ where
 
         async move {
             let mut response = response.await?;
-
             let bytes = response.encode_to_vec();
 
             // Copy events and content to local stores so that the merge can

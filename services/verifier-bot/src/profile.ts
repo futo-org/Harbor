@@ -1,22 +1,24 @@
 import { readFile } from 'node:fs/promises';
 import {
   COLLECTION,
-  type PolycentricClient,
+  type PolycentricActor,
   SyncStrategy,
   v2,
 } from '@polycentric/js-sdk';
+import { log } from '@polycentric/service-log';
 
 const AVATAR_URL = new URL('./avatar.png', import.meta.url);
 const AVATAR_SIZE = 256;
 
 /** The profile update of the bot's newest profile event, if any. */
 async function currentProfile(
-  client: PolycentricClient,
+  actor: PolycentricActor,
   identity: string,
 ): Promise<v2.ProfileUpdate | undefined> {
-  const bundles = await client.listEvents({
+  const bundles = await actor.client.listEvents({
     identity,
     collection: COLLECTION.PROFILE,
+    queryOpts: { servers: actor.servers, authAs: actor.login },
   });
 
   let latest: v2.ProfileUpdate | undefined;
@@ -41,9 +43,8 @@ async function currentProfile(
 }
 
 /** Publish the bot's profile (name, avatar, description) when it has changed. */
-export async function ensureProfile(client: PolycentricClient): Promise<void> {
-  const identity = client.activeIdentityKey;
-  if (!identity) return;
+export async function ensureProfile(actor: PolycentricActor): Promise<void> {
+  const identity = actor.identity;
 
   try {
     const name =
@@ -51,12 +52,12 @@ export async function ensureProfile(client: PolycentricClient): Promise<void> {
     const description =
       process.env.HARBOR_VERIFIER_BOT_PROFILE_DESCRIPTION ||
       'Automatically verifies that a Harbor identity owns the accounts it claims on other platforms.';
-    const blob = await client.commitBlob(
+    const blob = await actor.commitBlob(
       await readFile(AVATAR_URL),
       'image/png',
     );
 
-    const current = await currentProfile(client, identity);
+    const current = await currentProfile(actor, identity);
     const currentAvatar = current?.avatar?.images[0]?.blob?.digest?.value;
     const avatarMatches =
       !!currentAvatar &&
@@ -83,11 +84,11 @@ export async function ensureProfile(client: PolycentricClient): Promise<void> {
         },
       },
     });
-    await client.createEvent({ collection: COLLECTION.PROFILE, content });
-    await client.sync(SyncStrategy.PARTIAL_PUSH);
-    console.log('Published bot profile');
-  } catch (e) {
+    await actor.createEvent({ collection: COLLECTION.PROFILE, content });
+    await actor.sync(SyncStrategy.PARTIAL_PUSH);
+    log.info('profile', 'Published bot profile', {});
+  } catch (error) {
     // Non-fatal: verifying still works, the bot just shows the old profile.
-    console.warn('Failed to publish bot profile:', e);
+    log.warn('profile', 'Failed to publish bot profile:', { error });
   }
 }

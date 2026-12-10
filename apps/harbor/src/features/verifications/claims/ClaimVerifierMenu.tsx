@@ -1,14 +1,14 @@
-import { Text } from '@/src/common/components';
-import DropdownMenu from '@/src/common/components/DropdownMenu';
-import Icon from '@/src/common/components/Icon';
-import { useToast } from '@/src/common/components/toast';
-import { confirm } from '@/src/common/lib/dialogs/alert';
-import { Atoms, useTheme, Spacing } from '@/src/common/theme';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
+import { ActionMenu } from '@/src/common/components/ActionMenu/ActionMenu';
+import Icon from '@/src/common/components/Icon';
+import { useToast } from '@/src/common/components/toast/useToast';
+import { confirm } from '@/src/common/lib/dialogs/alert';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import type { DecodedClaim } from '../hooks/useClaimById';
 import useRemoveVerifier from '../hooks/useRemoveVerifier';
 import type { ClaimVerifier } from '../utils/claim-status';
-import type { ReactNode } from 'react';
 
 export function ClaimVerifierMenu({
   statusText,
@@ -40,6 +40,7 @@ export function ClaimVerifierMenu({
           },
     );
     if (!ok) return;
+
     try {
       await removeVerifier.submit(verifier.identity);
       toast.success(
@@ -53,58 +54,43 @@ export function ClaimVerifierMenu({
   };
 
   return (
-    <DropdownMenu>
-      <DropdownMenu.Trigger
-        accessibilityLabel="Verifier options"
-        hitSlop={16}
-        style={Atoms.outline_none}
-      >
-        {({ pressed, hovered }) => (
-          <View
-            style={[
-              Atoms.flex_row,
-              Atoms.align_center,
-              Atoms.py_xs,
-              Atoms.gap_xs,
+    <ActionMenu
+      accessibilityLabel="Verifier options"
+      hitSlop={16}
+      style={Atoms.outline_none}
+      items={[
+        {
+          label: verifier.verified ? 'Remove verifier' : 'Cancel request',
+          icon: verifier.verified ? 'personRemove' : 'close',
+          destructive: verifier.verified,
+          disabled: removeVerifier.isPending,
+          onPress: onRemovePress,
+        },
+      ]}
+    >
+      {({ pressed, hovered }) => (
+        <View
+          style={[
+            Atoms.flex_row,
+            Atoms.align_center,
+            Atoms.py_xs,
+            Atoms.gap_xs,
 
-              // Different left and right paddings + negative margin balance the
-              // icon visually (vertical dots have empty space around them)
-              Atoms.pl_md,
-              Atoms.pr_xs,
-              { marginRight: -Spacing.sm },
+            // Different left and right paddings + negative margin balance the
+            // icon visually (vertical dots have empty space around them)
+            Atoms.pl_md,
+            Atoms.pr_xs,
+            { marginRight: -Spacing.sm },
 
-              Atoms.rounded_full,
-              Atoms.overflow_hidden,
-              (hovered || pressed) && theme.atoms.box.raised.bg,
-            ]}
-          >
-            {statusText}
-            <Icon name="dotsVertical" color="muted" size={20} />
-          </View>
-        )}
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Content>
-        <DropdownMenu.Item
-          disabled={removeVerifier.isPending}
-          onPress={onRemovePress}
+            Atoms.rounded_full,
+            Atoms.overflow_hidden,
+            (hovered || pressed) && theme.atoms.box.raised.bg,
+          ]}
         >
-          {verifier.verified ? (
-            <>
-              <Icon name="personRemove" color="danger" size={16} />
-              <Text fontWeight="bold" color="danger">
-                Remove verifier
-              </Text>
-            </>
-          ) : (
-            <>
-              <Icon name="close" color="muted" size={16} />
-              <Text fontWeight="bold" color="muted">
-                Cancel request
-              </Text>
-            </>
-          )}
-        </DropdownMenu.Item>
-      </DropdownMenu.Content>
-    </DropdownMenu>
+          {statusText}
+          <Icon name="dotsVertical" color="muted" size={20} />
+        </View>
+      )}
+    </ActionMenu>
   );
 }

@@ -1,15 +1,9 @@
-import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks';
-import { isWeb } from '@/src/common/util/platform';
-import { extractPairingInfo } from '@/src/features/identity-pairing/pairingCode';
 import type { v2 } from '@polycentric/react-native-sdk';
 import { useCallback, useEffect, useState } from 'react';
-import {
-  LOGIN_CANCEL_MESSAGE,
-  LOGIN_READY_MESSAGE,
-  LOGIN_REQUEST_MESSAGE,
-  LOGIN_SESSION_MESSAGE,
-} from '../../lib/login-messages';
-import { isFromExtension } from '../lib/extension-origin';
+import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
+import { isWeb } from '@/src/common/util/platform';
+import { extractPairingInfo } from '@/src/features/identity-pairing/pairingCode';
+import { onShellMessage, postToShell } from '../../lib/messaging';
 
 /** Asks the Harbor tab for a pairing session to sign the extension in. */
 export function useExtensionLogin(pageUrl: string | undefined) {
@@ -22,24 +16,21 @@ export function useExtensionLogin(pageUrl: string | undefined) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: pageUrl re-asks
   useEffect(() => {
     if (!isWeb || window.parent === window || !signedOut) return;
-    window.parent.postMessage({ type: LOGIN_REQUEST_MESSAGE }, '*');
+    postToShell({ type: 'login-request' });
   }, [signedOut, pageUrl]);
 
   useEffect(() => {
     if (!isWeb || window.parent === window || !signedOut) return;
-    const onMessage = (event: MessageEvent) => {
-      if (!isFromExtension(event)) return;
+    return onShellMessage((message) => {
       // The first request can reach a tab that is still loading.
-      if (event.data?.type === LOGIN_READY_MESSAGE) {
-        window.parent.postMessage({ type: LOGIN_REQUEST_MESSAGE }, '*');
+      if (message.type === 'login-ready') {
+        postToShell({ type: 'login-request' });
       }
-      if (event.data?.type === LOGIN_CANCEL_MESSAGE) setSession(undefined);
-      if (event.data?.type !== LOGIN_SESSION_MESSAGE) return;
-      const info = extractPairingInfo(String(event.data.code));
+      if (message.type === 'login-cancel') setSession(undefined);
+      if (message.type !== 'login-session') return;
+      const info = extractPairingInfo(message.code);
       if (info) setSession((current) => current ?? info);
-    };
-    window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
+    });
   }, [signedOut]);
 
   return {
@@ -47,7 +38,7 @@ export function useExtensionLogin(pageUrl: string | undefined) {
     cancel: useCallback(() => {
       setSession(undefined);
       // The Harbor tab stops offering to approve the key this dropped.
-      window.parent.postMessage({ type: LOGIN_CANCEL_MESSAGE }, '*');
+      postToShell({ type: 'login-cancel' });
     }, []),
   };
 }

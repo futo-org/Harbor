@@ -1,4 +1,3 @@
-import type { KeyPair } from '../polycentric-client';
 import type {
   ILoginRepository,
   LoginDetails,
@@ -6,6 +5,7 @@ import type {
   LoginStatus,
 } from '../platform-interfaces/login-repository';
 import { LoginRepositoryError } from '../platform-interfaces/login-repository';
+import type { KeyPair } from '../polycentric-client/types';
 import { KeyType, type PublicKey } from '../proto/v2';
 import { assertIdentity } from './guards';
 

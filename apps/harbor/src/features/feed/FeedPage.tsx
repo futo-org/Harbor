@@ -1,6 +1,6 @@
-import type { ListRef } from '@/src/common/components/List';
-import { useFocusedRefresh } from '@/src/common/lib/navigation/useFocusedRefresh';
 import { useRef } from 'react';
+import type { ListRef } from '@/src/common/components/List/types';
+import { useFocusedRefresh } from '@/src/common/lib/navigation/useFocusedRefresh';
 import FeedList, { type FeedListProps } from './FeedList';
 
 type FeedPageProps = FeedListProps & {

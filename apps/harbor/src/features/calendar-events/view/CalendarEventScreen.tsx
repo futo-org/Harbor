@@ -1,18 +1,18 @@
-import { Text } from '@/src/common/components';
-import { Screen } from '@/src/common/components/layout';
-import Topbar from '@/src/common/components/layout/Topbar';
-import { PullRefreshControl } from '@/src/common/components/PullRefreshControl';
-import { ScrollView } from '@/src/common/components/ScrollView';
-import { useHead } from '@/src/common/lib/head/useHead';
-import { Atoms } from '@/src/common/theme';
-import { isWeb } from '@/src/common/util/platform';
 import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
+import { Screen } from '@/src/common/components/layout/Layout';
+import Topbar from '@/src/common/components/layout/Topbar';
+import { PullRefreshControl } from '@/src/common/components/PullRefreshControl';
+import { Text } from '@/src/common/components/primitives/Text';
+import { ScrollView } from '@/src/common/components/ScrollView';
+import { useHead } from '@/src/common/lib/head/useHead';
+import { Atoms } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
+import { useCalendarEventHead } from '@/src/features/calendar-events/head/useCalendarEventHead';
+import { useCalendarEventById } from '../hooks/useCalendarEventById';
 import { CalendarEventActionBar } from './CalendarEventActionBar';
 import { CalendarEventDetails } from './CalendarEventDetails';
 import { CalendarEventMenu } from './CalendarEventMenu';
-import { useCalendarEventById } from '../hooks/useCalendarEventById';
-import { useCalendarEventHead } from '@/src/features/calendar-events/head/useCalendarEventHead';
 
 export default function CalendarEventScreen() {
   const {

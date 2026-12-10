@@ -1,10 +1,11 @@
-import { Text } from '@/src/common/components/primitives';
-import { getKeyFingerprint } from '@/src/common/lib/polycentric-hooks/helpers';
-import { Atoms, useTheme } from '@/src/common/theme';
 import { FetchMode, type v2 } from '@polycentric/react-native-sdk';
 import { View } from 'react-native';
-import { CalendarEventCard } from './CalendarEventCard';
+import { Text } from '@/src/common/components/primitives/Text';
+import { getKeyFingerprint } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { useCalendarEventById } from '../hooks/useCalendarEventById';
+import { CalendarEventCard } from './CalendarEventCard';
 
 type CalendarEventEmbedProps = {
   eventKey: v2.EventKey;

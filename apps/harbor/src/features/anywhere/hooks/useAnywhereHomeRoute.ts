@@ -1,5 +1,5 @@
-import { Routes } from '@/src/common/constants';
-import { useFeatureFlag } from '@/src/common/feature-flags';
+import { Routes } from '@/src/common/constants/routes';
+import { useFeatureFlag } from '@/src/common/feature-flags/hooks/useFeatureFlag';
 import { isWeb } from '@/src/common/util/platform';
 
 /**

@@ -1,14 +1,14 @@
-import { Button, Text } from '@/src/common/components';
-import {
-  publicKeyToString,
-  usePolycentricContext,
-} from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme, ZIndex } from '@/src/common/theme';
-import { EmojiFingerprint } from '@/src/features/identity-pairing/components/EmojiFingerprint';
-import { usePairIdentityClaimer } from '@/src/features/identity-pairing/hooks/usePairIdentityClaimer';
 import type { v2 } from '@polycentric/react-native-sdk';
 import { useEffect } from 'react';
 import { View } from 'react-native';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
+import { publicKeyToString } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, ZIndex } from '@/src/common/theme/tokens';
+import { EmojiFingerprint } from '@/src/features/identity-pairing/components/EmojiFingerprint';
+import { usePairIdentityClaimer } from '@/src/features/identity-pairing/hooks/usePairIdentityClaimer';
 
 /** Joins the Harbor tab's pairing session and shows its key's emoji. */
 export function ExtensionLoginCode({
@@ -54,11 +54,20 @@ export function ExtensionLoginCode({
         },
       ]}
     >
-      <Text fontWeight="bold">Your matching code</Text>
-      <EmojiFingerprint
-        publicKey={myPublicKey ? publicKeyToString(myPublicKey) : undefined}
-        bare
-      />
+      <View
+        style={[
+          Atoms.items_center,
+          Atoms.gap_md,
+          Atoms.p_lg,
+          Atoms.rounded_lg,
+          theme.atoms.box.secondary.bg,
+        ]}
+      >
+        <Text fontWeight="bold">Your matching code</Text>
+        <EmojiFingerprint
+          publicKey={myPublicKey ? publicKeyToString(myPublicKey) : undefined}
+        />
+      </View>
       <Text variant="small" color="muted" style={Atoms.text_center}>
         Approve in the Harbor tab if it shows the same emoji.
       </Text>

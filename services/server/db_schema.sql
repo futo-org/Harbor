@@ -372,21 +372,6 @@ CREATE TABLE public.content_identity (
 
 
 --
--- Name: content_image; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.content_image (
-    content_id bigint NOT NULL,
-    digest_type integer NOT NULL,
-    digest_bytes bytea NOT NULL,
-    size bigint NOT NULL,
-    mime_type text NOT NULL,
-    width integer NOT NULL,
-    height integer NOT NULL
-);
-
-
---
 -- Name: content_label; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -398,6 +383,57 @@ CREATE TABLE public.content_label (
     event_key_public_key_type smallint NOT NULL,
     event_key_public_key bytea NOT NULL,
     event_key_sequence bigint NOT NULL
+);
+
+
+--
+-- Name: content_media; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.content_media (
+    content_id bigint NOT NULL,
+    ordinal smallint NOT NULL,
+    digest_type integer NOT NULL,
+    digest_bytes bytea NOT NULL,
+    size bigint NOT NULL,
+    mime_type text NOT NULL
+);
+
+
+--
+-- Name: content_media_animated_image; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.content_media_animated_image (
+    content_id bigint NOT NULL,
+    ordinal smallint NOT NULL,
+    width integer NOT NULL,
+    height integer NOT NULL
+);
+
+
+--
+-- Name: content_media_image; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.content_media_image (
+    content_id bigint NOT NULL,
+    ordinal smallint NOT NULL,
+    width integer NOT NULL,
+    height integer NOT NULL
+);
+
+
+--
+-- Name: content_media_video; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.content_media_video (
+    content_id bigint NOT NULL,
+    ordinal smallint NOT NULL,
+    width integer NOT NULL,
+    height integer NOT NULL,
+    duration_ms integer NOT NULL
 );
 
 
@@ -1036,6 +1072,38 @@ ALTER TABLE ONLY public.content_identity
 
 
 --
+-- Name: content_media_animated_image content_media_animated_image_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_media_animated_image
+    ADD CONSTRAINT content_media_animated_image_pkey PRIMARY KEY (content_id, ordinal);
+
+
+--
+-- Name: content_media_image content_media_image_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_media_image
+    ADD CONSTRAINT content_media_image_pkey PRIMARY KEY (content_id, ordinal);
+
+
+--
+-- Name: content_media content_media_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_media
+    ADD CONSTRAINT content_media_pkey PRIMARY KEY (content_id, ordinal);
+
+
+--
+-- Name: content_media_video content_media_video_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_media_video
+    ADD CONSTRAINT content_media_video_pkey PRIMARY KEY (content_id, ordinal);
+
+
+--
 -- Name: content content_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1573,6 +1641,13 @@ CREATE UNIQUE INDEX pairing_session_digest_sha256_idx ON public.pairing_session 
 
 
 --
+-- Name: profile_identity_unique; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX profile_identity_unique ON public.profile USING btree (identity);
+
+
+--
 -- Name: profile_search_data; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1656,6 +1731,30 @@ ALTER TABLE ONLY public.content_attributed_to_reaction
 
 ALTER TABLE ONLY public.content_label
     ADD CONSTRAINT "fk-content_label-content_id" FOREIGN KEY (content_id) REFERENCES public.content(id);
+
+
+--
+-- Name: content_media_animated_image fk-content_media_animated_image-content_media; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_media_animated_image
+    ADD CONSTRAINT "fk-content_media_animated_image-content_media" FOREIGN KEY (content_id, ordinal) REFERENCES public.content_media(content_id, ordinal) ON DELETE CASCADE;
+
+
+--
+-- Name: content_media_image fk-content_media_image-content_media; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_media_image
+    ADD CONSTRAINT "fk-content_media_image-content_media" FOREIGN KEY (content_id, ordinal) REFERENCES public.content_media(content_id, ordinal) ON DELETE CASCADE;
+
+
+--
+-- Name: content_media_video fk-content_media_video-content_media; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_media_video
+    ADD CONSTRAINT "fk-content_media_video-content_media" FOREIGN KEY (content_id, ordinal) REFERENCES public.content_media(content_id, ordinal) ON DELETE CASCADE;
 
 
 --

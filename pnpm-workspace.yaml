@@ -2,9 +2,11 @@ packages:
   - apps/*
   - packages/js/*
   - packages/js/drivers/*
+  - packages/js/drivers/*/example
   - packages/js/node-sdk/examples/*
   - services/scraper
   - services/verifier-bot
+  - services/common/log
   - tools/*
   - docs/
   - docs/examples
@@ -13,7 +15,7 @@ packages:
 catalog:
   "@noble/curves": ^2.2.0
   "@noble/hashes": ^2.2.0
-  puppeteer: ^25.1.0
+  puppeteer: ^26.0.0
   "@types/jest": ^30.0.0
   "@types/node": ^26.6.11
   "@ubjs/core": 0.31.0-8

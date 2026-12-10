@@ -1,6 +1,7 @@
-import { Button, Text } from '@/src/common/components/primitives';
-import { Atoms } from '@/src/common/theme';
 import { View } from 'react-native';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Atoms } from '@/src/common/theme/tokens';
 
 type FeedErrorProps = {
   message?: string;

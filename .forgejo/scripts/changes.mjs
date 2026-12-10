@@ -127,6 +127,10 @@ const verifierBot = touches(
   CHARTS,
 );
 const app = touches(LOCK, 'apps/harbor/', CHARTS);
+const videoTranscoding = touches(
+  LOCK,
+  'packages/js/drivers/video-transcoding/',
+);
 // Packages the app's web export, so it is rebuilt with the app as well.
 const browserExtension = touches(LOCK, 'apps/harbor-browser-extension/');
 // What the web image is built from.
@@ -202,18 +206,18 @@ const flags = {
     rust_services_lint:
       server || moderation || pushNotifications || otlp || grayjayMigrator,
     services_db_schema: server || moderation || pushNotifications,
-    js_sdk_lint: jsSdk,
+    js_packages_lint: touches(LOCK, 'packages/js/'),
     js_services_lint: scraper || verifierBot,
     charts_lint: charts,
     docs_lint: docs,
     app_lint: app || browserExtension,
-    generated_code: jsSdk || touches('protos/', /^buf\.gen\.yaml$/),
     rs_core: rsCore,
     js_sdk: jsSdk || rsCore,
     rust_services:
       server || moderation || pushNotifications || otlp || grayjayMigrator,
     scraper,
     app,
+    video_transcoding: videoTranscoding,
     app_typecheck: app || jsSdk || rnSdk || rsCore,
     build_sdks: rsCore || jsSdk || rnSdk || app || verifierBot,
     build_rn_sdk: rnSdk || rsCore || app,

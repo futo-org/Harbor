@@ -1,9 +1,9 @@
-import { ImageGrid } from '@/src/common/components/composites';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
-import { Atoms } from '@/src/common/theme';
+import type { PostLabel } from '@polycentric/react-native-sdk';
 import { memo, useCallback } from 'react';
 import { View } from 'react-native';
-import type { PostLabel } from '@/src/common/lib/polycentric-hooks/helpers';
+import { ImageGrid } from '@/src/common/components/composites/ImageGrid';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { Atoms } from '@/src/common/theme/tokens';
 import { LabelPill } from '@/src/features/moderation/LabelPill';
 import { openPostImage } from '../PostImageViewerScreen';
 import { PostText } from '../PostText';
@@ -61,7 +61,11 @@ export const PostContent = memo(function PostContent({
         <LinkPreviewCard link={post.links[0]} compact={compactLinkPreview} />
       ) : null}
       {post.images?.length > 0 && (
-        <ImageGrid images={post.images} onOpenImage={openImage} />
+        <ImageGrid
+          images={post.images}
+          videos={post.videos}
+          onOpenImage={openImage}
+        />
       )}
       {post.quoteId ? (
         <PostContentQuote quoteId={post.quoteId} quotePost={post.quotePost} />

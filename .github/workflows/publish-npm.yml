@@ -46,7 +46,7 @@ jobs:
             x86_64-linux-android
           cargo install --locked cargo-ndk@4.1.2
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
@@ -91,7 +91,7 @@ jobs:
             aarch64-apple-ios-sim \
             x86_64-apple-ios
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
@@ -154,7 +154,7 @@ jobs:
           sudo tar xzf binaryen.tar.gz --strip-components=2 -C /usr/local/bin "binaryen-version_${BINARYEN_VERSION}/bin/wasm-opt"
           rm binaryen.tar.gz
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           registry-url: https://registry.npmjs.org
@@ -180,6 +180,9 @@ jobs:
           pnpm --filter @polycentric/js-wasm build --profile wasm-release
           wasm=packages/js/drivers/js-wasm/src/generated/wasm/polycentric_core.wasm
           wasm-opt -Oz -g "$wasm" -o "$wasm"
+
+      - name: Generate js-sdk protos
+        run: pnpm -C packages/js/js-sdk generate
 
       - name: Build JS packages
         run: |

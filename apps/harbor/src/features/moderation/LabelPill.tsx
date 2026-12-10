@@ -1,8 +1,9 @@
-import { Text } from '@/src/common/components/primitives/Text';
-import type { PostLabel } from '@/src/common/lib/polycentric-hooks/helpers';
-import { moderationLabelName } from '@/src/common/settings/moderationLabels';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
+import type { PostLabel } from '@polycentric/react-native-sdk';
 import { Pressable, View } from 'react-native';
+import { Text } from '@/src/common/components/primitives/Text';
+import { moderationLabelName } from '@/src/common/settings/moderationLabels';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import { useModerationWarningStore } from './useModerationWarningStore';
 

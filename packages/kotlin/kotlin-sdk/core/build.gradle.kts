@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "org.futo"
-// Release CI passes -PktCoreVersion=<tag minus v>; default stays 0.0.0.
+// Release CI passes -PkotlinSdkVersion=<tag minus v>; default stays 0.0.0.
 version = (findProperty("kotlinSdkVersion") as? String) ?: "0.0.0"
 
 // ── Paths ──────────────────────────────────────────────────────────────

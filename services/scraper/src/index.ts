@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { createBrowserlessFetcher } from './fetch.js';
-import { log } from './log.js';
+import { log } from '@polycentric/service-log';
 import { scrape } from './scrape.js';
 import { buildServer } from './server.js';
 

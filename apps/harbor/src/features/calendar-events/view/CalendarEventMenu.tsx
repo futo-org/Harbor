@@ -1,20 +1,17 @@
-import { Text } from '@/src/common/components';
-import DropdownMenu from '@/src/common/components/DropdownMenu';
-import Icon from '@/src/common/components/Icon';
-import { toast } from '@/src/common/components/toast/useToast';
-import { Routes } from '@/src/common/constants';
-import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
-import {
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { Alert } from '@/src/common/util/Alert';
-import { useReportSheetStore } from '@/src/features/moderation/ReportSheet';
-import { useClaimLinkShareSheetStore } from '@/src/features/verifications/claims/link/ClaimLinkShareSheet';
-import { attendanceClaimLink } from '@/src/features/verifications/claims/link/lib/claim-link';
 import { router } from 'expo-router';
 import { View } from 'react-native';
+import { ActionMenu } from '@/src/common/components/ActionMenu/ActionMenu';
+import Icon from '@/src/common/components/Icon';
+import { toast } from '@/src/common/components/toast/useToast';
+import { Routes } from '@/src/common/constants/routes';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { Alert } from '@/src/common/util/Alert';
+import { useReportSheetStore } from '@/src/features/moderation/report-sheet/useReportSheetStore';
+import { useClaimLinkShareSheetStore } from '@/src/features/verifications/claims/link/ClaimLinkShareSheet';
+import { attendanceClaimLink } from '@/src/features/verifications/claims/link/lib/claim-link';
 import { deleteCalendarEvent } from '../lib/calendar-actions';
 import {
   type CalendarEventData,
@@ -26,9 +23,8 @@ type CalendarEventMenuProps = { event: CalendarEventData };
 /** Links for everyone. Delete for the creator, report for everyone else */
 export function CalendarEventMenu({ event }: CalendarEventMenuProps) {
   const { theme } = useTheme();
-  const client = usePolycentric();
-  const { identityKey } = useCurrentIdentity();
-  const isHost = identityKey === event.identity;
+  const { actor, requireActor } = usePolycentric();
+  const isHost = actor?.identity === event.identity;
   const openReportSheet = useReportSheetStore((s) => s.openFor);
   const openClaimLinkShareSheet = useClaimLinkShareSheetStore(
     (s) => s.openWith,
@@ -42,8 +38,11 @@ export function CalendarEventMenu({ event }: CalendarEventMenuProps) {
         style: 'destructive',
         onPress: async () => {
           try {
-            await deleteCalendarEvent(client, event.id);
+            const actor = requireActor();
+
+            await deleteCalendarEvent(actor, event.id);
             toast.success('Event deleted');
+
             if (router.canGoBack()) router.back();
             else router.navigate(Routes.tabs.calendarEvents);
           } catch (err) {
@@ -57,68 +56,52 @@ export function CalendarEventMenu({ event }: CalendarEventMenuProps) {
   };
 
   return (
-    <DropdownMenu>
-      <DropdownMenu.Trigger
-        hitSlop={16}
-        style={Atoms.outline_none}
-        accessibilityLabel="Event options"
-        testID="calendar-event-menu"
-      >
-        {({ pressed, hovered }) => (
-          <View
-            style={[
-              Atoms.p_xs,
-              Atoms.rounded_full,
-              Atoms.overflow_hidden,
-              (hovered || pressed) && theme.atoms.box.raised.bg,
-            ]}
-          >
-            <Icon name="dotsVertical" color="muted" size={20} />
-          </View>
-        )}
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Content>
-        <DropdownMenu.Item
-          onPress={() => copyToClipboard(calendarEventLink(event))}
-          testID="calendar-event-copy-link"
-        >
-          <Icon name="copy" color="muted" size={16} />
-          <Text fontWeight="bold">Copy link</Text>
-        </DropdownMenu.Item>
-        <DropdownMenu.Item
-          onPress={() =>
+    <ActionMenu
+      hitSlop={16}
+      style={Atoms.outline_none}
+      accessibilityLabel="Event options"
+      items={[
+        {
+          label: 'Copy link',
+          icon: 'copy',
+          onPress: () => copyToClipboard(calendarEventLink(event)),
+        },
+        {
+          label: 'Attendance QR code',
+          icon: 'qrCode',
+          onPress: () =>
             openClaimLinkShareSheet({
               link: attendanceClaimLink(event),
               title: 'Attendance QR code',
               caption: event.title,
               hint: 'Scanning this opens a claim that they attended, ready to send.',
-            })
-          }
-          testID="calendar-event-attendance-qr"
+            }),
+        },
+        isHost && {
+          label: 'Delete',
+          icon: 'trashBin',
+          destructive: true,
+          onPress: onDeletePress,
+        },
+        !isHost && {
+          label: 'Report',
+          icon: 'flag',
+          onPress: () => openReportSheet(event.id),
+        },
+      ]}
+    >
+      {({ pressed, hovered }) => (
+        <View
+          style={[
+            Atoms.p_xs,
+            Atoms.rounded_full,
+            Atoms.overflow_hidden,
+            (hovered || pressed) && theme.atoms.box.raised.bg,
+          ]}
         >
-          <Icon name="qrCode" color="muted" size={16} />
-          <Text fontWeight="bold">Attendance QR code</Text>
-        </DropdownMenu.Item>
-        {isHost ? (
-          <DropdownMenu.Item
-            onPress={onDeletePress}
-            testID="calendar-event-delete"
-          >
-            <Icon name="trashBin" color="danger" size={16} />
-            <Text fontWeight="bold" color="danger">
-              Delete
-            </Text>
-          </DropdownMenu.Item>
-        ) : (
-          <DropdownMenu.Item
-            onPress={() => openReportSheet(event.id)}
-            testID="calendar-event-report"
-          >
-            <Icon name="flag" color="muted" size={16} />
-            <Text fontWeight="bold">Report</Text>
-          </DropdownMenu.Item>
-        )}
-      </DropdownMenu.Content>
-    </DropdownMenu>
+          <Icon name="dotsVertical" color="muted" size={20} />
+        </View>
+      )}
+    </ActionMenu>
   );
 }

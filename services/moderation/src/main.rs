@@ -18,8 +18,9 @@ use polycentric::{PolycentricClient, PublishError};
 use polycentric_common::models::{
     collections,
     protos_v2::{
-        Content, ContentDigest, Event, EventBundle, EventKey, FieldKind, ImageSet, Report,
-        ReportCategory, VerificationSchema, content::ContentBody,
+        Content, ContentDigest, Event, EventBundle, EventKey, FieldKind, Image, ImageSet, Media,
+        Report, ReportCategory, VerificationSchema, content::ContentBody,
+        media::Media as MediaVariant,
     },
 };
 use providers::{
@@ -205,17 +206,44 @@ fn content_text(content: &Content) -> Option<String> {
     }
 }
 
-/// The image sets carried by the content (a post's or a claim's images, or a
-/// profile's avatar and banner).
-fn image_sets(content: &Content) -> Vec<&ImageSet> {
+/// The image variant lists carried by the content (images from a post's media, or a
+/// claim's images, or a profile's avatar and banner).
+///
+/// TODO: new function for collecting videos and animated images, to be fed into moderation
+fn image_sets(content: &Content) -> Vec<&[Image]> {
     match content.content_body.as_ref() {
-        Some(ContentBody::Post(post)) => post.images.iter().collect(),
-        Some(ContentBody::VerificationClaim(claim)) => claim.images.iter().collect(),
-        Some(ContentBody::ProfileUpdate(profile)) => {
-            profile.avatar.iter().chain(profile.banner.iter()).collect()
+        Some(ContentBody::Post(post)) => {
+            #[allow(deprecated)] // Continue to collect deprecated images field for moderation
+            post.images
+                .iter()
+                .chain(media_image_sets(&post.media))
+                .map(|image_set| &image_set.images[..])
+                .collect()
         }
+        Some(ContentBody::VerificationClaim(claim)) => {
+            #[allow(deprecated)] // Continue to collect deprecated images field for moderation
+            claim
+                .images
+                .iter()
+                .chain(media_image_sets(&claim.media))
+                .map(|image_set| &image_set.images[..])
+                .collect()
+        }
+        Some(ContentBody::ProfileUpdate(profile)) => profile
+            .avatar
+            .iter()
+            .chain(profile.banner.iter())
+            .map(|s| &s.images[..])
+            .collect(),
         _ => Vec::new(),
     }
+}
+
+fn media_image_sets(media: &[Media]) -> impl Iterator<Item = &ImageSet> {
+    media.iter().filter_map(|m| match m.media.as_ref() {
+        Some(MediaVariant::ImageSet(image_set)) => Some(image_set),
+        _ => None,
+    })
 }
 
 /// Digest and claimed MIME type of one variant per distinct image in the
@@ -225,7 +253,8 @@ fn image_blobs(content: &Content) -> Vec<(&ContentDigest, &str)> {
     image_sets(content)
         .into_iter()
         // One variant (size) per image is enough to moderate it.
-        .filter_map(|set| set.images.first())
+        // TODO: moderate videos and animated images as well
+        .filter_map(|media| media.first())
         .filter_map(|image| image.blob.as_ref())
         .filter_map(|blob| Some((blob.digest.as_ref()?, blob.mime_type.as_str())))
         .collect()
@@ -945,7 +974,7 @@ async fn report_csam(ctx: &Context, key: &Option<EventKey>) {
 #[cfg(test)]
 mod tests {
     use polycentric_common::models::protos_v2::{
-        Blob, FieldDef, Image, SerializedVerificationSchema, VerificationClaim,
+        Blob, FieldDef, Image, Media, SerializedVerificationSchema, VerificationClaim,
     };
 
     use super::*;
@@ -958,6 +987,7 @@ mod tests {
                 field_def("age", FieldKind::Int, "Age"),
             ],
             &[("handle", b"some-handle"), ("age", &42i64.to_le_bytes())],
+            vec![],
             vec![],
         );
 
@@ -973,6 +1003,7 @@ mod tests {
             vec![field_def("handle", FieldKind::String, "Handle")],
             &[],
             vec![],
+            vec![],
         );
 
         assert_eq!(
@@ -983,29 +1014,38 @@ mod tests {
 
     #[test]
     fn claim_images_are_scanned() {
-        let blob = Blob {
+        let blob = |value: u8| Blob {
             digest: Some(ContentDigest {
                 r#type: 1,
-                value: vec![1, 2, 3],
+                value: vec![value],
             }),
             mime_type: "image/png".to_string(),
-            size: 3,
+            size: 1,
         };
+        let image_set = |blob: &Blob| ImageSet {
+            images: vec![Image {
+                blob: Some(blob.clone()),
+                width: 1,
+                height: 1,
+            }],
+        };
+        let legacy = blob(1);
+        let media = blob(2);
         let content = claim_content(
             vec![],
             &[],
-            vec![ImageSet {
-                images: vec![Image {
-                    blob: Some(blob.clone()),
-                    width: 1,
-                    height: 1,
-                }],
+            vec![image_set(&legacy)],
+            vec![Media {
+                media: Some(MediaVariant::ImageSet(image_set(&media))),
             }],
         );
 
         assert_eq!(
             image_blobs(&content),
-            vec![(blob.digest.as_ref().unwrap(), "image/png")]
+            vec![
+                (legacy.digest.as_ref().unwrap(), "image/png"),
+                (media.digest.as_ref().unwrap(), "image/png"),
+            ]
         );
     }
 
@@ -1013,12 +1053,14 @@ mod tests {
         fields: Vec<FieldDef>,
         values: &[(&str, &[u8])],
         images: Vec<ImageSet>,
+        media: Vec<Media>,
     ) -> Content {
         let schema = VerificationSchema {
             name: "Schema name".to_string(),
             description: "Schema description".to_string(),
             fields,
         };
+        #[allow(deprecated)] // Legacy claims still carry images in the deprecated field
         let claim = VerificationClaim {
             schema: Some(SerializedVerificationSchema {
                 schema_bytes: schema.encode_to_vec(),
@@ -1029,6 +1071,7 @@ mod tests {
                 .map(|(key, value)| (key.to_string(), value.to_vec()))
                 .collect(),
             images,
+            media,
         };
         Content {
             content_body: Some(ContentBody::VerificationClaim(claim)),

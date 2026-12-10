@@ -3,8 +3,8 @@ jest.mock('@polycentric/react-native-sdk', () => ({
   v2: jest.requireActual('../../../../../packages/js/js-sdk/src/proto/v2'),
   ...jest.requireActual('../../../../../packages/js/js-sdk/src/utils/hex'),
 }));
-jest.mock('@/src/common/constants', () => ({
-  ...jest.requireActual('@/src/common/constants'),
+jest.mock('@/src/common/constants/constants', () => ({
+  ...jest.requireActual('@/src/common/constants/constants'),
   HARBOR_APP_URL: 'https://harbor.example',
 }));
 

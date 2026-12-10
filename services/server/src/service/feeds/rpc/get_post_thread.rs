@@ -72,7 +72,7 @@ async fn fetch(
     let subject_row = FeedsRepository::find_event_by_key(
         &mut ctx.db,
         params.collection,
-        &params.identity,
+        params.identity.clone(),
         params.public_key_type,
         params.public_key.clone(),
         params.sequence,
@@ -111,12 +111,14 @@ async fn fetch(
 
     let mut descendant_order: Vec<i64> = Vec::new();
     if let Some(direct) = children_by_parent.get(&subject_id) {
-        let mut stack: Vec<i64> = Vec::new();
-        for id in direct.iter().rev() {
-            stack.push(*id);
-        }
+        let mut stack: Vec<i64> = direct.iter().rev().copied().collect();
         while let Some(id) = stack.pop() {
-            descendant_order.push(id);
+            if descendant_order.contains(&id) {
+                // Prevent cycles (see #2705).
+                continue;
+            } else {
+                descendant_order.push(id);
+            }
             if let Some(kids) = children_by_parent.get(&id) {
                 let take = kids.len().min(BRANCHING_FACTOR);
                 for &kid in kids.iter().take(take).rev() {

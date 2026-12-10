@@ -1,5 +1,3 @@
-import { useWebHover } from '@/src/common/lib/useWebHover';
-import { Atoms, createThemedStyles } from '@/src/common/theme';
 import { Image, type ImageProps } from 'expo-image';
 import {
   Pressable,
@@ -9,6 +7,9 @@ import {
   View,
   type ViewProps,
 } from 'react-native';
+import { useWebHover } from '@/src/common/lib/useWebHover';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
+import { Atoms } from '@/src/common/theme/tokens';
 
 export type AvatarSizePreset = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'massive';
 

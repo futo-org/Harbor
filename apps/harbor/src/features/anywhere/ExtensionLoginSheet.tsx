@@ -1,12 +1,13 @@
-import {
-  Button,
-  ProfileAvatar,
-  Text,
-} from '@/src/common/components/primitives';
-import { Sheet } from '@/src/common/components/sheet';
-import { toast } from '@/src/common/components/toast';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
-import { Atoms } from '@/src/common/theme';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { toast } from '@/src/common/components/toast/useToast';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import { EmojiFingerprint } from '@/src/features/identity-pairing/components/EmojiFingerprint';
 import { usePairIdentityIssuer } from '@/src/features/identity-pairing/hooks/usePairIdentityIssuer';
@@ -15,14 +16,7 @@ import {
   encodePairingCode,
 } from '@/src/features/identity-pairing/pairingCode';
 import { Username } from '@/src/features/profile/Username';
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
-import {
-  LOGIN_CANCEL_MESSAGE,
-  LOGIN_READY_MESSAGE,
-  LOGIN_REQUEST_MESSAGE,
-  LOGIN_SESSION_MESSAGE,
-} from './lib/login-messages';
+import { onContentScriptMessage, postToContentScript } from './lib/messaging';
 
 /** Pairs the extension with the current identity, on the user's approval. */
 export function ExtensionLoginSheet() {
@@ -34,25 +28,20 @@ export function ExtensionLoginSheet() {
 
   useEffect(() => {
     if (!isWeb || window.parent !== window || !identityKey) return;
-    // The extension's content script posts into this window.
-    const onMessage = (event: MessageEvent) => {
-      if (event.source !== window || event.origin !== window.location.origin)
-        return;
+    const unsubscribe = onContentScriptMessage((message) => {
       // The extension gave up on the session it joined.
-      if (event.data?.type === LOGIN_CANCEL_MESSAGE) setOpen(false);
-      if (event.data?.type !== LOGIN_REQUEST_MESSAGE || declined.current)
-        return;
+      if (message.type === 'login-cancel') setOpen(false);
+      if (message.type !== 'login-request' || declined.current) return;
       setOpen(true);
-    };
-    window.addEventListener('message', onMessage);
+    });
     // A request sent while the page was loading found nothing listening.
-    window.postMessage({ type: LOGIN_READY_MESSAGE }, window.location.origin);
-    return () => window.removeEventListener('message', onMessage);
+    postToContentScript({ type: 'login-ready' });
+    return unsubscribe;
   }, [identityKey]);
 
   const close = () => {
     // The extension drops the session it joined.
-    window.postMessage({ type: LOGIN_CANCEL_MESSAGE }, window.location.origin);
+    postToContentScript({ type: 'login-cancel' });
     setOpen(false);
   };
   const decline = () => {
@@ -109,6 +98,8 @@ function ExtensionPairing({
   onDeny: () => void;
   onDone: (error: string | null) => void;
 }) {
+  const { theme } = useTheme();
+
   const { info, claimers, stage, error, approveClaimer } =
     usePairIdentityIssuer();
   const claimer = claimers.at(0);
@@ -117,13 +108,10 @@ function ExtensionPairing({
   useEffect(() => {
     if (!info || sent.current) return;
     sent.current = true;
-    window.postMessage(
-      {
-        type: LOGIN_SESSION_MESSAGE,
-        code: encodePairingCode(info, EncodingMode.BASE64),
-      },
-      window.location.origin,
-    );
+    postToContentScript({
+      type: 'login-session',
+      code: encodePairingCode(info, EncodingMode.BASE64),
+    });
   }, [info]);
 
   // Creating the session never settles while the server is unreachable.
@@ -146,11 +134,19 @@ function ExtensionPairing({
   if (!claimer) return <ActivityIndicator />;
 
   return (
-    <View style={[Atoms.items_center, Atoms.gap_lg]}>
-      <EmojiFingerprint publicKey={claimer} bare />
+    <View
+      style={[
+        Atoms.items_center,
+        Atoms.p_md,
+        Atoms.gap_lg,
+        Atoms.rounded_lg,
+        theme.atoms.box.secondary.bg,
+      ]}
+    >
       <Text style={Atoms.text_center}>
         Approve only if Harbor Anywhere shows the same emoji.
       </Text>
+      <EmojiFingerprint publicKey={claimer} />
       <View style={[Atoms.flex_row, Atoms.gap_sm]}>
         {/* A signing key: the extension posts, but cannot manage the identity. */}
         <Button

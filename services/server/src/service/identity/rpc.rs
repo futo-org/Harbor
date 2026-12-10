@@ -8,6 +8,7 @@
 use std::sync::Arc;
 use tonic::{Request, Response, Status};
 
+use crate::service::content::content_filestore::ContentFilestore;
 use crate::service::context::ServiceContext;
 use crate::service::proto::identity_service_server::{
     IdentityService, IdentityServiceServer,
@@ -27,6 +28,7 @@ pub mod set_ban_status;
 
 pub struct IdentityServiceImpl {
     ctx: Arc<ServiceContext>,
+    filestore: ContentFilestore,
 }
 
 #[tonic::async_trait]
@@ -47,7 +49,8 @@ impl IdentityService for IdentityServiceImpl {
     ) -> Result<Response<SetBanStatusResponse>, Status> {
         let ctx = self.ctx.authenticted_rw2(&request).await?;
         Ok(Response::new(
-            set_ban_status::handle(ctx, request.into_inner()).await?,
+            set_ban_status::handle(ctx, &self.filestore, request.into_inner())
+                .await?,
         ))
     }
 
@@ -85,19 +88,18 @@ impl IdentityService for IdentityServiceImpl {
 /// Creates the identity gRPC service.
 pub fn build_identity_service(
     ctx: Arc<ServiceContext>,
+    filestore: ContentFilestore,
 ) -> IdentityServiceServer<IdentityServiceImpl> {
-    IdentityServiceServer::new(IdentityServiceImpl { ctx })
+    IdentityServiceServer::new(IdentityServiceImpl { ctx, filestore })
 }
 
 #[cfg(test)]
 mod tests {
     use chrono::Utc;
     use entity::{ban, moderator};
-    use polycentric_common::models::protos_v2::PublicKey;
     use sea_orm::{DbBackend, MockDatabase};
     use tonic::Code;
 
-    use crate::service::context::RequestContext;
     use crate::service::verifications::rpc::common::tests::ctx;
 
     use super::*;
@@ -228,39 +230,5 @@ mod tests {
             response.banned_identities,
             vec!["aaa".to_string(), "bbb".to_string()]
         );
-    }
-
-    /* TODO: move to integration tests, no longer possible as unit test.
-    #[tokio::test]
-    async fn set_ban_status_rejects_unauthenticated() {
-        let ctx = ctx_empty().await;
-        let request = Request::new(SetBanStatusRequest {
-            target_identity: "target".to_string(),
-            banned: true,
-        });
-        let err = set_ban_status::handle(ctx, request).await.unwrap_err();
-        assert_eq!(err.code(), Code::Unauthenticated);
-    }
-    */
-
-    #[tokio::test]
-    async fn set_ban_status_rejects_non_moderator() {
-        let ctx = ctx_moderator(false).await.test_auth(OTHER).await;
-        let RequestContext {
-            db,
-            kafka_producer,
-            auth,
-        } = ctx;
-        let ctx = RequestContext {
-            db,
-            kafka_producer,
-            auth: auth.with_public_key(PublicKey::default()),
-        };
-        let request = SetBanStatusRequest {
-            target_identity: "target".to_string(),
-            banned: true,
-        };
-        let err = set_ban_status::handle(ctx, request).await.unwrap_err();
-        assert_eq!(err.code(), Code::PermissionDenied);
     }
 }

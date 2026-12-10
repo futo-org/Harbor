@@ -15,14 +15,19 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import polycentric.v2.AnimatedImage
+import polycentric.v2.AnimatedImageSet
 import polycentric.v2.Blob
 import polycentric.v2.Content
 import polycentric.v2.ContentDigest
 import polycentric.v2.ContentDigestType
 import polycentric.v2.Image
 import polycentric.v2.ImageSet
+import polycentric.v2.Media
 import polycentric.v2.Post
 import polycentric.v2.ProfileUpdate
+import polycentric.v2.Video
+import polycentric.v2.VideoSet
 
 /**
  * Client-local content logic: digest construction, blob collection, and the
@@ -33,24 +38,59 @@ class ContentManagerTest {
     private val identityA = makeIdentity(listOf(signerA), listOf(makeSigner(2)))
 
     @Test
-    fun `collectBlobs gathers post images and profile avatar banner`() {
+    fun `collectBlobs gathers post media and profile avatar banner`() {
         val blob1 = makeBlob(byteArrayOf(1))
         val blob2 = makeBlob(byteArrayOf(2))
         val blob3 = makeBlob(byteArrayOf(3))
+        val blob4 = makeBlob(byteArrayOf(4))
+        val blob5 = makeBlob(byteArrayOf(5))
+        val blob6 = makeBlob(byteArrayOf(6))
+        val blob7 = makeBlob(byteArrayOf(7))
 
+        @Suppress("DEPRECATION") // Test deprecated images field
         val post =
             Content(
                 post =
                     Post(
-                        text = "with images",
-                        images =
+                        text = "with media",
+                        images = listOf(ImageSet(images = listOf(Image(blob = blob1), Image()))),
+                        media =
                             listOf(
-                                ImageSet(images = listOf(Image(blob = blob1), Image())), // image without blob
-                                ImageSet(images = listOf(Image(blob = blob2))),
+                                Media(image_set = ImageSet(images = listOf(Image(), Image(blob = blob3)))),
+                                Media(
+                                    video_set =
+                                        VideoSet(
+                                            videos =
+                                                listOf(
+                                                    Video(
+                                                        blob = blob4,
+                                                        thumbnails = ImageSet(images = listOf(Image(blob = blob5))),
+                                                    ),
+                                                    Video(),
+                                                ),
+                                        ),
+                                ),
+                                Media(
+                                    animated_image_set =
+                                        AnimatedImageSet(
+                                            images =
+                                                listOf(
+                                                    AnimatedImage(
+                                                        image = Image(blob = blob6),
+                                                        transcoded = Video(blob = blob7),
+                                                    ),
+                                                    AnimatedImage(),
+                                                ),
+                                        ),
+                                ),
+                                Media(),
                             ),
                     ),
             )
-        assertEquals(listOf(blob1, blob2), ContentManager.collectBlobs(post))
+        assertEquals(
+            listOf(blob1, blob3, blob4, blob5, blob6, blob7),
+            ContentManager.collectBlobs(post),
+        )
 
         val profile =
             Content(
@@ -196,7 +236,8 @@ class ContentManagerTest {
                     servers = listOf(server.url("/").toString().trimEnd('/'))
                 }
 
-            val thrown = runCatching { f.client.contentManager.pullBlobs(listOf(fastBlob, poisonBlob)) }.exceptionOrNull()
+            val thrown =
+                runCatching { f.client.contentManager.pullBlobs(listOf(fastBlob, poisonBlob)) }.exceptionOrNull()
 
             assertTrue("expected CancellationException, got $thrown", thrown is CancellationException)
             // awaitAll waited for the sibling too, so the fast blob landed.
