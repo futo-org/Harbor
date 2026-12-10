@@ -248,9 +248,7 @@ async fn post_with_one_image() {
     let mut client = TestClient::new().await;
     let post = Post {
         text: "Hello, World!".to_owned(),
-        images: vec![ImageSet {
-            images: vec![post_image],
-        }],
+        media: vec![media_image_set(vec![post_image])],
         ..Default::default()
     };
     client.post(post, current_timestamp());
@@ -271,13 +269,9 @@ async fn post_with_three_images() {
     let mut client = TestClient::new().await;
     let post = Post {
         text: "Hello, World!".to_owned(),
-        images: vec![
-            ImageSet {
-                images: vec![post_image0, post_image1],
-            },
-            ImageSet {
-                images: vec![post_image2],
-            },
+        media: vec![
+            media_image_set(vec![post_image0, post_image1]),
+            media_image_set(vec![post_image2]),
         ],
         ..Default::default()
     };
@@ -296,9 +290,7 @@ async fn verification_claim_with_one_image() {
 
     let mut client = TestClient::new().await;
     let mut claim = github_verification_claim("test");
-    claim.images = vec![ImageSet {
-        images: vec![verification_image],
-    }];
+    claim.media = vec![media_image_set(vec![verification_image])];
     client.verification_claim(claim, current_timestamp());
     client.submit_events().await;
 
@@ -316,13 +308,9 @@ async fn verification_claim_with_three_images() {
 
     let mut client = TestClient::new().await;
     let mut claim = github_verification_claim("test");
-    claim.images = vec![
-        ImageSet {
-            images: vec![verification_image0, verification_image1],
-        },
-        ImageSet {
-            images: vec![verification_image2],
-        },
+    claim.media = vec![
+        media_image_set(vec![verification_image0, verification_image1]),
+        media_image_set(vec![verification_image2]),
     ];
     client.verification_claim(claim, current_timestamp());
     client.submit_events().await;

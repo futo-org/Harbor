@@ -1,16 +1,17 @@
 package org.futo.polycentric.sdk
 
 import okio.ByteString.Companion.toByteString
-import org.futo.polycentric.ffi.AuthTokenProvider
 import org.futo.polycentric.ffi.ContentEntry
 import org.futo.polycentric.ffi.CoreException
 import org.futo.polycentric.ffi.ListEventsArgs
+import org.futo.polycentric.ffi.Login
 import org.futo.polycentric.ffi.PolycentricCoreInterface
 import org.futo.polycentric.ffi.PushResult
 import org.futo.polycentric.ffi.Query
 import org.futo.polycentric.ffi.QueryObservable
 import org.futo.polycentric.ffi.QueryOpts
 import org.futo.polycentric.ffi.SignBytesCallback
+import org.futo.polycentric.ffi.TokenMinter
 import polycentric.v2.Content
 import polycentric.v2.ContentDigest
 import polycentric.v2.EventBundle
@@ -220,7 +221,8 @@ private object NoopEventAckRepository : IEventAckRepository {
     override suspend fun recordAck(
         server: String,
         key: polycentric.v2.EventKey,
-    ) {}
+    ) {
+    }
 
     override suspend fun isAcked(
         server: String,
@@ -247,8 +249,8 @@ class FakeCoreOptions {
     /** Non-null makes `copyEvents` throw (hydration failure). */
     var copyEventsError: Throwable? = null
 
-    /** Non-null makes `setServers` throw (later-step initialize failure). */
-    var setServersError: Throwable? = null
+    /** Non-null makes restoring a login fail after hydration. */
+    var registerMinterError: Throwable? = null
 }
 
 /**
@@ -266,6 +268,13 @@ class FakeCore(
 
     /** The `ListEventsArgs` of every pull query, in call order. */
     val pullQueryArgs = mutableListOf<ListEventsArgs>()
+    val pullQueryOpts = mutableListOf<QueryOpts>()
+    val minters = mutableMapOf<Login, TokenMinter>()
+    val registerMinterCalls = mutableListOf<Login>()
+    val unregisterMinterCalls = mutableListOf<Login>()
+    val clearAuthTokensCalls = mutableListOf<Login>()
+    val pushLogins = mutableListOf<Login>()
+    val uploadLogins = mutableListOf<Login?>()
 
     /** Recorded `(identity, server, partial)` push calls. */
     val pushCalls = mutableListOf<Triple<String, String, Boolean>>()
@@ -275,8 +284,6 @@ class FakeCore(
 
     val copyEventsCalls = mutableListOf<List<ByteArray>>()
     val copyContentsCalls = mutableListOf<List<ContentEntry>>()
-    val setServersCalls = mutableListOf<List<String>>()
-    var clearAuthTokensCount = 0
 
     fun decodeUpload(pair: Pair<String, ByteArray>): Pair<String, UploadBlobRequest> =
         pair.first to UploadBlobRequest.ADAPTER.decode(pair.second)
@@ -294,15 +301,22 @@ class FakeCore(
         copyContentsCalls.add(contents)
     }
 
-    override fun setServers(servers: List<String>) {
-        options.setServersError?.let { throw it }
-        setServersCalls.add(servers)
+    override fun registerMinter(
+        login: Login,
+        minter: TokenMinter,
+    ) {
+        options.registerMinterError?.let { throw it }
+        registerMinterCalls.add(login)
+        minters[login] = minter
     }
 
-    override fun setAuthTokenProvider(provider: AuthTokenProvider) {}
+    override fun unregisterMinter(login: Login) {
+        unregisterMinterCalls.add(login)
+        minters.remove(login)
+    }
 
-    override fun clearAuthTokens() {
-        clearAuthTokensCount++
+    override fun clearAuthTokensFor(login: Login) {
+        clearAuthTokensCalls.add(login)
     }
 
     // Event building: placeholder values, enough for publishes to go through.
@@ -353,19 +367,22 @@ class FakeCore(
     override fun verifySignedEvent(signedEvent: ByteArray): ByteArray = signedEvent
 
     override suspend fun pushLocalEvents(
-        identity: String,
-        server: String,
+        serverUrl: String,
+        who: Login,
         partial: Boolean,
     ): PushResult? {
-        pushCalls.add(Triple(identity, server, partial))
-        return options.pushResponse?.invoke(identity, server, partial)
+        pushCalls.add(Triple(who.identity, serverUrl, partial))
+        pushLogins.add(who)
+        return options.pushResponse?.invoke(who.identity, serverUrl, partial)
     }
 
     override suspend fun uploadBlob(
         serverUrl: String,
         requestBytes: ByteArray,
+        authAs: Login?,
     ) {
         uploadCalls.add(serverUrl to requestBytes)
+        uploadLogins.add(authAs)
     }
 
     override fun listValidEvents(
@@ -376,10 +393,11 @@ class FakeCore(
     override suspend fun awaitQuery(
         query: Query,
         queryKey: List<String>?,
-        opts: QueryOpts?,
+        opts: QueryOpts,
     ): ByteArray? {
         val args = (query as? Query.ListEvents)?.v1 ?: error("FakeCore only handles ListEvents queries")
         pullQueryArgs.add(args)
+        pullQueryOpts.add(opts)
         options.pullError?.let { throw CoreException.Network("Query failed on all servers: $it") }
         val bundles = options.pullBundles?.invoke(args) ?: emptyList()
         return ListEventsResponse.ADAPTER.encode(ListEventsResponse(event_bundles = bundles))
@@ -403,6 +421,7 @@ class FakeCore(
     override suspend fun putPairingSession(
         serverUrl: String,
         signedIssuerState: ByteArray,
+        authAs: Login?,
     ): ByteArray = error("not used by sync tests")
 
     override suspend fun pollForAuthorization(
@@ -419,12 +438,13 @@ class FakeCore(
     override fun fetchQuery(
         queryKey: List<String>?,
         query: Query,
-        opts: QueryOpts?,
+        opts: QueryOpts,
     ): QueryObservable = error("not used by sync tests")
 
     override suspend fun acknowledgeNotifications(
         serverUrl: String,
         requestBytes: ByteArray,
+        authAs: Login,
     ) = error("not used by sync tests")
 
     override fun assembleRecoveryPayload(
@@ -432,29 +452,33 @@ class FakeCore(
         publicKey: ByteArray,
     ): ByteArray = error("not used by sync tests")
 
-    override fun blockedIdentities(): List<String> = error("not used by sync tests")
+    override fun blockedIdentitiesFor(identity: String): List<String> = error("not used by sync tests")
 
     override suspend fun deleteContent(
         serverUrl: String,
         requestBytes: ByteArray,
+        authAs: Login,
     ): ByteArray = error("not used by sync tests")
 
     override suspend fun getAttributedToReactionCounts(
         serverUrl: String,
         requestBytes: ByteArray,
+        authAs: Login?,
     ): ByteArray = error("not used by sync tests")
-
-    override fun getServers(): List<String> = error("not used by sync tests")
 
     override fun invalidateAllQueries() = error("not used by sync tests")
 
     override fun invalidateQuery(queryKey: List<String>) = error("not used by sync tests")
 
-    override fun isBlocked(identity: String): Boolean = error("not used by sync tests")
+    override fun isBlockedBy(
+        blocker: String,
+        targetIdentity: String,
+    ): Boolean = error("not used by sync tests")
 
     override suspend fun listHeads(
         serverUrl: String,
         requestBytes: ByteArray,
+        authAs: Login?,
     ): ByteArray = error("not used by sync tests")
 
     override fun localHeads(identity: String): ByteArray = error("not used by sync tests")
@@ -462,6 +486,7 @@ class FakeCore(
     override suspend fun putEvents(
         serverUrl: String,
         eventBundlesBytes: ByteArray,
+        authAs: Login?,
     ): ByteArray = error("not used by sync tests")
 
     override fun resolveIdentityChain(identity: String): ByteArray = error("not used by sync tests")
@@ -469,15 +494,18 @@ class FakeCore(
     override suspend fun resolveReport(
         serverUrl: String,
         requestBytes: ByteArray,
+        authAs: Login,
     ): ByteArray = error("not used by sync tests")
 
-    override fun setActiveIdentity(identity: String?) = error("not used by sync tests")
-
-    override suspend fun deleteIdentity(serverUrl: String) = error("not used by sync tests")
+    override suspend fun deleteIdentity(
+        serverUrl: String,
+        authAs: Login,
+    ) = error("not used by sync tests")
 
     override suspend fun setBanStatus(
         serverUrl: String,
         requestBytes: ByteArray,
+        authAs: Login,
     ): ByteArray = error("not used by sync tests")
 
     override suspend fun setDevicePushSubscriptions(
@@ -488,6 +516,7 @@ class FakeCore(
     override suspend fun urlInfo(
         serverUrl: String,
         url: String,
+        authAs: Login?,
     ): ByteArray = error("not used by sync tests")
 }
 
@@ -557,5 +586,12 @@ fun makeClient(configure: MakeClientArgs.() -> Unit = {}): ClientFixture {
             )
     }
 
-    return ClientFixture(client, core, storageDriver.eventRepository, storageDriver.contentRepository, fileStore, storageDriver)
+    return ClientFixture(
+        client,
+        core,
+        storageDriver.eventRepository,
+        storageDriver.contentRepository,
+        fileStore,
+        storageDriver,
+    )
 }

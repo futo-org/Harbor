@@ -139,6 +139,7 @@ class PairingSessionManager(
                 client.core.putPairingSession(
                     server,
                     SignedIssuerState.ADAPTER.encode(signedState),
+                    client.currentLogin,
                 )
             }
         return decodeSession(server, responseBytes)

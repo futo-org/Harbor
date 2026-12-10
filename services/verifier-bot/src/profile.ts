@@ -5,6 +5,7 @@ import {
   SyncStrategy,
   v2,
 } from '@polycentric/js-sdk';
+import { log } from '@polycentric/service-log';
 
 const AVATAR_URL = new URL('./avatar.png', import.meta.url);
 const AVATAR_SIZE = 256;
@@ -85,9 +86,9 @@ export async function ensureProfile(actor: PolycentricActor): Promise<void> {
     });
     await actor.createEvent({ collection: COLLECTION.PROFILE, content });
     await actor.sync(SyncStrategy.PARTIAL_PUSH);
-    console.log('Published bot profile');
-  } catch (e) {
+    log.info('profile', 'Published bot profile', {});
+  } catch (error) {
     // Non-fatal: verifying still works, the bot just shows the old profile.
-    console.warn('Failed to publish bot profile:', e);
+    log.warn('profile', 'Failed to publish bot profile:', { error });
   }
 }

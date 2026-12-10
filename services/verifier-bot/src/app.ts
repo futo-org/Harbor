@@ -5,6 +5,7 @@ dotenv.config({ path: './.env' });
 import { mkdirSync } from 'node:fs';
 import type { PolycentricActor } from '@polycentric/js-sdk';
 import { createPolycentricNodeClient } from '@polycentric/node-sdk';
+import { log } from '@polycentric/service-log';
 import { ObjectId } from 'bson';
 import cors from 'cors';
 import express from 'express';
@@ -129,14 +130,14 @@ async function loadActor(): Promise<PolycentricActor> {
     actor = client.currentActor;
   } else {
     // First run: no identity yet — create and sync one.
-    console.log('Creating new bot identity');
+    log.info('app', 'Creating new bot identity', {});
     actor = await createIdentity(client);
   }
 
   try {
     await actor.sync();
-  } catch (e) {
-    console.warn('Initial sync failed:', e);
+  } catch (error) {
+    log.warn('app', 'Initial sync failed:', { error });
   }
 
   return actor;
@@ -144,11 +145,10 @@ async function loadActor(): Promise<PolycentricActor> {
 
 (async () => {
   const actor = await loadActor();
-  console.log(
-    `Identity loaded (identityKey: ${actor.identity}, key: ${Buffer.from(
-      actor.keyPair.publicKey.key,
-    ).toString('base64')})`,
-  );
+  log.info('app', 'Identity loaded', {
+    identity: actor.identity,
+    key: Buffer.from(actor.keyPair.publicKey.key).toString('base64'),
+  });
 
   await ensureProfile(actor);
 
@@ -195,7 +195,8 @@ async function loadActor(): Promise<PolycentricActor> {
 
   // Log all requests
   app.use((req, _res, next) => {
-    console.log(`[${new Date().toISOString()}] Incoming request:`, {
+    log.info('access', `Incoming request`, {
+      timestamp: new Date().toISOString(),
       method: req.method,
       url: req.url,
       headers: req.headers,
@@ -208,9 +209,9 @@ async function loadActor(): Promise<PolycentricActor> {
   app.get('/identity', (_req, res) => {
     try {
       res.status(200).json({ identity: actor.identity });
-    } catch (e: unknown) {
+    } catch (error: unknown) {
       const requestId: string = new ObjectId().toString();
-      console.error(`[500 ERROR] (${requestId}) GET /identity \n${String(e)}`);
+      log.error('app', `GET /identity failed`, { requestId, error });
       res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
         message: `An unknown error has occurred (Request Id: ${requestId})`,
         extendedMessage: 'Internal server error while getting the bot identity',
@@ -232,9 +233,9 @@ async function loadActor(): Promise<PolycentricActor> {
           }),
         )
         .status(200);
-    } catch (e: unknown) {
+    } catch (error: unknown) {
       const requestId: string = new ObjectId().toString();
-      console.error(`[500 ERROR] (${requestId}) GET /platforms \n${String(e)}`);
+      log.error('app', `GET /platforms failed`, { requestId, error });
       res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
         message: `An unknown error has occurred (Request Id: ${requestId})`,
         extendedMessage:
@@ -257,9 +258,9 @@ async function loadActor(): Promise<PolycentricActor> {
       ) {
         const secret = retrieveOAuthSecret(oauth_token);
         if (!secret) {
-          console.error(
-            `OAuth secret not found or expired for token: ${oauth_token}`,
-          );
+          log.error('app', `OAuth secret not found or expired for token`, {
+            oauth_token,
+          });
           res
             .status(StatusCodes.BAD_REQUEST)
             .send('OAuth session expired or invalid.');
@@ -306,13 +307,12 @@ async function loadActor(): Promise<PolycentricActor> {
         redirectState,
       )}`;
       res.redirect(redirectUrl);
-    } catch (e: unknown) {
+    } catch (error: unknown) {
       const requestId: string = new ObjectId().toString();
-      console.error(
-        `[500 ERROR] (${requestId}) GET /platforms/:platformName/oauth/callback \n${String(
-          e,
-        )}`,
-      );
+      log.error('app', `GET /platforms/:platformName/oauth/callback`, {
+        requestId,
+        error,
+      });
       res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
         message: `An unknown error has occurred (Request Id: ${requestId})`,
         extendedMessage:
@@ -335,13 +335,12 @@ async function loadActor(): Promise<PolycentricActor> {
             }),
           )
           .status(200);
-      } catch (e: unknown) {
+      } catch (error: unknown) {
         const requestId: string = new ObjectId().toString();
-        console.error(
-          `[500 ERROR] (${requestId}) GET /platforms/${
-            platform.name
-          } \n${String(e)}`,
-        );
+        log.error('app', `GET /platforms/${platform.name} failed`, {
+          requestId,
+          error,
+        });
         res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
           message: `An unknown error has occurred (Request Id: ${requestId})`,
           extendedMessage: 'Internal server error while fetching platforms',
@@ -385,10 +384,10 @@ async function loadActor(): Promise<PolycentricActor> {
             }
           } catch (e: unknown) {
             const requestId: string = new ObjectId().toString();
-            console.error(
-              `[500 ERROR] (${requestId}) POST /platforms/${name}/${
-                verifier.verifierType
-              }/verify \n${String(e)}`,
+            log.error(
+              'app',
+              `POST /platforms/${name}/${verifier.verifierType}/verify failed`,
+              { requestId, error: e },
             );
             res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
               message: `An unknown error has occurred (Request Id: ${requestId})`,
@@ -437,8 +436,9 @@ async function loadActor(): Promise<PolycentricActor> {
                   storeOAuthRedirect(result.value.token, redirect);
                   res.status(StatusCodes.OK).json({ url: result.value.url });
                 } else {
-                  console.error(
-                    `[500 ERROR] Unexpected success value format from getOAuthURL for platform ${name}`,
+                  log.error(
+                    'app',
+                    `Unexpected success value format from getOAuthURL for platform ${name}`,
                   );
                   res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
                     message:
@@ -450,12 +450,12 @@ async function loadActor(): Promise<PolycentricActor> {
               } else {
                 writeResult(res, result);
               }
-            } catch (e: unknown) {
+            } catch (error: unknown) {
               const requestId: string = new ObjectId().toString();
-              console.error(
-                `[500 ERROR] (${requestId}) GET /platforms/${name}/${
-                  verifier.verifierType
-                }/url \n${String(e)}`,
+              log.error(
+                'app',
+                `GET /platforms/${name}/${verifier.verifierType}/url failed`,
+                { requestId, error },
               );
               res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
                 message: `An unknown error has occurred (Request Id: ${requestId})`,
@@ -483,10 +483,10 @@ async function loadActor(): Promise<PolycentricActor> {
               writeResult(res, await verifier.getToken(challengeResponse));
             } catch (e: unknown) {
               const requestId: string = new ObjectId().toString();
-              console.error(
-                `[500 ERROR] (${requestId}) GET /platforms/${name}/${
-                  verifier.verifierType
-                }/token \n${String(e)}`,
+              log.error(
+                'app',
+                `GET /platforms/${name}/${verifier.verifierType}/token failed`,
+                { requestId, error: e },
               );
               if (e instanceof SyntaxError) {
                 res.status(StatusCodes.BAD_REQUEST).json({
@@ -527,10 +527,10 @@ async function loadActor(): Promise<PolycentricActor> {
               );
             } catch (e: unknown) {
               const requestId: string = new ObjectId().toString();
-              console.error(
-                `[500 ERROR] (${requestId}) POST /platforms/${name}/${
-                  verifier.verifierType
-                }/check \n${String(e)}`,
+              log.error(
+                'app',
+                `POST /platforms/${name}/${verifier.verifierType}/check failed`,
+                { requestId, error: e },
               );
               res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
                 message: `An unknown error has occurred (Request Id: ${requestId})`,
@@ -553,10 +553,10 @@ async function loadActor(): Promise<PolycentricActor> {
               );
             } catch (e: unknown) {
               const requestId: string = new ObjectId().toString();
-              console.error(
-                `[500 ERROR] (${requestId}) POST /platforms/${name}/${
-                  verifier.verifierType
-                }/get-claim-fields-by-url \n${String(e)}`,
+              log.error(
+                'app',
+                `POST /platforms/${name}/${verifier.verifierType}/get-claim-fields-by-url failed`,
+                { requestId, error: e },
               );
               res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
                 message: `An unknown error has occurred (Request Id: ${requestId})`,
@@ -585,10 +585,10 @@ async function loadActor(): Promise<PolycentricActor> {
               );
             } catch (e: unknown) {
               const requestId: string = new ObjectId().toString();
-              console.error(
-                `[500 ERROR] (${requestId}) POST /platforms/${name}/${
-                  verifier.verifierType
-                }/check \n${String(e)}`,
+              log.error(
+                'app',
+                `POST /platforms/${name}/${verifier.verifierType}/check failed`,
+                { requestId, error: e },
               );
               res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
                 message: `An unknown error has occurred (Request Id: ${requestId})`,
@@ -607,10 +607,10 @@ async function loadActor(): Promise<PolycentricActor> {
             return writeResult(res, await runHealthCheck(verifier));
           } catch (e: unknown) {
             const requestId: string = new ObjectId().toString();
-            console.error(
-              `[500 ERROR] (${requestId}) GET /platforms/${name}/${
-                verifier.verifierType
-              }/health-check \n${String(e)}`,
+            log.error(
+              'app',
+              `GET /platforms/${name}/${verifier.verifierType}/health-check failed`,
+              { requestId, error: e },
             );
             res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
               message: `An unknown error has occurred (Request Id: ${requestId})`,
@@ -621,13 +621,14 @@ async function loadActor(): Promise<PolycentricActor> {
         },
       );
 
-      console.log(
+      log.info(
+        'app',
         `Initialized verifier with type '${verifier.verifierType}' for platform '${verifier.platform}' (route '${name}').`,
       );
     }
   }
   app.listen(3002, () => {
-    console.log(`Verifiers server listening on port ${3002}`);
+    log.info('app', `Verifiers server listening on port ${3002}`);
   });
 
   // Periodic per-platform health checks feed the dashboard's up/down gauges.
@@ -637,6 +638,6 @@ async function loadActor(): Promise<PolycentricActor> {
       platforms.flatMap((p) => p.verifiers),
       intervalMs,
     );
-    console.log(`Health checks every ${intervalMs / 1000}s`);
+    log.info('app', `Health checks every ${intervalMs / 1000}s`);
   }
 })();

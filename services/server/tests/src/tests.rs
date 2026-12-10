@@ -950,6 +950,7 @@ pub enum ExpectEventKind<'a> {
     Post {
         text: Cow<'a, str>,
         quote: Option<EventKey>,
+        reply: Option<PostReply>,
         // TODO: add other fields as needed.
     },
     Repost {
@@ -987,10 +988,11 @@ pub fn expect_events(got: &[EventBundle], expected: &[ExpectEvent<'_>]) {
         match (content, &expected.kind) {
             (
                 ContentBody::Post(post),
-                ExpectEventKind::Post { text, quote },
+                ExpectEventKind::Post { text, quote, reply },
             ) => {
                 assert_eq!(post.text, *text);
                 assert_eq!(post.quote.as_ref(), quote.as_ref());
+                assert_eq!(post.reply.as_ref(), reply.as_ref());
             }
             (ContentBody::Repost(repost), ExpectEventKind::Repost { post }) => {
                 let got = repost.post.as_ref().expect("repost is missing key");
@@ -1550,6 +1552,12 @@ fn assert_is_labels_bundle(
             "expected Labels content body, got {:?}",
             content.content_body
         ),
+    }
+}
+
+fn media_image_set(images: Vec<Image>) -> Media {
+    Media {
+        media: Some(media::Media::ImageSet(ImageSet { images })),
     }
 }
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { createLogger, formatJson, hostOf, serializeFields } from './log.js';
+import { createLogger, formatJson, serializeFields } from './index.js';
 
 describe('log', () => {
   test('json lines carry the tracing-style envelope and flattened fields', () => {
@@ -42,10 +42,5 @@ describe('log', () => {
     logger.warn('t', 'kept');
     logger.error('t', 'kept too');
     assert.equal(lines.length, 2);
-  });
-
-  test('hostOf tolerates garbage', () => {
-    assert.equal(hostOf('https://a.example/x'), 'a.example');
-    assert.equal(hostOf('nope'), 'invalid');
   });
 });

@@ -1193,6 +1193,7 @@ async fn validation_event_key_sequence_duplicate() {
             kind: ExpectEventKind::Post {
                 text: ORIGINAL_TEXT.into(),
                 quote: None,
+                reply: None,
             },
         }],
     );
@@ -2161,21 +2162,19 @@ async fn validation_content_content_body_post_reply_invalid() {
     .await;
 }
 
-fn valid_image_set() -> ImageSet {
-    ImageSet {
-        images: vec![Image {
-            blob: Some(Blob {
-                digest: Some(ContentDigest {
-                    r#type: ContentDigestType::Sha256 as i32,
-                    value: sha256(&[]),
-                }),
-                mime_type: "image/png".to_owned(),
-                size: 1,
+fn valid_image_set() -> Media {
+    media_image_set(vec![Image {
+        blob: Some(Blob {
+            digest: Some(ContentDigest {
+                r#type: ContentDigestType::Sha256 as i32,
+                value: sha256(&[]),
             }),
-            width: 1,
-            height: 1,
-        }],
-    }
+            mime_type: "image/png".to_owned(),
+            size: 1,
+        }),
+        width: 1,
+        height: 1,
+    }])
 }
 
 #[tokio::test]
@@ -2184,7 +2183,7 @@ async fn validation_content_content_body_post_imageset_too_many() {
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            images: vec![valid_image_set(); 5],
+            media: vec![valid_image_set(); 5],
             ..Default::default()
         },
         current_timestamp(),
@@ -2197,7 +2196,7 @@ async fn validation_content_content_body_post_imageset_too_many() {
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body post images is too long (5), maximum is 4",
+                "content body post media is too long (5), maximum is 4",
             ),
         }],
     );
@@ -2209,27 +2208,25 @@ async fn validation_content_content_body_post_imageset_images_too_many() {
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            images: vec![ImageSet {
-                images: {
-                    let mut i = Vec::new();
-                    i.resize(
-                        11,
-                        Image {
-                            blob: Some(Blob {
-                                digest: Some(ContentDigest {
-                                    r#type: ContentDigestType::Sha256 as i32,
-                                    value: sha256(&[]),
-                                }),
-                                mime_type: "image/png".to_owned(),
-                                size: 1,
+            media: vec![media_image_set({
+                let mut i = Vec::new();
+                i.resize(
+                    11,
+                    Image {
+                        blob: Some(Blob {
+                            digest: Some(ContentDigest {
+                                r#type: ContentDigestType::Sha256 as i32,
+                                value: sha256(&[]),
                             }),
-                            width: 1,
-                            height: 1,
-                        },
-                    );
-                    i
-                },
-            }],
+                            mime_type: "image/png".to_owned(),
+                            size: 1,
+                        }),
+                        width: 1,
+                        height: 1,
+                    },
+                );
+                i
+            })],
             ..Default::default()
         },
         current_timestamp(),
@@ -2242,7 +2239,7 @@ async fn validation_content_content_body_post_imageset_images_too_many() {
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body post images 0-th images is too long (11), maximum is 10",
+                "content body post media 0-th images is too long (11), maximum is 10",
             ),
         }],
     );
@@ -2255,20 +2252,18 @@ async fn validation_content_content_body_post_imageset_images_blob_digest_invali
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            images: vec![ImageSet {
-                images: vec![Image {
-                    blob: Some(Blob {
-                        digest: Some(ContentDigest {
-                            r#type: ContentDigestType::Unspecified as i32,
-                            value: sha256(&[]),
-                        }),
-                        mime_type: "image/png".to_owned(),
-                        size: 1,
+            media: vec![media_image_set(vec![Image {
+                blob: Some(Blob {
+                    digest: Some(ContentDigest {
+                        r#type: ContentDigestType::Unspecified as i32,
+                        value: sha256(&[]),
                     }),
-                    width: 1,
-                    height: 1,
-                }],
-            }],
+                    mime_type: "image/png".to_owned(),
+                    size: 1,
+                }),
+                width: 1,
+                height: 1,
+            }])],
             ..Default::default()
         },
         current_timestamp(),
@@ -2281,7 +2276,7 @@ async fn validation_content_content_body_post_imageset_images_blob_digest_invali
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body post images 0-th images 0-th blob digest type is invalid",
+                "content body post media 0-th images 0-th blob digest type is invalid",
             ),
         }],
     );
@@ -2294,17 +2289,15 @@ async fn validation_content_content_body_post_imageset_images_blob_digest_missin
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            images: vec![ImageSet {
-                images: vec![Image {
-                    blob: Some(Blob {
-                        digest: None,
-                        mime_type: "image/png".to_owned(),
-                        size: 1,
-                    }),
-                    width: 1,
-                    height: 1,
-                }],
-            }],
+            media: vec![media_image_set(vec![Image {
+                blob: Some(Blob {
+                    digest: None,
+                    mime_type: "image/png".to_owned(),
+                    size: 1,
+                }),
+                width: 1,
+                height: 1,
+            }])],
             ..Default::default()
         },
         current_timestamp(),
@@ -2317,7 +2310,7 @@ async fn validation_content_content_body_post_imageset_images_blob_digest_missin
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body post images 0-th images 0-th blob digest is missing",
+                "content body post media 0-th images 0-th blob digest is missing",
             ),
         }],
     );
@@ -2330,20 +2323,18 @@ async fn validation_content_content_body_post_imageset_images_blob_mime_type_too
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            images: vec![ImageSet {
-                images: vec![Image {
-                    blob: Some(Blob {
-                        digest: Some(ContentDigest {
-                            r#type: ContentDigestType::Sha256 as i32,
-                            value: sha256(&[]),
-                        }),
-                        mime_type: "a".repeat(51),
-                        size: 1,
+            media: vec![media_image_set(vec![Image {
+                blob: Some(Blob {
+                    digest: Some(ContentDigest {
+                        r#type: ContentDigestType::Sha256 as i32,
+                        value: sha256(&[]),
                     }),
-                    width: 1,
-                    height: 1,
-                }],
-            }],
+                    mime_type: "a".repeat(51),
+                    size: 1,
+                }),
+                width: 1,
+                height: 1,
+            }])],
             ..Default::default()
         },
         current_timestamp(),
@@ -2356,7 +2347,7 @@ async fn validation_content_content_body_post_imageset_images_blob_mime_type_too
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body post images 0-th images 0-th blob mime type is too long (51), maximum is 50",
+                "content body post media 0-th images 0-th blob mime type is too long (51), maximum is 50",
             ),
         }],
     );
@@ -2369,20 +2360,18 @@ async fn validation_content_content_body_post_imageset_images_blob_size_too_larg
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            images: vec![ImageSet {
-                images: vec![Image {
-                    blob: Some(Blob {
-                        digest: Some(ContentDigest {
-                            r#type: ContentDigestType::Sha256 as i32,
-                            value: sha256(&[]),
-                        }),
-                        mime_type: "image/png".to_owned(),
-                        size: (100 * 1024 * 1024) + 1,
+            media: vec![media_image_set(vec![Image {
+                blob: Some(Blob {
+                    digest: Some(ContentDigest {
+                        r#type: ContentDigestType::Sha256 as i32,
+                        value: sha256(&[]),
                     }),
-                    width: 1,
-                    height: 1,
-                }],
-            }],
+                    mime_type: "image/png".to_owned(),
+                    size: (100 * 1024 * 1024) + 1,
+                }),
+                width: 1,
+                height: 1,
+            }])],
             ..Default::default()
         },
         current_timestamp(),
@@ -2395,7 +2384,7 @@ async fn validation_content_content_body_post_imageset_images_blob_size_too_larg
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body post images 0-th images 0-th blob size is too large (104857601), maximum is 104857600",
+                "content body post media 0-th images 0-th blob size is too large (104857601), maximum is 104857600",
             ),
         }],
     );
@@ -2407,13 +2396,11 @@ async fn validation_content_content_body_post_imageset_images_blob_missing() {
     client.post(
         Post {
             text: "Hello, World!".to_owned(),
-            images: vec![ImageSet {
-                images: vec![Image {
-                    blob: None,
-                    width: 1,
-                    height: 1,
-                }],
-            }],
+            media: vec![media_image_set(vec![Image {
+                blob: None,
+                width: 1,
+                height: 1,
+            }])],
             ..Default::default()
         },
         current_timestamp(),
@@ -2426,7 +2413,7 @@ async fn validation_content_content_body_post_imageset_images_blob_missing() {
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body post images 0-th images 0-th blob is missing",
+                "content body post media 0-th images 0-th blob is missing",
             ),
         }],
     );
@@ -7353,7 +7340,7 @@ async fn validation_content_content_body_verification_claim_imageset_too_many()
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            images: vec![valid_image_set(); 5],
+            media: vec![valid_image_set(); 5],
             ..Default::default()
         })),
     };
@@ -7374,7 +7361,7 @@ async fn validation_content_content_body_verification_claim_imageset_too_many()
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body verification claim image set is too long (5), maximum is 4",
+                "content body verification claim media is too long (5), maximum is 4",
             ),
         }],
     );
@@ -7402,27 +7389,25 @@ async fn validation_content_content_body_verification_claim_imageset_images_too_
     let content = Content {
         content_body: Some(ContentBody::VerificationClaim(VerificationClaim {
             schema: Some(serialized_schema),
-            images: vec![ImageSet {
-                images: {
-                    let mut i = Vec::new();
-                    i.resize(
-                        11,
-                        Image {
-                            blob: Some(Blob {
-                                digest: Some(ContentDigest {
-                                    r#type: ContentDigestType::Sha256 as i32,
-                                    value: sha256(&[]),
-                                }),
-                                mime_type: "image/png".to_owned(),
-                                size: 1,
+            media: vec![media_image_set({
+                let mut i = Vec::new();
+                i.resize(
+                    11,
+                    Image {
+                        blob: Some(Blob {
+                            digest: Some(ContentDigest {
+                                r#type: ContentDigestType::Sha256 as i32,
+                                value: sha256(&[]),
                             }),
-                            width: 1,
-                            height: 1,
-                        },
-                    );
-                    i
-                },
-            }],
+                            mime_type: "image/png".to_owned(),
+                            size: 1,
+                        }),
+                        width: 1,
+                        height: 1,
+                    },
+                );
+                i
+            })],
             ..Default::default()
         })),
     };
@@ -7443,7 +7428,7 @@ async fn validation_content_content_body_verification_claim_imageset_images_too_
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body verification claim image set 0-th images is too long (11), maximum is 10",
+                "content body verification claim media 0-th images is too long (11), maximum is 10",
             ),
         }],
     );

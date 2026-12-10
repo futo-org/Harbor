@@ -457,6 +457,9 @@ importers:
       expo-system-ui:
         specifier: ~58.0.7
         version: 58.0.7(048ba87a48ecabebe7ccfadc1b3afdb3)
+      expo-video:
+        specifier: ~58.0.14
+        version: 58.0.14(934799552ccf13f6c5161309744d2a91)
       expo-web-browser:
         specifier: ~58.0.6
         version: 58.0.7(de21a5c0851df3a75cfb0e697c69ed1e)
@@ -1106,8 +1109,26 @@ importers:
         specifier: 'catalog:'
         version: 5.9.3
 
+  services/common/log:
+    devDependencies:
+      '@polycentric/tsconfig':
+        specifier: workspace:*
+        version: link:../../../tools/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      tsx:
+        specifier: ^4.20.0
+        version: 4.23.15
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
   services/scraper:
     dependencies:
+      '@polycentric/service-log':
+        specifier: workspace:*
+        version: link:../common/log
       browserless:
         specifier: ^14.0.0
         version: 14.7.3(@types/node@26.6.11)(debug@4.4.3(supports-color@8.1.1))(puppeteer@26.0.0)(supports-color@8.1.1)
@@ -1160,6 +1181,9 @@ importers:
       '@polycentric/node-sdk':
         specifier: workspace:*
         version: link:../../packages/js/node-sdk
+      '@polycentric/service-log':
+        specifier: workspace:*
+        version: link:../common/log
       axios:
         specifier: ^1.18.1
         version: 1.22.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
@@ -23972,6 +23996,21 @@ snapshots:
       - '@expo/metro-runtime'
       - expo-router
       - react-native
+      - react-native-webview
+      - react-native-worklets
+      - typescript
+
+  expo-video@58.0.14(934799552ccf13f6c5161309744d2a91):
+    dependencies:
+      expo: 58.0.22(a72b812f6e93db59c776c461a4e5c4f1)
+      react: 19.3.0
+      react-native: 0.88.1(@babel/core@7.29.17(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1)
+    transitivePeerDependencies:
+      - '@babel/core'
+      - '@expo/dom-webview'
+      - '@expo/log-box'
+      - '@expo/metro-runtime'
+      - expo-router
       - react-native-webview
       - react-native-worklets
       - typescript
