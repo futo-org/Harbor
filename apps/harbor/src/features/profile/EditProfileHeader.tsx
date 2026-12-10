@@ -107,40 +107,41 @@ export function EditProfileHeader({
         </ImagePickMenu>
       </View>
 
-      <ImagePickMenu
-        accessibilityLabel="Change avatar"
-        items={[
-          !isWeb && {
-            label: 'Take photo',
-            icon: 'camera',
-            onPress: () =>
-              takePhoto(AVATAR_PICKER_OPTIONS, (asset) =>
-                edit.setAvatarUri(asset.uri),
-              ),
-          },
-          {
-            label: 'Choose from library',
-            icon: 'images',
-            onPress: () =>
-              chooseFromLibrary(AVATAR_PICKER_OPTIONS, (asset) =>
-                edit.setAvatarUri(asset.uri),
-              ),
-          },
-        ]}
-        style={styles.avatar}
-      >
-        {edit.avatarUri ? (
-          <Avatar size="xl" source={{ uri: edit.avatarUri }} />
-        ) : (
-          <ProfileAvatar identityKey={identityKey} size="xl" />
-        )}
-        <CameraOverlay round />
-      </ImagePickMenu>
+      <View style={styles.avatarRow}>
+        <ImagePickMenu
+          accessibilityLabel="Change avatar"
+          items={[
+            !isWeb && {
+              label: 'Take photo',
+              icon: 'camera',
+              onPress: () =>
+                takePhoto(AVATAR_PICKER_OPTIONS, (asset) =>
+                  edit.setAvatarUri(asset.uri),
+                ),
+            },
+            {
+              label: 'Choose from library',
+              icon: 'images',
+              onPress: () =>
+                chooseFromLibrary(AVATAR_PICKER_OPTIONS, (asset) =>
+                  edit.setAvatarUri(asset.uri),
+                ),
+            },
+          ]}
+          style={styles.avatar}
+        >
+          {edit.avatarUri ? (
+            <Avatar size="xl" source={{ uri: edit.avatarUri }} />
+          ) : (
+            <ProfileAvatar identityKey={identityKey} size="xl" />
+          )}
+          <CameraOverlay round />
+        </ImagePickMenu>
 
-      <Text variant="small" color="muted" style={Atoms.mt_md}>
-        Your banner is cropped to fit each screen, so the edges may be cut off
-        on some devices.
-      </Text>
+        <Text variant="small" color="muted" style={styles.bannerNotice}>
+          Your banner may look slightly different on different screens.
+        </Text>
+      </View>
     </View>
   );
 }
@@ -217,6 +218,9 @@ const useStyles = createThemedStyles((theme, define) =>
       aspectRatio: BANNER_ASPECT_RATIO,
       maxHeight: isWeb ? WEB_BANNER_MAX_HEIGHT : undefined,
     },
+    avatarRow: [Atoms.flex_row, Atoms.gap_md],
+    // Centered in the part of the row below the banner: the avatar's negative margin keeps the row that tall
+    bannerNotice: [Atoms.flex_1, Atoms.self_center],
     avatar: [
       Atoms.self_start,
       {
