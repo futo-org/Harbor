@@ -144,7 +144,7 @@ export function IdentitySwitcherSheet() {
 /** Sheet content for adding a new identity. */
 function AddIdentityForm({ onAction }: { onAction: () => void }) {
   return (
-    <View style={Atoms.gap_sm}>
+    <View style={[Atoms.gap_md, Atoms.p_lg]}>
       <Button
         title="Create new identity"
         variant="primary"
