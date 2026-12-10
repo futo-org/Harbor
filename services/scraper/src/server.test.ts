@@ -8,7 +8,7 @@ import {
 import type { AddressInfo } from 'node:net';
 import { after, before, describe, test } from 'node:test';
 import { type LinkMetadata, UpstreamStatusError } from './scrape.js';
-import { buildServer, isValidHttpUrl, hostOf } from './server.js';
+import { buildServer, hostOf, isValidHttpUrl } from './server.js';
 
 const listen = async (
   server: Server,

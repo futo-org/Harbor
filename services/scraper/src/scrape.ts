@@ -1,10 +1,10 @@
+import { log } from '@polycentric/service-log';
 import metascraper from 'metascraper';
 import metascraperDescription from 'metascraper-description';
 import metascraperImage from 'metascraper-image';
 import metascraperTitle from 'metascraper-title';
 import metascraperUrl from 'metascraper-url';
 import type { HtmlFetcher } from './fetch.js';
-import { log } from '@polycentric/service-log';
 import {
   fetchAttempts,
   fetchRetries,
