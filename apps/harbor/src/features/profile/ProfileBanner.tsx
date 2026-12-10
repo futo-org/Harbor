@@ -69,6 +69,7 @@ export function ProfileBanner({
           uris={uris}
           contentFit="cover"
           transition={150}
+          preferHighDynamicRange
           style={StyleSheet.absoluteFill}
         />
       ) : null}
