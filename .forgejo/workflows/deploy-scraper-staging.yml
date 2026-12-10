@@ -38,8 +38,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/js-build
         with:
-          install-args: --filter @polycentric/scraper...
-          build: pnpm --filter @polycentric/scraper... build
+          install-args: --filter @polycentric/scraper --filter @polycentric/service-log
+          build: pnpm --filter @polycentric/scraper --filter @polycentric/service-log build
           package: "@polycentric/scraper"
           deploy-args: --legacy --config.allowUnusedPatches=true
           dist: services/scraper/dist
