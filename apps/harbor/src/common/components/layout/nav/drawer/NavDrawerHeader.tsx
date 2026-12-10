@@ -5,7 +5,7 @@ import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
 import { IconButton } from '@/src/common/components/primitives/IconButton';
 import { Routes } from '@/src/common/constants/routes';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
-import { Atoms } from '@/src/common/theme/tokens';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { useIdentitySwitcher } from '@/src/features/core/identity/useIdentitySwitcher';
 import { FollowCounts } from '@/src/features/profile/FollowCounts';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';
@@ -57,6 +57,7 @@ export function NavDrawerHeader() {
           <IconButton
             icon="chevronDown"
             size="sm"
+            hitSlop={Spacing.sm}
             onPress={openIdentitySwitcher}
             accessibilityLabel="Switch identity"
           />
