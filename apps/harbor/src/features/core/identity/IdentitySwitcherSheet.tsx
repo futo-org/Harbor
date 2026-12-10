@@ -90,7 +90,7 @@ export function IdentitySwitcherSheet() {
     <Sheet
       open={mode !== 'closed'}
       onClose={close}
-      detents={[0.5, 0.9]}
+      detents={[0.35, 0.9]}
       header={
         <Sheet.Header
           title={isAdding ? 'Add identity' : 'Identities'}
