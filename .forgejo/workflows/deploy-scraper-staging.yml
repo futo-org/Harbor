@@ -11,6 +11,7 @@ on:
       - tools/**
       - patches/**
       - services/scraper/**
+      - services/common/log/**
       - deploy/charts/harbor-scraper/**
       - .forgejo/workflows/deploy-scraper-staging.yml
       - .forgejo/actions/setup-pnpm/**
@@ -38,7 +39,7 @@ jobs:
       - uses: ./.forgejo/actions/js-build
         with:
           install-args: --filter @polycentric/scraper...
-          build: pnpm --filter @polycentric/scraper build
+          build: pnpm --filter @polycentric/scraper... build
           package: "@polycentric/scraper"
           deploy-args: --legacy --config.allowUnusedPatches=true
           dist: services/scraper/dist
