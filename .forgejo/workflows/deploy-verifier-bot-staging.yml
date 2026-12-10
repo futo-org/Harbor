@@ -138,8 +138,8 @@ jobs:
       - uses: ./.forgejo/actions/sdk-artifacts
       - uses: ./.forgejo/actions/js-build
         with:
-          install-args: --filter @polycentric/verifier-bot...
-          build: pnpm --filter @polycentric/verifier-bot... build
+          install-args: --filter @polycentric/verifier-bot
+          build: pnpm --filter @polycentric/verifier-bot --filter @polycentric/service-log build
           package: "@polycentric/verifier-bot"
           deploy-args: --config.inject-workspace-packages=true --config.allowUnusedPatches=true
           dist: services/verifier-bot/dist
