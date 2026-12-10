@@ -4,7 +4,6 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { type ReactNode, useCallback } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SCENE_SPLASH from '@/src/common/assets/images/harbor-scene-splash.svg';
 import Icon from '@/src/common/components/Icon';
 import { Button } from '@/src/common/components/primitives/Button';
@@ -35,8 +34,6 @@ const keyExtractor = (row: IdentityRow) => row.identity;
  * `useIdentitySwitcher()` should be used to interface with it.
  */
 export function IdentitySwitcherSheet() {
-  const insets = useSafeAreaInsets();
-
   const { client } = usePolycentric();
   const { identityKey: activeIdentity } = useCurrentIdentity();
 
@@ -137,9 +134,6 @@ export function IdentitySwitcherSheet() {
                   <ProfileRowSkeletonList count={SKELETON_COUNT} />
                 ) : null
               }
-              contentContainerStyle={{
-                paddingBottom: insets.bottom + Spacing.lg,
-              }}
             />
           )}
         </View>
@@ -150,8 +144,6 @@ export function IdentitySwitcherSheet() {
 
 /** Sheet content for adding a new identity. */
 function AddIdentityForm({ onAction }: { onAction: () => void }) {
-  const insets = useSafeAreaInsets();
-
   return (
     <View>
       <Image
@@ -160,13 +152,7 @@ function AddIdentityForm({ onAction }: { onAction: () => void }) {
         contentPosition={{ top: 0, left: 'center' }}
         style={{ width: '100%', height: 150 }}
       />
-      <View
-        style={[
-          Atoms.p_lg,
-          Atoms.gap_md,
-          { paddingBottom: insets.bottom + Spacing.lg },
-        ]}
-      >
+      <View style={[Atoms.p_lg, Atoms.gap_md]}>
         <Text>Add a new identity to this device</Text>
         <View style={Atoms.gap_sm}>
           <Button
