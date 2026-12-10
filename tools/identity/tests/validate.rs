@@ -26,6 +26,11 @@ fn generated_identity_chain_validates_against_core() {
 
     let exported = store.export().unwrap();
     assert_eq!(exported.len(), 6, "genesis + 3 adds + 1 revoke + 1 profile");
+    assert_eq!(
+        store.encoded_events().unwrap().lines().count(),
+        6,
+        "the encoded events carry the profile event too"
+    );
 
     // Feed the chain (events + content) into a fresh validator.
     let bundles: Vec<EventBundle> = exported

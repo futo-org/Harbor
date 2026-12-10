@@ -61,9 +61,9 @@ polycentric-identity set-name "Alice"
 # Show the identity, profile name, current key set, and event chain
 polycentric-identity show
 
-# Print the identity chain: the signed identity events, one base64
+# Export the signed events (identity + profile), one base64
 # EventBundle per line. It holds no secrets.
-polycentric-identity chain > server.chain
+polycentric-identity export-events > server.events
 
 # Print a private key as hex (defaults to the genesis/primary key)
 polycentric-identity private-key

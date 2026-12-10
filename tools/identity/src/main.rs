@@ -47,9 +47,9 @@ enum Command {
         /// Server URL (e.g. https://srv1.polycentric.io)
         server: String,
     },
-    /// Print the identity chain: the signed identity events, for a server
-    /// to read its identity from
-    Chain,
+    /// Print the signed events (identity + profile), for a server to read
+    /// its identity from
+    ExportEvents,
     /// Print a private key as hex (defaults to the genesis/primary key)
     PrivateKey {
         /// Public key (hex) whose private key to print; omit for the genesis key
@@ -103,7 +103,7 @@ fn main() -> Result<()> {
             let count = store.publish(&server)?;
             println!("Published {count} events to {server}");
         }
-        Command::Chain => print!("{}", store.encoded_chain()?),
+        Command::ExportEvents => print!("{}", store.encoded_events()?),
         Command::PrivateKey { public_key } => {
             let private = store.private_key(public_key.as_deref())?;
             println!("{}", hex::encode(private));

@@ -304,21 +304,17 @@ impl IdentityStore {
         Ok(exported)
     }
 
-    /// The identity chain as text, for a server to read its identity from:
-    /// one base64 `EventBundle` per line, genesis first. Holds no secrets.
-    pub fn encoded_chain(&self) -> Result<String> {
-        let mut chain = String::new();
-        for (sequence, signed_event) in self.load_signed_events_seq()? {
-            let content = fs::read(self.content_path(sequence))
-                .with_context(|| format!("reading content for sequence {sequence}"))?;
-            let bundle = crate::polycentric::bundle(ExportedEvent {
-                signed_event,
-                content,
-            });
-            chain.push_str(&STANDARD.encode(bundle.encode_to_vec()));
-            chain.push('\n');
+    /// The exported events as text, for a server to read its identity from:
+    /// one base64 `EventBundle` per line, the identity chain first. Holds no
+    /// secrets.
+    pub fn encoded_events(&self) -> Result<String> {
+        let mut events = String::new();
+        for event in self.export()? {
+            let bundle = crate::polycentric::bundle(event);
+            events.push_str(&STANDARD.encode(bundle.encode_to_vec()));
+            events.push('\n');
         }
-        Ok(chain)
+        Ok(events)
     }
 
     // ----- internals -----
