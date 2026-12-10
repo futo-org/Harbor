@@ -58,8 +58,7 @@ fn server_config() -> ServerConfig {
         identity: config::get()
             .identity
             .as_ref()
-            .map(|server| server.identity.clone())
-            .unwrap_or_default(),
+            .map(|server| server.identity.clone()),
     }
 }
 
