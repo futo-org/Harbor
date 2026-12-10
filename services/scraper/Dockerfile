@@ -38,6 +38,7 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 RUN npm install -g "$(node -p "require('./package.json').packageManager")"
 COPY patches patches
 COPY tools tools
+COPY services/common/log services/common/log
 COPY services/scraper services/scraper
 
 RUN pnpm install --frozen-lockfile

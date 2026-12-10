@@ -53,6 +53,7 @@ COPY packages/js/js-sdk packages/js/js-sdk
 COPY packages/js/drivers/js-datastore-sqlite packages/js/drivers/js-datastore-sqlite
 COPY packages/js/drivers/js-datastore-postgres packages/js/drivers/js-datastore-postgres
 COPY packages/js/node-sdk packages/js/node-sdk
+COPY services/common/log services/common/log
 
 # allowUnusedPatches: patchedDependencies target frontend packages absent here.
 RUN pnpm install --frozen-lockfile --config.allowUnusedPatches=true
@@ -67,7 +68,7 @@ RUN pnpm --filter @polycentric/js-sdk \
          --filter @polycentric/js-datastore-postgres \
          --filter @polycentric/node-sdk build
 RUN pnpm --filter @polycentric/verifier-bot exec tsc --noEmit
-RUN pnpm --filter @polycentric/verifier-bot build
+RUN pnpm --filter @polycentric/verifier-bot... build
 
 # Flatten the prod dependency closure into a self-contained node_modules with
 # `pnpm deploy`. inject-workspace-packages enables the non-legacy deploy (a

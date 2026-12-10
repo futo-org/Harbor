@@ -37,6 +37,7 @@ COPY packages/js/drivers/js-datastore-sqlite packages/js/drivers/js-datastore-sq
 COPY packages/js/drivers/js-datastore-postgres packages/js/drivers/js-datastore-postgres
 COPY packages/js/node-sdk packages/js/node-sdk
 COPY packages/js/drivers/js-wasm packages/js/drivers/js-wasm
+COPY services/common/log services/common/log
 COPY services/verifier-bot services/verifier-bot
 
 # allowUnusedPatches: the workspace's patchedDependencies target frontend
