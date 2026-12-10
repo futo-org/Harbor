@@ -1,6 +1,10 @@
 jest.mock('./hooks/useIdentityHandle', () => ({
   useIdentityHandle: () => ({ kind: 'alias', text: 'alice@example.com' }),
 }));
+const mockModeration = { obscured: false };
+jest.mock('./hooks/useProfileModeration', () => ({
+  useProfileModeration: () => mockModeration,
+}));
 jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: { faded: {} },
 }));
@@ -41,4 +45,12 @@ test('without linkToProfile, the handle is plain text', async () => {
   const screen = await render(<IdentityHandle identity="alice-id" />);
 
   expect(screen.getByText('alice@example.com').props.href).toBeUndefined();
+});
+
+test('a profile hidden behind its labels shows no handle', async () => {
+  mockModeration.obscured = true;
+  const screen = await render(<IdentityHandle identity="alice-id" />);
+  mockModeration.obscured = false;
+
+  expect(screen.queryByText('alice@example.com')).toBeNull();
 });

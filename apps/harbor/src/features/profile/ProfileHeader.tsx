@@ -173,7 +173,8 @@ function ProfileHeaderInner({ onBack, scrollY }: ProfileHeaderProps) {
           <IdentityKeyText value={displayKey} />
         </Pressable>
         {/* The full key is right above, so no hash fallback here. */}
-        {handle.kind === 'alias' || handle.kind === 'alias-pending' ? (
+        {!obscured &&
+        (handle.kind === 'alias' || handle.kind === 'alias-pending') ? (
           <AliasLabel identity={identityKey} />
         ) : null}
         {identityKey ? (
