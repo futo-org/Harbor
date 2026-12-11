@@ -1357,7 +1357,7 @@ pub(crate) fn deletes_by_author() -> SelectStatement {
 
     let mut query = SelectStatement::new();
     query
-        .expr(Expr::value(1))
+        .expr(Expr::Constant(1.into()))
         .from(content_delete::Entity)
         .join_as(
             JoinType::InnerJoin,
