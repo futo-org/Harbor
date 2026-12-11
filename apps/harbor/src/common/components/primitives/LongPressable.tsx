@@ -4,6 +4,7 @@ import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
@@ -11,6 +12,8 @@ import { isWeb } from '@/src/common/util/platform';
 import { playLongPressHaptic } from '@/src/common/util/playLongPressHaptic';
 
 const LONG_PRESS_DELAY_MS = 250;
+// Longer than a tap, so tapping doesn't shrink anything
+const SHRINK_DELAY_MS = 150;
 const HELD_SCALE = 0.95;
 const RELEASE_DURATION_MS = 150;
 const BOUNCE_DURATION_MS = 400;
@@ -26,8 +29,14 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 export function LongPressable({
   style,
   onLongPress,
+  delayShrink,
   ...props
-}: Omit<PressableProps, 'delayLongPress' | 'onPressIn' | 'onPressOut'>) {
+}: Omit<PressableProps, 'delayLongPress' | 'onPressIn' | 'onPressOut'> & {
+  /**
+   * Starts shrinking only once a press outlasts a tap
+   */
+  delayShrink?: boolean;
+}) {
   const scale = useSharedValue(1);
   const [pressed, setPressed] = useState(false);
   const hasLongPressedRef = useRef(false);
@@ -46,10 +55,16 @@ export function LongPressable({
       onPressIn={() => {
         hasLongPressedRef.current = false;
         setPressed(true);
-        scale.value = withTiming(HELD_SCALE, {
-          duration: LONG_PRESS_DELAY_MS,
-          easing: Easing.out(Easing.quad),
-        });
+
+        const shrinkDelayMs = delayShrink ? SHRINK_DELAY_MS : 0;
+
+        scale.value = withDelay(
+          shrinkDelayMs,
+          withTiming(HELD_SCALE, {
+            duration: LONG_PRESS_DELAY_MS - shrinkDelayMs,
+            easing: Easing.out(Easing.quad),
+          }),
+        );
       }}
       onLongPress={(e) => {
         hasLongPressedRef.current = true;
