@@ -1435,6 +1435,23 @@ impl Mutation {
                 cte.table_name(DELETED_REPOSTS).query(delete_repost);
                 with.cte(cte);
 
+                // Delete the attributed to URL.
+                let mut delete_attributed_to_post = DeleteStatement::new();
+                delete_attributed_to_post
+                    .from_table(attributed_to_post::Entity)
+                    .cond_where(
+                        Expr::col(attributed_to_post::Column::EventId)
+                            .in_subquery({
+                                let mut q = SelectStatement::new();
+                                q.column("id").from(DELETED_EVENT);
+                                q
+                            }),
+                    );
+                let mut cte = CommonTableExpression::new();
+                cte.table_name("deleted_attributed_to_post")
+                    .query(delete_attributed_to_post);
+                with.cte(cte);
+
                 let mut grouped_interaction_updates = SelectStatement::new();
                 const POST: &str = "post";
                 const REPLY_COUNT_DIFF: &str = "reply_count_diff";
