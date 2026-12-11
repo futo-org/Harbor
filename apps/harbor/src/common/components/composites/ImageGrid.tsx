@@ -66,6 +66,7 @@ export const ImageGrid = memo(function ImageGrid({
         const video = videos?.[index];
         const digest = video?.blob?.digest;
         if (!source || !digest) return source;
+
         return {
           ...source,
           videoUris: blobUrls(polycentric, digest),
@@ -113,12 +114,11 @@ export const ImageGrid = memo(function ImageGrid({
   // or super-wide upload doesn't blow out the card.
   if (sources.length === 1) {
     return (
-      <LongPressable
+      <PressableMedia
+        source={sources[0]}
+        contentFit="contain"
         // unstable_pressDelay={300}
-        onPress={(e) => {
-          e.stopPropagation?.();
-          onOpenImage(0);
-        }}
+        onPress={() => onOpenImage(0)}
         onLongPress={onLongPressImage && (() => onLongPressImage(0))}
         style={({ pressed }) => [
           Atoms.w_full,
@@ -126,23 +126,18 @@ export const ImageGrid = memo(function ImageGrid({
           Atoms.mt_sm,
           pressed && Atoms.faded_subtle,
         ]}
-      >
-        <TileMedia
-          source={sources[0]}
-          contentFit="contain"
-          style={[
-            Atoms.w_full,
-            Atoms.rounded_md,
-            {
-              aspectRatio: Math.min(
-                MAX_ASPECT_RATIO,
-                Math.max(sources[0]?.aspectRatio ?? 1, MIN_ASPECT_RATIO),
-              ),
-            },
-            theme.atoms.box.raised.bg,
-          ]}
-        />
-      </LongPressable>
+        mediaStyle={[
+          Atoms.w_full,
+          Atoms.rounded_md,
+          {
+            aspectRatio: Math.min(
+              MAX_ASPECT_RATIO,
+              Math.max(sources[0]?.aspectRatio ?? 1, MIN_ASPECT_RATIO),
+            ),
+          },
+          theme.atoms.box.raised.bg,
+        ]}
+      />
     );
   }
 
@@ -259,12 +254,10 @@ function GridTile({
   const { theme } = useTheme();
 
   return (
-    <LongPressable
-      onPress={(e) => {
-        // Stop the outer card press from also firing.
-        e.stopPropagation?.();
-        onOpen(index);
-      }}
+    <PressableMedia
+      source={source}
+      contentFit="cover"
+      onPress={() => onOpen(index)}
       onLongPress={onLongPress && (() => onLongPress(index))}
       style={({ pressed }) => [
         Atoms.flex_1,
@@ -281,44 +274,56 @@ function GridTile({
         },
         pressed && Atoms.faded_subtle,
       ]}
-    >
-      <TileMedia
-        source={source}
-        contentFit="cover"
-        style={[Atoms.w_full, Atoms.h_full, theme.atoms.box.raised.bg]}
-      />
-    </LongPressable>
+      mediaStyle={[Atoms.w_full, Atoms.h_full, theme.atoms.box.raised.bg]}
+    />
   );
 }
 
 /** The tile's video when it has one, its image otherwise. */
-function TileMedia({
+function PressableMedia({
   source,
   contentFit,
+  onPress,
+  onLongPress,
   style,
+  mediaStyle,
 }: {
   source: TileSource | null | undefined;
   contentFit: 'contain' | 'cover';
-  style: StyleProp<ViewStyle>;
+  onPress: () => void;
+  onLongPress: (() => void) | undefined;
+  style: (state: { pressed: boolean }) => StyleProp<ViewStyle>;
+  mediaStyle: StyleProp<ViewStyle>;
 }) {
-  const media = source?.videoUris ? (
-    <LoopingVideo
-      uris={source.videoUris}
-      contentFit={contentFit}
-      style={style}
-    />
-  ) : (
-    <Image
-      uris={source?.uris ?? []}
-      contentFit={contentFit}
-      style={style as StyleProp<ImageStyle>}
-    />
-  );
+  // No onPress for a video: tapping it plays or pauses it instead of opening the viewer
+  if (source?.videoUris) {
+    return (
+      <LoopingVideo
+        uris={source.videoUris}
+        contentFit={contentFit}
+        onLongPress={onLongPress}
+        style={style}
+        videoStyle={mediaStyle}
+      />
+    );
+  }
+
   return (
-    <>
-      {media}
-      {/* A video shows its own, with its play state. */}
-      {source?.mimeType === 'image/gif' && !source.videoUris && <GifBadge />}
-    </>
+    <LongPressable
+      onPress={(e) => {
+        // Stop the outer card press from also firing.
+        e.stopPropagation?.();
+        onPress();
+      }}
+      onLongPress={onLongPress}
+      style={style}
+    >
+      <Image
+        uris={source?.uris ?? []}
+        contentFit={contentFit}
+        style={mediaStyle as StyleProp<ImageStyle>}
+      />
+      {source?.mimeType === 'image/gif' && <GifBadge />}
+    </LongPressable>
   );
 }
