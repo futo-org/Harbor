@@ -31,14 +31,13 @@ pub(crate) fn start(
         let db = db.clone();
         let filestore = filestore.clone();
         async move {
-            let grace_period = config::get().identity_prune_grace;
             run(
                 &cron,
                 db,
                 filestore,
-                grace_period,
+                config::get().identity_prune_grace,
                 MAX_CONCURRENCY,
-                true, /* Dry run. */
+                config::get().identity_prune_dry_run,
             )
             .await;
             ControlFlow::Continue(DEFAULT_TIME_BETWEEN_CHECKS)

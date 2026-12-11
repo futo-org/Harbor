@@ -68,10 +68,18 @@ pub struct Config {
     /// to true the blob that would be removed are not actually removed, but
     /// are logged if they were.
     ///
-    /// Defaults to true.
+    /// Defaults to false.
     pub blob_prune_dry_run: bool,
     /// Grace duration for when a deleted identity's data is not yet deleted.
     pub identity_prune_grace: Duration,
+    /// Whether or not identity pruning should actually delete any data.
+    ///
+    /// If set to false the data related to deleted identities will be removed
+    /// (events, content and blobs). If set to false the data that would be
+    /// removed is not actually removed, but is logged if they were.
+    ///
+    /// Defaults to false.
+    pub identity_prune_dry_run: bool,
     /// Header the reverse proxy puts the client address in
     /// (`HARBOR_CLIENT_IP_HEADER`).
     pub client_ip_header: Option<String>,
@@ -182,6 +190,12 @@ pub fn init() -> &'static Config {
                     .and_then(|s| s.trim().parse().ok())
                     .unwrap_or(24), // 1 day.
             ),
+            identity_prune_dry_run: std::env::var(
+                "HARBOR_IDENTITY_PRUNE_DRY_RUN",
+            )
+            .ok()
+            .and_then(|s| s.trim().parse().ok())
+            .unwrap_or(false),
             client_ip_header: std::env::var("HARBOR_CLIENT_IP_HEADER")
                 .ok()
                 .map(|s| s.trim().to_ascii_lowercase())
