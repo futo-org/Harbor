@@ -656,10 +656,17 @@ impl Query {
         let application = application_join();
         // One row for each identity posting about each URL.
         let attributed_url =
-            Expr::col(content_post_attributed_url::Column::Url.as_column_ref());
+            Expr::col(attributed_to_post::Column::Url.as_column_ref());
         let created_at = Expr::col(event::Column::CreatedAt.as_column_ref());
-        let mut commenters = attributed_posts();
+        let mut commenters = SelectStatement::new();
         commenters
+            .from(attributed_to_post::Entity)
+            .inner_join(
+                event::Entity,
+                Expr::col(event::Column::Id.as_column_ref()).equals(
+                    attributed_to_post::Column::EventId.as_column_ref(),
+                ),
+            )
             .expr_as(attributed_url.clone(), "url")
             .expr_as(Func::count(Expr::col(Asterisk)), "post_count")
             .expr_as(
@@ -1328,30 +1335,6 @@ fn sort_posts_by_column(sort_by: SortPostsBy) -> Expr {
             Expr::col(interaction_tally::Column::DecayedCount.as_column_ref())
         }
     }
-}
-
-/// Feed posts joined to the URLs they are attributed to, without those
-/// deleted by their author.
-fn attributed_posts() -> SelectStatement {
-    let content = content_join();
-    let attributed = attributed_url_join();
-
-    let mut query = SelectStatement::new();
-    query
-        .from(event::Entity)
-        .inner_join(content.to_tbl.clone(), content)
-        .inner_join(attributed.to_tbl.clone(), attributed)
-        // Only posts. Matches the `events_feed_posts_idx` index.
-        .and_where(
-            Expr::col(event::Column::Collection.as_column_ref())
-                .eq(Expr::Constant(FEED_COLLECTION.into())),
-        )
-        .and_where(
-            Expr::col(event::Column::ContentType.as_column_ref())
-                .eq(Expr::Constant(content_types::POST.into())),
-        )
-        .and_where(Expr::exists(deletes_by_author()).not());
-    query
 }
 
 /// Subquery of the deletes of the outer query's event by its own identity.
