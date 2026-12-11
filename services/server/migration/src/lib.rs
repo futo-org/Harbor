@@ -102,6 +102,7 @@ mod m20261203_000001_profile_identity_index;
 mod m20261207_000001_content_media_tables;
 mod m20261209_000001_attributed_to_reaction_table;
 mod m20261211_000001_backfill_attributed_to_reaction_table;
+mod m20261211_000002_attribute_to_post_table;
 
 mod old_entity;
 
@@ -213,6 +214,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261207_000001_content_media_tables::Migration),
             Box::new(m20261209_000001_attributed_to_reaction_table::Migration),
             Box::new(m20261211_000001_backfill_attributed_to_reaction_table::Migration),
+            Box::new(m20261211_000002_attribute_to_post_table::Migration),
         ]
     }
 }
