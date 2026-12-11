@@ -653,6 +653,10 @@ async fn attributed_to_feed_pages_through_urls_of_the_same_post() {
                 break;
             }
             page_params.forward_token = Some(page_info.end_cursor);
+
+            if urls.iter().all(|url| seen.contains(url)) {
+                break;
+            }
         }
         for url in &urls {
             assert!(seen.contains(url), "{sort_by:?}: {url} was skipped");

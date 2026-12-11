@@ -1,8 +1,8 @@
 use ::entity::{
-    application, attributed_to_reaction, attributed_to_reaction_summary, block,
-    calendar_event_rsvp, content, content_calendar_event,
-    content_calendar_event_host, content_delete, event, follow,
-    interaction_tally, profile, quote, reaction, reply, repost,
+    application, attributed_to_post, attributed_to_reaction,
+    attributed_to_reaction_summary, block, calendar_event_rsvp, content,
+    content_calendar_event, content_calendar_event_host, content_delete, event,
+    follow, interaction_tally, profile, quote, reaction, reply, repost,
 };
 use polycentric_common::models::protos_v2::attributed_to::To;
 use polycentric_common::models::protos_v2::content::ContentBody;
@@ -12,8 +12,9 @@ use polycentric_common::models::protos_v2::{
     Link, Post, ProfileUpdate, Reaction, Repost,
 };
 use polycentric_common::models::{collections, content_types};
+use sea_orm::sea_query::value::ArrayType;
 use sea_orm::sea_query::{
-    CommonTableExpression, DeleteStatement, Expr, InsertStatement,
+    CommonTableExpression, DeleteStatement, Expr, Func, InsertStatement,
     IntoCondition, IntoTableRef, OnConflict, ReturningClause, SelectExpr,
     SelectStatement, SubQueryStatement, UnionType, UpdateStatement, WithClause,
 };
@@ -575,7 +576,10 @@ impl Mutation {
                         .clear_selects()
                         .from(event_table.clone())
                         .expr(SelectExpr {
-                            expr: Expr::col((event_table.clone(), event_id)),
+                            expr: Expr::col((
+                                event_table.clone(),
+                                event_id.clone(),
+                            )),
                             alias: Some(reply::Column::EventId.into()),
                             window: None,
                         })
@@ -658,6 +662,46 @@ impl Mutation {
             let mut cte = CommonTableExpression::new();
             cte.table_name("update_interaction_tally_reply")
                 .query(update_interaction_tally);
+            with.cte(cte);
+        }
+
+        let attributed_urls: Vec<Value> = post
+            .attributed_to
+            .iter()
+            .filter_map(|attributed_to| match &attributed_to.to {
+                Some(To::Link(Link { url, .. })) if !url.is_empty() => {
+                    Some(Value::from(url))
+                }
+                _ => None,
+            })
+            .collect();
+        if !attributed_urls.is_empty() {
+            let mut insert_attributed_to_post = InsertStatement::new();
+            insert_attributed_to_post
+                .into_table(attributed_to_post::Entity)
+                .columns([
+                    attributed_to_post::Column::EventId,
+                    attributed_to_post::Column::Url,
+                ])
+                .select_from({
+                    let mut q = SelectStatement::new();
+                    q.from(event_table.clone())
+                        .expr(Expr::col((event_table, event_id)))
+                        .expr(Func::cust("UNNEST").arg(Expr::from(
+                            Value::Array(
+                                ArrayType::String,
+                                Some(Box::new(attributed_urls)),
+                            ),
+                        )));
+                    q
+                })
+                .map_err(|err| {
+                    DbErr::Custom(format!("incorrect amount of values: {err}"))
+                })?;
+
+            let mut cte = CommonTableExpression::new();
+            cte.table_name("inserted_attributed_to_post")
+                .query(insert_attributed_to_post);
             with.cte(cte);
         }
 
@@ -1389,6 +1433,23 @@ impl Mutation {
                 let mut cte = CommonTableExpression::new();
                 const DELETED_REPOSTS: &str = "deleted_reposts";
                 cte.table_name(DELETED_REPOSTS).query(delete_repost);
+                with.cte(cte);
+
+                // Delete the attributed to URL.
+                let mut delete_attributed_to_post = DeleteStatement::new();
+                delete_attributed_to_post
+                    .from_table(attributed_to_post::Entity)
+                    .cond_where(
+                        Expr::col(attributed_to_post::Column::EventId)
+                            .in_subquery({
+                                let mut q = SelectStatement::new();
+                                q.column("id").from(DELETED_EVENT);
+                                q
+                            }),
+                    );
+                let mut cte = CommonTableExpression::new();
+                cte.table_name("deleted_attributed_to_post")
+                    .query(delete_attributed_to_post);
                 with.cte(cte);
 
                 let mut grouped_interaction_updates = SelectStatement::new();
