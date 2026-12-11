@@ -1,3 +1,9 @@
+use ::entity::{
+    application, attributed_to_post, attributed_to_reaction_summary, content,
+    content_delete, content_label, content_post_attributed_url,
+    content_reaction, event, follow, interaction_tally, profile, quote,
+    reaction, reply, repost,
+};
 use polycentric_common::models::protos_v2::{SortAttributedToBy, SortPostsBy};
 use polycentric_common::models::{collections, content_types};
 use sea_orm::{
@@ -18,11 +24,6 @@ use crate::db::Connection;
 use crate::service::events::TargetEventKey;
 use crate::service::feeds::rpc::get_post_quotes;
 use crate::util::db::{CONTENT_PREFIX, EVENT_PREFIX, select_model_columns};
-use ::entity::{
-    application, attributed_to_reaction_summary, content, content_delete,
-    content_label, content_post_attributed_url, content_reaction, event,
-    follow, interaction_tally, profile, quote, reaction, reply, repost,
-};
 
 /// Application identifiers hidden from the global Explore feed.
 ///
@@ -771,11 +772,14 @@ impl Query {
         db: &mut C,
         url: String,
     ) -> Result<i64, DbErr> {
-        let mut query = attributed_posts();
-        query.expr(Func::count(Expr::col(Asterisk))).and_where(
-            Expr::col(content_post_attributed_url::Column::Url.as_column_ref())
-                .eq(url),
-        );
+        let mut query = SelectStatement::new();
+        query
+            .expr(Func::count(Expr::col(Asterisk)))
+            .from(attributed_to_post::Entity)
+            .and_where(
+                Expr::col(attributed_to_post::Column::Url.as_column_ref())
+                    .eq(url),
+            );
         let row = db.query_one(&query).await?;
         row.map_or(Ok(0), |row| row.try_get_by(0))
     }
@@ -1357,7 +1361,7 @@ pub(crate) fn deletes_by_author() -> SelectStatement {
 
     let mut query = SelectStatement::new();
     query
-        .expr(Expr::value(1))
+        .expr(Expr::Constant(true.into()))
         .from(content_delete::Entity)
         .join_as(
             JoinType::InnerJoin,

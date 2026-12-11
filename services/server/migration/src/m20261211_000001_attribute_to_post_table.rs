@@ -18,6 +18,11 @@ impl MigrationTrait for Migration {
         )
         .await?;
 
+        tx.execute_unprepared(
+            "CREATE INDEX IF NOT EXISTS attributed_to_post_url ON attributed_to_post (url)",
+        )
+        .await?;
+
         Ok(())
     }
 
