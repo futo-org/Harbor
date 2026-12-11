@@ -37,13 +37,14 @@ COPY packages/js/drivers/js-datastore-sqlite packages/js/drivers/js-datastore-sq
 COPY packages/js/drivers/js-datastore-postgres packages/js/drivers/js-datastore-postgres
 COPY packages/js/node-sdk packages/js/node-sdk
 COPY packages/js/drivers/js-wasm packages/js/drivers/js-wasm
+COPY services/common/log services/common/log
 COPY services/verifier-bot services/verifier-bot
 
 # allowUnusedPatches: the workspace's patchedDependencies target frontend
 # packages (expo, uniffi-bindgen-react-native) absent from this slim install.
 RUN pnpm install --frozen-lockfile --config.allowUnusedPatches=true
 # Compile the bot to dist/ against the prebuilt SDKs (this also typechecks).
-RUN pnpm --filter @polycentric/verifier-bot build
+RUN pnpm --filter @polycentric/verifier-bot... build
 # Flatten the prod dependency closure into a self-contained node_modules with
 # `pnpm deploy`. inject-workspace-packages enables the non-legacy deploy (a
 # correct prod closure) without changing the monorepo's global install.

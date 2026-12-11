@@ -3,7 +3,16 @@
   "description": "Logging for services",
   "version": "0.0.0",
   "type": "module",
-  "main": "src/index.ts",
+  "types": "./dist/index.d.ts",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
   "scripts": {
     "build": "tsc -p .",
     "dev": "tsc -p . --watch",

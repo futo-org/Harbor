@@ -76,6 +76,8 @@ const SERVER_STACK = [
 const JS_SDK =
   /^packages\/js\/(js-sdk|node-sdk|drivers\/js-(datastore|filestore)-[^/]+)\//;
 
+const jsServiceLog = 'services/common/';
+
 const rsCore = touches(
   CARGO,
   /^packages\/rust\//,
@@ -118,12 +120,13 @@ const grayjayMigrator = touches(
   'services/common/',
   CHARTS,
 );
-const scraper = touches(NODE_ROOT, 'services/scraper/', CHARTS);
+const scraper = touches(NODE_ROOT, 'services/scraper/', jsServiceLog, CHARTS);
 const verifierBot = touches(
   NODE_ROOT,
   JS_SDK,
   'packages/js/drivers/js-wasm/',
   'services/verifier-bot/',
+  jsServiceLog,
   CHARTS,
 );
 const app = touches(LOCK, 'apps/harbor/', CHARTS);

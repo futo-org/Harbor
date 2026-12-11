@@ -38,10 +38,11 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 RUN npm install -g "$(node -p "require('./package.json').packageManager")"
 COPY patches patches
 COPY tools tools
+COPY services/common/log services/common/log
 COPY services/scraper services/scraper
 
 RUN pnpm install --frozen-lockfile
-RUN pnpm --filter @polycentric/scraper build
+RUN pnpm --filter @polycentric/scraper... build
 # Flatten into a self-contained, non-symlinked prod node_modules + package.json.
 # `allowUnusedPatches`: the workspace's patchedDependencies target frontend
 # packages (expo, uniffi-bindgen-react-native) not present in this slim build,

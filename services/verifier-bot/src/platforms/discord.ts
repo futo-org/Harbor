@@ -198,7 +198,7 @@ class DiscordOAuthVerifier extends OAuthVerifier<DiscordTokenRequest> {
       const jsonToken = Buffer.from(base64Token, 'base64').toString('utf8');
       payload = JSON.parse(jsonToken);
     } catch (e: any) {
-      log.error('discord', 'Failed to decode/parse challenge response:', {
+      log.error('discord', 'Failed to decode/parse challenge response', {
         error: e,
       });
       return Result.err({
@@ -206,7 +206,7 @@ class DiscordOAuthVerifier extends OAuthVerifier<DiscordTokenRequest> {
       });
     }
     if (!payload || !payload.token) {
-      log.error('discord', 'Decoded Discord payload missing token:', {
+      log.error('discord', 'Decoded Discord payload missing token', {
         payload,
       });
       return Result.err({
@@ -244,7 +244,7 @@ class DiscordOAuthVerifier extends OAuthVerifier<DiscordTokenRequest> {
 
       return Result.ok();
     } catch (err: any) {
-      log.error('discord', 'Discord API verification error:', {
+      log.error('discord', 'Discord API verification error', {
         error: err.response ? JSON.stringify(err.response.data) : err.message,
       });
       if (err.response) {

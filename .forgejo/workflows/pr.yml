@@ -296,8 +296,7 @@ jobs:
         continue-on-error: true
         run: pnpm exec biome check services/verifier-bot --diagnostic-level=error
       - name: Scraper typecheck
-        if: ${{ !cancelled() }}
-        run: pnpm --filter @polycentric/scraper build
+        run: pnpm exec biome check services/scraper --diagnostic-level=error
 
   charts-lint:
     name: Lint charts
@@ -450,7 +449,7 @@ jobs:
         with:
           install-args: --filter @polycentric/scraper...
       - name: Build
-        run: pnpm --filter @polycentric/scraper build
+        run: pnpm --filter @polycentric/scraper... build
       - name: Tests
         run: pnpm --filter @polycentric/scraper test:ci
 
@@ -737,7 +736,7 @@ jobs:
       - uses: ./.forgejo/actions/js-build
         with:
           install-args: --filter @polycentric/scraper...
-          build: pnpm --filter @polycentric/scraper build
+          build: pnpm --filter @polycentric/scraper... build
           package: "@polycentric/scraper"
           deploy-args: --legacy --config.allowUnusedPatches=true
           dist: services/scraper/dist
@@ -784,7 +783,7 @@ jobs:
       - uses: ./.forgejo/actions/js-build
         with:
           install-args: --filter @polycentric/verifier-bot...
-          build: pnpm --filter @polycentric/verifier-bot build
+          build: pnpm --filter @polycentric/verifier-bot --filter @polycentric/service-log build
           package: "@polycentric/verifier-bot"
           deploy-args: --config.inject-workspace-packages=true --config.allowUnusedPatches=true
           dist: services/verifier-bot/dist
@@ -978,7 +977,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/setup-pnpm
         with:
-          install-args: --filter @polycentric/scraper...
+          install-args: --filter @polycentric/scraper --filter @polycentric/service-log
+      - name: Build server-log dependency
+        run: pnpm --filter @polycentric/service-log build
       - name: Integration tests
         run: pnpm --filter @polycentric/scraper test:integration
 
@@ -1004,7 +1005,9 @@ jobs:
       - uses: ./.forgejo/actions/sdk-artifacts
       - uses: ./.forgejo/actions/setup-pnpm
         with:
-          install-args: --filter @polycentric/verifier-bot...
+          install-args: --filter @polycentric/verifier-bot --filter @polycentric/service-log
+      - name: Build server-log dependency
+        run: pnpm --filter @polycentric/service-log build
       - name: Write test env
         env:
           VERIFIER_BOT_ENV_VARS: ${{ env.VERIFIER_BOT_ENV_VARS }}

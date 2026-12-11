@@ -70,20 +70,17 @@ function callWorker<M extends keyof WorkerMethods>(
 
 // Bundlers only pick up the worker from this exact `new Worker(new URL())` form.
 function createWorker(): Worker {
-  try {
-    return new Worker(new URL('./transcode-worker', import.meta.url), {
-      type: 'module',
-    });
-  } catch (error) {
-    if (!(error instanceof DOMException && error.name === 'SecurityError')) {
-      throw error;
-    }
-    // Metro's `import.meta.url` is the entry script, which a CDN may serve from
-    // another origin. The page's origin serves the same chunk.
+  // Metro's `import.meta.url` is the entry script, which a CDN may serve from
+  // another origin. Workers must be same-origin, and the page's origin serves
+  // the same chunk.
+  if (!import.meta.url?.startsWith(`${location.origin}/`)) {
     return new Worker(new URL('./transcode-worker', location.origin), {
       type: 'module',
     });
   }
+  return new Worker(new URL('./transcode-worker', import.meta.url), {
+    type: 'module',
+  });
 }
 
 async function fetchBlob(uri: string, maxSourceBytes: number): Promise<Blob> {

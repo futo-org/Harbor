@@ -69,6 +69,7 @@ async function makeClient(opts?: { pendingSignup?: boolean }) {
     core: {
       registerMinter: vi.fn(),
       setApplicationId: vi.fn(),
+      setApplicationVersion: vi.fn(),
       unregisterMinter: vi.fn(),
       resolveIdentity: vi.fn(() => undefined),
       copyEvents: vi.fn(),
