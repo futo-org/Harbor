@@ -79,6 +79,13 @@ jest.mock('@/src/common/components/composites/BackButton', () => ({
 jest.mock('@/src/features/profile/ProfilePhotoScreen', () => ({
   openProfilePhoto: () => undefined,
 }));
+jest.mock('@/src/features/profile/ProfileBannerScreen', () => ({
+  openProfileBanner: () => undefined,
+}));
+jest.mock('./ProfileBanner', () => ({
+  ...jest.requireActual('./ProfileBanner'),
+  ProfileBanner: () => null,
+}));
 jest.mock('@/src/common/components/Avatar/Avatar', () => ({
   AVATAR_SIZE_MAP: { xl: 0 },
 }));
