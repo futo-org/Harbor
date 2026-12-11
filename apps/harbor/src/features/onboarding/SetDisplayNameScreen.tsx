@@ -13,23 +13,25 @@ import {
 import { MAX_NAME_LENGTH } from '@/src/features/profile/lib/decodeProfile';
 
 export default function SetDisplayNameScreen() {
-  const { data, setDisplayName, finish, submitting } = useSignup();
+  const { displayName, setDisplayName, finish, submitting } = useSignup();
   const [error, setError] = useState<string | null>(null);
 
-  const canContinue = data.displayName.trim().length > 0;
+  const canContinue = displayName.trim().length > 0;
 
   const handleChangeText = (text: string) => {
     if (error) {
       setError(null);
     }
+
     setDisplayName(text);
   };
 
   const handleContinue = () => {
-    if (!data.displayName.trim()) {
+    if (!displayName.trim()) {
       setError('Display name is required');
       return;
     }
+
     finish();
   };
 
@@ -40,7 +42,7 @@ export default function SetDisplayNameScreen() {
         <View style={Atoms.gap_xs}>
           <TextInput
             placeholder="Enter display name"
-            value={data.displayName}
+            value={displayName}
             onChangeText={handleChangeText}
             error={!!error}
             maxLength={MAX_NAME_LENGTH}
@@ -48,7 +50,7 @@ export default function SetDisplayNameScreen() {
             autoFocus
             disabled={submitting}
           />
-          <CharCount count={data.displayName.length} max={MAX_NAME_LENGTH} />
+          <CharCount count={displayName.length} max={MAX_NAME_LENGTH} />
           {error && <Text color="danger">{error}</Text>}
         </View>
       </View>
