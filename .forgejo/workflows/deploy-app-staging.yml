@@ -250,6 +250,9 @@ jobs:
         working-directory: apps/harbor
         env:
           PLATFORM: ${{ matrix.platform }}
+          # Same app id as the build, so EAS picks that app's credentials.
+          APP_VARIANT: staging
+          APP_DISTRIBUTION: store
         run: |
           BUILD_ID=$(node -p "[].concat(JSON.parse(require('fs').readFileSync('eas-build.json', 'utf8')))[0].id")
           npx eas-cli submit --platform "$PLATFORM" --profile staging --id "$BUILD_ID" --non-interactive --no-wait
