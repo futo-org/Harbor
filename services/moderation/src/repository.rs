@@ -2,7 +2,7 @@ use moderation_entity::processed_content_model::{
     ActiveModel, Entity as ProcessedContent, Model as ProcessedContentModel, Status,
 };
 use moderation_entity::{
-    created_content_model, created_event_model, moderator_model, ncmec_report_image_model,
+    created_content_model, created_event_model, moderator_model, ncmec_report_media_model,
     ncmec_report_model,
 };
 use polycentric_common::merkle;
@@ -21,7 +21,7 @@ use std::collections::HashMap;
 use std::time::Duration;
 use time::OffsetDateTime;
 
-use crate::ncmec_reports::ReportedImage;
+use crate::ncmec_reports::ReportedMedia;
 use crate::polycentric::{ChainHead, CreatedEvent};
 
 /// Persist an event we created (and its content) to the moderation DB, in
@@ -250,7 +250,7 @@ pub struct NewNcmecReport {
     /// Protobuf-encoded `EventKey`.
     pub event_key: Vec<u8>,
     pub incident_at: OffsetDateTime,
-    pub images: Vec<ReportedImage>,
+    pub media: Vec<ReportedMedia>,
 }
 
 pub async fn mark_csam_and_queue_report(
@@ -290,26 +290,26 @@ pub async fn mark_csam_and_queue_report(
             .exec_without_returning(&txn)
             .await?;
 
-        if inserted > 0 && !report.images.is_empty() {
-            let images =
+        if inserted > 0 && !report.media.is_empty() {
+            let media =
                 report
-                    .images
+                    .media
                     .into_iter()
-                    .map(|image| ncmec_report_image_model::ActiveModel {
+                    .map(|media| ncmec_report_media_model::ActiveModel {
                         report_digest_type: Set(digest_type),
                         report_digest_bytes: Set(digest_bytes.clone()),
-                        image_digest_type: Set(image.digest.r#type),
-                        image_digest_bytes: Set(image.digest.value),
-                        mime: Set(image.mime),
+                        media_digest_type: Set(media.digest.r#type),
+                        media_digest_bytes: Set(media.digest.value),
+                        mime: Set(media.mime),
                     });
 
-            ncmec_report_image_model::Entity::insert_many(images)
+            ncmec_report_media_model::Entity::insert_many(media)
                 .on_conflict(
                     OnConflict::columns([
-                        ncmec_report_image_model::Column::ReportDigestType,
-                        ncmec_report_image_model::Column::ReportDigestBytes,
-                        ncmec_report_image_model::Column::ImageDigestType,
-                        ncmec_report_image_model::Column::ImageDigestBytes,
+                        ncmec_report_media_model::Column::ReportDigestType,
+                        ncmec_report_media_model::Column::ReportDigestBytes,
+                        ncmec_report_media_model::Column::MediaDigestType,
+                        ncmec_report_media_model::Column::MediaDigestBytes,
                     ])
                     .do_nothing()
                     .to_owned(),
@@ -321,25 +321,25 @@ pub async fn mark_csam_and_queue_report(
     txn.commit().await
 }
 
-pub async fn ncmec_report_images<C: ConnectionTrait>(
+pub async fn ncmec_report_media<C: ConnectionTrait>(
     db: &C,
     digest_type: i32,
     digest_bytes: Vec<u8>,
-) -> Result<Vec<ReportedImage>, DbErr> {
-    use ncmec_report_image_model::Column;
-    ncmec_report_image_model::Entity::find()
+) -> Result<Vec<ReportedMedia>, DbErr> {
+    use ncmec_report_media_model::Column;
+    ncmec_report_media_model::Entity::find()
         .filter(Column::ReportDigestType.eq(digest_type))
         .filter(Column::ReportDigestBytes.eq(digest_bytes))
-        .order_by_asc(Column::ImageDigestType)
-        .order_by_asc(Column::ImageDigestBytes)
+        .order_by_asc(Column::MediaDigestType)
+        .order_by_asc(Column::MediaDigestBytes)
         .all(db)
         .await
         .map(|rows| {
             rows.into_iter()
-                .map(|row| ReportedImage {
+                .map(|row| ReportedMedia {
                     digest: ContentDigest {
-                        r#type: row.image_digest_type,
-                        value: row.image_digest_bytes,
+                        r#type: row.media_digest_type,
+                        value: row.media_digest_bytes,
                     },
                     mime: row.mime,
                 })

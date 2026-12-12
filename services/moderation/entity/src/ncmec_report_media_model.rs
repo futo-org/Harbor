@@ -1,19 +1,19 @@
 use sea_orm::entity::prelude::*;
 
-/// Details of a CSAM image that should be reported to NCMEC. A single post (which receives a single
-/// filed report report) may have multiple images.
+/// Details of a CSAM media file (image, video, etc.) that should be reported to NCMEC. A single
+/// post (which receives a single filed report) may have multiple media files.
 #[sea_orm::model]
 #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel)]
-#[sea_orm(table_name = "ncmec_report_image")]
+#[sea_orm(table_name = "ncmec_report_media")]
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub report_digest_type: i32,
     #[sea_orm(primary_key, auto_increment = false)]
     pub report_digest_bytes: Vec<u8>,
     #[sea_orm(primary_key, auto_increment = false)]
-    pub image_digest_type: i32,
+    pub media_digest_type: i32,
     #[sea_orm(primary_key, auto_increment = false)]
-    pub image_digest_bytes: Vec<u8>,
+    pub media_digest_bytes: Vec<u8>,
     pub mime: String,
     #[sea_orm(
         belongs_to,

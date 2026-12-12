@@ -1,6 +1,6 @@
 //! Reporting CSAM matches to the NCMEC CyberTipline.
 //!
-//! A PhotoDNA match copies the matched images into the quarantine bucket and
+//! A PhotoDNA match copies the matched media into the quarantine bucket and
 //! queues an `ncmec_report` row (see `process` in `main.rs`). The worker
 //! here schedules filing with the endpoint for every `ncmec_report` row.
 //! Filing is retried until NCMEC accepts the finished report.
@@ -40,16 +40,17 @@ const CLAIM_DURATION: Duration = Duration::from_mins(10);
 #[derive(Clone)]
 pub struct NcmecReportContext {
     pub client: NcmecClient,
-    /// Quarantine bucket holds CSAM matched images for a year, as
+    /// Quarantine bucket holds CSAM matched media for a year, as
     /// required by law
     pub quarantine: ObjectStore,
     /// Used to wake the worker and file a report immediately
     pub wake: Arc<Notify>,
 }
 
-/// A matched CSAM image of a report, held in the quarantine bucket.
+/// A matched CSAM media file (image, video, etc.) of a report, held in the
+/// quarantine bucket.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ReportedImage {
+pub struct ReportedMedia {
     pub digest: ContentDigest,
     /// Empty if unknown.
     pub mime: String,
@@ -174,20 +175,20 @@ async fn file_report(
             .map_err(|e| format!("clear report id: {e}"))?;
     }
 
-    let reported = repository::ncmec_report_images(db, row.digest_type, row.digest_bytes.clone())
+    let reported = repository::ncmec_report_media(db, row.digest_type, row.digest_bytes.clone())
         .await
-        .map_err(|e| format!("list report images: {e}"))?;
+        .map_err(|e| format!("list report media: {e}"))?;
     if reported.is_empty() {
-        return Err("report has no images".to_string());
+        return Err("report has no media".to_string());
     }
-    let mut images = Vec::with_capacity(reported.len());
-    for image in reported {
+    let mut files = Vec::with_capacity(reported.len());
+    for media in reported {
         let bytes = ncmec
             .quarantine
-            .read_blob(&image.digest)
+            .read_blob(&media.digest)
             .await
-            .map_err(|e| format!("read quarantined image {}: {e}", image.digest.to_id()))?;
-        images.push((image, bytes));
+            .map_err(|e| format!("read quarantined media {}: {e}", media.digest.to_id()))?;
+        files.push((media, bytes));
     }
 
     let event_key =
@@ -224,15 +225,15 @@ async fn file_report(
     .await
     .map_err(|e| format!("record report id {report_id}: {e}"))?;
 
-    for (image, bytes) in images {
-        let hint = (!image.mime.is_empty()).then_some(image.mime.as_str());
+    for (media, bytes) in files {
+        let hint = (!media.mime.is_empty()).then_some(media.mime.as_str());
         let mime = PhotoDnaClient::resolve_content_type(hint, &bytes);
         let sha256_hex = hex::encode(Sha256::digest(&bytes));
-        let file_name = format!("{}.{}", hex::encode(&image.digest.value), extension(mime));
+        let file_name = format!("{}.{}", hex::encode(&media.digest.value), extension(mime));
         let file_id = client
             .upload(report_id, file_name, mime, bytes)
             .await
-            .map_err(|e| format!("upload {}: {e}", image.digest.to_id()))?;
+            .map_err(|e| format!("upload {}: {e}", media.digest.to_id()))?;
         client
             .file_info(&FileDetails {
                 report_id,
@@ -241,7 +242,7 @@ async fn file_report(
                 additional_info: "Matched known CSAM via Microsoft PhotoDNA.",
             })
             .await
-            .map_err(|e| format!("fileinfo {}: {e}", image.digest.to_id()))?;
+            .map_err(|e| format!("fileinfo {}: {e}", media.digest.to_id()))?;
     }
 
     match client.finish(report_id).await {

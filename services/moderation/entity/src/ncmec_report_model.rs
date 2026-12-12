@@ -20,9 +20,9 @@ pub struct Model {
     pub event_key: Vec<u8>,
     /// When the content was published (the event's creation time).
     pub incident_at: TimeDateTimeWithTimeZone,
-    /// Per-image details; one report may have many images reported
+    /// Per-media details; one report may have many media files reported
     #[sea_orm(has_many)]
-    pub images: HasMany<super::ncmec_report_image_model::Entity>,
+    pub media: HasMany<super::ncmec_report_media_model::Entity>,
 
     /// CyberTipline report ID of the attempt in progress. Set after
     /// `/submit`; an unfinished report is retracted before the next attempt.

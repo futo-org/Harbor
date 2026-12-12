@@ -6,31 +6,37 @@ mod ncmec_reports;
 mod polycentric;
 mod providers;
 mod repository;
+mod sampling;
 
 use std::collections::HashMap;
+use std::convert::Infallible;
+use std::fmt;
+use std::io;
+use std::ops::ControlFlow;
 use std::time::Duration;
 
 use common_kafka::{BorrowedMessage, Consumer, Message, Offset};
 use common_object_store::{ObjectStore, ObjectStoreConfig};
 use context::Context;
-use ncmec_reports::{NcmecReportContext, ReportedImage};
+use ncmec_reports::{NcmecReportContext, ReportedMedia};
 use polycentric::{PolycentricClient, PublishError};
 use polycentric_common::models::{
     collections,
     protos_v2::{
-        Content, ContentDigest, Event, EventBundle, EventKey, FieldKind, Image, ImageSet, Media,
-        Report, ReportCategory, VerificationSchema, content::ContentBody,
+        AnimatedImageSet, Blob, Content, Event, EventBundle, EventKey, FieldKind, ImageSet, Media,
+        Report, ReportCategory, VerificationSchema, Video, VideoSet, content::ContentBody,
         media::Media as MediaVariant,
     },
 };
 use providers::{
-    azure::{AzureClient, ModerationRequest},
+    azure::{AzureClient, ModerationRequest, client::AzureError},
     ncmec::NcmecClient,
-    photodna::PhotoDnaClient,
+    photodna::{PhotoDnaClient, PhotoDnaError},
 };
 // Aliased: `Message` above is rdkafka's message trait; this brings the
 // prost decode trait into scope without shadowing it.
 use prost::Message as ProstMessage;
+use sampling::ScanError;
 use sea_orm::error::SqlErr;
 use sea_orm::sea_query::value::prelude::serde_json;
 
@@ -39,6 +45,9 @@ const RETRY_BACKOFF: Duration = Duration::from_secs(2);
 
 /// Number of times a message is retried before it is skipped.
 const MAX_RETRIES: u32 = 5;
+
+const PHOTODNA_MAX_SCANS: usize = 64;
+const AZURE_MAX_SCANS: usize = 32;
 
 /// What to do with the consumed message's offset.
 enum Outcome {
@@ -141,12 +150,6 @@ fn content_from_bundle(bundle: EventBundle) -> Option<BundleContent> {
     })
 }
 
-/// Whether the content can be fed to automated content scoring. This skips empty
-/// posts, reactions, follows, and the like.
-fn has_scorable_media(content: &Content) -> bool {
-    content_text(content).is_some() || !image_blobs(content).is_empty()
-}
-
 /// User-supplied text carried by the content, if any.
 fn content_text(content: &Content) -> Option<String> {
     match content.content_body.as_ref()? {
@@ -206,121 +209,279 @@ fn content_text(content: &Content) -> Option<String> {
     }
 }
 
-/// The image variant lists carried by the content (images from a post's media, or a
-/// claim's images, or a profile's avatar and banner).
-///
-/// TODO: new function for collecting videos and animated images, to be fed into moderation
-fn image_sets(content: &Content) -> Vec<&[Image]> {
+#[derive(Clone, Copy)]
+enum MediaRef<'a> {
+    Images(&'a ImageSet),
+    Videos(&'a VideoSet),
+    AnimatedImages(&'a AnimatedImageSet),
+}
+
+/// Get all media items associated with a content message
+fn content_media(content: &Content) -> Vec<MediaRef<'_>> {
+    fn to_media_ref(media: &[Media]) -> impl Iterator<Item = MediaRef<'_>> {
+        media
+            .iter()
+            .filter_map(|media| match media.media.as_ref()? {
+                MediaVariant::ImageSet(set) => Some(MediaRef::Images(set)),
+                MediaVariant::VideoSet(set) => Some(MediaRef::Videos(set)),
+                MediaVariant::AnimatedImageSet(set) => Some(MediaRef::AnimatedImages(set)),
+            })
+    }
     match content.content_body.as_ref() {
         Some(ContentBody::Post(post)) => {
             #[allow(deprecated)] // Continue to collect deprecated images field for moderation
-            post.images
+            let images = &post.images;
+            images
                 .iter()
-                .chain(media_image_sets(&post.media))
-                .map(|image_set| &image_set.images[..])
+                .map(MediaRef::Images)
+                .chain(to_media_ref(&post.media))
                 .collect()
         }
         Some(ContentBody::VerificationClaim(claim)) => {
             #[allow(deprecated)] // Continue to collect deprecated images field for moderation
-            claim
-                .images
+            let images = &claim.images;
+            images
                 .iter()
-                .chain(media_image_sets(&claim.media))
-                .map(|image_set| &image_set.images[..])
+                .map(MediaRef::Images)
+                .chain(to_media_ref(&claim.media))
                 .collect()
         }
         Some(ContentBody::ProfileUpdate(profile)) => profile
             .avatar
             .iter()
             .chain(profile.banner.iter())
-            .map(|s| &s.images[..])
+            .map(MediaRef::Images)
             .collect(),
         _ => Vec::new(),
     }
 }
 
-fn media_image_sets(media: &[Media]) -> impl Iterator<Item = &ImageSet> {
-    media.iter().filter_map(|m| match m.media.as_ref() {
-        Some(MediaVariant::ImageSet(image_set)) => Some(image_set),
-        _ => None,
-    })
+/// Push `blob` if it has a digest not already in `blobs`.
+fn push_unique<'a>(blobs: &mut Vec<&'a Blob>, blob: Option<&'a Blob>) {
+    if let Some(blob) = blob
+        && let Some(digest) = &blob.digest
+        && !blobs.iter().any(|b| b.digest.as_ref() == Some(digest))
+    {
+        blobs.push(blob);
+    }
 }
 
-/// Digest and claimed MIME type of one variant per distinct image in the
-/// content. The MIME type is client-supplied (and may be empty), so treat it
-/// only as a hint.
-fn image_blobs(content: &Content) -> Vec<(&ContentDigest, &str)> {
-    image_sets(content)
-        .into_iter()
-        // One variant (size) per image is enough to moderate it.
-        // TODO: moderate videos and animated images as well
-        .filter_map(|media| media.first())
-        .filter_map(|image| image.blob.as_ref())
-        .filter_map(|blob| Some((blob.digest.as_ref()?, blob.mime_type.as_str())))
-        .collect()
-}
-
-/// An image fetched from the blob store.
-struct FetchedImage {
-    digest: ContentDigest,
-    bytes: Vec<u8>,
-    mime: String,
-}
-
-/// Fetch the bytes of every image referenced by the content. Images that
-/// fail to fetch are skipped (logged).
-async fn fetch_images(ctx: &Context, content: &Content) -> Vec<FetchedImage> {
-    let store = &ctx.blobs;
+/// Select only the first element of every media set (image set, video set,
+/// etc.) of the media items passed in, for moderation purposes. We optimistically
+/// assume that every element of the set are "variants" that only differ in
+/// resolution, not content.
+fn select_moderation_blobs<'a>(media: &[MediaRef<'a>]) -> (Vec<&'a Blob>, Vec<&'a Blob>) {
     let mut images = Vec::new();
-    for (digest, mime) in image_blobs(content) {
-        match store.read_blob(digest).await {
-            Ok(bytes) => images.push(FetchedImage {
-                digest: digest.clone(),
-                bytes,
-                mime: mime.to_string(),
-            }),
-            Err(e) => tracing::warn!(error = %e, "failed to fetch image blob"),
+    let mut videos = Vec::new();
+    for item in media {
+        let video = match *item {
+            MediaRef::Images(set) => {
+                push_unique(
+                    &mut images,
+                    set.images.first().and_then(|image| image.blob.as_ref()),
+                );
+                continue;
+            }
+            MediaRef::Videos(set) => set.videos.first(),
+            MediaRef::AnimatedImages(set) => {
+                let Some(animated) = set.images.first() else {
+                    continue;
+                };
+                match animated.transcoded.as_ref().filter(|v| v.blob.is_some()) {
+                    Some(video) => Some(video),
+                    None => {
+                        let original = animated.image.as_ref().and_then(|i| i.blob.as_ref());
+                        push_unique(&mut videos, original);
+                        continue;
+                    }
+                }
+            }
+        };
+        if let Some(video) = video {
+            push_unique(&mut videos, video.blob.as_ref());
+            push_unique(
+                &mut images,
+                video.thumbnails.as_ref().and_then(|image_set| {
+                    image_set
+                        .images
+                        .first()
+                        .and_then(|image| image.blob.as_ref())
+                }),
+            );
         }
     }
-    images
+    (images, videos)
 }
 
-/// Copy images into the quarantine bucket, where they are preserved for
-/// NCMEC reporting after the public blobs are purged.
-async fn quarantine_images(ncmec: &NcmecReportContext, images: &[&FetchedImage]) -> Result<(), ()> {
-    for image in images {
-        if let Err(e) = ncmec
-            .quarantine
-            .write_blob(&image.digest, image.bytes.clone())
-            .await
-        {
-            tracing::error!(error = %e, "failed to quarantine CSAM image");
+/// Every blob of every variant in the media, for quarantining/purging
+/// when CSAM is matched.
+fn select_all_blobs<'a>(media: &[MediaRef<'a>]) -> Vec<&'a Blob> {
+    let mut blobs = Vec::new();
+
+    let push_images = |set: Option<&'a ImageSet>, blobs: &mut Vec<&'a Blob>| {
+        for image in set.into_iter().flat_map(|set| &set.images) {
+            push_unique(blobs, image.blob.as_ref());
+        }
+    };
+    let push_video = |video: &'a Video, blobs: &mut Vec<&'a Blob>| {
+        push_unique(blobs, video.blob.as_ref());
+        push_images(video.thumbnails.as_ref(), blobs);
+    };
+
+    for item in media {
+        match *item {
+            MediaRef::Images(set) => push_images(Some(set), &mut blobs),
+            MediaRef::Videos(set) => {
+                for video in &set.videos {
+                    push_video(video, &mut blobs);
+                }
+            }
+            MediaRef::AnimatedImages(set) => {
+                for animated in &set.images {
+                    push_unique(
+                        &mut blobs,
+                        animated.image.as_ref().and_then(|i| i.blob.as_ref()),
+                    );
+                    if let Some(video) = &animated.transcoded {
+                        push_video(video, &mut blobs);
+                    }
+                }
+            }
+        }
+    }
+    blobs
+}
+
+/// First 8 bytes of a blob's digest as hex, for logging
+fn blob_fp(blob: &Blob) -> String {
+    blob.digest
+        .as_ref()
+        .map(|digest| digest_fp(&digest.value))
+        .unwrap_or_default()
+}
+
+/// Scan procedure across all images and videos provided to it, budgeted up to
+/// a max of `total`
+async fn scan_media<B, E: fmt::Display>(
+    ctx: &Context,
+    images: &[&Blob],
+    videos: &[&Blob],
+    total: usize,
+    mut scan: impl AsyncFnMut(&[u8], &str) -> Result<ControlFlow<B>, E>,
+) -> Result<ControlFlow<B>, E> {
+    let budget = sampling::budget(total, images.len(), videos.len());
+    for blob in &images[budget.images..] {
+        tracing::warn!(
+            digest = blob_fp(blob),
+            "scan limit reached, image not scanned"
+        );
+    }
+
+    for blob in &images[..budget.images] {
+        let Some(digest) = &blob.digest else { continue };
+        match ctx.blobs.read_blob(digest).await {
+            Ok(bytes) => {
+                if let ControlFlow::Break(found) = scan(&bytes, &blob.mime_type).await? {
+                    return Ok(ControlFlow::Break(found));
+                }
+            }
+            Err(e) => {
+                tracing::warn!(error = %e, digest = blob_fp(blob), "failed to fetch image blob")
+            }
+        }
+    }
+
+    for (blob, frames) in videos.iter().zip(budget.frames) {
+        if frames == 0 {
+            tracing::warn!(
+                digest = blob_fp(blob),
+                "scan limit reached, video not scanned"
+            );
+            continue;
+        }
+        match sampling::scan_video(&ctx.blobs, blob, frames, &mut scan).await {
+            Ok(ControlFlow::Break(found)) => return Ok(ControlFlow::Break(found)),
+            Ok(ControlFlow::Continue(())) => {}
+            Err(ScanError::Scan(e)) => return Err(e),
+            Err(e) => tracing::warn!(error = %e, digest = blob_fp(blob), "video not scanned"),
+        }
+    }
+    Ok(ControlFlow::Continue(()))
+}
+
+/// PhotoDNA checking, always returns false when PhotoDNA is not configured.
+async fn photodna_match(ctx: &Context, images: &[&Blob], videos: &[&Blob]) -> Result<bool, ()> {
+    let Some(photodna) = &ctx.photodna else {
+        return Ok(false);
+    };
+    let flow = scan_media(
+        ctx,
+        images,
+        videos,
+        PHOTODNA_MAX_SCANS,
+        async |bytes: &[u8], mime: &str| {
+            let hint = (!mime.is_empty()).then_some(mime);
+            Ok::<_, PhotoDnaError>(if photodna.is_match(bytes, hint).await? {
+                ControlFlow::Break(())
+            } else {
+                ControlFlow::Continue(())
+            })
+        },
+    )
+    .await
+    .map_err(|e| tracing::warn!(error = %e, "photodna match error"))?;
+    Ok(flow.is_break())
+}
+
+async fn quarantine_blobs<'a>(
+    ctx: &Context,
+    ncmec: &NcmecReportContext,
+    blobs: &[&'a Blob],
+) -> Result<Vec<&'a Blob>, ()> {
+    let mut quarantined = Vec::with_capacity(blobs.len());
+    for &blob in blobs {
+        let Some(digest) = &blob.digest else { continue };
+        let bytes = match ctx.blobs.read_blob(digest).await {
+            Ok(bytes) => bytes,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                tracing::warn!(
+                    digest = blob_fp(blob),
+                    "CSAM media missing, not quarantined"
+                );
+                continue;
+            }
+            Err(e) => {
+                tracing::error!(error = %e, "failed to read CSAM media for quarantine");
+                return Err(());
+            }
+        };
+        if let Err(e) = ncmec.quarantine.write_blob(digest, bytes).await {
+            tracing::error!(error = %e, "failed to quarantine CSAM media");
             return Err(());
         }
+        quarantined.push(blob);
     }
-    Ok(())
+    Ok(quarantined)
 }
 
-/// Purge every image blob referenced by `content` from the object store.
-async fn purge_images(ctx: &Context, content: &Content) -> Result<(), ()> {
-    let store = &ctx.blobs;
+async fn purge_blobs(ctx: &Context, blobs: &[&Blob]) -> Result<(), ()> {
     let mut ok = true;
-    for (digest, _mime) in image_blobs(content) {
-        if let Err(e) = store.delete_blob(digest).await {
-            tracing::error!(error = %e, "failed to purge CSAM image blob");
+    for digest in blobs.iter().filter_map(|blob| blob.digest.as_ref()) {
+        if let Err(e) = ctx.blobs.delete_blob(digest).await {
+            tracing::error!(error = %e, "failed to purge CSAM media blob");
             ok = false;
         }
     }
     if ok { Ok(()) } else { Err(()) }
 }
 
-/// Run the content through Azure and return its raw response(s). Every
-/// image is scanned (with the post text when present). `Err` signals a
-/// provider failure so the row can be marked `FAILED`.
+/// Azure moderation over all images and sampling video frames, returning raw
+/// responses.
 async fn moderate(
     ctx: &Context,
     content: &Content,
-    images: &[FetchedImage],
+    images: &[&Blob],
+    videos: &[&Blob],
 ) -> Result<serde_json::Value, ()> {
     let Some(client) = &ctx.azure else {
         return Ok(no_findings());
@@ -328,30 +489,40 @@ async fn moderate(
 
     // Azure rejects text over 10k characters, or 1k when sent with an image,
     // so we clip the rest.
-    // TODO: In the future might be worth switching to scoring it in chunks.
-    let max_text_chars = if images.is_empty() { 10_000 } else { 1_000 };
-    let text =
-        content_text(content).map(|text| text.chars().take(max_text_chars).collect::<String>());
-
-    let analyze = |request| async {
-        client.analyze(request).await.map_err(|e| {
-            tracing::warn!(error = %e, "azure analyze error");
-        })
+    let text = content_text(content);
+    let clip = |max_chars| {
+        text.as_deref()
+            .map(|text| text.chars().take(max_chars).collect::<String>())
     };
+    let image_text = clip(1_000);
 
-    // Each image is scanned with the text (multimodal) when text is
-    // present, otherwise on its own.
-    let mut image_results = Vec::with_capacity(images.len());
-    for image in images {
-        if let Some(request) = ModerationRequest::from_parts(text.as_deref(), Some(&image.bytes)) {
-            image_results.push(analyze(request).await?);
-        }
-    }
+    let mut image_results = Vec::new();
+    let ControlFlow::Continue(()) = scan_media(
+        ctx,
+        images,
+        videos,
+        AZURE_MAX_SCANS,
+        async |bytes: &[u8], _mime: &str| {
+            if let Some(request) = ModerationRequest::from_parts(image_text.as_deref(), Some(bytes))
+            {
+                image_results.push(client.analyze(request).await?);
+            }
+            // Ensure we scan every image
+            Ok::<_, AzureError>(ControlFlow::<Infallible>::Continue(()))
+        },
+    )
+    .await
+    .map_err(|e| tracing::warn!(error = %e, "azure analyze error"))?;
 
-    // With no images, analyze the text on its own (if any).
-    let text_result = if images.is_empty() {
+    let text_result = if image_results.is_empty() {
+        let text = clip(10_000);
         match ModerationRequest::from_parts(text.as_deref(), None) {
-            Some(request) => Some(analyze(request).await?),
+            Some(request) => Some(
+                client
+                    .analyze(request)
+                    .await
+                    .map_err(|e| tracing::warn!(error = %e, "azure analyze error"))?,
+            ),
             None => None,
         }
     } else {
@@ -368,33 +539,6 @@ async fn moderate(
 /// is disabled.
 fn no_findings() -> serde_json::Value {
     serde_json::json!({ "text": null, "images": [] })
-}
-
-/// Run every image through PhotoDNA and return the ones that are a CSAM
-/// match. When PhotoDNA is unconfigured, it will always return an empty
-/// `Vec`.
-async fn photodna_filter<'a>(
-    ctx: &Context,
-    images: &'a [FetchedImage],
-) -> Result<Vec<&'a FetchedImage>, ()> {
-    let Some(photodna) = &ctx.photodna else {
-        return Ok(Vec::new());
-    };
-
-    let mut matches = Vec::new();
-    for image in images {
-        let hint = (!image.mime.is_empty()).then_some(image.mime.as_str());
-        match photodna.is_match(&image.bytes, hint).await {
-            Ok(true) => matches.push(image),
-            Ok(false) => {}
-            Err(e) => {
-                tracing::warn!(error = %e, "photodna match error");
-                return Err(());
-            }
-        }
-    }
-
-    Ok(matches)
 }
 
 #[tokio::main]
@@ -470,7 +614,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             if photodna.is_some() {
                 tracing::error!(
                     "NCMEC not configured: CSAM matches will not be reported to the \
-                     CyberTipline and their images will not be preserved"
+                     CyberTipline and their media will not be preserved"
                 );
             }
             None
@@ -592,7 +736,9 @@ async fn process(ctx: &Context, message: &BorrowedMessage<'_>) -> Outcome {
         return process_moderator_report(ctx, &author_identity, report).await;
     }
 
-    if !has_scorable_media(&content) {
+    let media = content_media(&content);
+    let (images, videos) = select_moderation_blobs(&media);
+    if content_text(&content).is_none() && images.is_empty() && videos.is_empty() {
         return Outcome::Commit;
     }
 
@@ -607,10 +753,10 @@ async fn process(ctx: &Context, message: &BorrowedMessage<'_>) -> Outcome {
         Ok(Some(row)) => match row.azure_response {
             Some(response) => response,
             None => {
-                // Content flagged as CSAM skips Azure responses. Re-run purging/reporting
-                // just in case.
                 if row.is_csam == Some(true) {
-                    if purge_images(ctx, &content).await.is_err() {
+                    // Rerun purging on something that we've already marked as CSAM,
+                    // just in case it didn't get run before
+                    if purge_blobs(ctx, &select_all_blobs(&media)).await.is_err() {
                         return Outcome::Retry;
                     }
                     report_csam(ctx, &key).await;
@@ -637,23 +783,24 @@ async fn process(ctx: &Context, message: &BorrowedMessage<'_>) -> Outcome {
                 }
             }
 
-            let images = fetch_images(ctx, &content).await;
-
-            match photodna_filter(ctx, &images).await {
-                // CSAM: copy matches to quarantine bucket, ready a NCMEC
-                // report, then purge the original images
-                Ok(matches) if !matches.is_empty() => {
+            // First pass is PhotoDNA
+            match photodna_match(ctx, &images, &videos).await {
+                // CSAM matched: copy blobs to quarantine bucket, purge from normal bucket,
+                // ready an NCMEC report.
+                Ok(true) => {
+                    let all_blobs = select_all_blobs(&media);
                     let report = match &ctx.ncmec {
                         Some(ncmec) => {
-                            if quarantine_images(ncmec, &matches).await.is_err() {
+                            let Ok(quarantined) = quarantine_blobs(ctx, ncmec, &all_blobs).await
+                            else {
                                 // Retry on every failure until success
                                 return Outcome::Retry;
-                            }
+                            };
                             Some(new_ncmec_report(
                                 &author_identity,
                                 &event_key,
                                 created_at_ms,
-                                &matches,
+                                &quarantined,
                             ))
                         }
                         None => None,
@@ -677,18 +824,19 @@ async fn process(ctx: &Context, message: &BorrowedMessage<'_>) -> Outcome {
                         .u64_counter("moderation_csam_matches")
                         .build()
                         .add(1, &[]);
-                    if purge_images(ctx, &content).await.is_err() {
+                    if purge_blobs(ctx, &all_blobs).await.is_err() {
                         return Outcome::Retry;
                     }
                     report_csam(ctx, &key).await;
                     return Outcome::Commit;
                 }
-                Ok(_) => {}
+                Ok(false) => {}
                 // Retry on error, so that we don't skip the CSAM check.
                 Err(()) => return Outcome::Retry,
             }
 
-            match moderate(ctx, &content, &images).await {
+            // Second pass is Azure
+            match moderate(ctx, &content, &images, &videos).await {
                 Ok(response) => {
                     if let Err(e) = repository::store_azure_result(
                         &ctx.db,
@@ -887,7 +1035,7 @@ fn new_ncmec_report(
     author_identity: &str,
     key: &EventKey,
     created_at_ms: u64,
-    matches: &[&FetchedImage],
+    blobs: &[&Blob],
 ) -> repository::NewNcmecReport {
     let incident_at =
         time::OffsetDateTime::from_unix_timestamp_nanos(i128::from(created_at_ms) * 1_000_000)
@@ -896,18 +1044,20 @@ fn new_ncmec_report(
         author_identity: author_identity.to_string(),
         event_key: key.encode_to_vec(),
         incident_at,
-        images: matches
+        media: blobs
             .iter()
-            .map(|image| ReportedImage {
-                digest: image.digest.clone(),
-                mime: image.mime.clone(),
+            .filter_map(|blob| {
+                Some(ReportedMedia {
+                    digest: blob.digest.clone()?,
+                    mime: blob.mime_type.clone(),
+                })
             })
             .collect(),
     }
 }
 
 /// Ensure a CHILD_SAFETY report event exists for CSAM `key`. The report records
-/// and propagates the violation, but images should be purged before this runs.
+/// and propagates the violation, but media should be purged before this runs.
 async fn report_csam(ctx: &Context, key: &Option<EventKey>) {
     let Some(target) = key.clone() else {
         tracing::error!("cannot report CSAM: message had no decodable event key");
@@ -974,79 +1124,86 @@ async fn report_csam(ctx: &Context, key: &Option<EventKey>) {
 #[cfg(test)]
 mod tests {
     use polycentric_common::models::protos_v2::{
-        Blob, FieldDef, Image, Media, SerializedVerificationSchema, VerificationClaim,
+        AnimatedImage, ContentDigest, FieldDef, Image, SerializedVerificationSchema,
+        VerificationClaim, VideoSet,
     };
 
     use super::*;
 
-    #[test]
-    fn claim_text_joins_schema_texts_and_string_values() {
-        let content = claim_content(
-            vec![
-                field_def("handle", FieldKind::String, "Handle"),
-                field_def("age", FieldKind::Int, "Age"),
-            ],
-            &[("handle", b"some-handle"), ("age", &42i64.to_le_bytes())],
+    /// A video set of `(video, thumbnail)` variants, an animated image set
+    /// with a transcoded video, one without, and an empty video set.
+    fn media_content(blobs: &[Blob; 9]) -> Content {
+        let [
+            small,
+            small_thumb,
+            large,
+            large_thumb,
+            gif,
+            transcoded,
+            transcoded_thumb,
+            bare_gif,
+            shared,
+        ] = blobs;
+        let video = |blob: &Blob, thumbnails: &[&Blob]| Video {
+            blob: Some(blob.clone()),
+            thumbnails: Some(image_set(thumbnails)),
+            ..Default::default()
+        };
+        let animated = |images| Media {
+            media: Some(MediaVariant::AnimatedImageSet(AnimatedImageSet { images })),
+        };
+        claim_content(
             vec![],
-            vec![],
-        );
-
-        assert_eq!(
-            content_text(&content).as_deref(),
-            Some("Schema name\nSchema description\nHandle\nsome-handle\nAge")
-        );
-    }
-
-    #[test]
-    fn claim_text_skips_missing_values() {
-        let content = claim_content(
-            vec![field_def("handle", FieldKind::String, "Handle")],
             &[],
             vec![],
-            vec![],
-        );
-
-        assert_eq!(
-            content_text(&content).as_deref(),
-            Some("Schema name\nSchema description\nHandle")
-        );
+            vec![
+                Media {
+                    media: Some(MediaVariant::VideoSet(VideoSet {
+                        videos: vec![
+                            video(small, &[small_thumb, shared]),
+                            video(large, &[large_thumb, shared]),
+                        ],
+                    })),
+                },
+                animated(vec![AnimatedImage {
+                    image: Some(image(gif)),
+                    transcoded: Some(video(transcoded, &[transcoded_thumb])),
+                }]),
+                animated(vec![AnimatedImage {
+                    image: Some(image(bare_gif)),
+                    transcoded: None,
+                }]),
+                // Empty media carry no blobs.
+                Media {
+                    media: Some(MediaVariant::VideoSet(VideoSet::default())),
+                },
+            ],
+        )
     }
 
-    #[test]
-    fn claim_images_are_scanned() {
-        let blob = |value: u8| Blob {
+    fn blob(value: u8) -> Blob {
+        Blob {
             digest: Some(ContentDigest {
                 r#type: 1,
                 value: vec![value],
             }),
             mime_type: "image/png".to_string(),
             size: 1,
-        };
-        let image_set = |blob: &Blob| ImageSet {
-            images: vec![Image {
-                blob: Some(blob.clone()),
-                width: 1,
-                height: 1,
-            }],
-        };
-        let legacy = blob(1);
-        let media = blob(2);
-        let content = claim_content(
-            vec![],
-            &[],
-            vec![image_set(&legacy)],
-            vec![Media {
-                media: Some(MediaVariant::ImageSet(image_set(&media))),
-            }],
-        );
+        }
+    }
 
-        assert_eq!(
-            image_blobs(&content),
-            vec![
-                (legacy.digest.as_ref().unwrap(), "image/png"),
-                (media.digest.as_ref().unwrap(), "image/png"),
-            ]
-        );
+    fn image(blob: &Blob) -> Image {
+        Image {
+            blob: Some(blob.clone()),
+            width: 1,
+            height: 1,
+        }
+    }
+
+    fn image_set(blobs: &[&Blob]) -> ImageSet {
+        ImageSet {
+            images: blobs.iter().map(|blob| image(blob)).collect(),
+        }
     }
 
     fn claim_content(
@@ -1085,5 +1242,104 @@ mod tests {
             description: description.to_string(),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn claim_text_joins_schema_texts_and_string_values() {
+        let content = claim_content(
+            vec![
+                field_def("handle", FieldKind::String, "Handle"),
+                field_def("age", FieldKind::Int, "Age"),
+            ],
+            &[("handle", b"some-handle"), ("age", &42i64.to_le_bytes())],
+            vec![],
+            vec![],
+        );
+
+        assert_eq!(
+            content_text(&content).as_deref(),
+            Some("Schema name\nSchema description\nHandle\nsome-handle\nAge")
+        );
+    }
+
+    #[test]
+    fn claim_text_skips_missing_values() {
+        let content = claim_content(
+            vec![field_def("handle", FieldKind::String, "Handle")],
+            &[],
+            vec![],
+            vec![],
+        );
+
+        assert_eq!(
+            content_text(&content).as_deref(),
+            Some("Schema name\nSchema description\nHandle")
+        );
+    }
+
+    #[test]
+    fn claim_images_are_scanned() {
+        let legacy = blob(1);
+        let media = blob(2);
+        let content = claim_content(
+            vec![],
+            &[],
+            vec![image_set(&[&legacy])],
+            vec![Media {
+                media: Some(MediaVariant::ImageSet(image_set(&[&media]))),
+            }],
+        );
+
+        let (images, videos) = select_moderation_blobs(&content_media(&content));
+        assert_eq!(images, vec![&legacy, &media]);
+        assert!(videos.is_empty());
+    }
+
+    // Following tests double check we're not sending more requests than we need to
+    #[test]
+    fn moderation_blobs_take_first_variant_and_prefer_transcoded_video() {
+        let blobs = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(blob);
+        let [
+            small,
+            small_thumb,
+            _,
+            _,
+            _,
+            transcoded,
+            transcoded_thumb,
+            bare_gif,
+            _,
+        ] = &blobs;
+        let content = media_content(&blobs);
+
+        let (images, videos) = select_moderation_blobs(&content_media(&content));
+        assert_eq!(images, vec![small_thumb, transcoded_thumb]);
+        assert_eq!(videos, vec![small, transcoded, bare_gif]);
+    }
+
+    #[test]
+    fn all_blobs_cover_every_variant_once() {
+        let blobs = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(blob);
+        let content = media_content(&blobs);
+
+        let mut all = select_all_blobs(&content_media(&content));
+        all.sort_by_key(|blob| blob.digest.clone().unwrap().value);
+        assert_eq!(all, blobs.iter().collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn moderation_blobs_skip_duplicates() {
+        let shared = blob(1);
+        let content = claim_content(
+            vec![],
+            &[],
+            vec![image_set(&[&shared])],
+            vec![Media {
+                media: Some(MediaVariant::ImageSet(image_set(&[&shared]))),
+            }],
+        );
+
+        let (images, _) = select_moderation_blobs(&content_media(&content));
+        assert_eq!(images, vec![&shared]);
     }
 }

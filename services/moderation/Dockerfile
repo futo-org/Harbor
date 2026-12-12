@@ -35,7 +35,8 @@ RUN cargo build --release \
 FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 WORKDIR /app
 COPY services/common/runtime-deps.sh runtime-deps.sh
-RUN sh runtime-deps.sh
+# Used for sampling frames from videos
+RUN sh runtime-deps.sh ffmpeg
 COPY --chmod=755 --from=builder /out/moderation-service /app/moderation-service
 COPY --chmod=755 --from=builder /out/moderation-migration /app/moderation-migration
 CMD ["/app/moderation-service"]

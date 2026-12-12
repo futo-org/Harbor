@@ -5,6 +5,7 @@ mod m20260604_000001_create_created_tables;
 mod m20260618_000001_timestamps_to_timestamptz;
 mod m20260806_000001_create_moderator_table;
 mod m20261203_000001_create_ncmec_report_table;
+mod m20261211_000001_rename_ncmec_report_image_to_media;
 
 pub struct Migrator;
 
@@ -17,6 +18,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20260618_000001_timestamps_to_timestamptz::Migration),
             Box::new(m20260806_000001_create_moderator_table::Migration),
             Box::new(m20261203_000001_create_ncmec_report_table::Migration),
+            Box::new(m20261211_000001_rename_ncmec_report_image_to_media::Migration),
         ]
     }
 }
