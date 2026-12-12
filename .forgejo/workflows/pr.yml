@@ -683,7 +683,7 @@ jobs:
           release: false
 
   service-images:
-    name: ${{ matrix.label }}
+    name: Build service image ${{ matrix.label }}
     needs: [ changes, service-binaries ]
     if: ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.service_images && needs.service-binaries.result == 'success' }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
