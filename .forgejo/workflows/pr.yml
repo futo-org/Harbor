@@ -236,8 +236,8 @@ jobs:
           echo "HARBOR_DATABASE_URL=postgres://${DB_USER}:${DB_PASSWORD}@${PG_IP}:${DB_PORT}" >> "${FORGEJO_ENV}"
           echo "HARBOR_DATABASE_URL_RO=postgres://${DB_USER}:${DB_PASSWORD}@${PG_IP}:${DB_PORT}?options=-c%20default_transaction_read_only=on" >> "${FORGEJO_ENV}"
       - name: Check DB schema up-to-date
-        run: |
-          cd services/${{ matrix.service }}/migration # zizmor: ignore[template-injection]
+        run: | # zizmor: ignore[template-injection]
+          cd services/${{ matrix.service }}/migration
           cargo run
           cd ../
           touch .env
