@@ -35,6 +35,14 @@ use, and clients read from whichever server has the data. If one server
 disappears or refuses to serve your content, your audience can still reach you
 through the rest.
 
+## How is Harbor different from X, Facebook or Instagram?
+
+On those platforms one company holds your account, your posts and your
+followers, and decides what you see. On Harbor your identity stays on your
+devices, your posts live on several servers that different people run, and
+no company can remove you. See
+[Harbor and Big Tech](./compare/big-tech.md).
+
 ## How is Harbor different from Mastodon?
 
 Both are open networks where anyone can run a server. A Mastodon account

@@ -99,12 +99,6 @@ shared core that apps are built on, and we want other apps built on it too.
 The protocol and all the code are open, so anyone can run a server or build a
 client.
 
-## What Nostr does well
-
-Nostr is simpler, has been around longer, and has many more apps and relays
-today. It also has features Harbor does not, such as payments between users.
-Harbor is in alpha.
-
 :::info[For developers]
 The protocol pages cover the details behind this comparison:
 [identities and keys](../protocol/overview.md#identities-and-keys),

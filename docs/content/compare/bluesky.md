@@ -144,10 +144,3 @@ approved.
 Harbor has no central badge. You can prove that you own accounts on other
 platforms, and people you choose can vouch for claims about you. See
 [Verifications](../features/verifications.md).
-
-## What Bluesky does well
-
-Bluesky is much larger and more polished than Harbor today. Signing up works
-like any other app, with a password you can reset. It has custom feeds that
-anyone can publish, a choice of labelling services, and direct messages.
-Harbor is in alpha, and [custom feeds](../roadmap.mdx) are planned.

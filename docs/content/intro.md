@@ -75,8 +75,9 @@ It comes down to where your identity lives and who you have to trust.
 | **If a server says no** | Your account and audience are gone   | You move, and your old address breaks        | People read your posts from another server |
 | **Who you trust**       | The company, for everything          | Your home server and the servers it talks to | Signatures, which your app checks itself   |
 
-There is a page for each of the networks people ask about most:
+There is a page for each of the alternatives people ask about most:
 
+- [Harbor and Big Tech](./compare/big-tech.md)
 - [Harbor and Mastodon](./compare/mastodon.md)
 - [Harbor and Nostr](./compare/nostr.md)
 - [Harbor and Bluesky](./compare/bluesky.md)

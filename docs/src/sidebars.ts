@@ -13,7 +13,12 @@ const sidebars: SidebarsConfig = {
     {
       type: 'category',
       label: 'How Harbor Compares',
-      items: ['compare/mastodon', 'compare/nostr', 'compare/bluesky'],
+      items: [
+        'compare/big-tech',
+        'compare/mastodon',
+        'compare/nostr',
+        'compare/bluesky',
+      ],
     },
     {
       type: 'category',

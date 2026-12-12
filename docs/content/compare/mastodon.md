@@ -73,8 +73,3 @@ people using other servers.
 
 On top of that, posts carry visible [labels](../features/moderation.md), and
 you decide whether each kind is hidden, covered with a warning, or shown.
-
-## What Mastodon does well
-
-Mastodon is mature, has a large community, and supports things Harbor does
-not, such as followers-only posts and direct messages. Harbor is in alpha.
