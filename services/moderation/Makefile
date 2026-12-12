@@ -2,14 +2,6 @@
 ENV_FILE=$(dir $(firstword $(MAKEFILE_LIST))).env
 
 # Write the database schema to `db_schema.sql`.
-#
-# Only the service's own Postgres schema (`HARBOR_MODERATION_DATABASE_SCHEMA`,
-# default `moderation`) is dumped, as it shares the database with other services.
-db_schema.sql: db_schema
-db_schema:
-
-
-# Write the database schema to `db_schema.sql`.
 db_schema.sql: db_schema
 db_schema:
 	. $(ENV_FILE) && \

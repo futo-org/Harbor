@@ -1,7 +1,6 @@
 # Location of the .env file containing various required variables.
 ENV_FILE=$(dir $(firstword $(MAKEFILE_LIST))).env
 
-
 # Write the database schema to `db_schema.sql`.
 db_schema.sql: db_schema
 db_schema:
