@@ -182,12 +182,10 @@ jobs:
   services-db-schema:
     name: DB Schema Check ${{ matrix.service }}
     needs: [ changes, setup-images ]
+    if: ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.db_schema && needs.setup-images.result != 'failure' }}
     strategy:
       fail-fast: false
-      matrix:
-        # NOTE: must match a value in change's flag output.
-        service: ['server', 'pushNotifications', 'moderation']
-    if: ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags[matrix.service] && needs.setup-images.result != 'failure' }}
+      matrix: ${{ fromJSON(needs.changes.outputs.plan).matrix.db_schema }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 15
     container:
