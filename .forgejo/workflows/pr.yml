@@ -180,7 +180,7 @@ jobs:
           path: ${{ env.RUST_CACHE_PATHS }}
 
   services-db-schema:
-    name: DB Schema Check
+    name: DB Schema Check ${{ matrix.service }}
     needs: [ changes, setup-images ]
     strategy:
       matrix:
