@@ -217,6 +217,11 @@ const flags = {
     js_sdk: jsSdk || rsCore,
     rust_services:
       server || moderation || pushNotifications || otlp || grayjayMigrator,
+    server,
+    moderation,
+    pushNotifications,
+    otlp,
+    grayjayMigrator,
     scraper,
     app,
     video_transcoding: videoTranscoding,
