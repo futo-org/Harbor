@@ -115,9 +115,27 @@ Provisioned by harbor-infra (`futo-git/ci_values`, `ci_variables`).
 ## Caching
 
 Runners are ephemeral, so `actions/cache` is useless. `r2-cache` keeps
-tarballs in the R2 bucket: each Rust job's cargo registry and `target/`
-(keyed by rustc version and Cargo files), plus Gradle. sccache covers the
-crates that still compile.
+tarballs in the R2 bucket, written once per key: the cargo registry
+(`rust-registry-*`, shared by all Rust jobs), each Rust job's `target/`
+(`rust-<cache>-<toolchain>-<deps>`, without the workspace's own crates,
+`rust-cache-prune.mjs`), plus Gradle. The keys follow the rustc version, the
+Cargo files and the Rust CI images; on a miss `rust-env` falls back to the
+cache's `-latest` entry, starting over after five such generations. sccache
+covers the crates that still compile.
+
+Caches are split by trust (`r2-cache.sh`): develop and tag runs write
+`cache/trusted/` and `sccache/trusted/`, everything else `cache/pr/` and
+`sccache/pr/`. PRs read the trusted tarballs and never write them.
+`rust-cache.yml` builds what `pr.yml`'s Rust jobs build on develop, when the
+keys change and weekly, so the trusted entries exist. The split is by
+prefix with one set of credentials; to enforce it, PR runs need R2
+credentials that cannot write the trusted prefixes.
+
+Nothing in CI deletes entries. The bucket needs lifecycle rules: expire
+`cache/pr/` and `sccache/pr/` after about two weeks, and `cache/trusted/`
+and `sccache/trusted/` after about a month (the weekly `rust-cache.yml` run
+puts back what is still used). Entries from before the split, `cache/<key>`
+and sccache's at the bucket root, are no longer read and can go.
 
 Image builds run rootless BuildKit inside the job container (`ci/buildkit`,
 `buildctl-daemonless.sh`), no docker daemon involved, so nothing survives the
