@@ -65,7 +65,7 @@ jobs:
           name: rn-android-build
           path: packages/js/react-native-sdk/android/src/main/jniLibs
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
 
   ios:
     name: Build iOS libraries
@@ -115,7 +115,7 @@ jobs:
             packages/js/react-native-sdk/ios
             packages/js/react-native-sdk/PolycentricReactNativeSdkFramework.xcframework
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
 
   publish:
     name: Build and publish

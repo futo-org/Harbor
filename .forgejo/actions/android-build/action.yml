@@ -17,4 +17,4 @@ runs:
       with:
         name: rn-android-build
         path: packages/js/react-native-sdk/android/src/main/jniLibs
-        retention-days: 7
+        retention-days: 14

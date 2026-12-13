@@ -44,4 +44,4 @@ runs:
       with:
         name: kotlin-sdk-build
         path: packages/kotlin/kotlin-sdk/core/build/
-        retention-days: 7
+        retention-days: 14

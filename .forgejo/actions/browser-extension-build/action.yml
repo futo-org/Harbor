@@ -41,4 +41,4 @@ runs:
       with:
         name: browser-extension-${{ inputs.variant }}
         path: apps/harbor-browser-extension/dist/*.zip
-        retention-days: 7
+        retention-days: 14

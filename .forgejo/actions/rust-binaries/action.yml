@@ -60,7 +60,7 @@ runs:
       with:
         name: ${{ inputs.artifact }}-timings
         path: target/cargo-timings/cargo-timing.html
-        retention-days: 7
+        retention-days: 14
     # Last: it prunes the target dir.
     - uses: ./.forgejo/actions/rust-cache-save
       continue-on-error: true

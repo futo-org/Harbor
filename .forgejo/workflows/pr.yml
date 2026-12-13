@@ -113,7 +113,7 @@ jobs:
         with:
           name: trivy-report
           path: trivy-report.json
-          retention-days: 7
+          retention-days: 14
       - name: Scan
         run: trivy filesystem --scanners misconfig,vuln --exit-code 1 --severity CRITICAL .
 
@@ -1049,7 +1049,7 @@ jobs:
         with:
           name: e2e-web-report
           path: e2e/reports
-          retention-days: 7
+          retention-days: 14
 
   # Docs ---------------------------------------------------------------------
 
@@ -1071,7 +1071,7 @@ jobs:
         with:
           name: docs-build
           path: docs/build
-          retention-days: 7
+          retention-days: 14
 
   # Check the code examples written for the docs site, to make sure they stay up
   # to date with the codebase
