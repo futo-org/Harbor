@@ -586,9 +586,7 @@ jobs:
           task: ":core:ktlintCheck"
           upload-artifact: "false"
           save-cache: "false"
-      - uses: ./.forgejo/actions/rust-cache-save
-        if: success()
-        continue-on-error: true
+          rust-cache: "false"
 
   kotlin-sdk:
     name: Build Kotlin

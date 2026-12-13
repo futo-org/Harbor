@@ -10,10 +10,14 @@ inputs:
   upload-artifact:
     description: Upload the build directory as the kotlin-sdk-build artifact the release job downloads.
     default: "true"
+  rust-cache:
+    description: Restore the Rust cache (rust-env). Off for tasks that build no Rust, such as ktlintCheck; the job saves it with rust-cache-save when on.
+    default: "true"
 runs:
   using: composite
   steps:
     - uses: ./.forgejo/actions/rust-env
+      if: inputs.rust-cache == 'true'
       with:
         cache: kotlin-sdk
     - uses: ./.forgejo/actions/r2-cache
