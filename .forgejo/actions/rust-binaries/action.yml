@@ -11,7 +11,7 @@ inputs:
     description: Build with the --release flag
     default: true
   cache:
-    description: Cache name instead of one per profile and package set, for builds of varying package sets that share a target dir (rust-cache.yml warms it with every service)
+    description: Cache name instead of one per profile and package set, for builds of varying package sets that share a target dir
     default: ''
 runs:
   using: composite
