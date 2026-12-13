@@ -52,8 +52,6 @@ runs:
           xargs -r cp -t stage/out/
         ls -l stage/out
         sccache --show-stats
-    - uses: ./.forgejo/actions/rust-cache-save
-      continue-on-error: true
     - uses: ./.forgejo/actions/stage-artifact
       with:
         artifact: ${{ inputs.artifact }}
@@ -63,3 +61,6 @@ runs:
         name: ${{ inputs.artifact }}-timings
         path: target/cargo-timings/cargo-timing.html
         retention-days: 7
+    # Last: it prunes the target dir.
+    - uses: ./.forgejo/actions/rust-cache-save
+      continue-on-error: true

@@ -1,8 +1,10 @@
 name: rust-cache-save
-description: Save the Rust cache that rust-env restored (RUST_CACHE_KEY, RUST_CACHE_PATHS) once the job's build is done, and on develop and tags point the cache's latest entry (RUST_CACHE_LATEST) at it. Give the step continue-on-error, so a failed upload does not fail the job.
+description: Save the Rust cache that rust-env restored (RUST_CACHE_KEY, RUST_CACHE_PATHS) once the job's build is done, without the workspace's own build output (scripts/rust-cache-prune.mjs), and on develop and tags point the cache's latest entry (RUST_CACHE_LATEST) at it. Run it last, since it prunes the target dir, and give the step continue-on-error, so a failed upload does not fail the job.
 runs:
   using: composite
   steps:
+    - shell: bash
+      run: node .forgejo/scripts/rust-cache-prune.mjs || echo "rust-cache-prune failed, saving the target dir as it is"
     - uses: ./.forgejo/actions/r2-cache
       with:
         mode: save
