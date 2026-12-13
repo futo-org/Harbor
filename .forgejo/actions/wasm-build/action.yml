@@ -39,4 +39,4 @@ runs:
           packages/js/react-native-sdk/android/cpp-adapter.cpp
           packages/js/react-native-sdk/android/src/main/AndroidManifest.xml
           packages/js/react-native-sdk/android/src/main/java
-        retention-days: 14
+        retention-days: 7

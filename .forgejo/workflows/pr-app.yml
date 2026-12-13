@@ -168,7 +168,7 @@ jobs:
         with:
           name: app-android-aab-staging
           path: apps/harbor/eas-build.json
-          retention-days: 14
+          retention-days: 7
 
   ios-app:
     name: Build iOS app
@@ -190,7 +190,7 @@ jobs:
         with:
           name: app-ios-staging
           path: apps/harbor/eas-build.json
-          retention-days: 14
+          retention-days: 7
 
   apk:
     name: Build Android APK
@@ -215,4 +215,4 @@ jobs:
           path: |
             apps/harbor/eas-build.json
             apps/harbor/harbor.apk
-          retention-days: 14
+          retention-days: 7

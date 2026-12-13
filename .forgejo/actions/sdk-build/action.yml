@@ -89,7 +89,7 @@ runs:
           packages/js/react-native-sdk/android/src/main/jniLibs
           packages/js/react-native-sdk/ios
           packages/js/react-native-sdk/PolycentricReactNativeSdkFramework.xcframework
-        retention-days: 14
+        retention-days: 7
     - uses: ./.forgejo/actions/setup-pnpm
       with:
         install-args: --filter ./packages/js/js-sdk... --filter ./packages/js/node-sdk... --filter './packages/js/drivers/js-datastore-*...' --filter './packages/js/drivers/js-filestore-*...' --filter @polycentric/react-native-sdk...
@@ -105,7 +105,7 @@ runs:
           packages/js/node-sdk/dist
           packages/js/drivers/js-datastore-*/dist
           packages/js/drivers/js-filestore-*/dist
-        retention-days: 14
+        retention-days: 7
     - if: inputs.rn-sdk == 'true'
       shell: bash
       run: pnpm --filter @polycentric/react-native-sdk build
@@ -116,4 +116,4 @@ runs:
         path: |
           packages/js/react-native-sdk
           !packages/js/react-native-sdk/node_modules
-        retention-days: 14
+        retention-days: 7

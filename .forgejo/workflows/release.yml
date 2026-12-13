@@ -307,7 +307,7 @@ jobs:
         with:
           name: ${{ matrix.name }}
           path: apps/harbor/eas-build.json
-          retention-days: 14
+          retention-days: 7
 
   apk:
     name: Build Android APK
@@ -331,7 +331,7 @@ jobs:
           path: |
             apps/harbor/eas-build.json
             apps/harbor/harbor.apk
-          retention-days: 14
+          retention-days: 7
 
   # eas-cli needs the expo project config even when submitting by id.
   store-deploy:
@@ -429,7 +429,7 @@ jobs:
         with:
           name: release-notes
           path: release_notes.md
-          retention-days: 14
+          retention-days: 7
 
   npm:
     name: Publish npm packages
@@ -482,7 +482,7 @@ jobs:
         with:
           name: rs-core-crates
           path: target/package/*.crate
-          retention-days: 14
+          retention-days: 7
       - name: Publish crates to the Forgejo registry
         if: startsWith(github.ref_name, 'v')
         run: |

@@ -174,7 +174,7 @@ jobs:
         with:
           name: ${{ matrix.name }}
           path: apps/harbor/eas-build.json
-          retention-days: 14
+          retention-days: 7
 
   apk:
     name: Build Android APK
@@ -198,7 +198,7 @@ jobs:
           path: |
             apps/harbor/eas-build.json
             apps/harbor/harbor.apk
-          retention-days: 14
+          retention-days: 7
 
   # eas-cli needs the expo project config even when submitting by id.
   store-deploy:

@@ -33,4 +33,4 @@ runs:
         path: |
           packages/js/react-native-sdk/ios
           packages/js/react-native-sdk/PolycentricReactNativeSdkFramework.xcframework
-        retention-days: 14
+        retention-days: 7

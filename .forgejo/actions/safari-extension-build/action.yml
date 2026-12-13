@@ -44,4 +44,4 @@ runs:
       with:
         name: browser-extension-safari-${{ inputs.variant }}
         path: safari/harbor-browser-extension-safari.zip
-        retention-days: 14
+        retention-days: 7

@@ -153,7 +153,7 @@ jobs:
         with:
           name: e2e-web-report
           path: e2e/reports
-          retention-days: 14
+          retention-days: 7
 
   # A failed setup job skips e2e, so nothing else would post.
   setup-failed:
