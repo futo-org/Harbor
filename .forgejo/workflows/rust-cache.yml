@@ -146,8 +146,6 @@ jobs:
         env:
           BUILD: ${{ matrix.build }}
         run: bash -euo pipefail -c "$BUILD"
-      - name: sccache stats
-        run: sccache --show-stats
       - uses: ./.forgejo/actions/rust-cache-save
         continue-on-error: true
 

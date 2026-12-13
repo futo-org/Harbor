@@ -52,7 +52,6 @@ runs:
           })' |
           xargs -r cp -t stage/out/
         ls -l stage/out
-        sccache --show-stats
     - uses: ./.forgejo/actions/stage-artifact
       with:
         artifact: ${{ inputs.artifact }}

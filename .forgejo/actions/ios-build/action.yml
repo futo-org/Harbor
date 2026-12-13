@@ -27,7 +27,6 @@ runs:
       run: |
         pnpm i
         pnpm ubrn:ios
-        sccache --show-stats
     - uses: forgejo/upload-artifact@v4
       with:
         name: rn-ios-build

@@ -3,6 +3,9 @@ description: Save the Rust caches that rust-env restored, the cargo registry (RU
 runs:
   using: composite
   steps:
+    # What sccache served and compiled, to see how the caches do.
+    - shell: bash
+      run: sccache --show-stats || true
     - uses: ./.forgejo/actions/r2-cache
       with:
         mode: save
