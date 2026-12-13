@@ -77,7 +77,7 @@ jobs:
           environment: staging
       - uses: ./.forgejo/actions/wasm-build
       - uses: ./.forgejo/actions/rust-cache-save
-        if: ${{ !cancelled() }}
+        if: success()
         continue-on-error: true
 
   # seed.mjs and verify.mjs import the js SDKs.

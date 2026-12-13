@@ -79,7 +79,7 @@ jobs:
           environment: global
       - uses: ./.forgejo/actions/wasm-build
       - uses: ./.forgejo/actions/rust-cache-save
-        if: ${{ !cancelled() }}
+        if: success()
         continue-on-error: true
 
   android:
@@ -97,7 +97,7 @@ jobs:
           environment: global
       - uses: ./.forgejo/actions/android-build
       - uses: ./.forgejo/actions/rust-cache-save
-        if: ${{ !cancelled() }}
+        if: success()
         continue-on-error: true
 
   ios:

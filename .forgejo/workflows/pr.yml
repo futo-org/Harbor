@@ -136,12 +136,13 @@ jobs:
       - name: Format
         run: cargo fmt --check -p polycentric-core -p polycentric-common
       - name: Clippy
+        id: clippy
         if: ${{ !cancelled() }}
         run: |
           cargo clippy -p polycentric-common
           cargo clippy -p polycentric-core -- -D warnings
       - uses: ./.forgejo/actions/rust-cache-save
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.clippy.outcome == 'success' }}
         continue-on-error: true
 
   rust-services-lint:
@@ -165,10 +166,11 @@ jobs:
       - name: Format
         run: cargo fmt --check -p server -p moderation-service -p push-notifications-service -p otlp-service -p grayjay-migrator
       - name: Clippy
+        id: clippy
         if: ${{ !cancelled() }}
         run: cargo clippy -p server -p moderation-service -p push-notifications-service -p otlp-service -p grayjay-migrator -- -D warnings
       - uses: ./.forgejo/actions/rust-cache-save
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.clippy.outcome == 'success' }}
         continue-on-error: true
 
   services-db-schema:
@@ -196,6 +198,10 @@ jobs:
       - uses: ./.forgejo/actions/rust-env
         with:
           cache: services-db-schema
+      # Built ahead of the check, so a schema diff still saves the cache.
+      - name: Build migrations
+        id: build
+        run: cargo build -p server-migration
       - name: Start Postgres
         run: docker compose up -d --build --wait postgres || docker logs harbor-postgres
       - name: Install pg_dump
@@ -247,7 +253,7 @@ jobs:
       #    make db_schema
       #    git diff --exit-code
       - uses: ./.forgejo/actions/rust-cache-save
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         continue-on-error: true
 
   js-packages-lint:
@@ -364,10 +370,14 @@ jobs:
       - uses: ./.forgejo/actions/rust-env
         with:
           cache: packages-tests
+      # Built ahead of the tests, so a failing test still saves the cache.
+      - name: Build tests
+        id: build
+        run: cargo test --no-run -p polycentric-core -p polycentric-common
       - name: Tests
         run: cargo test -p polycentric-core -p polycentric-common
       - uses: ./.forgejo/actions/rust-cache-save
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         continue-on-error: true
 
   rust-services:
@@ -387,10 +397,14 @@ jobs:
       - uses: ./.forgejo/actions/rust-env
         with:
           cache: services-tests
+      # Built ahead of the tests, so a failing test still saves the cache.
+      - name: Build tests
+        id: build
+        run: cargo test --no-run -p server -p moderation-service -p push-notifications-service -p otlp-service -p grayjay-migrator
       - name: Tests
         run: cargo test -p server -p moderation-service -p push-notifications-service -p otlp-service -p grayjay-migrator
       - uses: ./.forgejo/actions/rust-cache-save
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         continue-on-error: true
 
   js-packages:
@@ -516,7 +530,7 @@ jobs:
           environment: global
       - uses: ./.forgejo/actions/wasm-build
       - uses: ./.forgejo/actions/rust-cache-save
-        if: ${{ !cancelled() }}
+        if: success()
         continue-on-error: true
 
   android:
@@ -535,7 +549,7 @@ jobs:
           environment: global
       - uses: ./.forgejo/actions/android-build
       - uses: ./.forgejo/actions/rust-cache-save
-        if: ${{ !cancelled() }}
+        if: success()
         continue-on-error: true
 
   ios:
@@ -573,7 +587,7 @@ jobs:
           upload-artifact: "false"
           save-cache: "false"
       - uses: ./.forgejo/actions/rust-cache-save
-        if: ${{ !cancelled() }}
+        if: success()
         continue-on-error: true
 
   kotlin-sdk:
@@ -596,7 +610,7 @@ jobs:
         with:
           task: ":core:assembleRelease :core:compileDebugUnitTestKotlin"
       - uses: ./.forgejo/actions/rust-cache-save
-        if: ${{ !cancelled() }}
+        if: success()
         continue-on-error: true
 
   # The web and verifier bot images need wasm; Android and iOS are published
@@ -880,10 +894,15 @@ jobs:
       - uses: ./.forgejo/actions/rust-env
         with:
           cache: server-integration
+      # What integration-server.sh --ci compiles (the server runs from its
+      # image), built ahead of it so a failing test still saves the cache.
+      - name: Build
+        id: build
+        run: cargo test --no-run -p integration-tests
       - name: Server integration tests
         run: .forgejo/scripts/integration-server.sh --ci
       - uses: ./.forgejo/actions/rust-cache-save
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         continue-on-error: true
 
   moderation-integration:
@@ -909,10 +928,15 @@ jobs:
       - uses: ./.forgejo/actions/rust-env
         with:
           cache: moderation-integration
+      # What integration-moderation.sh compiles, built ahead of it so a
+      # failing test still saves the cache.
+      - name: Build
+        id: build
+        run: cargo test --no-run -p moderation-service --test csam_pipeline --test report_label_pipeline
       - name: Moderation integration tests
         run: .forgejo/scripts/integration-moderation.sh
       - uses: ./.forgejo/actions/rust-cache-save
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         continue-on-error: true
 
   scraper-integration:
