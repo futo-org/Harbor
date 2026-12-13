@@ -28,9 +28,14 @@ RUN curl -fsSL -o binaryen.tar.gz "https://github.com/WebAssembly/binaryen/relea
     && rm binaryen.tar.gz
 
 # sccache
-RUN curl -L "https://github.com/mozilla/sccache/releases/download/v0.10.0/sccache-v0.10.0-x86_64-unknown-linux-musl.tar.gz" \
-    | tar xz --strip-components=1 -C /usr/local/bin --wildcards "*/sccache" \
-    && chmod +x /usr/local/bin/sccache
+# renovate: datasource=github-releases depName=mozilla/sccache
+ARG SCCACHE_VERSION=0.21.0
+ARG SCCACHE_SHA256=178e37c0b0d48f8f95f72b6ea9e1f2c1327be93822dc98de36d25c851dc65c80
+RUN curl -fsSL -o sccache.tar.gz "https://github.com/mozilla/sccache/releases/download/v${SCCACHE_VERSION}/sccache-v${SCCACHE_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
+    && echo "${SCCACHE_SHA256}  sccache.tar.gz" | sha256sum -c \
+    && tar xzf sccache.tar.gz --strip-components=1 -C /usr/local/bin "sccache-v${SCCACHE_VERSION}-x86_64-unknown-linux-musl/sccache" \
+    && chmod +x /usr/local/bin/sccache \
+    && rm sccache.tar.gz
 
 # Nodejs
 RUN curl -fsSL https://deb.nodesource.com/setup_26.x | bash - \
