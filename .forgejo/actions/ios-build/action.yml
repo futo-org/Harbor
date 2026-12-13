@@ -1,5 +1,5 @@
 name: ios-build
-description: react-native iOS libraries built in the ephemeral Tart macOS VM (the .cirrus.yml steps run directly), uploaded as rn-ios-build. Needs CARGO_HOME and CARGO_TARGET_DIR under the workspace.
+description: react-native iOS libraries built in the ephemeral Tart macOS VM (the .cirrus.yml steps run directly), uploaded as rn-ios-build. Needs CARGO_HOME and CARGO_TARGET_DIR under the workspace, and the infisical-secrets step before it for the Rust caches (rust-env, cache name ios); save them with rust-cache-save after it.
 runs:
   using: composite
   steps:
@@ -9,16 +9,25 @@ runs:
         curl --max-time 10 --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
         source "$CARGO_HOME/env"
         rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
-        brew install just protobuf cmake ninja clang-format node
+        # sccache, zstd, GNU tar and coreutils for rust-env and r2-cache.sh.
+        brew install just protobuf cmake ninja clang-format node sccache zstd gnu-tar coreutils
         npm install -g "$(node -p "require('./package.json').packageManager")"
         pnpm --version
+        {
+          echo "$CARGO_HOME/bin"
+          echo "$(brew --prefix)/opt/gnu-tar/libexec/gnubin"
+          echo "$(brew --prefix)/opt/coreutils/libexec/gnubin"
+        } >> "$GITHUB_PATH"
+    - uses: ./.forgejo/actions/rust-env
+      with:
+        cache: ios
     - name: Build iOS libraries
       shell: bash
       working-directory: packages/js/react-native-sdk
       run: |
-        source "$CARGO_HOME/env"
         pnpm i
         pnpm ubrn:ios
+        sccache --show-stats
     - uses: forgejo/upload-artifact@v4
       with:
         name: rn-ios-build
