@@ -131,9 +131,8 @@ the trusted tarballs; today they get no Infisical secrets, so no R2 cache at
 all. A missing entry (new, or expired) costs the run that needs it a slower
 build, from `-latest` and sccache, and that run saves it again.
 
-Nothing in CI deletes entries. The bucket needs lifecycle rules: expire
-`cache/pr/` and `sccache/pr/` after about two weeks, and `cache/trusted/`
-and `sccache/trusted/` after about a month (the next run that needs an
+Nothing in CI deletes entries. The bucket needs a lifecycle rule that
+expires `cache/` and `sccache/` after 14 days (the next run that needs an
 expired entry saves it again). Entries from before the split, `cache/<key>`
 and sccache's at the bucket root, are no longer read and can go.
 
