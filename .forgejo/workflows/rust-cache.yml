@@ -1,27 +1,14 @@
 name: Rust cache
 
-# Builds what pr.yml's Rust jobs build, on develop, so that their r2-cache
-# and sccache entries come from the trusted scope, which PRs only read
-# (scripts/r2-cache.sh). Each job uses its pr.yml job's cache name. The
-# cache keys follow the toolchain and the Cargo files, so it runs when those
-# change, and weekly to put back entries the bucket's lifecycle rule expired.
+# Builds what pr.yml's Rust jobs build, under their cache names, on develop.
+# PRs fill the shared caches themselves (scripts/r2-cache.sh); this puts back
+# weekly what the bucket's lifecycle rule expired, and covers by hand a key
+# no PR built, such as a dependency bump merged without CI.
 
 on:
   workflow_dispatch:
   schedule:
     - cron: "17 3 * * 1"
-  push:
-    branches: [ develop ]
-    paths:
-      - Cargo.lock
-      - "**/Cargo.toml"
-      - packages/kotlin/kotlin-sdk/gradle/**
-      - .forgejo/images/**
-      - .forgejo/workflows/rust-cache.yml
-      - .forgejo/actions/rust-env/**
-      - .forgejo/actions/rust-cache-save/**
-      - .forgejo/actions/r2-cache/**
-      - .forgejo/scripts/r2-cache.sh
 
 enable-openid-connect: true
 

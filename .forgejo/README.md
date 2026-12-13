@@ -123,19 +123,20 @@ Cargo files and the Rust CI images; on a miss `rust-env` falls back to the
 cache's `-latest` entry, starting over after five such generations. sccache
 covers the crates that still compile.
 
-Caches are split by trust (`r2-cache.sh`): develop and tag runs write
-`cache/trusted/` and `sccache/trusted/`, everything else `cache/pr/` and
-`sccache/pr/`. PRs read the trusted tarballs and never write them.
-`rust-cache.yml` builds what `pr.yml`'s Rust jobs build on develop, when the
-keys change and weekly, so the trusted entries exist. The split is by
-prefix with one set of credentials; to enforce it, PR runs need R2
-credentials that cannot write the trusted prefixes.
+PRs from this repository, develop and releases share one cache scope,
+`cache/trusted/` and `sccache/trusted/`, so a PR reuses what other PRs
+compiled and develop what the PR did. PRs from forks (`R2_CACHE_FORK`, see
+`r2-cache.sh`) write `cache/pr/` and `sccache/pr/` instead and only read
+the trusted tarballs; today they get no Infisical secrets, so no R2 cache at
+all. `rust-cache.yml` builds what `pr.yml`'s Rust jobs build on develop,
+weekly and by hand, to put back expired entries and cover a key no PR built.
 
 Nothing in CI deletes entries. The bucket needs lifecycle rules: expire
 `cache/pr/` and `sccache/pr/` after about two weeks, and `cache/trusted/`
-and `sccache/trusted/` after about a month (the weekly `rust-cache.yml` run
-puts back what is still used). Entries from before the split, `cache/<key>`
-and sccache's at the bucket root, are no longer read and can go.
+and `sccache/trusted/` after about a month (PRs and the weekly
+`rust-cache.yml` run put back what is still used). Entries from before the
+split, `cache/<key>` and sccache's at the bucket root, are no longer read and
+can go.
 
 Image builds run rootless BuildKit inside the job container (`ci/buildkit`,
 `buildctl-daemonless.sh`), no docker daemon involved, so nothing survives the
