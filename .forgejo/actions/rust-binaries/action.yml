@@ -1,5 +1,5 @@
 name: rust-binaries
-description: Release-builds Rust service packages in the ci/rust job image with the rust-env caches, and uploads their executables under out/ (stage-artifact). service-image's `stage-artifact` input puts them in place of the Dockerfile's builder stage.
+description: Builds Rust service packages (release unless `release` is false) in the ci/rust job image with the rust-env caches, and uploads their executables under out/ (stage-artifact). service-image's `stage-artifact` input puts them in place of the Dockerfile's builder stage.
 inputs:
   packages:
     description: Cargo packages to build, whitespace separated
@@ -8,7 +8,7 @@ inputs:
     description: Artifact name
     default: rust-service-binaries
   release:
-    desscription: Build with the --release flag
+    description: Build with the --release flag
     default: true
   cache:
     description: Cache name instead of one per profile and package set, for builds of varying package sets that share a target dir (rust-cache.yml warms it with every service)
@@ -38,13 +38,14 @@ runs:
       shell: bash
       env:
         PACKAGES: ${{ inputs.packages }}
-      # zizmor: ignore[template-injection]
+        RELEASE: ${{ inputs.release }}
       run: |
         echo "$(nproc) CPUs, $(awk '/^MemTotal:/ { printf "%d", $2 / 1048576 }' /proc/meminfo) GB memory, load $(cut -d' ' -f1-3 /proc/loadavg)"
         args=()
         for package in $PACKAGES; do args+=(--package "$package"); done
         install -d stage/out
-        cargo build $( if ${{ inputs.release }} ; then echo '--release'; else echo ''; fi ) --jobs "$(nproc)" --timings "${args[@]}" --message-format=json-render-diagnostics |
+        [ "$RELEASE" = true ] && args+=(--release)
+        cargo build --jobs "$(nproc)" --timings "${args[@]}" --message-format=json-render-diagnostics |
           node -e 'require("readline").createInterface({ input: process.stdin }).on("line", (line) => {
             const message = JSON.parse(line);
             if (message.reason === "compiler-artifact" && message.executable) console.log(message.executable);
