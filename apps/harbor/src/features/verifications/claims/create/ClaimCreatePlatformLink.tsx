@@ -51,6 +51,7 @@ export function ClaimCreatePlatformLink({
         keyboardType="url"
         autoCapitalize="none"
         autoCorrect={false}
+        spellCheck={false}
         disabled={verify.isPending}
       />
 

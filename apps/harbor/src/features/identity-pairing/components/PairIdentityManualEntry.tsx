@@ -33,6 +33,7 @@ export function PairIdentityManualEntry({
           onChangeText={setInput}
           autoCapitalize="none"
           monospace
+          spellCheck={false}
           multiline
           style={{ height: 150 }}
           placeholder={copy.placeholder}

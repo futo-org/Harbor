@@ -106,6 +106,7 @@ export default function SendFeedbackScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="email-address"
+              spellCheck={false}
               testID="feedback-email"
             />
 

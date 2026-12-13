@@ -45,6 +45,7 @@ export default function SetDisplayNameScreen() {
             error={!!error}
             maxLength={MAX_NAME_LENGTH}
             autoCapitalize="words"
+            spellCheck={false}
             autoFocus
             disabled={submitting}
           />

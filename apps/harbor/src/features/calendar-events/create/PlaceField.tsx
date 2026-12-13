@@ -39,6 +39,7 @@ export function PlaceField({
         // Delay so a tap on a suggestion still lands
         onBlur={() => setTimeout(() => setFocused(false), 150)}
         placeholder="Search for a venue or address"
+        spellCheck={false}
         maxLength={200}
         disabled={disabled}
         testID="calendar-event-create-place"

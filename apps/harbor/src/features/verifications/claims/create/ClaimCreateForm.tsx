@@ -223,6 +223,7 @@ function FieldInput({
         autoFocus={autoFocus}
         placeholder={isDate ? 'YYYY-MM-DD' : field.label}
         autoCapitalize={isDate ? 'none' : 'sentences'}
+        spellCheck={!isDate && field.spellCheck !== false}
         multiline={multiline}
         numberOfLines={multiline ? 4 : undefined}
         disabled={disabled}
