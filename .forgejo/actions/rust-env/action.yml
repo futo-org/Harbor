@@ -37,8 +37,8 @@ runs:
             echo "SCCACHE_BUCKET=$SCCACHE_R2_BUCKET"
             echo "SCCACHE_ENDPOINT=$SCCACHE_R2_ENDPOINT"
             echo "SCCACHE_REGION=auto"
-            # Split like the r2-cache tarballs: PR builds never write what
-            # develop and release builds compile against.
+            # Split like the r2-cache tarballs: fork PRs never write what
+            # every other build compiles against.
             echo "SCCACHE_S3_KEY_PREFIX=sccache/$(.forgejo/scripts/r2-cache.sh scope)/"
             echo "AWS_ACCESS_KEY_ID=$SCCACHE_R2_ACCESS_KEY_ID"
             echo "AWS_SECRET_ACCESS_KEY=$SCCACHE_R2_SECRET_ACCESS_KEY"

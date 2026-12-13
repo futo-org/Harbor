@@ -3,10 +3,11 @@
 # (cache/<scope>/<key>.tar.zst), immutable per key unless under 1 MiB. No-op
 # without SCCACHE_R2_*.
 #
-# Caches are split by trust: runs on develop and tags write the trusted
-# scope, everything else (pull requests) the pr scope. A PR restores the
-# trusted entry first and its own scope's after it, and never writes where
-# the trusted runs read, so what a PR built cannot end up in a release.
+# Caches are split by trust. Pull requests from forks (R2_CACHE_FORK=true,
+# set by the PR workflows) use the pr scope: they restore the trusted entry
+# first and their own scope's after it, and never write where everything
+# else reads. Every other run, PRs from this repository included, shares the
+# trusted scope.
 #
 # Usage: r2-cache.sh restore|save <key> <path>...
 #        R2_CACHE_LATEST=<key>: on a trusted save that uploads, also write the
@@ -15,10 +16,7 @@
 set -euo pipefail
 
 scope() {
-  case "${GITHUB_REF:-}" in
-    refs/heads/develop | refs/tags/*) echo trusted ;;
-    *) echo pr ;;
-  esac
+  if [ "${R2_CACHE_FORK:-}" = true ]; then echo pr; else echo trusted; fi
 }
 
 mode=$1

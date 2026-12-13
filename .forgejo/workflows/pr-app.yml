@@ -19,6 +19,8 @@ env:
   CARGO_INCREMENTAL: "0"
   CARGO_PROFILE_DEV_DEBUG: "0"
   SCCACHE_R2_BUCKET: ${{ vars.SCCACHE_R2_BUCKET }}
+  # Fork PRs keep to their own cache scope (scripts/r2-cache.sh).
+  R2_CACHE_FORK: ${{ github.event.pull_request.head.repo.fork }}
 
 jobs:
   changes:

@@ -1,5 +1,5 @@
 name: r2-cache
-description: Restore or save workspace paths as a tarball in the R2 cache bucket (scripts/r2-cache.sh), immutable per key and split by trust (develop and tags apart from pull requests). No-op without SCCACHE_R2_* in env.
+description: Restore or save workspace paths as a tarball in the R2 cache bucket (scripts/r2-cache.sh), immutable per key and split by trust (pull requests from forks apart from everything else). No-op without SCCACHE_R2_* in env.
 inputs:
   mode:
     description: restore or save
@@ -10,7 +10,7 @@ inputs:
     description: Paths relative to the workspace, whitespace separated
     required: true
   latest:
-    description: On save, a mutable key that a trusted run (develop, tags) also writes whenever it uploads a new entry, for restores to fall back on
+    description: On save, a mutable key that a trusted run (anything but a fork PR) also writes whenever it uploads a new entry, for restores to fall back on
     default: ''
 runs:
   using: composite

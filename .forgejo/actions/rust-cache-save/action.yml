@@ -1,5 +1,5 @@
 name: rust-cache-save
-description: Save the Rust caches that rust-env restored, the cargo registry (RUST_REGISTRY_*, shared by all jobs) and the job's target dir (RUST_CACHE_*) without the workspace's own build output (scripts/rust-cache-prune.mjs), once the job's build is done. On develop and tags each new entry also becomes its cache's latest. Run it last, since it prunes the target dir, and give the step continue-on-error, so a failed upload does not fail the job.
+description: Save the Rust caches that rust-env restored, the cargo registry (RUST_REGISTRY_*, shared by all jobs) and the job's target dir (RUST_CACHE_*) without the workspace's own build output (scripts/rust-cache-prune.mjs), once the job's build is done. Outside fork PRs each new entry also becomes its cache's latest. Run it last, since it prunes the target dir, and give the step continue-on-error, so a failed upload does not fail the job.
 runs:
   using: composite
   steps:
