@@ -12,7 +12,10 @@ runs:
         CACHE: ${{ inputs.cache }}
       run: |
         toolchain=$(rustc -V | sha256sum | cut -c1-8)
-        deps=$(git ls-files -z Cargo.lock '*Cargo.toml' | xargs -0 cat | sha256sum | cut -c1-16)
+        # Every lockfile (tools/uniffi-bindgen has its own) and manifest, and
+        # the Rust CI images, whose system libraries and tools (protoc, the
+        # NDK) build scripts and linking depend on.
+        deps=$(git ls-files -z '*Cargo.lock' '*Cargo.toml' '.forgejo/images/rust*/Dockerfile' | xargs -0 cat | sha256sum | cut -c1-16)
         key="rust-$CACHE-$toolchain-$deps"
         registry_key="rust-registry-$deps"
         # The latest keys are rewritten by every trusted save of a new key
