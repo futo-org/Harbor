@@ -10,6 +10,9 @@ inputs:
   release:
     desscription: Build with the --release flag
     default: true
+  cache:
+    description: Cache name instead of one per profile and package set, for builds of varying package sets that share a target dir (rust-cache.yml warms it with every service)
+    default: ''
 runs:
   using: composite
   steps:
@@ -19,8 +22,10 @@ runs:
       shell: bash
       env:
         PACKAGES: ${{ inputs.packages }}
+        CACHE: ${{ inputs.cache }}
         RELEASE: ${{ inputs.release }}
       run: |
+        if [ -n "$CACHE" ]; then echo "name=$CACHE" >> "$GITHUB_OUTPUT"; exit 0; fi
         profile=debug
         [ "$RELEASE" = true ] && profile=release
         # shellcheck disable=SC2086

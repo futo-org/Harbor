@@ -9,6 +9,8 @@
 # the trusted runs read, so what a PR built cannot end up in a release.
 #
 # Usage: r2-cache.sh restore|save <key> <path>...
+#        R2_CACHE_LATEST=<key>: on a trusted save that uploads, also write the
+#        tarball to that mutable key (the fallback rust-env restores).
 #        r2-cache.sh scope    (prints trusted or pr)
 set -euo pipefail
 
@@ -118,6 +120,15 @@ case "$mode" in
       exit 1
     fi
     echo "r2-cache: saved $object ($(du -h "$tarball" | cut -f1))"
+    if [ "$scope" = trusted ] && [ -n "${R2_CACHE_LATEST:-}" ]; then
+      object="trusted/$R2_CACHE_LATEST"
+      status=$(request "$object" -T "$tarball" -H "content-type: application/zstd" -H "x-amz-content-sha256: $sha")
+      if [ "$status" != 200 ]; then
+        report PUT "$status" "$object"
+        exit 1
+      fi
+      echo "r2-cache: saved $object"
+    fi
     ;;
   *)
     echo "r2-cache: mode must be restore, save or scope" >&2

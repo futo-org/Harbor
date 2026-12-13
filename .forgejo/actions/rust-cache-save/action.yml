@@ -1,5 +1,5 @@
 name: rust-cache-save
-description: Save the Rust cache that rust-env restored (RUST_CACHE_KEY, RUST_CACHE_PATHS) once the job's build is done. Give the step continue-on-error, so a failed upload does not fail the job.
+description: Save the Rust cache that rust-env restored (RUST_CACHE_KEY, RUST_CACHE_PATHS) once the job's build is done, and on develop and tags point the cache's latest entry (RUST_CACHE_LATEST) at it. Give the step continue-on-error, so a failed upload does not fail the job.
 runs:
   using: composite
   steps:
@@ -7,4 +7,5 @@ runs:
       with:
         mode: save
         key: ${{ env.RUST_CACHE_KEY }}
+        latest: ${{ env.RUST_CACHE_LATEST }}
         path: ${{ env.RUST_CACHE_PATHS }}

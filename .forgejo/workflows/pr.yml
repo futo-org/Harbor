@@ -667,6 +667,8 @@ jobs:
         with:
           packages: ${{ steps.packages.outputs.packages }}
           release: false
+          # Warmed with every service by rust-cache.yml; PRs build a subset.
+          cache: service-binaries-debug
 
   service-images:
     name: ${{ matrix.label }}

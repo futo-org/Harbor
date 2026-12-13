@@ -1,5 +1,5 @@
 name: rust-env
-description: Cargo paths under the workspace, the registry + target cache (r2-cache, keyed by toolchain and Cargo files) and sccache for what still compiles.
+description: Cargo paths under the workspace, the registry + target cache (r2-cache, keyed by toolchain and Cargo files, falling back to the newest trusted cache for the toolchain) and sccache for what still compiles.
 inputs:
   cache:
     description: Cache name, one per job (each job's target dir differs)
@@ -11,12 +11,18 @@ runs:
       env:
         CACHE: ${{ inputs.cache }}
       run: |
-        key="rust-$CACHE-$({ rustc -V; git ls-files -z Cargo.lock '*Cargo.toml' | xargs -0 cat; } | sha256sum | cut -c1-16)"
+        toolchain=$(rustc -V | sha256sum | cut -c1-8)
+        deps=$(git ls-files -z Cargo.lock '*Cargo.toml' | xargs -0 cat | sha256sum | cut -c1-16)
+        key="rust-$CACHE-$toolchain-$deps"
+        # Rewritten by every trusted save of a new key (rust-cache-save), so a
+        # Cargo.lock change starts from the last build instead of nothing.
+        latest="rust-$CACHE-$toolchain-latest"
         {
           echo "CARGO_HOME=$GITHUB_WORKSPACE/.cargo"
           echo "CARGO_TARGET_DIR=$GITHUB_WORKSPACE/target"
           echo "RUSTC_WRAPPER=sccache"
           echo "RUST_CACHE_KEY=$key"
+          echo "RUST_CACHE_LATEST=$latest"
           echo "RUST_CACHE_PATHS=.cargo/registry/index .cargo/registry/cache .cargo/git/db target"
           if [ -n "${SCCACHE_R2_BUCKET:-}" ]; then
             echo "SCCACHE_BUCKET=$SCCACHE_R2_BUCKET"
@@ -32,3 +38,15 @@ runs:
           fi
         } >> "$GITHUB_ENV"
         .forgejo/scripts/r2-cache.sh restore "$key"
+        if [ ! -d target ]; then
+          .forgejo/scripts/r2-cache.sh restore "$latest"
+          # Each fallback carries the previous lockfile's artifacts along, so
+          # after a few generations start over rather than grow without end.
+          generation=$(( $(cat target/.rust-cache-generation 2>/dev/null || echo 0) + 1 ))
+          if [ "$generation" -gt 5 ]; then
+            echo "rust-env: $latest is $generation generations old, starting over"
+            rm -rf target
+            generation=0
+          fi
+          if [ -d target ]; then echo "$generation" > target/.rust-cache-generation; fi
+        fi

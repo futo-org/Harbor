@@ -9,6 +9,9 @@ inputs:
   path:
     description: Paths relative to the workspace, whitespace separated
     required: true
+  latest:
+    description: On save, a mutable key that a trusted run (develop, tags) also writes whenever it uploads a new entry, for restores to fall back on
+    default: ''
 runs:
   using: composite
   steps:
@@ -17,5 +20,6 @@ runs:
         MODE: ${{ inputs.mode }}
         KEY: ${{ inputs.key }}
         PATHS: ${{ inputs.path }}
+        R2_CACHE_LATEST: ${{ inputs.latest }}
       # shellcheck disable=SC2086
       run: .forgejo/scripts/r2-cache.sh "$MODE" "$KEY" $PATHS
