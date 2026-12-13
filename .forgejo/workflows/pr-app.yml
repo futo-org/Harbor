@@ -78,13 +78,9 @@ jobs:
           identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_DEV_ID }}
           environment: global
       - uses: ./.forgejo/actions/wasm-build
-      - uses: ./.forgejo/actions/r2-cache
+      - uses: ./.forgejo/actions/rust-cache-save
         if: ${{ !cancelled() }}
         continue-on-error: true
-        with:
-          mode: save
-          key: ${{ env.RUST_CACHE_KEY }}
-          path: ${{ env.RUST_CACHE_PATHS }}
 
   android:
     name: Build Android
@@ -100,13 +96,9 @@ jobs:
           identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_DEV_ID }}
           environment: global
       - uses: ./.forgejo/actions/android-build
-      - uses: ./.forgejo/actions/r2-cache
+      - uses: ./.forgejo/actions/rust-cache-save
         if: ${{ !cancelled() }}
         continue-on-error: true
-        with:
-          mode: save
-          key: ${{ env.RUST_CACHE_KEY }}
-          path: ${{ env.RUST_CACHE_PATHS }}
 
   ios:
     name: Build iOS
