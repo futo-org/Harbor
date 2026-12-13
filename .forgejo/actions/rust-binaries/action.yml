@@ -13,9 +13,22 @@ inputs:
 runs:
   using: composite
   steps:
+    # Debug and release builds, and different package sets, leave different
+    # target dirs, so each combination gets its own cache.
+    - id: cache
+      shell: bash
+      env:
+        PACKAGES: ${{ inputs.packages }}
+        RELEASE: ${{ inputs.release }}
+      run: |
+        profile=debug
+        [ "$RELEASE" = true ] && profile=release
+        # shellcheck disable=SC2086
+        packages=$(printf '%s\n' $PACKAGES | sort -u | sha256sum | cut -c1-8)
+        echo "name=service-binaries-$profile-$packages" >> "$GITHUB_OUTPUT"
     - uses: ./.forgejo/actions/rust-env
       with:
-        cache: service-binaries
+        cache: ${{ steps.cache.outputs.name }}
     - name: Build
       shell: bash
       env:
