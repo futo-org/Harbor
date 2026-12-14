@@ -2717,6 +2717,7 @@ dependencies = [
  "common-object-store",
  "common-telemetry",
  "ed25519-dalek",
+ "getrandom 0.4.3",
  "hex",
  "moderation-entity",
  "moderation-migration",

@@ -46,8 +46,8 @@ const RETRY_BACKOFF: Duration = Duration::from_secs(2);
 /// Number of times a message is retried before it is skipped.
 const MAX_RETRIES: u32 = 5;
 
-const PHOTODNA_MAX_SCANS: usize = 64;
-const AZURE_MAX_SCANS: usize = 32;
+const PHOTODNA_MAX_SCANS: usize = 8;
+const AZURE_MAX_SCANS: usize = 4;
 
 /// What to do with the consumed message's offset.
 enum Outcome {

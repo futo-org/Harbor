@@ -1,6 +1,6 @@
 //! Scanning videos and animated images for moderation, using ffmpeg/ffprobe.
-//! We take frames at regularly spaced intervals, encode them to JPEG, and
-//! send them to either PhotoDNA/Azure
+//! We take frames at random points on the video timeline, encode them to
+//! JPEG, and send them to either PhotoDNA/Azure
 
 use common_object_store::ObjectStore;
 use polycentric_common::models::protos_v2::Blob;
@@ -8,7 +8,7 @@ use std::{fmt, io, ops::ControlFlow, process::Stdio, time::Duration};
 use tokio::{fs, process::Command, time::timeout};
 
 /// Max frames sampled per video or animated image blob
-pub const MAX_FRAMES_PER_VIDEO: usize = 8;
+pub const MAX_FRAMES_PER_VIDEO: usize = 2;
 /// Max size we will decode for animated images or videos
 pub const MAX_SOURCE_BYTES: usize = 256 * 1024 * 1024;
 /// Timeout for sampling from a video (using ffmpeg subprocess)
@@ -66,8 +66,8 @@ impl<E: fmt::Display> fmt::Display for ScanError<E> {
     }
 }
 
-/// Fetch a video or animated image blob, sample a number of regularly
-/// distributed frames, and pass each to the `scan` closure. Returns a
+/// Fetch a video or animated image blob, sample a number of frames at random
+/// points on the video timeline, and pass each to the `scan` closure. Returns a
 /// [`ControlFlow::Break`] if the `scan` function returns one.
 pub async fn scan_video<B, E>(
     store: &ObjectStore,
@@ -92,14 +92,16 @@ pub async fn scan_video<B, E>(
         return Err(ScanError::TooLarge(bytes.len() as u64));
     }
 
-    scan_bytes(bytes, frames, scan).await
+    scan_bytes(bytes, frames, random_unit, scan).await
 }
 
 /// Helper for `scan_video`: once bytes are fetched, sample frames and call
-/// `scan` on each one.
+/// `scan` on each one. `random` should be a random distribution function
+/// over the range [0, 1).
 async fn scan_bytes<B, E>(
     bytes: Vec<u8>,
     frames: usize,
+    mut random: impl FnMut() -> f64,
     mut scan: impl AsyncFnMut(&[u8], &str) -> Result<ControlFlow<B>, E>,
 ) -> Result<ControlFlow<B>, ScanError<E>> {
     let file = tempfile::Builder::new()
@@ -114,11 +116,7 @@ async fn scan_bytes<B, E>(
 
     let duration = probe_duration(path).await.map_err(ScanError::Decode)?;
     let timestamps: Vec<f64> = match duration {
-        Some(duration) => (0..frames)
-            // TODO: Sample positions in some kind of random distribution, rather than
-            // uniformly, such that the moderation can't be gamed.
-            .map(|i| duration * (i as f64 + 0.5) / frames as f64)
-            .collect(),
+        Some(duration) => (0..frames).map(|_| random() * duration).collect(),
         None => vec![0.0], // If no duration, take first frame.
     };
 
@@ -143,6 +141,18 @@ async fn scan_bytes<B, E>(
     match (decoded, last_error) {
         (0, Some(e)) => Err(ScanError::Decode(e)),
         _ => Ok(ControlFlow::Continue(())),
+    }
+}
+
+/// Uniform random in `[0, 1)`. If the OS random generator errors, falls back to 0.5.
+fn random_unit() -> f64 {
+    match getrandom::u64() {
+        // 53 bits for mantissa
+        Ok(bits) => (bits >> 11) as f64 / (1u64 << 53) as f64,
+        Err(e) => {
+            tracing::warn!(error = %e, "random number generator failed, sampling segment midpoints");
+            0.5
+        }
     }
 }
 
@@ -247,9 +257,18 @@ mod tests {
     /// Generate a test file in `format` and collect `count` sampled frames.
     async fn sample_generated(format: &str, count: usize) -> Vec<(Vec<u8>, String)> {
         let mut frames = Vec::new();
+        // Sample evenly spaced midpoints in order. Passed as the `random` function
+        // for testing purposes.
+        let mut next = 0;
+        let positions = || {
+            let position = (next as f64 + 0.5) / count as f64;
+            next += 1;
+            position
+        };
         let flow = scan_bytes(
             generate(format).await.unwrap(),
             count,
+            positions,
             async |frame: &[u8], mime: &str| {
                 frames.push((frame.to_vec(), mime.to_string()));
                 Ok::<_, ()>(ControlFlow::<()>::Continue(()))
@@ -329,6 +348,7 @@ mod tests {
         let flow = scan_bytes(
             generate("mp4").await.unwrap(),
             4,
+            || 0.0,
             async |_: &[u8], _: &str| {
                 seen += 1;
                 Ok::<_, ()>(if seen == 2 {
@@ -350,6 +370,7 @@ mod tests {
         let result = scan_bytes(
             generate("mp4").await.unwrap(),
             4,
+            || 0.0,
             async |_: &[u8], _: &str| Err::<ControlFlow<()>, _>("endpoint down"),
         )
         .await;
@@ -358,9 +379,12 @@ mod tests {
 
     #[tokio::test]
     async fn undecodable_input_is_a_decode_error() {
-        let result = scan_bytes(b"not a video".to_vec(), 2, async |_: &[u8], _: &str| {
-            Ok::<_, ()>(ControlFlow::<()>::Continue(()))
-        })
+        let result = scan_bytes(
+            b"not a video".to_vec(),
+            2,
+            || 0.0,
+            async |_: &[u8], _: &str| Ok::<_, ()>(ControlFlow::<()>::Continue(())),
+        )
         .await;
         assert!(matches!(result, Err(ScanError::Decode(_))));
     }
