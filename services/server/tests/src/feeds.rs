@@ -2556,6 +2556,42 @@ async fn explore_feed_excludes_reposts() {
 }
 
 #[tokio::test]
+async fn regresion_2749() {
+    // Posts with a timestamp in the future are excluded from the feed otherwise
+    // it's possible to post something in the far future and always have it show
+    // up at the top of the feed.
+
+    let mut feeds = connect_feeds().await;
+
+    let mut client = TestClient::new().await;
+    let timestamp = 32503683660;
+    client.post_text("Future post", timestamp);
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    let request = GetExploreFeedRequest {
+        identity: None,
+        page_params: None,
+        omit_labels: Vec::new(),
+        sort_by: Some(SortPostsBy::Latest.into()),
+    };
+    let result = feeds.get_explore_feed(request).await.unwrap().into_inner();
+
+    let keys: Vec<EventKey> = result
+        .event_bundles
+        .iter()
+        .map(|event| {
+            Event::decode(&*event.signed_event.as_ref().unwrap().event_bytes)
+                .unwrap()
+                .key
+                .unwrap()
+        })
+        .collect();
+    eprintln!("future post: {post_key:?}");
+    assert!(!keys.contains(&post_key), "future post shown: {keys:#?}");
+}
+
+#[tokio::test]
 async fn explore_feed_excludes_grayjay() {
     let mut feeds = connect_feeds().await;
 

@@ -375,7 +375,15 @@ impl Query {
         query.inner_join(relation.to_tbl.clone(), relation);
 
         match sort_by {
-            SortPostsBy::Default | SortPostsBy::Latest => {}
+            SortPostsBy::Default | SortPostsBy::Latest => {
+                // For posts with a timestamp in the future we don't show them
+                // in the feed as it can be exploited to always show at the top
+                // of the latest feed.
+                query.and_where(
+                    Expr::col(event::Column::CreatedAt.as_column_ref())
+                        .lte(Expr::current_timestamp()),
+                );
+            }
             SortPostsBy::Top => {
                 query
                     .inner_join(
