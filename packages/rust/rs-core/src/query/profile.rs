@@ -49,7 +49,7 @@ fn profile_response_from_stores(client: &PolycentricClient, identity: &str) -> G
 
 /// Derive a serialized `GetProfileResponse` using bundles from our local stores.
 /// Bundles from server responses should be copied to our local stores first.
-/// Counters are still derived from from the server responses.
+/// Counters are still derived using the highest value in the server responses.
 fn merge_profile_responses(
     values: &[Vec<u8>],
     client: &Arc<Mutex<PolycentricClient>>,
