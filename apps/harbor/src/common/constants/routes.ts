@@ -146,9 +146,6 @@ export const Routes = {
     recover: '/login/recover',
     signup: {
       index: '/signup',
-      about: '/signup/about',
-      avatar: '/signup/avatar',
-      moderation: '/signup/moderation',
     },
   },
   storybook: '/storybook',
