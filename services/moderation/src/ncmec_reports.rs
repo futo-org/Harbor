@@ -20,12 +20,9 @@ use tokio::sync::Notify;
 
 use crate::{
     config,
-    providers::{
-        ncmec::{
-            CODE_REPORT_ALREADY_FINISHED, CODE_REPORT_ALREADY_RETRACTED,
-            CODE_REPORT_DOES_NOT_EXIST, FileDetails, NcmecClient, Report, Reporter,
-        },
-        photodna::PhotoDnaClient,
+    providers::ncmec::{
+        CODE_REPORT_ALREADY_FINISHED, CODE_REPORT_ALREADY_RETRACTED, CODE_REPORT_DOES_NOT_EXIST,
+        FileDetails, NcmecClient, Report, Reporter,
     },
     repository,
 };
@@ -226,10 +223,9 @@ async fn file_report(
     .map_err(|e| format!("record report id {report_id}: {e}"))?;
 
     for (media, bytes) in files {
-        let hint = (!media.mime.is_empty()).then_some(media.mime.as_str());
-        let mime = PhotoDnaClient::resolve_content_type(hint, &bytes);
+        let (mime, ext) = canonical_mime_and_extension(&media.mime);
         let sha256_hex = hex::encode(Sha256::digest(&bytes));
-        let file_name = format!("{}.{}", hex::encode(&media.digest.value), extension(mime));
+        let file_name = format!("{}.{}", hex::encode(&media.digest.value), ext);
         let file_id = client
             .upload(report_id, file_name, mime, bytes)
             .await
@@ -274,14 +270,18 @@ fn report_info(key: &EventKey, row: &ncmec_report_model::Model) -> String {
     )
 }
 
-fn extension(mime: &str) -> &'static str {
-    match mime {
-        "image/png" => "png",
-        "image/gif" => "gif",
-        "image/bmp" => "bmp",
-        "image/tiff" => "tiff",
-        "image/webp" => "webp",
-        _ => "jpg",
+fn canonical_mime_and_extension(mime: &str) -> (&'static str, &'static str) {
+    match mime.trim().to_ascii_lowercase().as_str() {
+        "image/png" | "image/apng" => ("image/png", "png"),
+        "image/gif" => ("image/gif", "gif"),
+        "image/webp" => ("image/webp", "webp"),
+        "image/bmp" => ("image/bmp", "bmp"),
+        "image/tiff" | "image/tif" => ("image/tiff", "tiff"),
+        "video/mp4" => ("video/mp4", "mp4"),
+        // Include some extra video formats just in case we support them in future
+        "video/quicktime" => ("video/quicktime", "mov"),
+        "video/webm" => ("video/webm", "webm"),
+        _ => ("image/jpeg", "jpg"),
     }
 }
 
