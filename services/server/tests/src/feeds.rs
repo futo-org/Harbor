@@ -2564,7 +2564,8 @@ async fn regresion_2749() {
     let mut feeds = connect_feeds().await;
 
     let mut client = TestClient::new().await;
-    client.post_text("Post 1", u64::MAX);
+    let timestamp = 32503683660;
+    client.post_text("Future post", timestamp);
     let post_key = client.get_last_event_key();
     client.submit_events().await;
 
@@ -2586,7 +2587,7 @@ async fn regresion_2749() {
                 .unwrap()
         })
         .collect();
-    dbg!(&post_key);
+    eprintln!("future post: {post_key:?}");
     assert!(!keys.contains(&post_key), "future post shown: {keys:#?}");
 }
 
