@@ -50,6 +50,13 @@ impl MigrationTrait for Migration {
     async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         let db = manager.get_connection();
 
+        // Block the running server's writes: a reaction stored between the
+        // DELETE and the INSERT would be inserted twice.
+        db.execute_unprepared(
+            "LOCK TABLE attributed_to_reaction, attributed_to_reaction_summaries IN EXCLUSIVE MODE",
+        )
+        .await?;
+
         db.execute_unprepared("DELETE FROM attributed_to_reaction")
             .await?;
         db.execute_unprepared(FILL_REACTIONS).await?;
