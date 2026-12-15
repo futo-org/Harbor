@@ -17,7 +17,7 @@ catalog:
   "@noble/hashes": ^2.2.0
   puppeteer: ^26.0.0
   "@types/jest": ^30.0.0
-  "@types/node": ^26.6.11
+  "@types/node": ^26.6.12
   "@ubjs/core": 0.31.0-8
   "@ubjs/wasm": 0.31.0-8
   jest: ^30.5.2
