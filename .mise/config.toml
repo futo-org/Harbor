@@ -9,7 +9,7 @@ tilt = "0.38.0"
 pnpm = "12.26.0"
 # For the rs-core wasm build; pinned as in the Dockerfiles, CI and Cargo.lock.
 rust = { version = "1.100.1", targets = "wasm32-unknown-unknown" }
-protoc = "36.2"
+protoc = "37.0"
 "cargo:wasm-bindgen-cli" = "0.2.130"
 
 [settings]
