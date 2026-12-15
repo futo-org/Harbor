@@ -1,6 +1,7 @@
 import {
   Query,
   QueryStatus,
+  toArrayBuffer,
   UpdateMode,
   v2,
 } from '@polycentric/react-native-sdk';
@@ -37,9 +38,9 @@ export function useAttributionFeed(url: string | undefined): FeedHookResult {
     queryKey,
     (status, data) =>
       new Query.GetAttributionFeed({
-        attributedTo: v2.AttributedTo.toBinary(
-          linkAttribution(url ?? ''),
-        ).slice().buffer as ArrayBuffer,
+        attributedTo: toArrayBuffer(
+          v2.AttributedTo.toBinary(linkAttribution(url ?? '')),
+        ),
         limit: FEED_PAGE_SIZE,
         forwardToken: extractFeedToken(status, data),
         omitLabels,

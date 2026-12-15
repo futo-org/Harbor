@@ -4,6 +4,7 @@ import { Query } from '@polycentric/js-wasm/generated';
 import { COLLECTION, SyncStrategy } from '../constants';
 import { createServerJwt, DEFAULT_EXPIRY_SECONDS } from '../crypto/server-jwt';
 import * as Proto from '../proto/v2';
+import { toArrayBuffer } from '../utils/bytes';
 import { bytesToHex, toDigestKey } from '../utils/hex';
 import { ContentManager } from './content-manager';
 import type { ServerPushResult } from './event-service';
@@ -912,7 +913,7 @@ export const toFfiLogin = (
   identity,
   publicKey: {
     keyType: publicKey.keyType,
-    key: publicKey.key.slice().buffer as ArrayBuffer,
+    key: toArrayBuffer(publicKey.key),
   },
 });
 
