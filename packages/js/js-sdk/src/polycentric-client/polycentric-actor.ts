@@ -350,10 +350,7 @@ export class PolycentricActor {
             keyPair.keyType,
           );
 
-          return signature.buffer.slice(
-            signature.byteOffset,
-            signature.byteOffset + signature.byteLength,
-          ) as ArrayBuffer;
+          return toArrayBuffer(signature);
         },
       },
     );
