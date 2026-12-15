@@ -123,16 +123,15 @@ export default function useVerifyPlatformClaim() {
           }
 
           invalidateQuery(client, ['verification-targets', ref.id]);
-          invalidateQuery(client, ['claims-list', ref.identity]);
 
           await verifierApi.requestTextVerify(platform.slug, ref.id);
         } catch (e) {
           await deleteClaim(actor, ref.id).catch(() => {});
-          invalidateQuery(client, ['claims-list', ref.identity]);
           throw e;
         }
 
-        // The bot's verify is now on the servers; refresh the claim's status.
+        // Ensure the new claim and verification are shown.
+        invalidateQuery(client, ['claims-list', ref.identity]);
         invalidateQuery(client, ['verification-verifies', ref.id]);
         return ref;
       } finally {

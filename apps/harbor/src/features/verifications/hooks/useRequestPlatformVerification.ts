@@ -59,7 +59,8 @@ export default function useRequestPlatformVerification() {
           throw new Error(`No verifier available for ${platform.name}`);
         }
 
-        // The bot's verify is now on the servers; refresh the claim's status.
+        // Ensure the new verification is shown.
+        invalidateQuery(client, ['claims-list', actor.identity]);
         invalidateQuery(client, ['verification-verifies', claimId]);
       } finally {
         setPending(false);
