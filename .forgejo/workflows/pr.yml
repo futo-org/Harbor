@@ -134,12 +134,12 @@ jobs:
         with:
           cache: packages-lint
       - name: Format
-        run: cargo fmt --check -p polycentric-core -p polycentric-common
+        run: cargo fmt --check -p polycentric-core -p polycentric-common -p polycentric-sdk
       - name: Clippy
         if: ${{ !cancelled() }}
         run: |
           cargo clippy -p polycentric-common
-          cargo clippy -p polycentric-core -- -D warnings
+          cargo clippy -p polycentric-core -p polycentric-sdk -- -D warnings
       - uses: ./.forgejo/actions/r2-cache
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -377,7 +377,7 @@ jobs:
         with:
           cache: packages-tests
       - name: Tests
-        run: cargo test -p polycentric-core -p polycentric-common
+        run: cargo test -p polycentric-core -p polycentric-common -p polycentric-sdk
       - uses: ./.forgejo/actions/r2-cache
         if: ${{ !cancelled() }}
         continue-on-error: true

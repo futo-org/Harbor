@@ -2,6 +2,7 @@
 members = [
     "packages/rust/rs-common",
     "packages/rust/rs-core",
+    "packages/rust/rs-sdk",
     "services/server",
     "services/server/entity",
     "services/server/migration",
