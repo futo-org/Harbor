@@ -237,7 +237,7 @@ export class PairingSessionManager {
     }
 
     const decoded = Proto.IssuerPairingState.fromBinary(issuerState.stateBytes);
-    const digestBytes = decoded.sessionDigest.slice();
+    const digestBytes = new Uint8Array(decoded.sessionDigest);
     const digest = this.digestFrom(digestBytes);
 
     return {
