@@ -25,7 +25,7 @@
     "html-get": "^2.24.6",
     "metascraper": "^5.50.6",
     "metascraper-description": "^5.50.6",
-    "metascraper-image": "^5.50.6",
+    "metascraper-image": "^6.0.0",
     "metascraper-title": "^5.50.6",
     "metascraper-url": "^5.50.6",
     "prom-client": "catalog:",
