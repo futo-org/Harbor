@@ -27,7 +27,7 @@
     "metascraper-description": "^5.50.6",
     "metascraper-image": "^5.50.6",
     "metascraper-title": "^5.50.6",
-    "metascraper-url": "^5.50.6",
+    "metascraper-url": "^6.0.0",
     "prom-client": "catalog:",
     "puppeteer": "catalog:"
   }
