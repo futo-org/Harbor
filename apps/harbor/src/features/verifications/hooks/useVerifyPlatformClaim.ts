@@ -1,3 +1,4 @@
+import { SyncStrategy } from '@polycentric/react-native-sdk';
 import { useState } from 'react';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
@@ -6,7 +7,7 @@ import { formToSchema } from '../utils/schemas';
 import { type VerifierClaimField, verifierApi } from '../utils/verifier-api';
 import { deleteClaim } from './useClaimActions';
 import useCreateClaim, { type ClaimRef } from './useCreateClaim';
-import { publishVerifierBotTargets } from './useRequestVerification';
+import { addVerifierBotTargets } from './useRequestVerification';
 
 // The bot addresses account fields by ordinal; these names double as labels.
 function fieldKey(index: number): string {
@@ -102,12 +103,28 @@ export default function useVerifyPlatformClaim() {
           claimFields,
           url,
         );
-        const ref = await createClaim.submit({ schema, values });
+        const ref = await createClaim.submit({
+          schema,
+          values,
+          syncAfter: false,
+        });
 
         // Verify needs the claim published; roll it back on failure so
         // retries don't pile up claims.
         try {
-          await publishVerifierBotTargets(actor, ref.id);
+          await addVerifierBotTargets(actor, ref.id);
+
+          // Push the claim and verification requests before telling the bot
+          // to do the verification.
+          try {
+            await actor.sync(SyncStrategy.PARTIAL_PUSH);
+          } catch (e) {
+            console.warn('Failed to push claim to servers:', e);
+          }
+
+          invalidateQuery(client, ['verification-targets', ref.id]);
+          invalidateQuery(client, ['claims-list', ref.identity]);
+
           await verifierApi.requestTextVerify(platform.slug, ref.id);
         } catch (e) {
           await deleteClaim(actor, ref.id).catch(() => {});
