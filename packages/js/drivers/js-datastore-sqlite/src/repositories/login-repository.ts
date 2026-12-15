@@ -98,7 +98,7 @@ export class LoginRepository implements ILoginRepository {
       return rows.map((row) => ({
         publicKey: Proto.PublicKey.create({
           keyType: row.key_type,
-          key: row.public_key,
+          key: new Uint8Array(row.public_key),
         }),
         identity: row.identity,
         status: row.status as LoginStatus,
@@ -145,12 +145,12 @@ export class LoginRepository implements ILoginRepository {
         identity: row.identity,
         publicKey: Proto.PublicKey.create({
           keyType: row.key_type,
-          key: row.public_key,
+          key: new Uint8Array(row.public_key),
         }),
         status: row.status as LoginStatus,
         privateKey: Proto.PrivateKey.create({
           keyType: row.key_type,
-          key: row.private_key,
+          key: new Uint8Array(row.private_key),
         }),
       };
     } catch (error) {
