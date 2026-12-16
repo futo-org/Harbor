@@ -485,14 +485,13 @@ impl Mutation {
             with.cte(cte);
         }
 
-        Mutation::insert_into_interaction_tally_query(event_table, event_id)
+        Mutation::insert_into_interaction_tally_query((event_table, event_id))
     }
 
     /// Inserts an empty (all zero) row into the [`interaction_tally`] for a
     /// post event.
     fn insert_into_interaction_tally_query(
-        event_table: DynIden,
-        event_id: DynIden,
+        (event_table, event_id): (DynIden, DynIden),
     ) -> Result<InsertStatement, DbErr> {
         let mut query = InsertStatement::new();
         query
