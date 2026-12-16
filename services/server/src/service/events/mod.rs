@@ -1,23 +1,26 @@
+use polycentric_common::models::protos_v2::EventKey;
+use tonic::Status;
+
+use entity::event;
+
 pub mod heads_pubsub;
 pub mod repository;
 pub mod rpc;
 pub mod tombstone;
 
-use entity::event;
-use tonic::Status;
-
+/// Deconstructed [`EventKey`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct TargetEventKey {
-    pub collection: i16,
-    pub identity: String,
-    pub public_key_type: i16,
-    pub public_key: Vec<u8>,
-    pub sequence: i64,
+pub(crate) struct TargetEventKey {
+    pub(crate) collection: i16,
+    pub(crate) identity: String,
+    pub(crate) public_key_type: i16,
+    pub(crate) public_key: Vec<u8>,
+    pub(crate) sequence: i64,
 }
 
 impl TargetEventKey {
-    pub fn of(event: &event::Model) -> Self {
-        Self {
+    pub(crate) fn of(event: &event::Model) -> TargetEventKey {
+        TargetEventKey {
             collection: event.collection,
             identity: event.identity.clone(),
             public_key_type: event.public_key_type,
@@ -28,13 +31,20 @@ impl TargetEventKey {
 
     /// Validate a request-supplied `EventKey` into its DB-shaped parts.
     /// `field` names the request field in error messages.
-    pub fn from_request(
-        key: Option<crate::service::proto::EventKey>,
+    pub(crate) fn from_request(
+        key: Option<EventKey>,
         field: &str,
-    ) -> Result<Self, Status> {
+    ) -> Result<TargetEventKey, Status> {
         let key = key.ok_or_else(|| {
             Status::invalid_argument(format!("{field} is required"))
         })?;
+        TargetEventKey::from_proto(key, field)
+    }
+
+    pub(crate) fn from_proto(
+        key: EventKey,
+        field: &str,
+    ) -> Result<TargetEventKey, Status> {
         if key.identity.is_empty() {
             return Err(Status::invalid_argument(format!(
                 "{field}.identity is required"
@@ -56,7 +66,7 @@ impl TargetEventKey {
             Status::invalid_argument(format!("{field}.sequence out of range"))
         })?;
 
-        Ok(Self {
+        Ok(TargetEventKey {
             collection,
             identity: key.identity,
             public_key_type,

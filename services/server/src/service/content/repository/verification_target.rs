@@ -1,5 +1,3 @@
-use super::split_event_key;
-use crate::service::proto::VerificationTarget;
 use entity::content_verification_target;
 use sea_orm::DbErr;
 use sea_orm::sea_query::{
@@ -7,6 +5,9 @@ use sea_orm::sea_query::{
     WithClause,
 };
 use tonic::Status;
+
+use crate::service::events::TargetEventKey;
+use crate::service::proto::VerificationTarget;
 
 pub(super) fn add_query(
     with: &mut WithClause,
@@ -17,7 +18,8 @@ pub(super) fn add_query(
         claim_event_key,
         target_identities,
     } = target;
-    let key = split_event_key(claim_event_key, "verification target")?;
+    let key =
+        TargetEventKey::from_request(claim_event_key, "verification target")?;
 
     if target_identities.is_empty() {
         // SeaORM gets unhappy when we don't pass any values.

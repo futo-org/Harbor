@@ -492,39 +492,6 @@ impl Query {
     }
 }
 
-/// The five denormalized `EventKey` columns shared by several tables.
-#[cfg_attr(test, derive(Debug))]
-pub struct EventKeyParts {
-    pub collection: i16,
-    pub identity: String,
-    pub public_key_type: i16,
-    pub public_key: Vec<u8>,
-    pub sequence: i64,
-}
-
-/// Split an `EventKey` and its signer into denormalized parts, erroring
-/// if either is absent. `subject` names the content type for the message.
-pub fn split_event_key(
-    key: Option<EventKey>,
-    subject: &str,
-) -> Result<EventKeyParts, Status> {
-    let key = key.ok_or_else(|| {
-        Status::invalid_argument(format!("{subject} missing event_key"))
-    })?;
-    let signed_by = key.signed_by.ok_or_else(|| {
-        Status::invalid_argument(format!(
-            "{subject} event_key missing signed_by"
-        ))
-    })?;
-    Ok(EventKeyParts {
-        collection: key.collection as i16,
-        identity: key.identity,
-        public_key_type: signed_by.key_type as i16,
-        public_key: signed_by.key,
-        sequence: key.sequence as i64,
-    })
-}
-
 /// Deconstructed [`EventKey`].
 pub struct DeconstructedEventKey {
     collection: Option<i32>,
