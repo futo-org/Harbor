@@ -1,4 +1,5 @@
 import { Image as ExpoImage, type ImageProps } from 'expo-image';
+import { usePendingScreenshotImage } from '@/src/common/lib/usePendingScreenshotImage';
 import { useFallbackUri } from './useFallbackUri';
 
 type Props = Omit<ImageProps, 'source' | 'onError'> & {
@@ -9,13 +10,23 @@ type Props = Omit<ImageProps, 'source' | 'onError'> & {
 /** expo-image that retries the next URL when one fails to load. */
 export function Image({ uris, recyclingKey, ...rest }: Props) {
   const { uri, onError } = useFallbackUri(uris);
+  const screenshotImage = usePendingScreenshotImage(uri);
+
   return (
     <ExpoImage
       cachePolicy="memory-disk"
       {...rest}
       source={uri ? { uri } : undefined}
       recyclingKey={recyclingKey ?? uris[0]}
-      onError={uri ? () => onError(uri) : undefined}
+      onDisplay={screenshotImage.settle}
+      onError={
+        uri
+          ? () => {
+              onError(uri);
+              screenshotImage.settle();
+            }
+          : undefined
+      }
     />
   );
 }

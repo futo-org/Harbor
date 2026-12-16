@@ -1,5 +1,5 @@
 import { Portal } from '@rn-primitives/portal';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { View, type ViewInstance } from 'react-native';
 import { toast } from '@/src/common/components/toast/useToast';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
@@ -9,8 +9,7 @@ import { Atoms } from '@/src/common/theme/tokens';
 import { Post } from '../Post';
 import { savePostScreenshot } from './savePostScreenshot';
 
-// Lets cached images draw
-const CAPTURE_DELAY_MS = 100;
+const IMAGE_TIMEOUT_MS = 1000;
 
 type PostScreenshotCaptureProps = {
   post: PostData;
@@ -23,10 +22,17 @@ export function PostScreenshotCapture({
 }: PostScreenshotCaptureProps) {
   const styles = useStyles();
   const cardRef = useRef<ViewInstance>(null);
+  const [pendingImages] = useState(() => new Set<string>());
 
   const onCardLayout = async () => {
     try {
-      await new Promise((resolve) => setTimeout(resolve, CAPTURE_DELAY_MS));
+      const deadline = Date.now() + IMAGE_TIMEOUT_MS;
+
+      while (pendingImages.size) {
+        if (Date.now() >= deadline) throw new Error('Images timed out');
+        await new Promise(requestAnimationFrame);
+      }
+
       await savePostScreenshot(cardRef, String(post.sequence));
     } catch (err: unknown) {
       console.warn('Failed to save the post screenshot:', err);
@@ -44,7 +50,7 @@ export function PostScreenshotCapture({
         onLayout={onCardLayout}
         style={styles.card}
       >
-        <ScreenshotContext value>
+        <ScreenshotContext value={pendingImages}>
           <Post post={post} compactLinkPreview />
         </ScreenshotContext>
       </View>

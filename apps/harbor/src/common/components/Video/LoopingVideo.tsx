@@ -1,6 +1,6 @@
 import { useEvent, useEventListener } from 'expo';
 import { useVideoPlayer, type VideoContentFit, VideoView } from 'expo-video';
-import { useContext, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -12,7 +12,7 @@ import {
 import Icon from '@/src/common/components/Icon';
 import { Image } from '@/src/common/components/Image/Image';
 import { useFallbackUri } from '@/src/common/components/Image/useFallbackUri';
-import { ScreenshotContext } from '@/src/common/lib/ScreenshotContext';
+import { usePendingScreenshotImage } from '@/src/common/lib/usePendingScreenshotImage';
 import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
@@ -40,7 +40,7 @@ export function LoopingVideo({
   style?: StyleProp<ViewStyle>;
 }) {
   const styles = useStyles();
-  const isScreenshot = useContext(ScreenshotContext);
+  const { isScreenshot } = usePendingScreenshotImage();
 
   // No playing video in screenshots: Android renders it into a SurfaceView,
   // which can't be captured, so they show its still image
