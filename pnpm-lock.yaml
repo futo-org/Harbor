@@ -367,9 +367,6 @@ importers:
       '@tanstack/react-virtual':
         specifier: ^3.14.9
         version: 3.14.32(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@zumer/snapdom':
-        specifier: ^3.10.1
-        version: 3.10.2
       expo:
         specifier: ^58.0.21
         version: 58.0.22(a72b812f6e93db59c776c461a4e5c4f1)
@@ -472,9 +469,6 @@ importers:
       fuzzysort:
         specifier: ^4.0.2
         version: 4.0.2
-      html-to-image:
-        specifier: ^1.11.13
-        version: 1.11.13
       js-base64:
         specifier: ^3.7.8
         version: 3.9.8
@@ -6748,9 +6742,6 @@ packages:
   '@xtuc/long@4.2.2':
     resolution: {integrity: sha512-NuHqBY1PB/D8xU6s/thBgOAiAP7HOYDQ32+BFZILJ8ivkUkAHQnWfn6WhL79Owj1qmUnoN/YPhktdIoucipkAQ==}
 
-  '@zumer/snapdom@3.10.2':
-    resolution: {integrity: sha512-JenuzlasOVrzGPuhwJETZSA55AlcKTJOADKfH753mWAQpp5ObLcJcAut3RDB60XJdetQ2FRoTNiwjMWSEyUEFg==}
-
   abbrev@5.0.0:
     resolution: {integrity: sha512-/XrFJgzQQQHpti1raDJC6m4ws6aNktmjBlhk8Fdlk7LwCEuDoieEJJY9OFHjfiFJFFRM2tK+Ky/IsfbbmlMu1w==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
@@ -9415,9 +9406,6 @@ packages:
   html-tags@3.3.1:
     resolution: {integrity: sha512-ztqyC3kLto0e9WbNp0aeP+M3kTt+nbaIveGmUxAtZa+8iFgKLUOD4YKM5j+f3QD89bra7UeumolZHKuOXnTmeQ==}
     engines: {node: '>=8'}
-
-  html-to-image@1.11.13:
-    resolution: {integrity: sha512-cuOPoI7WApyhBElTTb9oqsawRvZ0rHhaHwghRLlTuffoD1B2aDemlCruLeZrUIIdvG7gs9xeELEPm6PhuASqrg==}
 
   html-urls@2.5.5:
     resolution: {integrity: sha512-bGMZNyLUjzL6h3tRkrGlrSOWv+3Guhsm77JT/0gGdI6v4JMuHSWIUmotJ7UXulHnADSyodrxwU/qOCIxq23Azw==}
@@ -21305,8 +21293,6 @@ snapshots:
 
   '@xtuc/long@4.2.2': {}
 
-  '@zumer/snapdom@3.10.2': {}
-
   abbrev@5.0.0: {}
 
   abort-controller@3.0.0:
@@ -24860,8 +24846,6 @@ snapshots:
       terser: 5.51.2
 
   html-tags@3.3.1: {}
-
-  html-to-image@1.11.13: {}
 
   html-urls@2.5.5(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1)):
     dependencies:

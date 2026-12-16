@@ -9,7 +9,6 @@ import { canShareUrl, nativeShareUrl } from '@/src/common/util/nativeShareUrl';
 import { buildPostLink } from '../buildPostLink';
 import useReposts from '../hooks/useReposts';
 import { PostScreenshotCapture } from '../screenshot/PostScreenshotCapture';
-import { postScreenshotMethods } from '../screenshot/postScreenshotMethods';
 import PostActionButton from './PostActionButton';
 
 type RepostButtonProps = { post: PostData };
@@ -20,9 +19,7 @@ export default function RepostButton({ post }: RepostButtonProps) {
   const hasReposted = useReposts((s) => s.hasReposted(post.id));
   const addRepost = useReposts((s) => s.addRepost);
   const removeRepost = useReposts((s) => s.removeRepost);
-  const [screenshotMethod, setScreenshotMethod] = useState<
-    (typeof postScreenshotMethods)[number] | null
-  >(null);
+  const [isCapturing, setIsCapturing] = useState(false);
   const count = (post.repostCount ?? 0) + (post.quoteCount ?? 0);
 
   const onRepostPress = async () => {
@@ -74,11 +71,11 @@ export default function RepostButton({ post }: RepostButtonProps) {
           icon: 'share',
           onPress: onSharePress,
         },
-        ...postScreenshotMethods.map((method) => ({
-          label: method.label,
-          icon: 'image' as const,
-          onPress: () => setScreenshotMethod(method),
-        })),
+        {
+          label: 'Screenshot',
+          icon: 'image',
+          onPress: () => setIsCapturing(true),
+        },
       ]}
     >
       {button}
@@ -88,11 +85,10 @@ export default function RepostButton({ post }: RepostButtonProps) {
   return (
     <>
       {menu}
-      {screenshotMethod && (
+      {isCapturing && (
         <PostScreenshotCapture
           post={post}
-          saveScreenshot={screenshotMethod.saveScreenshot}
-          onDone={() => setScreenshotMethod(null)}
+          onDone={() => setIsCapturing(false)}
         />
       )}
     </>
