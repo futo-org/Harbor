@@ -1343,6 +1343,44 @@ pub fn make_post_bundle(
     bundle(sign(signing_key, event), content_bytes)
 }
 
+/// Build a follow bundle chained to previous social graph events:
+/// `previous_signature` is the previous event's signature (empty for the first)
+/// and `previous_root` is the MMR root
+#[allow(clippy::too_many_arguments)]
+pub fn make_follow_bundle(
+    identity: &str,
+    signing_key: &SigningKey,
+    sequence: u64,
+    identity_sequence: u64,
+    vector_clock: Vec<u64>,
+    previous_signature: Vec<u8>,
+    previous_root: Vec<u8>,
+    target: &str,
+    created_at: u64,
+) -> EventBundle {
+    let content = Content {
+        content_body: Some(ContentBody::Follow(Follow {
+            identity: target.to_string(),
+        })),
+    };
+    let (content_bytes, digest) = content_with_digest(content);
+    let event = make_event(
+        COLLECTION_SOCIAL_GRAPH,
+        identity,
+        signing_key,
+        sequence,
+        identity_sequence,
+        VectorClock {
+            sequence: vector_clock,
+        },
+        previous_signature,
+        previous_root,
+        digest,
+        created_at,
+    );
+    bundle(sign(signing_key, event), content_bytes)
+}
+
 /// Build a signed verification-claim bundle carrying a one-field schema
 /// (`handle`) and a value for it.
 pub fn make_verification_claim_bundle(

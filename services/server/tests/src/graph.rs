@@ -36,6 +36,199 @@ async fn following() {
     check_followers(&mut search, no_followers, &[]).await;
 }
 
+/// Two live follow events for the same target (e.g. from two devices)
+/// count as one, in both directions.
+#[tokio::test]
+async fn follow_counts_are_distinct_identities() {
+    let mut followee = TestClient::new().await;
+    followee.submit_events().await;
+    let followee_id = followee.identity().to_owned();
+
+    let mut follower = TestClient::new().await;
+    follower.follow_identity(followee_id.clone(), current_timestamp());
+    follower.follow_identity(followee_id.clone(), current_timestamp() + 1);
+    follower.submit_events().await;
+
+    let mut search = graph_service().await;
+    let following = search
+        .list_following(ListFollowingRequest {
+            identity: follower.identity().to_owned(),
+            page_params: None,
+        })
+        .await
+        .unwrap()
+        .into_inner();
+    assert_eq!(
+        following.event_bundles.len(),
+        2,
+        "both follow events stored"
+    );
+
+    let mut profile = connect_profile().await;
+    let follower_profile = profile
+        .get_profile(GetProfileRequest {
+            identity: follower.identity().to_owned(),
+        })
+        .await
+        .unwrap()
+        .into_inner();
+    assert_eq!(follower_profile.following_count, 1);
+
+    let followee_profile = profile
+        .get_profile(GetProfileRequest {
+            identity: followee_id,
+        })
+        .await
+        .unwrap()
+        .into_inner();
+    assert_eq!(followee_profile.followers_count, 1);
+}
+
+/// Key A revokes key B after B signed two follows. `ListFollowing`/
+/// `ListFollowers` must send event proofs for follows.
+#[tokio::test]
+async fn list_follows_attach_revocation_proofs() {
+    let mut client = connect_event_sync().await;
+    let rotation_key = generate_signing_key();
+    let signing_key = generate_signing_key();
+
+    let mut targets = Vec::new();
+    for _ in 0..2 {
+        let mut target = TestClient::new().await;
+        target.submit_events().await;
+        targets.push(target.identity().to_owned());
+    }
+
+    // Genesis content: rotation=[A], signing=[B].
+    let initial = Identity {
+        rotation_keys: vec![public_key_of(&rotation_key)],
+        signing_keys: vec![public_key_of(&signing_key)],
+        revocation_bounds: vec![],
+        servers: None,
+        recovery_key: None,
+        recovery_signature: None,
+    };
+    let identity = initial.derive_hex_key();
+    let put = async |client: &mut EventSyncServiceClient<_>, bundle| {
+        let response = client
+            .put_events(as_identity(
+                &identity,
+                &rotation_key,
+                PutEventsRequest {
+                    event_bundles: vec![bundle],
+                },
+            ))
+            .await
+            .expect("put_events failed")
+            .into_inner();
+        assert!(response.errors.is_empty(), "{:?}", response.errors);
+    };
+
+    let genesis = make_identity_bundle(
+        &identity,
+        &rotation_key,
+        1,
+        1,
+        vec![1, 0],
+        initial,
+        current_timestamp(),
+    );
+    put(&mut client, genesis).await;
+
+    // B follows targets[0], then targets[1].
+    let follow_1 = make_follow_bundle(
+        &identity,
+        &signing_key,
+        1,
+        1,
+        vec![0, 1],
+        vec![],
+        vec![],
+        &targets[0],
+        current_timestamp() + 1,
+    );
+    let sig_1 = bundle_signature(&follow_1);
+    put(&mut client, follow_1).await;
+
+    let root_after_1 = leaf_hash(&sig_1);
+    let follow_2 = make_follow_bundle(
+        &identity,
+        &signing_key,
+        2,
+        1,
+        vec![0, 2],
+        sig_1.clone(),
+        root_after_1.clone(),
+        &targets[1],
+        current_timestamp() + 2,
+    );
+    let sig_2 = bundle_signature(&follow_2);
+    put(&mut client, follow_2).await;
+
+    // A revokes B, pinning follow_2 as the head of B's graph chain.
+    let revoked = Identity {
+        rotation_keys: vec![public_key_of(&rotation_key)],
+        signing_keys: vec![],
+        revocation_bounds: vec![make_revocation_bound(
+            &signing_key,
+            COLLECTION_SOCIAL_GRAPH,
+            sig_2.clone(),
+            root_after_1,
+            1,
+        )],
+        servers: None,
+        recovery_key: None,
+        recovery_signature: None,
+    };
+    let rotation = make_identity_bundle(
+        &identity,
+        &rotation_key,
+        2,
+        1,
+        vec![2, 0],
+        revoked,
+        current_timestamp() + 3,
+    );
+    put(&mut client, rotation).await;
+
+    let check = |bundles: &[EventBundle], signature: &[u8], proofs: usize| {
+        let bundle = bundles
+            .iter()
+            .find(|b| bundle_signature(b) == signature)
+            .expect("follow missing from response");
+        assert_eq!(bundle.event_proofs.len(), proofs);
+        if let Some(proof) = bundle.event_proofs.first() {
+            assert_eq!(proof.target_signature, sig_2);
+            assert_eq!(proof.leaf_index, 0);
+        }
+    };
+
+    let mut search = graph_service().await;
+    let following = search
+        .list_following(ListFollowingRequest {
+            identity: identity.clone(),
+            page_params: None,
+        })
+        .await
+        .unwrap()
+        .into_inner()
+        .event_bundles;
+    assert_eq!(following.len(), 2);
+    check(&following, &sig_1, 1);
+    check(&following, &sig_2, 0);
+
+    let followers = search
+        .list_followers(ListFollowersRequest {
+            identity: targets[0].clone(),
+            page_params: None,
+        })
+        .await
+        .unwrap()
+        .into_inner()
+        .event_bundles;
+    check(&followers, &sig_1, 1);
+}
+
 pub(crate) async fn check_following(
     search: &mut GraphServiceClient<tonic::transport::Channel>,
     for_identity: String,
