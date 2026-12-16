@@ -6,11 +6,10 @@ servers: 1
 agents: 0
 # Same Kubernetes minor as the production cluster.
 image: rancher/k3s:v1.34.12-k3s1
+# Created by `mise k3d:up`, to pick its network (Podman has no "bridge").
 registries:
-  create:
-    name: k3d-registry.localhost
-    host: "0.0.0.0"
-    hostPort: "5000"
+  use:
+    - k3d-registry.localhost:5000
 options:
   k3d:
     wait: true
