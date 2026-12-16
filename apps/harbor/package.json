@@ -99,7 +99,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-dropzone": "^20.2.0",
-    "react-native": "0.88.1",
+    "react-native": "0.88.2",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-nitro-image": "^0.15.1",
     "react-native-nitro-modules": "^0.37.0",
@@ -121,7 +121,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",
-    "@react-native/metro-config": "0.88.1",
+    "@react-native/metro-config": "0.88.2",
     "@testing-library/react-native": "^14.0.0",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
