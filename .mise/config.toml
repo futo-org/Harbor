@@ -49,26 +49,27 @@ run = "pnpm dev --filter='!@polycentric/verifier-bot' --filter='!@polycentric/sc
 description = "Check that a Docker API (Docker, or rootless Podman) is reachable; mise cannot install one, as it is a system service"
 hide = true
 run = '''
-if docker info >/dev/null 2>&1; then
-  # Rootless engines run k3s in the user's cgroup, which needs these controllers.
-  if [ "$(docker info --format '{% raw %}{{.Host.Security.Rootless}}{% endraw %}' 2>/dev/null)" = true ]; then
+# k3d and Tilt use the Docker API through a socket, not the CLI, so we do the
+# same when checking whether the host is live.
+ping() { curl -sf --unix-socket "$1" http://d/_ping >/dev/null 2>&1; }
+docker_host="${DOCKER_HOST:-unix:///var/run/docker.sock}"
+if ping "${docker_host#unix://}"; then
+  # On linux, rootless engines run k3s in the user's cgroup, which needs these controllers.
+  if [ "$(uname)" = Linux ] &&
+    [ "$(docker info --format '{% raw %}{{.Host.Security.Rootless}}{% endraw %}' 2>/dev/null)" = true ]; then
     ctl="/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/cgroup.controllers"
     for c in cpu cpuset memory pids; do
       grep -qw "$c" "$ctl" 2>/dev/null && continue
-      echo "Rootless Podman lacks the $c cgroup controller, which k3s needs. Delegate it with:" >&2
-      echo "  sudo mkdir -p /etc/systemd/system/user@.service.d" >&2
-      printf '%s\n' "  printf '[Service]\\nDelegate=cpu cpuset io memory pids\\n' | sudo tee /etc/systemd/system/user@.service.d/delegate.conf" >&2
-      echo "  sudo systemctl daemon-reload" >&2
-      echo "then log out and in again." >&2
+      echo "Rootless Podman lacks the $c cgroup controller, which k3s needs. To delegate it, see:" >&2
+      echo "  https://rootlesscontaine.rs/getting-started/common/cgroup2/#enabling-cpu-cpuset-and-io-delegation" >&2
       exit 1
     done
   fi
   exit 0
 fi
 if command -v podman >/dev/null 2>&1; then
-  echo "Podman is installed, but its rootless API socket is not reachable." >&2
-  echo "Start it with: systemctl --user enable --now podman.socket" >&2
-  echo "(and install podman-docker, or Docker's CLI, if \`docker\` is missing)." >&2
+  echo "Podman is installed, but its Docker API socket is not reachable. To set it up, see:" >&2
+  echo "  https://k3d.io/stable/usage/advanced/podman/" >&2
 elif command -v docker >/dev/null 2>&1; then
   echo "Docker is installed, but its engine is not reachable:" >&2
   docker info 2>&1 >/dev/null | tail -n 1 >&2
@@ -81,8 +82,8 @@ else
   echo "  Debian/Ubuntu: https://docs.docker.com/engine/install/" >&2
   echo "  macOS/Windows: https://docs.docker.com/desktop/" >&2
   echo "then: sudo systemctl enable --now docker.socket && sudo usermod -aG docker $USER" >&2
-  echo "and log in again. Or, for Podman: install podman and podman-docker, then" >&2
-  echo "systemctl --user enable --now podman.socket" >&2
+  echo "and log in again. Or, for Podman: https://podman.io/docs/installation, then" >&2
+  echo "https://k3d.io/stable/usage/advanced/podman/" >&2
 fi
 exit 1
 '''
