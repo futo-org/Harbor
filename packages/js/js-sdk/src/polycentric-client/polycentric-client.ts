@@ -12,6 +12,7 @@ import { CryptoManager } from '../crypto/crypto-manager';
 import { StorageHandle } from '../data-store/storage-handle';
 import { FileStore } from '../file-store/file-store';
 import type { ICryptoManager } from '../platform-interfaces/crypto-manager';
+import type { EventRow } from '../platform-interfaces/event-repository';
 import type { LoginId } from '../platform-interfaces/login-repository';
 import type { IStorageDriver } from '../platform-interfaces/storage-driver';
 import * as Proto from '../proto/v2';
@@ -22,7 +23,7 @@ import { IdentityManager } from './identity-manager';
 import { LoginManager } from './login-manager';
 import { PairingSessionManager } from './pairing-session-manager';
 import { PolycentricActor, toFfiLogin } from './polycentric-actor';
-import type { KeyPair, LocalBundle, PolycentricClientConfig } from './types';
+import type { KeyPair, PolycentricClientConfig } from './types';
 
 /**
  * PolycentricClient is the top level API for the Polycentric SDK.
@@ -161,19 +162,7 @@ export class PolycentricClient {
    */
   async hydrateIdentity(identity: string): Promise<void> {
     const localEvents = await this.storage.events.getAll(identity);
-
-    const bundles: LocalBundle[] = localEvents.map(
-      ({ eventBytes, eventSignature, contentBytes }) => {
-        const signedEvent = Proto.SignedEvent.create({
-          eventBytes,
-          signature: eventSignature,
-        });
-
-        return { signedEvent, contentBytes };
-      },
-    );
-
-    this.copyBundles(bundles);
+    this.copyBundles(localEvents.map(toEventBundle));
   }
 
   /**
@@ -183,56 +172,21 @@ export class PolycentricClient {
    * Errors from updating a login status are logged.
    */
   async refreshLocalIdentities(): Promise<void> {
+    // Retreive and copy identity and profile events.
     const rows = await this.storage.events.getProfiles();
+    this.copyBundles(rows.map(toEventBundle));
 
-    const bundles: LocalBundle[] = rows.map(
-      ({ eventBytes, eventSignature, contentBytes }) => ({
-        signedEvent: Proto.SignedEvent.create({
-          eventBytes,
-          signature: eventSignature,
-        }),
-        contentBytes,
-      }),
-    );
-
-    this.copyBundles(bundles);
-
+    // Update login status values.
     await this.loginManager.refreshLoginStatuses();
   }
 
-  /**
-   * Copy the events and content provided to rs-core.
-   * TODO: Add rs-core API to do this in one step instead of splitting them out.
-   */
-  copyBundles(bundles: LocalBundle[]): void {
-    const events: ArrayBuffer[] = [];
-    const contents: { digestBytes: ArrayBuffer; contentBytes: ArrayBuffer }[] =
-      [];
+  /** Copy event bundles into the local rs-core stores. */
+  copyBundles(bundles: Proto.EventBundle[]): void {
+    const serialized = bundles.map(
+      (bundle) => Proto.EventBundle.toBinary(bundle).buffer as ArrayBuffer,
+    );
 
-    for (const { signedEvent, contentBytes } of bundles) {
-      let digest: Proto.ContentDigest;
-      try {
-        const event = Proto.Event.fromBinary(signedEvent.eventBytes);
-        if (!event.contentDigest) continue;
-        digest = event.contentDigest;
-      } catch {
-        continue;
-      }
-
-      events.push(
-        Proto.SignedEvent.toBinary(signedEvent).buffer as ArrayBuffer,
-      );
-
-      if (!contentBytes) continue;
-
-      contents.push({
-        digestBytes: Proto.ContentDigest.toBinary(digest).buffer as ArrayBuffer,
-        contentBytes: contentBytes.slice().buffer as ArrayBuffer,
-      });
-    }
-
-    this.core.copyContents(contents);
-    this.core.copyEvents(events);
+    this.core.copyBundles(serialized);
   }
 
   /**
@@ -518,4 +472,16 @@ export class PolycentricClient {
     }
     return this.storageHandle;
   }
+}
+
+/** Assemble an event bundle from its parts. */
+function toEventBundle({
+  eventBytes,
+  eventSignature,
+  contentBytes,
+}: EventRow): Proto.EventBundle {
+  return Proto.EventBundle.create({
+    signedEvent: { eventBytes, signature: eventSignature },
+    serializedContent: contentBytes ? { contentBytes } : undefined,
+  });
 }

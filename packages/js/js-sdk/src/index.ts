@@ -88,7 +88,6 @@ export type {
   CreateEventArgs,
   IdentityDeletionResult,
   KeyPair,
-  LocalBundle,
   NewBlob,
   PolycentricClientConfig,
 } from './polycentric-client/types';

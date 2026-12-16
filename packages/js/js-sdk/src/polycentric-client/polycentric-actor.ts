@@ -17,7 +17,6 @@ import type {
   CreateEventArgs,
   IdentityDeletionResult,
   KeyPair,
-  LocalBundle,
 } from './types';
 
 /**
@@ -376,7 +375,11 @@ export class PolycentricActor {
     );
 
     // Copy to rs-core
-    const bundle: LocalBundle = { signedEvent, contentBytes };
+    const bundle = Proto.EventBundle.create({
+      signedEvent,
+      serializedContent: { contentBytes },
+    });
+
     this.client.copyBundles([bundle]);
 
     // Notify listeners
@@ -440,7 +443,7 @@ export class PolycentricActor {
    * Delegates to the Rust core, which resolves the referenced identity
    * document from its local content store and computes the clock.
    * Requires the identity event and its content to already have been
-   * copied into the core via `copy_events` / `copy_contents`.
+   * copied into the core.
    */
   buildVectorClock(
     event: Proto.Event,

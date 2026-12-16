@@ -8,7 +8,7 @@ use crate::sync;
 use polycentric_common::models::identity::assemble_recovery_payload;
 use polycentric_common::models::protos_v2::{
     AcknowledgeNotificationsRequest, ContentDigest, DeleteContentRequest, DeleteIdentityRequest,
-    Event, GetAttributedToReactionCountsRequest, GetServerInfoRequest, Identity,
+    Event, EventBundle, GetAttributedToReactionCountsRequest, GetServerInfoRequest, Identity,
     ListEventsResponse, PublicKey, PutEventsRequest, ResolveReportRequest, SetBanStatusRequest,
     SetDevicePushSubscriptionsRequest, SignedEvent, UploadBlobRequest, UrlInfoRequest,
     content_service_client::ContentServiceClient,
@@ -327,6 +327,19 @@ impl PolycentricCore {
         self.client
             .lock_recover()
             .previous_signature(&identity, collection)
+    }
+
+    /// Copy serialized event bundles into rs-core's local in-memory stores.
+    /// Invalid bundles are skipped.
+    pub fn copy_bundles(&self, bundles: Vec<Vec<u8>>) {
+        // Decode bundles.
+        let bundles = bundles
+            .into_iter()
+            .filter_map(|bytes| EventBundle::decode(bytes.as_slice()).ok())
+            .collect();
+
+        // Copy the decoded bundles to our stores.
+        self.client.lock_recover().copy_bundles(bundles);
     }
 
     /// Verify each `SignedEvent` (decoding implicitly verifies the

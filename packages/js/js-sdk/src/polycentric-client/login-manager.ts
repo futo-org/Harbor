@@ -18,7 +18,7 @@ import {
 import type { IdentityUpdate } from './identity-mutator';
 import type { PolycentricActor } from './polycentric-actor';
 import type { PolycentricClient } from './polycentric-client';
-import type { KeyPair, LocalBundle } from './types';
+import type { KeyPair } from './types';
 
 export type SignupOpts = {
   /** When specified, use these servers instead of the client's seed servers. */
@@ -194,19 +194,8 @@ export class LoginManager {
    * by rs-core.
    */
   copyBackupEvents(backup: Proto.IdentityBackup): void {
-    const bundles: LocalBundle[] = [];
-
-    for (const { signedEvent, serializedContent } of backup.identityChain) {
-      if (!signedEvent) continue;
-
-      bundles.push({
-        signedEvent,
-        contentBytes: serializedContent?.contentBytes,
-      });
-    }
-
     try {
-      this.client.copyBundles(bundles);
+      this.client.copyBundles(backup.identityChain);
     } catch (e) {
       console.warn(`Backup data failed to copy: ${e}`);
     }

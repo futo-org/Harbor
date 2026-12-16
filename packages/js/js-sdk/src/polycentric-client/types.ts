@@ -10,11 +10,6 @@ export interface KeyPair {
   publicKey: Proto.PublicKey;
 }
 
-export type LocalBundle = {
-  signedEvent: Proto.SignedEvent;
-  contentBytes?: Uint8Array;
-};
-
 export type BuildEventArgs = {
   collection: Collection | number;
   content: Proto.Content;
