@@ -46,7 +46,9 @@ doc:
 
 # Run the database migration.
 db_migrations:
-	cd migrations && cargo run
+	set -a && \
+	. $(ENV_FILE) && \
+	cargo run -p server-migration
 
 # Run psql connected to the database.
 psql:
