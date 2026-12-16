@@ -22,6 +22,10 @@ options:
         nodeFilters: [ "server:*" ]
       - arg: "--disable=metrics-server"
         nodeFilters: [ "server:*" ]
+      # Rootless Podman runs k3s in a user namespace, where the kubelet cannot
+      # open /dev/kmsg without this gate.
+      - arg: "--kubelet-arg=feature-gates=KubeletInUserNamespace=true"
+        nodeFilters: [ "server:*" ]
   kubeconfig:
     updateDefaultKubeconfig: true
     switchCurrentContext: true
