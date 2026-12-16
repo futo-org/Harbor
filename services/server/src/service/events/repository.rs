@@ -554,6 +554,10 @@ impl Mutation {
                     Expr::col(
                         interaction_tally::Column::QuoteCount.as_column_ref(),
                     )
+                    // NOTE: we're adding 1 to the quote here, which is
+                    // technically incorrect. However, internally
+                    // `decay_interaction_count` sums all the counts, so the end
+                    // result is correct.
                     .add(Expr::Constant(1.into())),
                     Expr::col(event::Column::CreatedAt.as_column_ref()),
                 ),
@@ -574,7 +578,6 @@ impl Mutation {
         query
     }
 
-    /// Insert into the [`quote`] table.
     fn insert_quote_query(
         (event_table, event_id, identity): (DynIden, DynIden, DynIden),
         quoted_post: TargetEventKey,
@@ -617,7 +620,6 @@ impl Mutation {
         Ok(query)
     }
 
-    /// Insert into the [`reply`] table.
     fn insert_reply_query(
         (event_table, event_id, identity): (DynIden, DynIden, DynIden),
         replied_to_post: TargetEventKey,
@@ -660,7 +662,6 @@ impl Mutation {
         Ok(query)
     }
 
-    /// Insert into the [`attributed_to_post`] table.
     fn insert_attributed_to_post(
         (event_table, event_id): (DynIden, DynIden),
         attributed_to: &[AttributedTo],
