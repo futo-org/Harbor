@@ -446,50 +446,13 @@ impl Mutation {
             && let Some(reply) = &reply.parent
         {
             // NOTE: only adding a reply to the parent, not for the root.
-            let key = TargetEventKey::from_proto(reply.clone(), "reply")
-                .map_err(|err| DbErr::Custom(err.message().into()))?;
-            let mut post_event_id = select_not_deleted_event_id(key);
-
-            let mut insert_reply = InsertStatement::new();
-            insert_reply
-                .into_table(reply::Entity)
-                .columns([
-                    reply::Column::EventId,
-                    reply::Column::Identity,
-                    reply::Column::Post,
-                ])
-                .select_from({
-                    post_event_id
-                        .clear_selects()
-                        .from(event_table.clone())
-                        .expr(SelectExpr {
-                            expr: Expr::col((
-                                event_table.clone(),
-                                event_id.clone(),
-                            )),
-                            alias: Some(reply::Column::EventId.into()),
-                            window: None,
-                        })
-                        .expr(SelectExpr {
-                            expr: Expr::col((
-                                event_table.clone(),
-                                identity.clone(),
-                            )),
-                            alias: Some(reply::Column::Identity.into()),
-                            window: None,
-                        })
-                        .expr(SelectExpr {
-                            expr: Expr::col(event::Column::Id.as_column_ref()),
-                            alias: Some(reply::Column::Post.into()),
-                            window: None,
-                        });
-                    post_event_id
-                })
-                .map_err(|err| {
-                    DbErr::Custom(format!("incorrect amount of values: {err}"))
-                })?
-                .returning_col(reply::Column::Post);
-
+            let replied_to_post =
+                TargetEventKey::from_proto(reply.clone(), "reply")
+                    .map_err(|err| DbErr::Custom(err.message().into()))?;
+            let insert_reply = Mutation::insert_reply_query(
+                (event_table.clone(), event_id.clone(), identity.clone()),
+                replied_to_post,
+            )?;
             let mut cte = CommonTableExpression::new();
             const INSERTED_REPLY: &str = "inserted_reply";
             cte.table_name(INSERTED_REPLY).query(insert_reply);
@@ -683,6 +646,49 @@ impl Mutation {
                 ))
             })?
             .returning_col(quote::Column::Post);
+        Ok(query)
+    }
+
+    /// Insert into the [`reply`] table.
+    fn insert_reply_query(
+        (event_table, event_id, identity): (DynIden, DynIden, DynIden),
+        replied_to_post: TargetEventKey,
+    ) -> Result<InsertStatement, DbErr> {
+        let mut query = InsertStatement::new();
+        query
+            .into_table(reply::Entity)
+            .columns([
+                reply::Column::EventId,
+                reply::Column::Identity,
+                reply::Column::Post,
+            ])
+            .select_from({
+                let mut q = select_not_deleted_event_id(replied_to_post);
+                q.clear_selects()
+                    .from(event_table.clone())
+                    .expr(SelectExpr {
+                        expr: Expr::col((event_table.clone(), event_id)),
+                        alias: Some(reply::Column::EventId.into()),
+                        window: None,
+                    })
+                    .expr(SelectExpr {
+                        expr: Expr::col((event_table, identity)),
+                        alias: Some(reply::Column::Identity.into()),
+                        window: None,
+                    })
+                    .expr(SelectExpr {
+                        expr: Expr::col(event::Column::Id.as_column_ref()),
+                        alias: Some(reply::Column::Post.into()),
+                        window: None,
+                    });
+                q
+            })
+            .map_err(|err| {
+                DbErr::Custom(format!(
+                    "failed to create query to insert reply: {err}"
+                ))
+            })?
+            .returning_col(reply::Column::Post);
         Ok(query)
     }
 
