@@ -716,6 +716,54 @@ impl Mutation {
         Ok(query)
     }
 
+    /// Query to update the [`interaction_tally`] table's `column` by 1.
+    fn update_interaction_tally_query(
+        event_id: Expr,
+        column: interaction_tally::Column,
+    ) -> UpdateStatement {
+        let mut query = UpdateStatement::new();
+        query
+            .table(interaction_tally::Entity)
+            .value(
+                column.clone(),
+                Expr::col(column).add(Expr::Constant(1.into())),
+            )
+            .value(
+                interaction_tally::Column::DecayedCount,
+                decay_interaction_count(
+                    Expr::col(
+                        interaction_tally::Column::ReactionPositiveCount
+                            .as_column_ref(),
+                    ),
+                    Expr::col(
+                        interaction_tally::Column::ReplyCount.as_column_ref(),
+                    ),
+                    Expr::col(
+                        interaction_tally::Column::RepostCount.as_column_ref(),
+                    ),
+                    Expr::col(
+                        interaction_tally::Column::QuoteCount.as_column_ref(),
+                    )
+                    .add(Expr::Constant(1.into())),
+                    Expr::col(event::Column::CreatedAt.as_column_ref()),
+                ),
+            )
+            .value(
+                interaction_tally::Column::UpdatedAt,
+                Expr::current_timestamp(),
+            )
+            // This should be an inner join, but SeaORM doesn't support this,
+            // see <https://github.com/SeaQL/sea-query/issues/608>.
+            .from(event::Entity)
+            .and_where(Expr::col(event::Column::Id.as_column_ref()).eq(
+                Expr::col(interaction_tally::Column::EventId.as_column_ref()),
+            ))
+            .cond_where(
+                Expr::col(interaction_tally::Column::EventId).eq(event_id),
+            );
+        query
+    }
+
     fn follow_query(
         follow: &Follow,
         (event_table, event_id, identity): (DynIden, DynIden, DynIden),
