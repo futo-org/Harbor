@@ -495,57 +495,15 @@ impl Mutation {
             cte.table_name(INSERTED_REPLY).query(insert_reply);
             with.cte(cte);
 
-            let mut update_interaction_tally = UpdateStatement::new();
-            update_interaction_tally
-                .table(interaction_tally::Entity)
-                .value(
-                    interaction_tally::Column::ReplyCount,
-                    Expr::col(interaction_tally::Column::ReplyCount)
-                        .add(Expr::Constant(1.into())),
-                )
-                .value(
-                    interaction_tally::Column::DecayedCount,
-                    decay_interaction_count(
-                        Expr::col(
-                            interaction_tally::Column::ReactionPositiveCount
-                                .as_column_ref(),
-                        ),
-                        Expr::col(
-                            interaction_tally::Column::ReplyCount
-                                .as_column_ref(),
-                        )
-                        .add(Expr::Constant(1.into())),
-                        Expr::col(
-                            interaction_tally::Column::RepostCount
-                                .as_column_ref(),
-                        ),
-                        Expr::col(
-                            interaction_tally::Column::QuoteCount
-                                .as_column_ref(),
-                        ),
-                        Expr::col(event::Column::CreatedAt.as_column_ref()),
-                    ),
-                )
-                .value(
-                    interaction_tally::Column::UpdatedAt,
-                    Expr::current_timestamp(),
-                )
-                // This should be an inner join, but SeaORM doesn't support this,
-                // see <https://github.com/SeaQL/sea-query/issues/608>.
-                .from(event::Entity)
-                .and_where(Expr::col(event::Column::Id.as_column_ref()).eq(
-                    Expr::col(
-                        interaction_tally::Column::EventId.as_column_ref(),
-                    ),
-                ))
-                .cond_where(Expr::col(interaction_tally::Column::EventId).eq(
+            let update_interaction_tally =
+                Mutation::update_interaction_tally_query(
                     {
                         let mut q = SelectStatement::new();
                         q.column(reply::Column::Post).from(INSERTED_REPLY);
                         Expr::from(q)
                     },
-                ));
-
+                    interaction_tally::Column::ReplyCount,
+                );
             let mut cte = CommonTableExpression::new();
             cte.table_name("update_interaction_tally_reply")
                 .query(update_interaction_tally);
