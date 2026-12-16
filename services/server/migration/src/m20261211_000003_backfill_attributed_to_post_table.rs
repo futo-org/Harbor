@@ -13,9 +13,8 @@ const FILL_POSTS: &str = "WITH inserted AS (
   INNER JOIN content ON content.digest_type = events.content_digest_type
     AND content.digest_bytes = events.content_digest_bytes
   INNER JOIN content_post_attributed_url ON content_post_attributed_url.content_id = content.id
-  WHERE events.id >= $1
-    AND (events.id, content_post_attributed_url.url) > ($1, $2)
-    AND content_post_attributed_url.url <> ''
+  WHERE (events.id, content_post_attributed_url.url) > ($1, $2)
+    AND content_post_attributed_url.url != ''
     AND NOT EXISTS (
       SELECT TRUE
       FROM content_delete
@@ -25,8 +24,9 @@ const FILL_POSTS: &str = "WITH inserted AS (
         AND content_delete.event_key_public_key = events.public_key
         AND content_delete.event_key_sequence = events.sequence
     )
-  ORDER BY events.id, content_post_attributed_url.url
+  ORDER BY events.id DESC, content_post_attributed_url.url DESC
   LIMIT $3
+  ON CONFLICT DO NOTHING
   RETURNING event_id, url
 )
 SELECT event_id, url
@@ -40,11 +40,7 @@ impl MigrationTrait for Migration {
         let db = manager.get_connection();
         let backend = manager.get_database_backend();
 
-        db.execute_unprepared("DELETE FROM attributed_to_post")
-            .await?;
-        db.execute_unprepared("COMMIT AND CHAIN").await?;
-
-        let mut last_event_id = 0;
+        let mut last_event_id: i64 = 0;
         let mut last_url = String::new();
         loop {
             let statement = Statement::from_sql_and_values(
