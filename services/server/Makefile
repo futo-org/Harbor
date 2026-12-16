@@ -29,7 +29,7 @@ test:
 
 # Check if the build is ok.
 check:
-	cargo check
+	cargo check --all-targets
 
 # Linting.
 lint: clippy
