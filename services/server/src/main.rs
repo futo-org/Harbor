@@ -134,9 +134,8 @@ async fn run_server() {
             return;
         }
     };
-    let kafka_producer = build_producer()
-        .await
-        .expect("failed to build Kafka producer");
+    let kafka_producer =
+        build_producer().expect("failed to build Kafka producer");
     if let Some(server) = config::get().identity.as_ref() {
         // In the background: the schema may not be there yet on a first
         // install.
@@ -222,9 +221,8 @@ async fn run_workers(only: Vec<String>) {
             return;
         }
     };
-    let kafka_producer = build_producer()
-        .await
-        .expect("failed to build Kafka producer");
+    let kafka_producer =
+        build_producer().expect("failed to build Kafka producer");
     let ctx = ServiceContext::new(db, ro_db, kafka_producer);
 
     workers::run_all_workers(ctx, only).await;
