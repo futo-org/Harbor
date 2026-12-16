@@ -333,7 +333,7 @@ impl PolycentricCore {
     /// Invalid bundles are skipped.
     pub fn copy_bundles(&self, bundles: Vec<Vec<u8>>) {
         // Decode bundles.
-        let bundles = bundles
+        let bundles: Vec<EventBundle> = bundles
             .into_iter()
             .filter_map(|bytes| EventBundle::decode(bytes.as_slice()).ok())
             .collect();
@@ -342,7 +342,7 @@ impl PolycentricCore {
         // The existing `copy_bundles()` is more geared to handling bundles
         // received directly from servers.
         let mut client = self.client.lock_recover();
-        for bundles in bundles {
+        for bundle in bundles {
             let Some(signed_event) = bundle.signed_event else {
                 continue;
             };
@@ -356,7 +356,9 @@ impl PolycentricCore {
                 crate::logging::log_warn(|| format!("dropping content: {e}"));
             }
 
-            let _ = client.copy_event(signed_event);
+            if let Err(e) = client.copy_event(signed_event) {
+                crate::logging::log_warn(|| format!("dropping event: {e}"));
+            }
         }
     }
 
