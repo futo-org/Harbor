@@ -72,7 +72,8 @@ async function makeClient(opts?: { pendingSignup?: boolean }) {
       setApplicationVersion: vi.fn(),
       unregisterMinter: vi.fn(),
       resolveIdentity: vi.fn(() => undefined),
-      copyBundles: vi.fn(),
+      copyEvents: vi.fn(),
+      copyContents: vi.fn(),
       deleteIdentity: vi.fn(async () => undefined),
       resolveIdentityChain: vi.fn(
         () =>

@@ -62,7 +62,8 @@ function makeCore() {
     setApplicationVersion: vi.fn(),
     unregisterMinter: vi.fn(),
     resolveIdentity: vi.fn(() => undefined),
-    copyBundles: vi.fn(),
+    copyEvents: vi.fn(),
+    copyContents: vi.fn(),
     signEvent: vi.fn(
       async (
         eventBytes: ArrayBuffer,

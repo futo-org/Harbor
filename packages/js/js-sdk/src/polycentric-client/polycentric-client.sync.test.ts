@@ -384,7 +384,8 @@ function makeCoreMock(opts: CoreMockOptions = {}) {
   return {
     fetchQuery,
     pushLocalEvents,
-    copyBundles: vi.fn(),
+    copyEvents: vi.fn(),
+    copyContents: vi.fn(),
     registerMinter: vi.fn(),
     setApplicationId: vi.fn(),
     setApplicationVersion: vi.fn(),
