@@ -71,7 +71,7 @@ pub async fn handle(
 
 /// Reads the primary: a change arrives before any replica has the row.
 async fn count(ctx: &ServiceContext, identity: &str) -> Result<u64, Status> {
-    let mut db = DbConn::from_pool(&ctx.ro_db).await?;
+    let mut db = DbConn::from_pool(&ctx.db).await?;
     Query::unread_count(&mut db, identity, MAX_COUNT)
         .await
         .map_err(|e| {
