@@ -85,3 +85,91 @@ fn response(count: u64) -> SubscribeUnreadNotificationCountResponse {
         count: count as u32,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+    use std::time::Duration;
+
+    use entity::notification_read_marker;
+    use polycentric_common::models::protos_v2::PublicKey;
+    use sea_orm::{DatabaseBackend, DatabaseConnection, MockDatabase, Value};
+    use tokio_stream::StreamExt;
+
+    use super::*;
+    use crate::service::auth::AuthenticatedIdentity;
+
+    const BOB: &str = "bob";
+
+    fn marker(last_read_id: i64) -> notification_read_marker::Model {
+        notification_read_marker::Model {
+            identity: BOB.to_string(),
+            last_read_id,
+            updated_at: chrono::DateTime::from_timestamp(0, 0).unwrap(),
+        }
+    }
+
+    fn count_row(count: i64) -> BTreeMap<&'static str, Value> {
+        BTreeMap::from([("num_items", Value::BigInt(Some(count)))])
+    }
+
+    /// A pool that answers each `unread_count` with these
+    /// `(marker, count)` snapshots, in order.
+    fn pool(snapshots: &[(Option<i64>, i64)]) -> DatabaseConnection {
+        let mut db = MockDatabase::new(DatabaseBackend::Postgres);
+        for &(last_read_id, count) in snapshots {
+            db = db
+                .append_query_results([last_read_id
+                    .map(marker)
+                    .into_iter()
+                    .collect::<Vec<_>>()])
+                .append_query_results([vec![count_row(count)]]);
+        }
+        db.into_connection()
+    }
+
+    fn request_as_bob() -> Request<SubscribeUnreadNotificationCountRequest> {
+        let mut request =
+            Request::new(SubscribeUnreadNotificationCountRequest {});
+        request.extensions_mut().insert(AuthenticatedIdentity {
+            identity: BOB.to_string(),
+            public_key: PublicKey::default(),
+        });
+        request
+    }
+
+    async fn next_count(stream: &mut CountStream) -> Option<u32> {
+        tokio::time::timeout(Duration::from_secs(1), stream.next())
+            .await
+            .ok()
+            .flatten()
+            .map(|r| r.expect("stream error").count)
+    }
+
+    #[tokio::test]
+    async fn acknowledge_clears_the_count_while_the_replica_lags() {
+        // Bob has 3 unread. Acknowledge has written marker 9 to the
+        // primary; the replica has not replayed it yet.
+        let primary = pool(&[(None, 3), (Some(9), 0)]);
+        let replica = pool(&[(None, 3), (None, 3)]);
+        let kafka = common_kafka::build_producer()
+            .await
+            .expect("failed to build Kafka producer");
+        let ctx = ServiceContext::new(primary, replica, kafka);
+
+        let (changes_tx, changes_rx) = broadcast::channel(4);
+        let mut stream = handle(ctx, request_as_bob(), changes_rx)
+            .await
+            .expect("subscribe failed");
+        assert_eq!(next_count(&mut stream).await, Some(3), "initial count");
+
+        // What acknowledge_notifications does after mark_read.
+        changes_tx.send(Change::Identity(BOB.into())).unwrap();
+
+        assert_eq!(
+            next_count(&mut stream).await,
+            Some(0),
+            "the count after acknowledge must reflect the primary's marker"
+        );
+    }
+}
