@@ -282,6 +282,7 @@ const useStyles = createThemedStyles((theme, define) =>
       Atoms.flex_1,
       // CropZoom draws the zoomed image and its gesture area past its bounds, over the header
       Atoms.overflow_hidden,
+      Atoms.cursor_grab,
       { backgroundColor: theme.colors.dark },
     ],
   }),

@@ -124,6 +124,9 @@ const atomStyles = {
   cursor_pointer: {
     cursor: 'pointer',
   },
+  cursor_grab: {
+    cursor: 'grab',
+  } as unknown as ViewStyle,
 
   /**
    * Flex
