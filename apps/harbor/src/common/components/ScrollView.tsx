@@ -25,6 +25,7 @@ export const ScrollView = React.forwardRef<
     HeaderComponent,
     contentContainerStyle,
     onScroll: _ignoredOnScroll,
+    refreshControl,
     children,
     ...rest
   },
@@ -40,6 +41,15 @@ export const ScrollView = React.forwardRef<
 
   const header = renderNode(HeaderComponent);
 
+  const repositionedRefresh = React.isValidElement(refreshControl)
+    ? React.cloneElement(
+        refreshControl as React.ReactElement<{ progressViewOffset?: number }>,
+        // Reposition spinner on Android using `progressViewOffset`, which is
+        // Android-only
+        { progressViewOffset: contentPaddingTop },
+      )
+    : refreshControl;
+
   return (
     <HidingHeaderStack
       header={header}
@@ -50,6 +60,7 @@ export const ScrollView = React.forwardRef<
       <Animated.ScrollView
         ref={ref}
         {...rest}
+        refreshControl={repositionedRefresh}
         onScroll={onScroll}
         scrollEventThrottle={16}
         contentContainerStyle={StyleSheet.flatten([
