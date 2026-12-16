@@ -415,50 +415,13 @@ impl Mutation {
         (event_table, event_id, identity): (DynIden, DynIden, DynIden),
     ) -> Result<InsertStatement, DbErr> {
         if let Some(quote) = post.quote.as_ref() {
-            let key = TargetEventKey::from_proto(quote.clone(), "quote")
-                .map_err(|err| DbErr::Custom(err.message().into()))?;
-            let mut post_event_id = select_not_deleted_event_id(key);
-
-            let mut insert_quote = InsertStatement::new();
-            insert_quote
-                .into_table(quote::Entity)
-                .columns([
-                    quote::Column::EventId,
-                    quote::Column::Identity,
-                    quote::Column::Post,
-                ])
-                .select_from({
-                    post_event_id
-                        .clear_selects() // Need to rename.
-                        .from(event_table.clone())
-                        .expr(SelectExpr {
-                            expr: Expr::col((
-                                event_table.clone(),
-                                event_id.clone(),
-                            )),
-                            alias: Some(quote::Column::EventId.into()),
-                            window: None,
-                        })
-                        .expr(SelectExpr {
-                            expr: Expr::col((
-                                event_table.clone(),
-                                identity.clone(),
-                            )),
-                            alias: Some(quote::Column::Identity.into()),
-                            window: None,
-                        })
-                        .expr(SelectExpr {
-                            expr: Expr::col(event::Column::Id.as_column_ref()),
-                            alias: Some(quote::Column::Post.into()),
-                            window: None,
-                        });
-                    post_event_id
-                })
-                .map_err(|err| {
-                    DbErr::Custom(format!("incorrect amount of values: {err}"))
-                })?
-                .returning_col(quote::Column::Post);
-
+            let quoted_post =
+                TargetEventKey::from_proto(quote.clone(), "quote")
+                    .map_err(|err| DbErr::Custom(err.message().into()))?;
+            let insert_quote = Mutation::insert_quote_query(
+                (event_table.clone(), event_id.clone(), identity.clone()),
+                quoted_post,
+            )?;
             let mut cte = CommonTableExpression::new();
             const INSERTED_QUOTE: &str = "inserted_quote";
             cte.table_name(INSERTED_QUOTE).query(insert_quote);
@@ -720,6 +683,49 @@ impl Mutation {
                 Expr::col(interaction_tally::Column::EventId).eq(event_id),
             );
         query
+    }
+
+    /// Insert into the [`quote`] table.
+    fn insert_quote_query(
+        (event_table, event_id, identity): (DynIden, DynIden, DynIden),
+        quoted_post: TargetEventKey,
+    ) -> Result<InsertStatement, DbErr> {
+        let mut query = InsertStatement::new();
+        query
+            .into_table(quote::Entity)
+            .columns([
+                quote::Column::EventId,
+                quote::Column::Identity,
+                quote::Column::Post,
+            ])
+            .select_from({
+                let mut q = select_not_deleted_event_id(quoted_post);
+                q.clear_selects() // Need to rename.
+                    .from(event_table.clone())
+                    .expr(SelectExpr {
+                        expr: Expr::col((event_table.clone(), event_id)),
+                        alias: Some(quote::Column::EventId.into()),
+                        window: None,
+                    })
+                    .expr(SelectExpr {
+                        expr: Expr::col((event_table, identity)),
+                        alias: Some(quote::Column::Identity.into()),
+                        window: None,
+                    })
+                    .expr(SelectExpr {
+                        expr: Expr::col(event::Column::Id.as_column_ref()),
+                        alias: Some(quote::Column::Post.into()),
+                        window: None,
+                    });
+                q
+            })
+            .map_err(|err| {
+                DbErr::Custom(format!(
+                    "failed to create query to insert quote: {err}"
+                ))
+            })?
+            .returning_col(quote::Column::Post);
+        Ok(query)
     }
 
     fn follow_query(
