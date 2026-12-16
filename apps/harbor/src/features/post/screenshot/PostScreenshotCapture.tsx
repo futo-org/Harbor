@@ -2,14 +2,15 @@ import { Portal } from '@rn-primitives/portal';
 import { useRef } from 'react';
 import { View, type ViewInstance } from 'react-native';
 import { toast } from '@/src/common/components/toast/useToast';
-import { StillVideosContext } from '@/src/common/components/Video/StillVideosContext';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { ScreenshotContext } from '@/src/common/lib/ScreenshotContext';
 import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { Atoms } from '@/src/common/theme/tokens';
 import { Post } from '../Post';
 import { savePostScreenshot } from './savePostScreenshot';
 
-const CAPTURE_DELAY_MS = 1000;
+// Lets cached images draw
+const CAPTURE_DELAY_MS = 100;
 
 type PostScreenshotCaptureProps = {
   post: PostData;
@@ -25,7 +26,6 @@ export function PostScreenshotCapture({
 
   const onCardLayout = async () => {
     try {
-      // Gives images (the avatar) time to load before the capture
       await new Promise((resolve) => setTimeout(resolve, CAPTURE_DELAY_MS));
       await savePostScreenshot(cardRef, String(post.sequence));
     } catch (err: unknown) {
@@ -44,9 +44,9 @@ export function PostScreenshotCapture({
         onLayout={onCardLayout}
         style={styles.card}
       >
-        <StillVideosContext value>
+        <ScreenshotContext value>
           <Post post={post} compactLinkPreview />
-        </StillVideosContext>
+        </ScreenshotContext>
       </View>
     </Portal>
   );

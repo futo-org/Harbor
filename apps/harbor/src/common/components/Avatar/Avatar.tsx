@@ -1,4 +1,5 @@
 import { Image, type ImageProps } from 'expo-image';
+import { useContext } from 'react';
 import {
   Pressable,
   type PressableProps,
@@ -7,6 +8,7 @@ import {
   View,
   type ViewProps,
 } from 'react-native';
+import { ScreenshotContext } from '@/src/common/lib/ScreenshotContext';
 import { useWebHover } from '@/src/common/lib/useWebHover';
 import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { Atoms } from '@/src/common/theme/tokens';
@@ -98,6 +100,7 @@ export function Avatar({
   const { hovered, onHoverIn, onHoverOut } = useWebHover();
   const { style: imageStyle, ...restImageProps } = imageProps;
   const label = imageProps.accessibilityLabel ?? imageProps.alt;
+  const isScreenshot = useContext(ScreenshotContext);
 
   const size = resolveAvatarSize(sizeProp);
 
@@ -112,7 +115,8 @@ export function Avatar({
       <Image
         cachePolicy="memory-disk"
         // Fades in rather than popping when it lands a frame after the row.
-        transition={150}
+        // Not in screenshots, which would catch it mid-fade
+        transition={isScreenshot ? 0 : 150}
         preferHighDynamicRange
         {...restImageProps}
         source={source}

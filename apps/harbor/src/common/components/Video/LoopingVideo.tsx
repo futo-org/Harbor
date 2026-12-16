@@ -12,12 +12,12 @@ import {
 import Icon from '@/src/common/components/Icon';
 import { Image } from '@/src/common/components/Image/Image';
 import { useFallbackUri } from '@/src/common/components/Image/useFallbackUri';
+import { ScreenshotContext } from '@/src/common/lib/ScreenshotContext';
 import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 import { GifBadge } from './GifBadge';
 import { useAutoplay } from './hooks/useAutoplay';
-import { StillVideosContext } from './StillVideosContext';
 
 const PLAY_BUTTON_SIZE = 56;
 const PLAY_ICON_SIZE = PLAY_BUTTON_SIZE / 2;
@@ -40,9 +40,11 @@ export function LoopingVideo({
   style?: StyleProp<ViewStyle>;
 }) {
   const styles = useStyles();
-  const isStill = useContext(StillVideosContext);
+  const isScreenshot = useContext(ScreenshotContext);
 
-  if (!isStill) {
+  // No playing video in screenshots: Android renders it into a SurfaceView,
+  // which can't be captured, so they show its still image
+  if (!isScreenshot) {
     return <LiveVideo uris={uris} contentFit={contentFit} style={style} />;
   }
 
