@@ -147,7 +147,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn acknowledge_clears_the_count_while_the_replica_lags() {
+    async fn acknowledge_clears_count_and_references_primary() {
         // Bob has 3 unread. Acknowledge has written marker 9 to the
         // primary; the replica has not replayed it yet.
         let primary = pool(&[(None, 3), (Some(9), 0)]);
