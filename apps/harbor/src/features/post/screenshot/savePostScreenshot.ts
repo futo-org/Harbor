@@ -23,6 +23,6 @@ export async function savePostScreenshot(
     `post-${sequence}-${Platform.OS}-native-${Date.now()}.png`,
   );
 
-  file.write(base64, { encoding: 'base64' });
+  await file.write(base64, { encoding: 'base64' });
   await shareAsync(file.uri, { mimeType: 'image/png', UTI: 'public.png' });
 }
