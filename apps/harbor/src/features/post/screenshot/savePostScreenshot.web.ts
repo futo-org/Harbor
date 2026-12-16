@@ -14,7 +14,26 @@ export async function savePostScreenshot(
 ) {
   // react-native-web refs are DOM elements
   const card = cardRef.current as unknown as HTMLElement;
-  const dataUrl = await domToPng(card, { scale: SCREENSHOT_SCALE });
+  const dataUrl = await domToPng(card, {
+    scale: SCREENSHOT_SCALE,
+    onCloneNode(clone) {
+      if (!(clone instanceof HTMLElement)) return;
+
+      // Firefox on Linux can draw text wider in the SVG than the copied DOM widths.
+      // React Native Web renders top-level Text with dir="auto".
+      for (const text of clone.querySelectorAll<HTMLElement>(
+        'div[dir="auto"]',
+      )) {
+        let element: HTMLElement | null = text;
+
+        while (element && element !== clone) {
+          element.style.width = 'auto';
+          if (!element.matches(':only-child')) break;
+          element = element.parentElement;
+        }
+      }
+    },
+  });
   const png = atob(dataUrl.slice(PNG_DATA_URL_PREFIX.length));
   const link = document.createElement('a');
 
