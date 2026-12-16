@@ -338,26 +338,8 @@ impl PolycentricCore {
             .filter_map(|bytes| EventBundle::decode(bytes.as_slice()).ok())
             .collect();
 
-        // TODO: consolidate bundle ingestion logic.
-        // The existing `copy_bundles()` is more geared to handling bundles
-        // received directly from servers.
-        let mut client = self.client.lock_recover();
-        for bundles in bundles {
-            let Some(signed_event) = bundle.signed_event else {
-                continue;
-            };
-
-            if let Some(content) = bundle.serialized_content
-                && let Ok(event) = Event::decode(signed_event.event_bytes.as_slice())
-                && let Some(digest) = event.content_digest.as_ref()
-                && let Err(e) = client.copy_content(digest, content.content_bytes)
-            {
-                // Skip content that doesn't match its digest; keep the event.
-                crate::logging::log_warn(|| format!("dropping content: {e}"));
-            }
-
-            let _ = client.copy_event(signed_event);
-        }
+        // Copy the decoded bundles to our stores.
+        self.client.lock_recover().copy_bundles(bundles);
     }
 
     /// Verify each `SignedEvent` (decoding implicitly verifies the
