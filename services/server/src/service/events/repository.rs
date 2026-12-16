@@ -534,10 +534,7 @@ impl Mutation {
         let mut query = UpdateStatement::new();
         query
             .table(interaction_tally::Entity)
-            .value(
-                column.clone(),
-                Expr::col(column).add(Expr::Constant(1.into())),
-            )
+            .value(column, Expr::col(column).add(Expr::Constant(1.into())))
             .value(
                 interaction_tally::Column::DecayedCount,
                 decay_interaction_count(
