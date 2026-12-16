@@ -473,43 +473,12 @@ impl Mutation {
             with.cte(cte);
         }
 
-        let attributed_urls: Vec<Value> = post
-            .attributed_to
-            .iter()
-            .filter_map(|attributed_to| match &attributed_to.to {
-                Some(To::Link(Link { url, .. })) if !url.is_empty() => {
-                    Some(Value::from(url))
-                }
-                _ => None,
-            })
-            .collect();
-        if !attributed_urls.is_empty() {
-            let mut insert_attributed_to_post = InsertStatement::new();
-            insert_attributed_to_post
-                .into_table(attributed_to_post::Entity)
-                .columns([
-                    attributed_to_post::Column::EventId,
-                    attributed_to_post::Column::Url,
-                ])
-                .select_from({
-                    let mut q = SelectStatement::new();
-                    q.from(event_table.clone())
-                        .expr(Expr::col((
-                            event_table.clone(),
-                            event_id.clone(),
-                        )))
-                        .expr(Func::cust("UNNEST").arg(Expr::from(
-                            Value::Array(
-                                ArrayType::String,
-                                Some(Box::new(attributed_urls)),
-                            ),
-                        )));
-                    q
-                })
-                .map_err(|err| {
-                    DbErr::Custom(format!("incorrect amount of values: {err}"))
-                })?;
-
+        if let Some(insert_attributed_to_post) =
+            Mutation::insert_attributed_to_post(
+                (event_table.clone(), event_id.clone()),
+                &post.attributed_to,
+            )?
+        {
             let mut cte = CommonTableExpression::new();
             cte.table_name("inserted_attributed_to_post")
                 .query(insert_attributed_to_post);
@@ -690,6 +659,49 @@ impl Mutation {
             })?
             .returning_col(reply::Column::Post);
         Ok(query)
+    }
+
+    /// Insert into the [`attributed_to_post`] table.
+    fn insert_attributed_to_post(
+        (event_table, event_id): (DynIden, DynIden),
+        attributed_to: &[AttributedTo],
+    ) -> Result<Option<InsertStatement>, DbErr> {
+        let attributed_urls: Vec<Value> = attributed_to
+            .iter()
+            .filter_map(|attributed_to| match &attributed_to.to {
+                Some(To::Link(Link { url, .. })) if !url.is_empty() => {
+                    Some(Value::from(url))
+                }
+                _ => None,
+            })
+            .collect();
+        if attributed_urls.is_empty() {
+            return Ok(None);
+        }
+
+        let mut query = InsertStatement::new();
+        query
+            .into_table(attributed_to_post::Entity)
+            .columns([
+                attributed_to_post::Column::EventId,
+                attributed_to_post::Column::Url,
+            ])
+            .select_from({
+                let mut q = SelectStatement::new();
+                q.from(event_table.clone())
+                    .expr(Expr::col((event_table, event_id)))
+                    .expr(Func::cust("UNNEST").arg(Expr::from(Value::Array(
+                        ArrayType::String,
+                        Some(Box::new(attributed_urls)),
+                    ))));
+                q
+            })
+            .map_err(|err| {
+                DbErr::Custom(format!(
+                    "failed to create query to insert attributed_to_post: {err}"
+                ))
+            })?;
+        Ok(Some(query))
     }
 
     fn follow_query(
