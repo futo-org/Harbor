@@ -75,3 +75,44 @@ impl TargetEventKey {
         })
     }
 }
+
+/// Optional [`EventKey`].
+///
+/// Use [`TargetEventKey`] if the key is required.
+pub struct OptionalEventKey {
+    pub(crate) collection: Option<i16>,
+    pub(crate) identity: Option<String>,
+    pub(crate) public_key_type: Option<i16>,
+    pub(crate) public_key: Option<Vec<u8>>,
+    pub(crate) sequence: Option<i64>,
+}
+
+impl OptionalEventKey {
+    pub(crate) const EMPTY: OptionalEventKey = OptionalEventKey {
+        collection: None,
+        identity: None,
+        public_key_type: None,
+        public_key: None,
+        sequence: None,
+    };
+
+    /// If `key` is `None` this returns a key with all `None` values. Otherwise
+    /// it expects `key` to be valid (see [`TargetEventKey::from_proto`]).
+    pub(crate) fn from_proto(
+        key: Option<EventKey>,
+        field: &str,
+    ) -> Result<OptionalEventKey, Status> {
+        if let Some(key) = key {
+            let key = TargetEventKey::from_proto(key, field)?;
+            Ok(OptionalEventKey {
+                collection: Some(key.collection),
+                identity: Some(key.identity),
+                public_key_type: Some(key.public_key_type),
+                public_key: Some(key.public_key),
+                sequence: Some(key.sequence),
+            })
+        } else {
+            Ok(OptionalEventKey::EMPTY)
+        }
+    }
+}
