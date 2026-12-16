@@ -113,9 +113,8 @@ mod tests {
         BTreeMap::from([("num_items", Value::BigInt(Some(count)))])
     }
 
-    /// A pool that answers each `unread_count` with these
-    /// `(marker, count)` snapshots, in order.
-    fn pool(snapshots: &[(Option<i64>, i64)]) -> DatabaseConnection {
+    /// Answers to queries with a series of snapshot responses, in order
+    fn mock_database(snapshots: &[(Option<i64>, i64)]) -> DatabaseConnection {
         let mut db = MockDatabase::new(DatabaseBackend::Postgres);
         for &(last_read_id, count) in snapshots {
             db = db
