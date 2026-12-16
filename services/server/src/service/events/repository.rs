@@ -414,40 +414,6 @@ impl Mutation {
         post: &Post,
         (event_table, event_id, identity): (DynIden, DynIden, DynIden),
     ) -> Result<InsertStatement, DbErr> {
-        let mut query = InsertStatement::new();
-        query
-            .into_table(interaction_tally::Entity)
-            .columns([
-                interaction_tally::Column::EventId,
-                interaction_tally::Column::ReactionPositiveCount,
-                interaction_tally::Column::ReactionNegativeCount,
-                interaction_tally::Column::ReplyCount,
-                interaction_tally::Column::RepostCount,
-                interaction_tally::Column::QuoteCount,
-                interaction_tally::Column::DecayedCount,
-            ])
-            .select_from({
-                let mut q = SelectStatement::new();
-                q.from(event_table.clone())
-                    .expr(Expr::col((event_table.clone(), event_id.clone())))
-                    .expr(Expr::Constant(0.into())) // Reaction positive.
-                    .expr(Expr::Constant(0.into())) // Reaction negative.
-                    .expr(Expr::Constant(0.into())) // Reply.
-                    .expr(Expr::Constant(0.into())) // Repost.
-                    .expr(Expr::Constant(0.into())) // Quote.
-                    .expr(decay_interaction_count1(
-                        Expr::Constant(0.into()), // Total interaction count.
-                        Expr::col((
-                            event_table.clone(),
-                            event::Column::CreatedAt,
-                        )),
-                    ));
-                q
-            })
-            .map_err(|err| {
-                DbErr::Custom(format!("incorrect amount of values: {err}"))
-            })?;
-
         if let Some(quote) = post.quote.as_ref() {
             let key = TargetEventKey::from_proto(quote.clone(), "quote")
                 .map_err(|err| DbErr::Custom(err.message().into()))?;
@@ -686,7 +652,10 @@ impl Mutation {
                 .select_from({
                     let mut q = SelectStatement::new();
                     q.from(event_table.clone())
-                        .expr(Expr::col((event_table, event_id)))
+                        .expr(Expr::col((
+                            event_table.clone(),
+                            event_id.clone(),
+                        )))
                         .expr(Func::cust("UNNEST").arg(Expr::from(
                             Value::Array(
                                 ArrayType::String,
@@ -705,6 +674,45 @@ impl Mutation {
             with.cte(cte);
         }
 
+        Mutation::insert_into_interaction_tally_query(event_table, event_id)
+    }
+
+    /// Inserts an empty (all zero) row into the [`interaction_tally`] for a
+    /// post event.
+    fn insert_into_interaction_tally_query(
+        event_table: DynIden,
+        event_id: DynIden,
+    ) -> Result<InsertStatement, DbErr> {
+        let mut query = InsertStatement::new();
+        query
+            .into_table(interaction_tally::Entity)
+            .columns([
+                interaction_tally::Column::EventId,
+                interaction_tally::Column::ReactionPositiveCount,
+                interaction_tally::Column::ReactionNegativeCount,
+                interaction_tally::Column::ReplyCount,
+                interaction_tally::Column::RepostCount,
+                interaction_tally::Column::QuoteCount,
+                interaction_tally::Column::DecayedCount,
+            ])
+            .select_from({
+                let mut q = SelectStatement::new();
+                q.from(event_table.clone())
+                    .expr(Expr::col((event_table.clone(), event_id)))
+                    .expr(Expr::Constant(0.into())) // Reaction positive.
+                    .expr(Expr::Constant(0.into())) // Reaction negative.
+                    .expr(Expr::Constant(0.into())) // Reply.
+                    .expr(Expr::Constant(0.into())) // Repost.
+                    .expr(Expr::Constant(0.into())) // Quote.
+                    .expr(decay_interaction_count1(
+                        Expr::Constant(0.into()), // Total interaction count.
+                        Expr::col((event_table, event::Column::CreatedAt)),
+                    ));
+                q
+            })
+            .map_err(|err| {
+                DbErr::Custom(format!("incorrect amount of values: {err}"))
+            })?;
         Ok(query)
     }
 
