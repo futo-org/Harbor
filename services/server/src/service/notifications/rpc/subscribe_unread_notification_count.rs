@@ -113,10 +113,11 @@ mod tests {
         BTreeMap::from([("num_items", Value::BigInt(Some(count)))])
     }
 
-    /// Answers to queries with a series of snapshot responses, in order
-    fn mock_database(snapshots: &[(Option<i64>, i64)]) -> DatabaseConnection {
+    fn mock_database_responses(
+        responses: &[(Option<i64>, i64)],
+    ) -> DatabaseConnection {
         let mut db = MockDatabase::new(DatabaseBackend::Postgres);
-        for &(last_read_id, count) in snapshots {
+        for &(last_read_id, count) in responses {
             db = db
                 .append_query_results([last_read_id
                     .map(marker)
@@ -146,25 +147,31 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn acknowledge_clears_count_and_references_primary() {
-        // Bob has 3 unread. Acknowledge has written marker 9 to the
-        // primary; the replica has not replayed it yet.
-        let primary = pool(&[(None, 3), (Some(9), 0)]);
-        let replica = pool(&[(None, 3), (None, 3)]);
+    async fn acknowledge_will_reference_primary_for_next_count() {
+        // Primary will first report that there is no read marker, and 3 unread.
+        // After the acknowledge, on the second query, it will report a read marker
+        // of 3 with 0 unread.
+        let primary = mock_database_responses(&[(None, 3), (Some(3), 0)]);
+        // Replica will never update, and will always report 3 unread with no read
+        // marker
+        let replica = mock_database_responses(&[(None, 3), (None, 3)]);
+
         let kafka = common_kafka::build_producer()
             .await
             .expect("failed to build Kafka producer");
         let ctx = ServiceContext::new(primary, replica, kafka);
-
         let (changes_tx, changes_rx) = broadcast::channel(4);
         let mut stream = handle(ctx, request_as_bob(), changes_rx)
             .await
             .expect("subscribe failed");
+
+        // Read first unread count as three
         assert_eq!(next_count(&mut stream).await, Some(3), "initial count");
 
-        // What acknowledge_notifications does after mark_read.
+        // Acknowledgement
         changes_tx.send(Change::Identity(BOB.into())).unwrap();
 
+        // Read second unread count as zero
         assert_eq!(
             next_count(&mut stream).await,
             Some(0),
