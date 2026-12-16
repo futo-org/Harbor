@@ -61,6 +61,7 @@ export const ImageGrid = memo(function ImageGrid({
         const video = videos?.[index];
         const digest = video?.blob?.digest;
         if (!source || !digest) return source;
+
         return {
           ...source,
           videoUris: blobUrls(polycentric, digest),
@@ -195,6 +196,7 @@ function TileMedia({
   const media = source?.videoUris ? (
     <LoopingVideo
       uris={source.videoUris}
+      stillUris={source.uris}
       contentFit={contentFit}
       style={style}
     />

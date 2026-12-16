@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { View } from 'react-native';
 import { ActionMenu } from '@/src/common/components/ActionMenu/ActionMenu';
 import { openCompose } from '@/src/common/constants/routes';
@@ -7,6 +8,8 @@ import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/Polycentr
 import { canShareUrl, nativeShareUrl } from '@/src/common/util/nativeShareUrl';
 import { buildPostLink } from '../buildPostLink';
 import useReposts from '../hooks/useReposts';
+import { PostScreenshotCapture } from '../screenshot/PostScreenshotCapture';
+import { postScreenshotMethods } from '../screenshot/postScreenshotMethods';
 import PostActionButton from './PostActionButton';
 
 type RepostButtonProps = { post: PostData };
@@ -17,6 +20,9 @@ export default function RepostButton({ post }: RepostButtonProps) {
   const hasReposted = useReposts((s) => s.hasReposted(post.id));
   const addRepost = useReposts((s) => s.addRepost);
   const removeRepost = useReposts((s) => s.removeRepost);
+  const [screenshotMethod, setScreenshotMethod] = useState<
+    (typeof postScreenshotMethods)[number] | null
+  >(null);
   const count = (post.repostCount ?? 0) + (post.quoteCount ?? 0);
 
   const onRepostPress = async () => {
@@ -50,7 +56,7 @@ export default function RepostButton({ post }: RepostButtonProps) {
   // (Signed out)
   if (!hasIdentity) return <View>{button}</View>;
 
-  return (
+  const menu = (
     <ActionMenu
       asChild
       align="start"
@@ -68,9 +74,27 @@ export default function RepostButton({ post }: RepostButtonProps) {
           icon: 'share',
           onPress: onSharePress,
         },
+        ...postScreenshotMethods.map((method) => ({
+          label: method.label,
+          icon: 'image' as const,
+          onPress: () => setScreenshotMethod(method),
+        })),
       ]}
     >
       {button}
     </ActionMenu>
+  );
+
+  return (
+    <>
+      {menu}
+      {screenshotMethod && (
+        <PostScreenshotCapture
+          post={post}
+          saveScreenshot={screenshotMethod.saveScreenshot}
+          onDone={() => setScreenshotMethod(null)}
+        />
+      )}
+    </>
   );
 }
