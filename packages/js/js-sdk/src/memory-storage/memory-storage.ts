@@ -179,7 +179,7 @@ function copyLoginId(login: LoginId): LoginId {
     identity: login.identity,
     publicKey: Proto.PublicKey.create({
       keyType: login.publicKey.keyType,
-      key: login.publicKey.key.slice(),
+      key: new Uint8Array(login.publicKey.key),
     }),
   };
 }
@@ -190,7 +190,7 @@ function toLoginOverview(entry: StoredLogin): LoginOverview {
     identity: entry.identity,
     publicKey: Proto.PublicKey.create({
       keyType: entry.keyType,
-      key: entry.publicKey.slice(),
+      key: new Uint8Array(entry.publicKey),
     }),
     status: entry.status,
     privateKeyLocation: entry.privateKeyLocation,
@@ -201,7 +201,7 @@ function toLoginOverview(entry: StoredLogin): LoginOverview {
 function toLoginRecord(entry: StoredLogin): LoginRecord {
   return {
     ...toLoginOverview(entry),
-    privateKeyBytes: entry.privateKey?.slice() ?? null,
+    privateKeyBytes: entry.privateKey ? new Uint8Array(entry.privateKey) : null,
     privateKeyToken: entry.privateKeyToken,
   };
 }
@@ -225,11 +225,13 @@ class MemoryLoginRepository implements ILoginRepository {
     this.map.set(key, {
       identity,
       keyType,
-      publicKey: publicKey.slice(),
+      publicKey: new Uint8Array(publicKey),
       status,
       privateKeyLocation: privateKey.location,
       privateKey:
-        privateKey.location === 'inline' ? privateKey.key.slice() : null,
+        privateKey.location === 'inline'
+          ? new Uint8Array(privateKey.key)
+          : null,
       privateKeyToken:
         privateKey.location === 'inline' ? null : privateKey.token,
     });
@@ -289,7 +291,7 @@ class MemoryLoginRepository implements ILoginRepository {
 
     entry.privateKeyLocation = newKey.location;
     if (newKey.location === 'inline') {
-      entry.privateKey = newKey.key.slice();
+      entry.privateKey = new Uint8Array(newKey.key);
       entry.privateKeyToken = null;
     } else {
       entry.privateKeyToken = newKey.token;

@@ -240,7 +240,7 @@ function toLoginOverview(row: OverviewRow): LoginOverview {
   return {
     publicKey: Proto.PublicKey.create({
       keyType: row.key_type,
-      key: row.public_key,
+      key: new Uint8Array(row.public_key),
     }),
     identity: row.identity,
     status: row.status as LoginStatus,
@@ -251,7 +251,7 @@ function toLoginOverview(row: OverviewRow): LoginOverview {
 function toLoginRecord(row: LoginRow): LoginRecord {
   return {
     ...toLoginOverview(row),
-    privateKeyBytes: row.private_key,
+    privateKeyBytes: row.private_key ? new Uint8Array(row.private_key) : null,
     privateKeyToken: row.private_key_token,
   };
 }
