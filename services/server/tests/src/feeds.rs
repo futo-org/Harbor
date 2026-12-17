@@ -2015,6 +2015,47 @@ async fn get_post_quotes_self_quote() {
 }
 
 #[tokio::test]
+async fn get_post_quotes_returns_profile_events() {
+    let mut client = TestClient::new().await;
+    client.profile_update(
+        ProfileUpdate {
+            name: Some(random_string()),
+            avatar: None,
+            banner: None,
+            description: None,
+            alias: None,
+        },
+        current_timestamp(),
+    );
+    let profile_key = client.get_last_event_key();
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    let quote_text = "Quoted myself";
+    client.quote(post_key.clone(), quote_text, current_timestamp());
+    let quote_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    post_quotes(
+        post_key.clone(),
+        Vec::new(), // No omit labels.
+        &[ExpectEvent {
+            key: quote_key,
+            kind: ExpectEventKind::Post {
+                text: quote_text.into(),
+                quote: Some(post_key),
+                reply: None,
+            },
+        }],
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+            ExpectHint::Profile(profile_key),
+        ],
+    )
+    .await;
+}
+
+#[tokio::test]
 async fn get_post_quotes_multiple_quotes() {
     let mut client = TestClient::new().await;
     client.post_text("Text", current_timestamp());
@@ -2518,6 +2559,43 @@ async fn get_post_reposts_self_repost() {
         vec![
             ExpectHint::moderator_identity(),
             ExpectHint::Identity(client.identity().to_owned()),
+        ],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_reposts_returns_profile_events() {
+    let mut client = TestClient::new().await;
+    client.profile_update(
+        ProfileUpdate {
+            name: Some(random_string()),
+            avatar: None,
+            banner: None,
+            description: None,
+            alias: None,
+        },
+        current_timestamp(),
+    );
+    let profile_key = client.get_last_event_key();
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.repost_key(post_key.clone(), current_timestamp());
+    let repost_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    post_reposts(
+        post_key.clone(),
+        &[ExpectEvent {
+            key: repost_key,
+            kind: ExpectEventKind::Repost {
+                post: post_key.clone(),
+            },
+        }],
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+            ExpectHint::Profile(profile_key),
         ],
     )
     .await;
