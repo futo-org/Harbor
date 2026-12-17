@@ -1,4 +1,5 @@
 import { ActionMenu } from '@/src/common/components/ActionMenu/ActionMenu';
+import type { ActionMenuItem } from '@/src/common/components/ActionMenu/ActionMenuSheet';
 import { toast } from '@/src/common/components/toast/useToast';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
@@ -8,11 +9,13 @@ import {
   canShareUrl,
   nativeShareUrl,
 } from '@/src/common/util/nativeShareUrl';
+import { isWeb } from '@/src/common/util/platform';
 import { buildPostLink } from '../buildPostLink';
 import {
   savePostScreenshot,
   sharePostScreenshot,
 } from '../screenshot/capturePostScreenshot';
+import { openPostScreenshotSheet } from '../screenshot/openPostScreenshotSheet';
 import { usePostScreenshotStore } from '../screenshot/usePostScreenshotStore';
 import PostActionButton from './PostActionButton';
 
@@ -24,6 +27,29 @@ export default function ShareButton({ post }: ShareButtonProps) {
   const isScreenshotAllowed = !post.labels?.length;
 
   if (insideScreenshot) return null;
+
+  const screenshotItems: (ActionMenuItem | false)[] = isScreenshotAllowed
+    ? isWeb
+      ? [
+          canShareFiles && {
+            label: 'Share screenshot',
+            icon: 'image',
+            onPress: () => handOffPostScreenshot(post, 'share'),
+          },
+          {
+            label: 'Save screenshot',
+            icon: 'download',
+            onPress: () => handOffPostScreenshot(post, 'save'),
+          },
+        ]
+      : [
+          {
+            label: 'Screenshot',
+            icon: 'image',
+            onPress: () => openPostScreenshotSheet(post),
+          },
+        ]
+    : [];
 
   return (
     <ActionMenu
@@ -41,17 +67,7 @@ export default function ShareButton({ post }: ShareButtonProps) {
           icon: 'share',
           onPress: () => nativeShareUrl(buildPostLink(post)),
         },
-        isScreenshotAllowed &&
-          canShareFiles && {
-            label: 'Share screenshot',
-            icon: 'image',
-            onPress: () => handOffPostScreenshot(post, 'share'),
-          },
-        isScreenshotAllowed && {
-          label: 'Save screenshot',
-          icon: 'download',
-          onPress: () => handOffPostScreenshot(post, 'save'),
-        },
+        ...screenshotItems,
       ]}
     >
       <PostActionButton

@@ -1,9 +1,11 @@
+import * as Clipboard from 'expo-clipboard';
 import { File, Paths } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
 import type { RefObject } from 'react';
 import type { ViewInstance } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { saveImageToPhotos } from '@/src/common/components/ImageViewer/saveImageToPhotos';
+import { toast } from '@/src/common/components/toast/useToast';
 
 const SCREENSHOT_SCALE = 2;
 
@@ -42,4 +44,10 @@ export async function sharePostScreenshot(screenshot: PostScreenshot) {
 
 export async function savePostScreenshot(screenshot: PostScreenshot) {
   await saveImageToPhotos(screenshot);
+}
+
+// Native only: the web sheet has no Copy
+export async function copyPostScreenshot(screenshot: PostScreenshot) {
+  await Clipboard.setImageAsync(await new File(screenshot).base64());
+  toast.success('Copied to clipboard');
 }
