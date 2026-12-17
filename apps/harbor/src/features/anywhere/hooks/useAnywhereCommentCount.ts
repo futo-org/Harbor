@@ -1,4 +1,4 @@
-import { Query, v2 } from '@polycentric/react-native-sdk';
+import { Query, toArrayBuffer, v2 } from '@polycentric/react-native-sdk';
 import { useEffect, useMemo, useRef } from 'react';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 import { linkAttribution } from '@/src/features/feed/hooks/useAttributionFeed';
@@ -37,9 +37,9 @@ export function useAnywhereCommentCount(
     ['attributed-to-stats', url ?? ''],
     () =>
       new Query.GetAttributedToStats({
-        attributedTo: v2.AttributedTo.toBinary(
-          linkAttribution(url ?? ''),
-        ).slice().buffer as ArrayBuffer,
+        attributedTo: toArrayBuffer(
+          v2.AttributedTo.toBinary(linkAttribution(url ?? '')),
+        ),
       }),
     undefined,
     enabled,

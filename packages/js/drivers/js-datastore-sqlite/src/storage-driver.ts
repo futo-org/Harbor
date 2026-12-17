@@ -57,7 +57,7 @@ export class DrizzleStorageDriver implements IStorageDriver {
         identity: row.identity,
         publicKey: Proto.PublicKey.create({
           keyType: row.key_type,
-          key: row.public_key,
+          key: new Uint8Array(row.public_key),
         }),
       };
     } catch (error) {

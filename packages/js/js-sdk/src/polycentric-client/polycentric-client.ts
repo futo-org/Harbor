@@ -15,6 +15,7 @@ import type { ICryptoManager } from '../platform-interfaces/crypto-manager';
 import type { LoginId } from '../platform-interfaces/login-repository';
 import type { IStorageDriver } from '../platform-interfaces/storage-driver';
 import * as Proto from '../proto/v2';
+import { toArrayBuffer } from '../utils/bytes';
 import { toDigestKey } from '../utils/hex';
 import { ContentManager } from './content-manager';
 import { EventService } from './event-service';
@@ -227,7 +228,7 @@ export class PolycentricClient {
 
       contents.push({
         digestBytes: Proto.ContentDigest.toBinary(digest).buffer as ArrayBuffer,
-        contentBytes: contentBytes.slice().buffer as ArrayBuffer,
+        contentBytes: toArrayBuffer(contentBytes),
       });
     }
 
@@ -259,14 +260,12 @@ export class PolycentricClient {
     const sequenceLt =
       options?.sequenceLt != null ? BigInt(options.sequenceLt) : undefined;
 
-    // `signedBy.key` is a Uint8Array view into the wire-decoded
-    // message buffer (protobuf-ts uses subarray). `.buffer` would be
-    // the whole message buffer, not just the key bytes — copy through
-    // `.slice()` so the FFI receives exactly the public-key bytes.
+    // `signedBy.key` may be a view into a larger buffer,
+    // so we should copy it here.
     const signedBy = options?.signedBy
       ? {
           keyType: options.signedBy.keyType,
-          key: options.signedBy.key.slice().buffer as ArrayBuffer,
+          key: toArrayBuffer(options.signedBy.key),
         }
       : undefined;
 
@@ -361,7 +360,7 @@ export class PolycentricClient {
         identity: head.identity,
         signedBy: {
           keyType: head.signedBy.keyType,
-          key: head.signedBy.key.slice().buffer as ArrayBuffer,
+          key: toArrayBuffer(head.signedBy.key),
         },
         sequence: head.sequence,
       });
