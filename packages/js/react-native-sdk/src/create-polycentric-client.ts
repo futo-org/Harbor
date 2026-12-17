@@ -5,6 +5,7 @@ import {
   createBatchingLogSink,
   normalizeDatabaseName,
 } from './create-polycentric-client.shared';
+import { createExpoSecureStorage } from './datastore/expo-secure-storage/secure-storage';
 import { createReactNativeStorageDriver } from './datastore/expo-sqlite';
 import { createReactNativeFileStoreDriver } from './filestore/expo-file-system';
 import { PolycentricCore, setLogger } from './generated/rn/polycentric_core';
@@ -29,6 +30,7 @@ export async function createPolycentricClient(
     filestoreDriver: await createReactNativeFileStoreDriver(
       `${databaseName}-blobs`,
     ),
+    secureStorage: await createExpoSecureStorage(),
     seedServers: config.seedServers,
     application: config.application,
   });

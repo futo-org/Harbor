@@ -257,6 +257,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     'expo-video',
+    [
+      'expo-secure-store',
+      {
+        // Configures the android backup system to respect `THIS_DEVICE_ONLY`
+        // secrets.
+        configureAndroidBackup: true,
+      },
+    ],
     './plugins/withDisableForceDark',
     './plugins/withDisableEmojiCompat',
     './plugins/withMinimalWindowControls',

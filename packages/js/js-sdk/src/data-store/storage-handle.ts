@@ -1,11 +1,13 @@
 import type { IEventRepository } from '../platform-interfaces/event-repository';
 import type { ILoginRepository } from '../platform-interfaces/login-repository';
+import type { ISecureStorage } from '../platform-interfaces/secure-storage';
 import { EventStore } from './event-store';
 import { LoginStore } from './login-store';
 
-export interface Repositories {
+export interface PlatformStorageProviders {
   eventRepository: IEventRepository;
   loginRepository: ILoginRepository;
+  secureStorage?: ISecureStorage;
 }
 
 /**
@@ -25,13 +27,16 @@ export interface Repositories {
  * ```
  */
 export class StorageHandle {
-  public readonly _repositories: Repositories;
+  public readonly _providers: PlatformStorageProviders;
   public readonly events: EventStore;
   public readonly logins: LoginStore;
 
-  constructor(repositories: Repositories) {
-    this._repositories = repositories;
-    this.events = new EventStore(this._repositories.eventRepository);
-    this.logins = new LoginStore(this._repositories.loginRepository);
+  constructor(providers: PlatformStorageProviders) {
+    this._providers = providers;
+    this.events = new EventStore(providers.eventRepository);
+    this.logins = new LoginStore(
+      providers.loginRepository,
+      providers.secureStorage,
+    );
   }
 }

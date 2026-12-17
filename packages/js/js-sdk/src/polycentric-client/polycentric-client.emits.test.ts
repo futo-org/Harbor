@@ -89,7 +89,7 @@ async function makeClient() {
     IDENTITY,
     Proto.KeyType.ED25519,
     signer.publicKey.key,
-    signer.privateKey,
+    { location: 'inline', key: signer.privateKey },
     'liveSigningKey',
   );
 

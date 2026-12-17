@@ -13,6 +13,7 @@ import { StorageHandle } from '../data-store/storage-handle';
 import { FileStore } from '../file-store/file-store';
 import type { ICryptoManager } from '../platform-interfaces/crypto-manager';
 import type { LoginId } from '../platform-interfaces/login-repository';
+import type { ISecureStorage } from '../platform-interfaces/secure-storage';
 import type { IStorageDriver } from '../platform-interfaces/storage-driver';
 import * as Proto from '../proto/v2';
 import { toDigestKey } from '../utils/hex';
@@ -42,6 +43,7 @@ export class PolycentricClient {
   public storageHandle: StorageHandle | undefined;
   public readonly storageDriver: IStorageDriver;
   public readonly fileStore: FileStore;
+  public readonly secureStorage: ISecureStorage | undefined;
   public readonly persistentStorage: boolean;
   public readonly application: Proto.Application | undefined;
 
@@ -52,6 +54,7 @@ export class PolycentricClient {
     this.core = config.core;
     this.storageDriver = config.storageDriver;
     this.fileStore = new FileStore(config.filestoreDriver);
+    this.secureStorage = config.secureStorage;
     this.persistentStorage = config.persistentStorage ?? true;
     this.application = config.application;
     this.core.setApplicationId(config.application?.id);
@@ -75,13 +78,19 @@ export class PolycentricClient {
   }
 
   private async initialize() {
-    // Initializate storage
+    // Initializate storage.
     this.storageHandle = new StorageHandle({
       eventRepository: this.storageDriver.createEventRepository(),
       loginRepository: this.storageDriver.createLoginRepository(),
+      secureStorage: this.secureStorage,
     });
 
-    // Restore active login and hydrate rs-core
+    // Copy existing inline private keys to secure storage.
+    await this.storageHandle.logins.migrateKeyPairs().catch((e) => {
+      console.error('migrating key pairs to secure storage failed:', e);
+    });
+
+    // Restore active login and hydrate rs-core.
     await this.loginManager.restore();
 
     // Load all local identities and refresh login statuses in the background.

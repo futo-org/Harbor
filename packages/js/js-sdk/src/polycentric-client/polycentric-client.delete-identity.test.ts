@@ -47,7 +47,7 @@ async function makeClient(opts?: { pendingSignup?: boolean }) {
       PENDING,
       Proto.KeyType.ED25519,
       publicKey.key,
-      privateKey,
+      { location: 'inline', key: privateKey },
       'pendingSignup',
     );
   }
@@ -57,7 +57,7 @@ async function makeClient(opts?: { pendingSignup?: boolean }) {
       identity,
       Proto.KeyType.ED25519,
       publicKey.key,
-      privateKey,
+      { location: 'inline', key: privateKey },
       'liveRotationKey',
     );
     await eventRepository.insert(makeRow(identity));

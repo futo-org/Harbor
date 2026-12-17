@@ -1,7 +1,6 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { COLLECTION, SyncStrategy } from '../constants';
 import type {
-  LoginDetails,
   LoginId,
   LoginOverview,
   LoginStatus,
@@ -36,7 +35,9 @@ export type SignupInfo = {
 };
 
 /** Info for an ongoing login session. */
-export type PendingLogin = LoginDetails & {
+export type PendingLogin = LoginId & {
+  status: LoginStatus;
+  privateKey: PrivateKey;
   keyPair: KeyPair;
   actor: PolycentricActor;
 };

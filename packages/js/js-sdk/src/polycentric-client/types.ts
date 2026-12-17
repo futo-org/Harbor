@@ -1,6 +1,7 @@
 import type { PolycentricCoreLike } from '@polycentric/js-wasm';
 import type { Collection } from '../constants';
 import type { IFileStoreDriver } from '../platform-interfaces/file-store-driver';
+import type { ISecureStorage } from '../platform-interfaces/secure-storage';
 import type { IStorageDriver } from '../platform-interfaces/storage-driver';
 import type * as Proto from '../proto/v2';
 
@@ -72,6 +73,7 @@ export interface PolycentricClientConfig {
   core: PolycentricCoreLike;
   storageDriver: IStorageDriver;
   filestoreDriver: IFileStoreDriver;
+  secureStorage?: ISecureStorage;
   /**
    * Default gRPC-web URLs to be used when logged out or when first creating a
    * new identity.

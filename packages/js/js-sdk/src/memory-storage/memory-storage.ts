@@ -12,10 +12,12 @@ import type {
 import { FileStoreError } from '../platform-interfaces/file-store-driver';
 import type {
   ILoginRepository,
-  LoginDetails,
   LoginId,
   LoginOverview,
+  LoginRecord,
   LoginStatus,
+  PrivateKeyLocation,
+  PrivateKeyRecord,
 } from '../platform-interfaces/login-repository';
 import { LoginRepositoryError } from '../platform-interfaces/login-repository';
 import type { IStorageDriver } from '../platform-interfaces/storage-driver';
@@ -156,8 +158,10 @@ type StoredLogin = {
   identity: string;
   keyType: Proto.KeyType;
   publicKey: Uint8Array;
-  privateKey: Uint8Array;
   status: LoginStatus;
+  privateKeyLocation: PrivateKeyLocation;
+  privateKey: Uint8Array | null;
+  privateKeyToken: string | null;
 };
 
 /** Canonical string identity of a login, used as the store's map key. */
@@ -180,6 +184,28 @@ function copyLoginId(login: LoginId): LoginId {
   };
 }
 
+/** Assemble a `LoginOverview` from an in-memory login row. */
+function toLoginOverview(entry: StoredLogin): LoginOverview {
+  return {
+    identity: entry.identity,
+    publicKey: Proto.PublicKey.create({
+      keyType: entry.keyType,
+      key: entry.publicKey.slice(),
+    }),
+    status: entry.status,
+    privateKeyLocation: entry.privateKeyLocation,
+  };
+}
+
+/** Assemble a `LoginRecord` from an in-memory login row. */
+function toLoginRecord(entry: StoredLogin): LoginRecord {
+  return {
+    ...toLoginOverview(entry),
+    privateKeyBytes: entry.privateKey?.slice() ?? null,
+    privateKeyToken: entry.privateKeyToken,
+  };
+}
+
 class MemoryLoginRepository implements ILoginRepository {
   private readonly map = new Map<string, StoredLogin>();
 
@@ -187,7 +213,7 @@ class MemoryLoginRepository implements ILoginRepository {
     identity: string,
     keyType: Proto.KeyType,
     publicKey: Uint8Array,
-    privateKey: Uint8Array,
+    privateKey: PrivateKeyRecord,
     status: LoginStatus,
   ): Promise<void> {
     const key = loginString(identity, keyType, publicKey);
@@ -200,8 +226,12 @@ class MemoryLoginRepository implements ILoginRepository {
       identity,
       keyType,
       publicKey: publicKey.slice(),
-      privateKey: privateKey.slice(),
       status,
+      privateKeyLocation: privateKey.location,
+      privateKey:
+        privateKey.location === 'inline' ? privateKey.key.slice() : null,
+      privateKeyToken:
+        privateKey.location === 'inline' ? null : privateKey.token,
     });
   }
 
@@ -227,58 +257,69 @@ class MemoryLoginRepository implements ILoginRepository {
       return entry.identity === identity;
     };
 
-    const toOutputFormat = (entry: StoredLogin): LoginOverview => ({
-      identity: entry.identity,
-      publicKey: Proto.PublicKey.create({
-        keyType: entry.keyType,
-        key: entry.publicKey,
-      }),
-      status: entry.status,
-    });
-
-    return [...this.map.values()].filter(isMatchingEntry).map(toOutputFormat);
+    return [...this.map.values()].filter(isMatchingEntry).map(toLoginOverview);
   }
 
-  async getLoginDetails(
+  async getLoginRecord(
     identity: string,
     keyType: Proto.KeyType,
     publicKey: Uint8Array,
-  ): Promise<LoginDetails | null> {
+  ): Promise<LoginRecord | null> {
     const entry = this.map.get(loginString(identity, keyType, publicKey));
 
     if (!entry || entry.status === 'pendingDeletion') {
       return null;
     }
 
-    return {
-      identity: entry.identity,
-      publicKey: Proto.PublicKey.create({
-        keyType: entry.keyType,
-        key: entry.publicKey,
-      }),
-      status: entry.status,
-      privateKey: Proto.PrivateKey.create({
-        keyType: entry.keyType,
-        key: entry.privateKey,
-      }),
-    };
+    return toLoginRecord(entry);
+  }
+
+  async updateKeyLocation(
+    identity: string,
+    keyType: Proto.KeyType,
+    publicKey: Uint8Array,
+    newKey: PrivateKeyRecord,
+    wipeInlineKey: boolean,
+  ): Promise<void> {
+    const entry = this.map.get(loginString(identity, keyType, publicKey));
+
+    if (!entry || entry.status === 'pendingDeletion') {
+      throw new LoginRepositoryError('not found', 'login not found');
+    }
+
+    entry.privateKeyLocation = newKey.location;
+    if (newKey.location === 'inline') {
+      entry.privateKey = newKey.key.slice();
+      entry.privateKeyToken = null;
+    } else {
+      entry.privateKeyToken = newKey.token;
+
+      if (wipeInlineKey) {
+        entry.privateKey = null;
+      }
+    }
   }
 
   async deleteLogin(
     identity: string,
     keyType: Proto.KeyType,
     publicKey: Uint8Array,
+    deletePrivateKey: ((record: LoginRecord) => Promise<void>) | undefined,
   ): Promise<void> {
-    this.map.delete(loginString(identity, keyType, publicKey));
-  }
+    const key = loginString(identity, keyType, publicKey);
+    const entry = this.map.get(key);
 
-  /** Delete logins that are pending deletion. */
-  async sweep(): Promise<void> {
-    for (const [key, entry] of this.map) {
-      if (entry.status === 'pendingDeletion') {
-        this.map.delete(key);
-      }
+    if (!entry) {
+      return;
     }
+
+    entry.status = 'pendingDeletion';
+
+    if (entry.privateKeyLocation !== 'inline' && deletePrivateKey) {
+      await deletePrivateKey(toLoginRecord(entry));
+    }
+
+    this.map.delete(key);
   }
 }
 

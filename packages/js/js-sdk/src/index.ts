@@ -13,8 +13,11 @@ export {
   type ServerJwtClaims,
 } from './crypto/server-jwt';
 export { EventStore } from './data-store/event-store';
-export { LoginStore } from './data-store/login-store';
-export type { Repositories } from './data-store/storage-handle';
+export {
+  type LoginDetails,
+  LoginStore,
+} from './data-store/login-store';
+export type { PlatformStorageProviders } from './data-store/storage-handle';
 export { StorageHandle } from './data-store/storage-handle';
 export * from './errors';
 export * as Errors from './errors';
@@ -44,14 +47,16 @@ export {
 } from './platform-interfaces/file-store-driver';
 export type {
   ILoginRepository,
-  LoginDetails,
   LoginId,
   LoginOverview,
+  LoginRecord,
   LoginRepositoryErrorCode,
   LoginStatus,
   PrivateKeyLocation,
+  PrivateKeyRecord,
 } from './platform-interfaces/login-repository';
 export { LoginRepositoryError } from './platform-interfaces/login-repository';
+export type { ISecureStorage } from './platform-interfaces/secure-storage';
 export type { IStorageDriver } from './platform-interfaces/storage-driver';
 export { ContentManager } from './polycentric-client/content-manager';
 export type {

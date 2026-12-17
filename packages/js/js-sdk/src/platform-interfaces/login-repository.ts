@@ -1,4 +1,4 @@
-import type { KeyType, PrivateKey, PublicKey } from '../proto/v2';
+import type { KeyType, PublicKey } from '../proto/v2';
 
 /**
  * Uniquely identifies a login.
@@ -13,17 +13,31 @@ export type LoginId = {
  */
 export type LoginOverview = LoginId & {
   status: LoginStatus;
+  privateKeyLocation: PrivateKeyLocation;
 };
+
+export type PrivateKeyLocation = 'inline' | 'expo-secure-storage';
 
 /**
- * The full information we have for a login, including the private key.
+ * Where a login's private key is stored and how to find it.
+ *
+ * Inline keys are included in the record.
+ * For keys stored elsewhere, the record specifies which provider it is stored
+ * with and what token can be used with the provider to retrieve it.
  */
-export type LoginDetails = LoginOverview & {
-  privateKey: PrivateKey;
-};
+export type PrivateKeyRecord =
+  | { location: 'inline'; key: Uint8Array }
+  | { location: Exclude<PrivateKeyLocation, 'inline'>; token: string };
 
-// TODO: support expo secure storage option
-export type PrivateKeyLocation = 'inline';
+/**
+ * A login as stored in the login repository.
+ * The private key's bytes may be provided here or may require consulting
+ * a secure storage provider.
+ */
+export type LoginRecord = LoginOverview & {
+  privateKeyBytes?: Uint8Array | null;
+  privateKeyToken?: string | null;
+};
 
 /**
  * The identity events are always the source of truth for a key, but our local
@@ -72,9 +86,8 @@ export type LoginStatus =
    * We are in the process of deleting this login, but we have not yet
    * confirmed that the private key has been deleted.
    *
-   * Logins with inline private keys should skip this status and just delete
-   * row from the DB.
    * This status is most useful when the private key is stored elsewhere.
+   * If deleting the private key fails, the row is left with this status.
    *
    * Logins with this status should be handled by the next sweep and other
    * functions will ignore them.
@@ -99,7 +112,7 @@ export interface ILoginRepository {
     identity: string,
     keyType: KeyType,
     publicKey: Uint8Array,
-    privateKey: Uint8Array,
+    privateKey: PrivateKeyRecord,
     status: LoginStatus,
   ): Promise<void>;
 
@@ -119,30 +132,46 @@ export interface ILoginRepository {
   listLogins(identity?: string): Promise<LoginOverview[]>;
 
   /**
-   * Retrieve a login along with its private key.
+   * Retrieve a login along with where its private key is stored.
+   * Returns `null` if the login does not exist or is pending deletion.
    */
-  getLoginDetails(
+  getLoginRecord(
     identity: string,
     keyType: KeyType,
     publicKey: Uint8Array,
-  ): Promise<LoginDetails | null>;
+  ): Promise<LoginRecord | null>;
+
+  /**
+   * Change where the private key of a login is stored.
+   *
+   * For an inline `newKey`:
+   * - the inline key is set.
+   * - the token is cleared.
+   * - `wipeInlineKey` should be false.
+   *
+   * For a non-inline `newKey`:
+   * - the location and token are set as specified.
+   * - the inline key is cleared if `wipeInlineKey` is true.
+   */
+  updateKeyLocation(
+    identity: string,
+    keyType: KeyType,
+    publicKey: Uint8Array,
+    newKey: PrivateKeyRecord,
+    wipeInlineKey: boolean,
+  ): Promise<void>;
 
   /**
    * Delete a login from the local repository.
-   * This may not be atomic if the private key is not stored inline.
+   * A `deletePrivateKey()` callback should be provided if the private key is
+   * not stored inline.
    */
   deleteLogin(
     identity: string,
     keyType: KeyType,
     publicKey: Uint8Array,
+    deletePrivateKey: ((record: LoginRecord) => Promise<void>) | undefined,
   ): Promise<void>;
-
-  /**
-   * Process any pending deletions and do cleanup.
-   * This should be called periodically in case our process is killed while an
-   * operation is partway through.
-   */
-  sweep(): Promise<void>;
 }
 
 /**

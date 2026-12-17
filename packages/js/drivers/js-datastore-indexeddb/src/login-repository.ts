@@ -1,9 +1,11 @@
 import type {
   ILoginRepository,
   KeyType,
-  LoginDetails,
   LoginOverview,
+  LoginRecord,
   LoginStatus,
+  PrivateKeyLocation,
+  PrivateKeyRecord,
 } from '@polycentric/js-sdk';
 import {
   bytesToHex,
@@ -35,7 +37,7 @@ export class IndexedDBLoginRepository implements ILoginRepository {
   private readonly database: IndexedDBDatabase;
 
   private static readonly STORE_NAME = 'logins';
-  private static readonly STATUS_INDEX = 'idx_logins_status';
+  static readonly STATUS_INDEX = 'idx_logins_status';
 
   constructor(database: IndexedDBDatabase) {
     this.database = database;
@@ -45,7 +47,7 @@ export class IndexedDBLoginRepository implements ILoginRepository {
     identity: string,
     keyType: KeyType,
     publicKey: Uint8Array,
-    privateKey: Uint8Array,
+    privateKey: PrivateKeyRecord,
     status: LoginStatus,
   ): Promise<void> {
     const entry: LoginEntry = {
@@ -53,9 +55,14 @@ export class IndexedDBLoginRepository implements ILoginRepository {
       keyType,
       publicKeyHex: bytesToHex(publicKey),
       status,
-      privateKeyLocation: 'inline',
-      privateKeyHex: bytesToHex(privateKey),
+      privateKeyLocation: privateKey.location,
     };
+
+    if (privateKey.location === 'inline') {
+      entry.privateKeyHex = bytesToHex(privateKey.key);
+    } else {
+      entry.privateKeyToken = privateKey.token;
+    }
 
     try {
       const store = this.store('readwrite');
@@ -108,24 +115,17 @@ export class IndexedDBLoginRepository implements ILoginRepository {
 
       return entries
         .filter((entry) => entry.status !== 'pendingDeletion')
-        .map((entry) => ({
-          publicKey: Proto.PublicKey.create({
-            keyType: entry.keyType,
-            key: decodeHex(entry.publicKeyHex),
-          }),
-          identity: entry.identity,
-          status: entry.status as LoginStatus,
-        }));
+        .map(toLoginOverview);
     } catch (error) {
       throw toLoginRepositoryError('list logins', error);
     }
   }
 
-  async getLoginDetails(
+  async getLoginRecord(
     identity: string,
     keyType: KeyType,
     publicKey: Uint8Array,
-  ): Promise<LoginDetails | null> {
+  ): Promise<LoginRecord | null> {
     try {
       const store = this.store('readonly');
 
@@ -137,34 +137,54 @@ export class IndexedDBLoginRepository implements ILoginRepository {
         return null;
       }
 
-      if (entry.privateKeyLocation !== 'inline') {
-        throw new LoginRepositoryError(
-          'unsupported key location',
-          `unsupported private key location: ${entry.privateKeyLocation}`,
-        );
-      }
-
-      if (entry.privateKeyHex === undefined) {
-        throw new LoginRepositoryError(
-          'private key storage',
-          'inline private key is missing',
-        );
-      }
-
-      return {
-        identity: entry.identity,
-        publicKey: Proto.PublicKey.create({
-          keyType: entry.keyType,
-          key: decodeHex(entry.publicKeyHex),
-        }),
-        status: entry.status as LoginStatus,
-        privateKey: Proto.PrivateKey.create({
-          keyType: entry.keyType,
-          key: decodeHex(entry.privateKeyHex),
-        }),
-      };
+      return toLoginRecord(entry);
     } catch (error) {
-      throw toLoginRepositoryError('get login details', error);
+      throw toLoginRepositoryError('get login record', error);
+    }
+  }
+
+  async updateKeyLocation(
+    identity: string,
+    keyType: KeyType,
+    publicKey: Uint8Array,
+    newKey: PrivateKeyRecord,
+    wipeInlineKey: boolean,
+  ): Promise<void> {
+    try {
+      const store = this.store('readwrite');
+
+      // Retrieve login entry.
+      const entry = await IndexedDBDatabase.requestAsPromise<
+        LoginEntry | undefined
+      >(store.get(entryKey(identity, keyType, publicKey)));
+
+      if (!entry || entry.status === 'pendingDeletion') {
+        throw new LoginRepositoryError('not found', 'login not found');
+      }
+
+      // Write new private key information.
+      const updated: LoginEntry = {
+        ...entry,
+        privateKeyLocation: newKey.location,
+      };
+
+      if (newKey.location === 'inline') {
+        updated.privateKeyHex = bytesToHex(newKey.key);
+        delete updated.privateKeyToken;
+      } else {
+        updated.privateKeyToken = newKey.token;
+
+        if (wipeInlineKey) {
+          delete updated.privateKeyHex;
+        }
+      }
+
+      // Write updated login entry.
+      await IndexedDBDatabase.requestAsPromise(store.put(updated));
+
+      store.transaction.commit();
+    } catch (error) {
+      throw toLoginRepositoryError('update key location', error);
     }
   }
 
@@ -172,40 +192,38 @@ export class IndexedDBLoginRepository implements ILoginRepository {
     identity: string,
     keyType: KeyType,
     publicKey: Uint8Array,
+    deletePrivateKey: ((record: LoginRecord) => Promise<void>) | undefined,
   ): Promise<void> {
+    const key = entryKey(identity, keyType, publicKey);
+
     try {
+      // Mark the login as pending deletion as one transaction.
       const store = this.store('readwrite');
 
-      await IndexedDBDatabase.requestAsPromise(
-        store.delete(entryKey(identity, keyType, publicKey)),
-      );
+      const entry = await IndexedDBDatabase.requestAsPromise<
+        LoginEntry | undefined
+      >(store.get(key));
 
+      if (!entry) {
+        store.transaction.commit();
+        return;
+      }
+
+      const pendingEntry: LoginEntry = { ...entry, status: 'pendingDeletion' };
+      await IndexedDBDatabase.requestAsPromise(store.put(pendingEntry));
       store.transaction.commit();
+
+      // Delete the private key between transactions.
+      if (pendingEntry.privateKeyLocation !== 'inline' && deletePrivateKey) {
+        await deletePrivateKey(toLoginRecord(pendingEntry));
+      }
+
+      // Delete the login's entry in another transaction.
+      const deleteStore = this.store('readwrite');
+      await IndexedDBDatabase.requestAsPromise(deleteStore.delete(key));
+      deleteStore.transaction.commit();
     } catch (error) {
       throw toLoginRepositoryError('delete login', error);
-    }
-  }
-
-  async sweep(): Promise<void> {
-    try {
-      const store = this.store('readwrite');
-
-      const keys = await IndexedDBDatabase.requestAsPromise(
-        store
-          .index(IndexedDBLoginRepository.STATUS_INDEX)
-          .getAllKeys('pendingDeletion'),
-      );
-
-      // TODO: real deletion logic for secure storage keys when they're supported
-      await Promise.all(
-        keys.map((key) =>
-          IndexedDBDatabase.requestAsPromise(store.delete(key)),
-        ),
-      );
-
-      store.transaction.commit();
-    } catch (error) {
-      throw toLoginRepositoryError('sweep logins', error);
     }
   }
 
@@ -224,11 +242,34 @@ function entryKey(
   return [identity, keyType, bytesToHex(publicKey)];
 }
 
+function toLoginOverview(entry: LoginEntry): LoginOverview {
+  return {
+    publicKey: Proto.PublicKey.create({
+      keyType: entry.keyType,
+      key: decodeHex(entry.publicKeyHex),
+    }),
+    identity: entry.identity,
+    status: entry.status as LoginStatus,
+    privateKeyLocation: entry.privateKeyLocation as PrivateKeyLocation,
+  };
+}
+
+function toLoginRecord(entry: LoginEntry): LoginRecord {
+  return {
+    ...toLoginOverview(entry),
+    privateKeyBytes:
+      entry.privateKeyHex === undefined ? null : decodeHex(entry.privateKeyHex),
+    privateKeyToken: entry.privateKeyToken ?? null,
+  };
+}
+
 function decodeHex(hex: string): Uint8Array {
   const bytes = hexToBytes(hex);
+
   if (!bytes) {
     throw new LoginRepositoryError('db', 'stored key has invalid hex');
   }
+
   return bytes;
 }
 

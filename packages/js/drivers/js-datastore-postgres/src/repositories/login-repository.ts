@@ -1,12 +1,14 @@
 import type {
   ILoginRepository,
   KeyType,
-  LoginDetails,
   LoginOverview,
+  LoginRecord,
   LoginStatus,
+  PrivateKeyLocation,
+  PrivateKeyRecord,
 } from '@polycentric/js-sdk';
 import { LoginRepositoryError, v2 as Proto } from '@polycentric/js-sdk';
-import { DrizzleQueryError, sql } from 'drizzle-orm';
+import { DrizzleQueryError, type SQL, sql } from 'drizzle-orm';
 import { all, type PgDb } from '../database.js';
 
 interface LoginRow {
@@ -33,20 +35,23 @@ export class LoginRepository implements ILoginRepository {
     identity: string,
     keyType: KeyType,
     publicKey: Uint8Array,
-    privateKey: Uint8Array,
+    privateKey: PrivateKeyRecord,
     status: LoginStatus,
   ): Promise<void> {
+    const inlineKey = privateKey.location === 'inline' ? privateKey.key : null;
+    const token = privateKey.location === 'inline' ? null : privateKey.token;
+
     try {
       const rows = await all(
         this.db,
         sql`
           INSERT INTO logins (
             identity, key_type, public_key, status, private_key_location,
-            private_key
+            private_key, private_key_token
           )
           VALUES (
-            ${identity}, ${keyType}, ${bytes(publicKey)}, ${status}, 'inline',
-            ${bytes(privateKey)}
+            ${identity}, ${keyType}, ${bytes(publicKey)}, ${status},
+            ${privateKey.location}, ${inlineKey ? bytes(inlineKey) : null}, ${token}
           )
           ON CONFLICT DO NOTHING
           RETURNING 1
@@ -96,34 +101,26 @@ export class LoginRepository implements ILoginRepository {
       const filter =
         identity === undefined ? sql`` : sql`AND identity = ${identity}`;
 
-      const rows = await all<
-        Pick<LoginRow, 'identity' | 'key_type' | 'public_key' | 'status'>
-      >(
+      const rows = await all<OverviewRow>(
         this.db,
         sql`
-          SELECT identity, key_type, public_key, status FROM logins
+          SELECT identity, key_type, public_key, status, private_key_location
+          FROM logins
           WHERE status <> 'pendingDeletion' ${filter}
         `,
       );
 
-      return rows.map((row) => ({
-        publicKey: Proto.PublicKey.create({
-          keyType: row.key_type,
-          key: row.public_key,
-        }),
-        identity: row.identity,
-        status: row.status as LoginStatus,
-      }));
+      return rows.map(toLoginOverview);
     } catch (error) {
       throw toLoginRepositoryError('list logins', error);
     }
   }
 
-  async getLoginDetails(
+  async getLoginRecord(
     identity: string,
     keyType: KeyType,
     publicKey: Uint8Array,
-  ): Promise<LoginDetails | null> {
+  ): Promise<LoginRecord | null> {
     try {
       const [row] = await all<LoginRow>(
         this.db,
@@ -141,34 +138,54 @@ export class LoginRepository implements ILoginRepository {
         return null;
       }
 
-      if (row.private_key_location !== 'inline') {
-        throw new LoginRepositoryError(
-          'unsupported key location',
-          `unsupported private key location: ${row.private_key_location}`,
-        );
-      }
-
-      if (row.private_key === null) {
-        throw new LoginRepositoryError(
-          'private key storage',
-          'inline private key is missing',
-        );
-      }
-
-      return {
-        identity: row.identity,
-        publicKey: Proto.PublicKey.create({
-          keyType: row.key_type,
-          key: row.public_key,
-        }),
-        status: row.status as LoginStatus,
-        privateKey: Proto.PrivateKey.create({
-          keyType: row.key_type,
-          key: row.private_key,
-        }),
-      };
+      return toLoginRecord(row);
     } catch (error) {
-      throw toLoginRepositoryError('get login details', error);
+      throw toLoginRepositoryError('get login record', error);
+    }
+  }
+
+  async updateKeyLocation(
+    identity: string,
+    keyType: KeyType,
+    publicKey: Uint8Array,
+    newKey: PrivateKeyRecord,
+    wipeInlineKey: boolean,
+  ): Promise<void> {
+    try {
+      let assignments: SQL;
+      if (newKey.location === 'inline') {
+        assignments = sql`
+          private_key_location = 'inline',
+          private_key = ${bytes(newKey.key)},
+          private_key_token = NULL
+        `;
+      } else {
+        const wipe = wipeInlineKey ? sql`, private_key = NULL` : sql``;
+
+        assignments = sql`
+          private_key_location = ${newKey.location},
+          private_key_token = ${newKey.token}
+          ${wipe}
+        `;
+      }
+
+      const rows = await all(
+        this.db,
+        sql`
+          UPDATE logins SET ${assignments}
+          WHERE identity = ${identity}
+            AND key_type = ${keyType}
+            AND public_key = ${bytes(publicKey)}
+            AND status <> 'pendingDeletion'
+          RETURNING 1
+        `,
+      );
+
+      if (rows.length === 0) {
+        throw new LoginRepositoryError('not found', 'login not found');
+      }
+    } catch (error) {
+      throw toLoginRepositoryError('update key location', error);
     }
   }
 
@@ -176,8 +193,32 @@ export class LoginRepository implements ILoginRepository {
     identity: string,
     keyType: KeyType,
     publicKey: Uint8Array,
+    deletePrivateKey: ((record: LoginRecord) => Promise<void>) | undefined,
   ): Promise<void> {
     try {
+      // Mark deletion as pending.
+      const [row] = await all<LoginRow>(
+        this.db,
+        sql`
+          UPDATE logins SET status = 'pendingDeletion'
+          WHERE identity = ${identity}
+            AND key_type = ${keyType}
+            AND public_key = ${bytes(publicKey)}
+          RETURNING *
+        `,
+      );
+
+      if (!row) {
+        return;
+      }
+
+      // Delete the private key from secure storage if needed.
+      if (row.private_key_location !== 'inline' && deletePrivateKey) {
+        await deletePrivateKey(toLoginRecord(row));
+      }
+
+      // Remove the row from the database.
+
       await this.db.execute(sql`
         DELETE FROM logins
         WHERE identity = ${identity}
@@ -188,17 +229,31 @@ export class LoginRepository implements ILoginRepository {
       throw toLoginRepositoryError('delete login', error);
     }
   }
+}
 
-  async sweep(): Promise<void> {
-    try {
-      // TODO: real deletion logic for secure storage keys when they're supported
-      await this.db.execute(sql`
-        DELETE FROM logins WHERE status = 'pendingDeletion'
-      `);
-    } catch (error) {
-      throw toLoginRepositoryError('sweep logins', error);
-    }
-  }
+type OverviewRow = Pick<
+  LoginRow,
+  'identity' | 'key_type' | 'public_key' | 'status' | 'private_key_location'
+>;
+
+function toLoginOverview(row: OverviewRow): LoginOverview {
+  return {
+    publicKey: Proto.PublicKey.create({
+      keyType: row.key_type,
+      key: row.public_key,
+    }),
+    identity: row.identity,
+    status: row.status as LoginStatus,
+    privateKeyLocation: row.private_key_location as PrivateKeyLocation,
+  };
+}
+
+function toLoginRecord(row: LoginRow): LoginRecord {
+  return {
+    ...toLoginOverview(row),
+    privateKeyBytes: row.private_key,
+    privateKeyToken: row.private_key_token,
+  };
 }
 
 function toLoginRepositoryError(
