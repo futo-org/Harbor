@@ -5,7 +5,6 @@ import Icon from '@/src/common/components/Icon';
 import { Text } from '@/src/common/components/primitives/Text';
 import { TimeAgo } from '@/src/common/components/TimeAgo';
 import { Routes } from '@/src/common/constants/routes';
-import { useInsideScreenshot } from '@/src/common/lib/useInsideScreenshot';
 import { useWebHover } from '@/src/common/lib/useWebHover';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
@@ -22,12 +21,10 @@ export const PostHeader = memo(function PostHeader({
   repostedAt?: number;
   showThreadLineAbove: boolean;
 }) {
-  const { insideScreenshot } = useInsideScreenshot();
-
   return (
     <View style={!showThreadLineAbove && Atoms.pt_md}>
       {showThreadLineAbove ? <ThreadHeader /> : null}
-      {repostedBy && !insideScreenshot ? (
+      {repostedBy ? (
         <RepostHeader identity={repostedBy} repostedAt={repostedAt} />
       ) : null}
     </View>

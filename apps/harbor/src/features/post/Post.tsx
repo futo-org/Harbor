@@ -8,13 +8,13 @@ import { TimeAgo } from '@/src/common/components/TimeAgo';
 import { eventRoute } from '@/src/common/lib/navigation/eventRoute';
 import { useCardLinkPress } from '@/src/common/lib/navigation/useCardLinkPress';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
-import { useInsideScreenshot } from '@/src/common/lib/useInsideScreenshot';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import { useLabelModeration } from '@/src/features/moderation/hooks/useLabelModeration';
 import { LabelWarnOverlay } from '@/src/features/moderation/LabelWarnOverlay';
 import { PostContent } from './content/PostContent';
+import { formatFullTimestamp } from './formatFullTimestamp';
 import { PostAuthor } from './PostAuthor';
 import { PostHeader } from './PostHeader';
 import PostMenu from './PostMenu';
@@ -48,31 +48,19 @@ export const Post = memo(function Post({
   compactLinkPreview = false,
 }: PostProps) {
   const { theme } = useTheme();
-  const { insideScreenshot } = useInsideScreenshot();
-  const pressDisabled = disablePress || insideScreenshot;
 
   const authorIdentity = post.identity ?? null;
 
-  const postRoute = pressDisabled
+  const postRoute = disablePress
     ? null
     : eventRoute({ ...post, collection: COLLECTION.FEED });
   const cardLinkProps = useCardLinkPress(postRoute);
 
   const shownAt = post.createdAt;
-  const fullTimestamp = useMemo(() => {
-    if (!shownAt) return '';
-    const date = new Date(Number(shownAt));
-    const timePart = date.toLocaleTimeString(undefined, {
-      hour: 'numeric',
-      minute: '2-digit',
-    });
-    const datePart = date.toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
-    return `${timePart} · ${datePart}`;
-  }, [shownAt]);
+  const fullTimestamp = useMemo(
+    () => (shownAt ? formatFullTimestamp(shownAt) : ''),
+    [shownAt],
+  );
 
   const { hasWarnContent, warnLabels } = useLabelModeration(post.labels);
   const [warnDismissed, setWarnDismissed] = useState(false);
@@ -90,7 +78,7 @@ export const Post = memo(function Post({
       >
         <PostAuthor identity={authorIdentity} />
 
-        {shownAt && !insideScreenshot ? (
+        {shownAt ? (
           <>
             <Text color="muted" fontWeight="bold" style={Atoms.flex_shrink_0}>
               ·
@@ -110,7 +98,7 @@ export const Post = memo(function Post({
         ) : null}
       </View>
 
-      {insideScreenshot ? null : <PostMenu post={post} />}
+      <PostMenu post={post} />
     </View>
   );
 
@@ -140,12 +128,11 @@ export const Post = memo(function Post({
       style={({ pressed }) => [
         Atoms.w_full,
         Atoms.px_md,
-        !hideBottomBorder &&
-          !insideScreenshot && [theme.atoms.box.primary.border, Atoms.border_b],
+        !hideBottomBorder && [theme.atoms.box.primary.border, Atoms.border_b],
         pressed && theme.atoms.box.primary.bg_hover,
       ]}
       {...cardLinkProps}
-      disabled={pressDisabled}
+      disabled={disablePress}
     >
       <PostHeader
         repostedBy={post.repostedBy}
@@ -185,9 +172,6 @@ export const Post = memo(function Post({
           <View style={[Atoms.flex_1, Atoms.pb_xs, Atoms.gap_2xs]}>
             {authorRow}
             {body}
-            {insideScreenshot && fullTimestamp ? (
-              <Text color="muted">{fullTimestamp}</Text>
-            ) : null}
             <PostToolbar post={post} />
           </View>
         </View>
