@@ -89,6 +89,18 @@ impl Clients {
         Ok(())
     }
 
+    pub async fn publish_many<T: redis::ToSingleRedisArg + Send + Sync>(
+        &mut self,
+        channel: &str,
+        payloads: impl IntoIterator<Item = T>,
+    ) -> RedisResult<()> {
+        let mut pipeline = redis::pipe();
+        for payload in payloads {
+            pipeline.publish(channel, payload);
+        }
+        pipeline.exec_async(&mut self.publisher).await
+    }
+
     pub async fn subscribe(&self, channel: &str) -> RedisResult<()> {
         self.subscriber.clone().subscribe(channel).await
     }
