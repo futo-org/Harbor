@@ -208,7 +208,6 @@ const flags = {
     rs_core_lint: rsCore,
     rust_services_lint:
       server || moderation || pushNotifications || otlp || grayjayMigrator,
-    services_db_schema: server || moderation || pushNotifications,
     js_packages_lint: touches(LOCK, 'packages/js/'),
     js_services_lint: scraper || verifierBot,
     charts_lint: charts,
@@ -218,6 +217,11 @@ const flags = {
     js_sdk: jsSdk || rsCore,
     rust_services:
       server || moderation || pushNotifications || otlp || grayjayMigrator,
+    server,
+    moderation,
+    pushNotifications,
+    otlp,
+    grayjayMigrator,
     scraper,
     app,
     video_transcoding: videoTranscoding,
@@ -292,6 +296,13 @@ const matrix = {
       dockerfile,
       packages,
     })),
+  db_schema: [
+    { service: 'server', changed: server },
+    { service: 'push-notifications', changed: pushNotifications },
+    { service: 'moderation', changed: moderation },
+  ]
+    .filter((s) => s.changed || ciChanged('db_schema'))
+    .map(({ service }) => ({ service })),
 };
 for (const [name, rows] of Object.entries(matrix)) {
   flags[name] = rows.length > 0;
