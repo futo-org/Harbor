@@ -157,7 +157,6 @@ mod tests {
         let replica = mock_database_responses(&[(None, 3), (None, 3)]);
 
         let kafka = common_kafka::build_producer()
-            .await
             .expect("failed to build Kafka producer");
         let ctx = ServiceContext::new(primary, replica, kafka);
         let (changes_tx, changes_rx) = broadcast::channel(4);
