@@ -8,6 +8,7 @@ import PostActionButton from './PostActionButton';
 import PostReactionButton from './PostReactionButton';
 import PostReactionOutput from './PostReactionOutput';
 import RepostButton from './RepostButton';
+import ShareButton from './ShareButton';
 
 export type PostToolbarProps = {
   post: PostData;
@@ -47,6 +48,7 @@ export const PostToolbar = memo(function PostToolbar({
         count={post.replyCount}
       />
       <RepostButton post={post} />
+      <ShareButton post={post} />
       <View style={[Atoms.flex_1]} />
       <PostReactionOutput post={post} />
     </View>

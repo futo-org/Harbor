@@ -5,14 +5,12 @@ import { withIdentity } from '@/src/common/lib/authGate';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
-import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 import { Alert } from '@/src/common/util/Alert';
 import { useEventInfoSheetStore } from '@/src/features/core/event-info/EventInfoSheet';
 import { useReportSheetStore } from '@/src/features/moderation/report-sheet/useReportSheetStore';
 import useBlocks from '../block/hooks/useBlocks';
-import { buildPostLink } from './buildPostLink';
 import usePostActions from './hooks/usePostActions';
 
 type PostMenuProps = {
@@ -26,7 +24,6 @@ export default function PostMenu({ post }: PostMenuProps) {
   const isPostAuthor = currIdentity?.identityKey === post.identity;
 
   const { deleteAsync } = usePostActions(post);
-  const { copyToClipboard } = useCopyToClipboard({ showToast: true });
 
   const openReportSheet = useReportSheetStore((s) => s.openFor);
   const openEventInfoSheet = useEventInfoSheetStore((s) => s.openFor);
@@ -79,11 +76,6 @@ export default function PostMenu({ post }: PostMenuProps) {
       hitSlop={16}
       style={Atoms.outline_none}
       items={[
-        {
-          label: 'Copy Link',
-          icon: 'copy',
-          onPress: () => copyToClipboard(buildPostLink(post)),
-        },
         {
           label: 'Post info',
           icon: 'infoOutline',
