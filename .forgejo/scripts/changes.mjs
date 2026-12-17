@@ -101,6 +101,7 @@ const moderation = touches(
   CHARTS,
 );
 const moderationIntegration = touches(
+  CARGO,
   'services/moderation/',
   'services/server/',
   /^compose\.yml$/,
