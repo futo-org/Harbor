@@ -1,5 +1,5 @@
 const env = process.env;
-export const registry = env.REGISTRY || 'registry.futo.org/harbor';
+export const registry = env.REGISTRY || 'oci.futo.org/harbor';
 const [host, ...path] = registry.split('/');
 const base = `https://${host}/v2/${path.join('/')}`;
 
@@ -9,11 +9,37 @@ const accept = [
   'application/vnd.docker.distribution.manifest.v2+json',
 ].join(', ');
 
+// Harbor challenges even anonymous pulls: fetch a pull token per repo.
+const tokens = new Map();
+const pullToken = async (challenge, repo) => {
+  const params = Object.fromEntries(
+    [...challenge.matchAll(/(\w+)="([^"]*)"/g)].map(([, k, v]) => [k, v]),
+  );
+  const url = new URL(params.realm);
+  if (params.service) url.searchParams.set('service', params.service);
+  url.searchParams.set('scope', `repository:${[...path, repo].join('/')}:pull`);
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`token ${repo}: ${response.status}`);
+  const { token, access_token } = await response.json();
+  tokens.set(repo, token ?? access_token);
+  return tokens.get(repo);
+};
+
 const request = async (route, method = 'GET') => {
-  const response = await fetch(`${base}/${route}`, {
-    method,
-    headers: { accept },
-  });
+  const repo = route.replace(/\/(manifests|blobs)\/.*$/, '');
+  const send = (token) =>
+    fetch(`${base}/${route}`, {
+      method,
+      headers: token
+        ? { accept, authorization: `Bearer ${token}` }
+        : { accept },
+    });
+  let response = await send(tokens.get(repo));
+  const challenge = response.headers.get('www-authenticate');
+  if (response.status === 401 && challenge?.startsWith('Bearer ')) {
+    tokens.delete(repo);
+    response = await send(await pullToken(challenge, repo));
+  }
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`${method} ${route}: ${response.status}`);
   return response;

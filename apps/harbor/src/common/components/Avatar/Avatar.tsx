@@ -113,6 +113,7 @@ export function Avatar({
         cachePolicy="memory-disk"
         // Fades in rather than popping when it lands a frame after the row.
         transition={150}
+        preferHighDynamicRange
         {...restImageProps}
         source={source}
         recyclingKey={recyclingKey ?? sourceUri(source)}

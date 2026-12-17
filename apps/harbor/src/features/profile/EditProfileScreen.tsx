@@ -2,7 +2,6 @@ import { FetchMode } from '@polycentric/react-native-sdk';
 import { Link, router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback } from 'react';
 import { View } from 'react-native';
-import { ProfileEditAvatar } from '@/src/common/components/Avatar/ProfileEditAvatar';
 import { CharCount } from '@/src/common/components/composites/CharCount';
 import Icon from '@/src/common/components/Icon';
 import { Button } from '@/src/common/components/primitives/Button';
@@ -12,6 +11,7 @@ import { Sheet } from '@/src/common/components/sheet/Sheet';
 import { Tooltip } from '@/src/common/components/Tooltip';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { Atoms } from '@/src/common/theme/tokens';
+import { EditProfileHeader } from '@/src/features/profile/EditProfileHeader';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';
 import { useProfileEdit } from '@/src/features/profile/hooks/useProfileEdit';
 import {
@@ -32,6 +32,7 @@ function EditProfileSheet({ identityKey }: { identityKey: string }) {
     // Keep the sheet open on a rejected save (e.g. alias failed verification)
     // so the error stays visible.
     if (!(await edit.handleSave())) return;
+
     // The user may have dismissed the sheet while the save was in flight —
     // going back then would pop whatever screen they're on now instead.
     if (navigation.isFocused()) close();
@@ -55,13 +56,7 @@ function EditProfileSheet({ identityKey }: { identityKey: string }) {
         onClose={close}
       />
       <Sheet.Content style={[Atoms.gap_xl]}>
-        <View style={[Atoms.items_center, Atoms.gap_md]}>
-          <ProfileEditAvatar
-            identityKey={identityKey}
-            size="massive"
-            onSelect={edit.setAvatarUri}
-          />
-        </View>
+        <EditProfileHeader identityKey={identityKey} edit={edit} />
 
         <View style={Atoms.gap_md}>
           <View style={Atoms.gap_xs}>

@@ -1,4 +1,8 @@
-import { type EventKey, v2 } from '@polycentric/react-native-sdk';
+import {
+  type EventKey,
+  toArrayBuffer,
+  v2,
+} from '@polycentric/react-native-sdk';
 import { hexToBytes } from '@/src/common/lib/polycentric-hooks/helpers';
 
 /** Query keys for the calendar service */
@@ -40,7 +44,7 @@ export function queryEventKey(eventId: string | undefined): EventKey | null {
       identity: key.identity,
       signedBy: {
         keyType: key.signedBy.keyType,
-        key: new Uint8Array(key.signedBy.key).buffer,
+        key: toArrayBuffer(key.signedBy.key),
       },
       sequence: key.sequence,
     };
