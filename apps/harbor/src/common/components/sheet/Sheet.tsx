@@ -349,7 +349,10 @@ function NativeSheet({
         .catch(() => {})
         .finally(() => {
           dismissingRef.current = null;
-          if (!openRef.current) setMounted(false);
+          if (openRef.current) return;
+          // Unmounted, so onDidDismiss won't arrive to reset it
+          dismissRequestedRef.current = false;
+          setMounted(false);
         }) ?? null;
   }, [isInline, open, mounted, sheetRef]);
 
