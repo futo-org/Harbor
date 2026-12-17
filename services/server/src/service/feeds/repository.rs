@@ -22,7 +22,7 @@ use crate::data::EventWithContentRow;
 use crate::data::{Cursor, CursorFilter};
 use crate::db::Connection;
 use crate::service::events::TargetEventKey;
-use crate::service::feeds::rpc::get_post_quotes;
+use crate::service::feeds::rpc::{get_post_quotes, get_post_reposts};
 use crate::util::db::{CONTENT_PREFIX, EVENT_PREFIX, select_model_columns};
 
 /// Application identifiers hidden from the global Explore feed.
@@ -1294,6 +1294,85 @@ impl Query {
         let order = if forward { Order::Asc } else { Order::Desc };
         query = query
             .order_by(Expr::col(quote::Column::EventId.as_column_ref()), order)
+            .limit(limit);
+
+        let mut results = query.all(db).await?;
+        if !forward {
+            results.reverse()
+        };
+        Ok(results)
+    }
+
+    #[tracing::instrument(skip_all)]
+    pub async fn reposts<C: Connection>(
+        db: &mut C,
+        post: &TargetEventKey,
+        cursor: &CursorFilter<get_post_reposts::SortedBy>,
+        limit: u64,
+    ) -> Result<Vec<EventWithContentRow>, DbErr> {
+        let mut query = event::Entity::find()
+            .select_also(content::Entity)
+            .join(JoinType::InnerJoin, content_join())
+            .join(
+                JoinType::InnerJoin,
+                event::Entity::belongs_to(repost::Entity)
+                    .from(event::Column::Id)
+                    .to(repost::Column::EventId)
+                    .into(),
+            )
+            // Filter repost to the specific post.
+            .filter(
+                Expr::col(repost::Column::Post.as_column_ref()).eq(
+                    Expr::SubQuery(
+                        None,
+                        Box::new(
+                            event::Entity::find_by_event_key((
+                                post.collection,
+                                post.identity.clone(),
+                                post.public_key_type,
+                                post.public_key.clone(),
+                                post.sequence,
+                            ))
+                            .select_only()
+                            .column(event::Column::Id)
+                            .into_query()
+                            .into(),
+                        ),
+                    ),
+                ),
+            );
+
+        let forward = match cursor {
+            CursorFilter::Forward(cur) => {
+                match cur {
+                    Cursor::Start => { /* No filtering. */ }
+                    Cursor::Mid(marker) => {
+                        query = query.filter(
+                            Expr::col(repost::Column::EventId.as_column_ref())
+                                .gt(Expr::from(marker.event_id)),
+                        );
+                    }
+                    Cursor::End => return Ok(Vec::new()),
+                }
+                true // Forwards.
+            }
+            CursorFilter::Backward(cur) => {
+                match cur {
+                    Cursor::Start => return Ok(Vec::new()),
+                    Cursor::Mid(marker) => {
+                        query = query.filter(
+                            Expr::col(repost::Column::EventId.as_column_ref())
+                                .lt(Expr::from(marker.event_id)),
+                        );
+                    }
+                    Cursor::End => { /* No filtering. */ }
+                }
+                false // Backwards.
+            }
+        };
+        let order = if forward { Order::Asc } else { Order::Desc };
+        query = query
+            .order_by(Expr::col(repost::Column::EventId.as_column_ref()), order)
             .limit(limit);
 
         let mut results = query.all(db).await?;

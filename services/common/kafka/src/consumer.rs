@@ -53,7 +53,7 @@ impl ConsumerContext for CustomContext {
 ///
 /// Only offsets stored with [`Consumer::store_offset_from_message`] are
 /// committed, on an interval and on partition revoke.
-pub async fn build_consumer(group_id: &str, topics: &[&str]) -> StreamConsumer<CustomContext> {
+pub fn build_consumer(group_id: &str, topics: &[&str]) -> StreamConsumer<CustomContext> {
     let mut config = ClientConfig::new();
     set_defaults(&mut config);
     config

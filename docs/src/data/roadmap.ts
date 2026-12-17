@@ -58,14 +58,16 @@ export const roadmap: (RoadmapItem | RoadmapPhase | RoadmapGap)[] = [
       "When someone verifies a claim or vouches for a person, it shows up in their followers' feeds, the way a repost does.",
   },
   {
-    title: 'Identity switching',
-    description: 'Use more than one identity on devices.',
-  },
-  {
     title: 'Embedded media',
     description: 'Media players and animated GIFs inside posts.',
   },
   { phase: 'Alpha' },
+  {
+    date: '2026-12-10',
+    version: 'v2.27.0',
+    title: 'Identity switching',
+    description: 'Use more than one identity on devices.',
+  },
   {
     date: '2026-11-30',
     title: 'Alpha release',

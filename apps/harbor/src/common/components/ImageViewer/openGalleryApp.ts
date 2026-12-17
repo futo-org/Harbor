@@ -2,6 +2,8 @@ import { startActivityAsync } from 'expo-intent-launcher';
 import { Linking } from 'react-native';
 import { isIOS } from '@/src/common/util/platform';
 
+export const GALLERY_APP_NAME = isIOS ? 'Photos' : 'Gallery';
+
 export async function openGalleryApp() {
   try {
     if (isIOS) {

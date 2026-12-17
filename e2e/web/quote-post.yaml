@@ -25,7 +25,10 @@ name: I can quote a post
       let heading;
       for (let scope = submit; scope && !heading; scope = scope.parentElement) {
         heading = [...scope.querySelectorAll('div')].find(
-          (el) => el.childElementCount === 0 && el.textContent.startsWith('Quoting '),
+          (el) =>
+            el.childElementCount === 0 &&
+            el.textContent.startsWith('Quoting ') &&
+            !el.closest('[role="article"]'),
         );
       }
       return heading.textContent.slice('Quoting '.length).replace(/…$/, '');

@@ -11,6 +11,7 @@ import {
 } from '@/src/common/lib/polycentric-hooks/helpers';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { feedQueryKeys } from '../../feed/hooks/feedCache';
+import { profileQueryKey } from '../../profile/hooks/useProfile';
 
 type FollowsState = {
   follows: Map<string, boolean>;
@@ -48,10 +49,11 @@ const useFollows = create<FollowsState>((set, get) => ({
       return;
     }
 
-    // Sync to remotes and invalidate following feed
+    // Sync to remotes, then invalidate the following feed and own follow counts
     try {
       await actor.sync();
       invalidateQuery(actor.client, feedQueryKeys.following(self));
+      invalidateQuery(actor.client, profileQueryKey(self));
     } catch (err) {
       console.error(err);
     }
@@ -100,10 +102,11 @@ const useFollows = create<FollowsState>((set, get) => ({
 
     if (targets.length === 0) return;
 
-    // Sync to remotes and invalidate following feed
+    // Sync to remotes, then invalidate the following feed and own follow counts
     try {
       await actor.sync();
       invalidateQuery(actor.client, feedQueryKeys.following(self));
+      invalidateQuery(actor.client, profileQueryKey(self));
     } catch (err) {
       console.error(err);
     }

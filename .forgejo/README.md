@@ -1,6 +1,6 @@
 # CI
 
-Forgejo Actions. Images and charts go to `registry.futo.org/harbor`, JS
+Forgejo Actions. Images and charts go to `oci.futo.org/harbor`, JS
 packages to npm, releases to Forgejo releases. Workflows, actions, scripts
 and the CI toolchain images (`images/`) all live here.
 
