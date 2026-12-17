@@ -1,16 +1,17 @@
-use super::split_event_key;
-use crate::service::proto::CalendarEventRsvp;
 use entity::content_calendar_event_rsvp;
 use sea_orm::DbErr;
 use sea_orm::sea_query::{DynIden, Expr, InsertStatement, SelectStatement};
 use tonic::Status;
+
+use crate::service::events::TargetEventKey;
+use crate::service::proto::CalendarEventRsvp;
 
 pub(super) fn add_query(
     rsvp: CalendarEventRsvp,
     content_id: (DynIden, DynIden),
 ) -> Result<InsertStatement, Status> {
     let CalendarEventRsvp { event_key, status } = rsvp;
-    let key = split_event_key(event_key, "calendar event rsvp")?;
+    let key = TargetEventKey::from_request(event_key, "calendar event rsvp")?;
     let status = i16::try_from(status).map_err(|_| {
         Status::invalid_argument("calendar event rsvp status out of range")
     })?;

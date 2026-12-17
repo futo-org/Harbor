@@ -1,5 +1,3 @@
-use super::split_event_key;
-use crate::service::proto::Labels;
 use entity::content_label;
 use sea_orm::DbErr;
 use sea_orm::sea_query::{
@@ -7,6 +5,9 @@ use sea_orm::sea_query::{
     WithClause,
 };
 use tonic::Status;
+
+use crate::service::events::TargetEventKey;
+use crate::service::proto::Labels;
 
 pub(super) fn add_query(
     with: &mut WithClause,
@@ -21,7 +22,7 @@ pub(super) fn add_query(
         return Ok(None); // No point is storing zero labels.
     }
 
-    let key = split_event_key(event_key, "labels content")?;
+    let key = TargetEventKey::from_request(event_key, "labels content")?;
 
     const LABEL_VALES: &str = "label_values";
     let mut label_values_query = SelectStatement::new();
