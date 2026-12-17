@@ -101,13 +101,13 @@ describe('useRequestVerification', () => {
 
   it('still resolves when the push to servers fails', async () => {
     mockActor.sync.mockRejectedValueOnce(new Error('offline'));
-    // Suppress the console error that we expect from cluttering the output
-    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    // Suppress the console warning that we expect from cluttering the output
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
 
     await expect(submit()).resolves.toBeUndefined();
     expect(mockActor.createEvent).toHaveBeenCalledTimes(1);
     expect(invalidateQuery).toHaveBeenCalled();
 
-    error.mockRestore();
+    warn.mockRestore();
   });
 });

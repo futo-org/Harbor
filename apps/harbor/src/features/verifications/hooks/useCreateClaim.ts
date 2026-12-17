@@ -8,7 +8,7 @@ import {
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { useClaimCreateOptions } from '../claims/create/ClaimCreateContext';
 import { encodeFieldValue, serializeSchema } from '../utils/schemas';
-import { publishVerificationTarget } from './useRequestVerification';
+import { addVerificationTargets } from './useRequestVerification';
 
 // Identifies a created claim event for routing to its view.
 export interface ClaimRef {
@@ -33,12 +33,16 @@ export default function useCreateClaim() {
       values,
       images = [],
       alsoRequestFrom = [],
+      syncAfter = true,
     }: {
       schema: v2.VerificationSchema;
       values: Record<string, string>;
       images?: v2.ImageSet[];
       // More identities to request verification from, e.g. an event's hosts.
       alsoRequestFrom?: string[];
+      // Push the new events to servers and refresh the creator's claim list.
+      // Callers should sync and invalidate queries manually when set to false.
+      syncAfter?: boolean;
     }): Promise<ClaimRef> => {
       if (isPending) {
         throw 'Already pending';
@@ -73,13 +77,6 @@ export default function useCreateClaim() {
           content,
         });
 
-        try {
-          await actor.sync(SyncStrategy.PARTIAL_PUSH);
-        } catch (err) {
-          console.error(err);
-        }
-
-        // The same sync below delivers both events.
         const targets = [
           ...new Set([
             ...(requestFrom ? [requestFrom] : []),
@@ -88,19 +85,20 @@ export default function useCreateClaim() {
         ];
 
         if (targets.length > 0) {
-          await publishVerificationTarget(actor, eventKey, targets);
+          await addVerificationTargets(actor, eventKey, targets);
         }
 
-        // Delivery to servers is best-effort — the claim is already saved
-        // locally and will be pushed on the next sync if this fails.
-        try {
-          await actor.sync(SyncStrategy.PARTIAL_PUSH);
-        } catch (e) {
-          console.warn('Failed to push claim to servers:', e);
-        }
+        if (syncAfter) {
+          // Push the claim and verification requests to servers.
+          try {
+            await actor.sync(SyncStrategy.PARTIAL_PUSH);
+          } catch (e) {
+            console.warn('Failed to push claim to servers:', e);
+          }
 
-        // Refresh the creator's claim list so the new claim shows up.
-        invalidateQuery(client, ['claims-list', actor.identity]);
+          // Refresh the creator's claim list so the new claim shows up.
+          invalidateQuery(client, ['claims-list', actor.identity]);
+        }
 
         return {
           id: eventKeyId(eventKey),
