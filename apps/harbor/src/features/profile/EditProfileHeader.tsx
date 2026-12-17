@@ -48,7 +48,7 @@ export function EditProfileHeader({
   const [cropOpen, setCropOpen] = useState(false);
 
   const pickAndCrop = async (
-    from: 'camera' | 'library',
+    from: 'camera' | 'library' | 'files',
     target: 'banner' | 'avatar',
   ) => {
     const asset = await pickImage(from);
@@ -88,6 +88,11 @@ export function EditProfileHeader({
               icon: 'images',
               onPress: () => pickAndCrop('library', 'banner'),
             },
+            !isWeb && {
+              label: 'Choose file',
+              icon: 'document',
+              onPress: () => pickAndCrop('files', 'banner'),
+            },
             hasBanner && {
               label: 'Remove banner',
               icon: 'trash',
@@ -119,6 +124,11 @@ export function EditProfileHeader({
               label: 'Choose from library',
               icon: 'images',
               onPress: () => pickAndCrop('library', 'avatar'),
+            },
+            !isWeb && {
+              label: 'Choose file',
+              icon: 'document',
+              onPress: () => pickAndCrop('files', 'avatar'),
             },
           ]}
           style={styles.avatar}
