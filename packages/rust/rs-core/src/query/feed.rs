@@ -26,7 +26,7 @@ use crate::{
         event::{
             key::EventKey,
             merge::{
-                EventBundleResponse, EventDedupKey, bundle_upvote_count, copy_hints, decode_event,
+                EventBundleResponse, EventDedupKey, copy_hints, decayed_upvote_key, decode_event,
                 dedup_key, event_dedup_key, merge_bundle_response, merge_event_bundles,
                 merge_event_hints,
             },
@@ -157,9 +157,6 @@ enum FeedOrder {
     Upvotes,
 }
 
-/// Servers tune their gravity dynamically; this is only their seed value.
-const FEED_GRAVITY: f64 = 1.8;
-
 impl FeedOrder {
     fn key(self, bundle: &EventBundle, created_at: Option<u64>, now_ms: u64) -> Option<u64> {
         match self {
@@ -167,16 +164,6 @@ impl FeedOrder {
             Self::Upvotes => Some(decayed_upvote_key(bundle, created_at, now_ms)),
         }
     }
-}
-
-/// The score servers rank top feeds by: `count / (hours + 2) ^ gravity`
-/// (the server's `reaction_count_decay`). `to_bits` preserves the order
-/// of non-negative floats.
-fn decayed_upvote_key(bundle: &EventBundle, created_at: Option<u64>, now_ms: u64) -> u64 {
-    let count = bundle_upvote_count(bundle) as f64;
-    let age_ms = created_at.map_or(0, |created| now_ms.saturating_sub(created));
-    let hours = age_ms as f64 / 3_600_000.0;
-    (count / (hours + 2.0).powf(FEED_GRAVITY)).to_bits()
 }
 
 impl From<FeedSort> for FeedOrder {
@@ -969,7 +956,7 @@ pub fn get_post_thread(
 
 #[cfg(test)]
 mod tests {
-    use crate::query::event::merge::{bundle_created_at, event_dedup_key};
+    use crate::query::event::merge::{bundle_created_at, bundle_upvote_count, event_dedup_key};
 
     use super::*;
     use polycentric_common::models::protos_v2::{

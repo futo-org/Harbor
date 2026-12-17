@@ -66,6 +66,19 @@ pub fn bundle_upvote_count(bundle: &EventBundle) -> u64 {
         .max(0) as u64
 }
 
+/// We use the default server gravity value on the client
+const FEED_GRAVITY: f64 = 1.8;
+
+/// Servers rank using the formula `count / (hours + 2) ^ gravity`, which
+/// we copy in this function. Note that `to_bits` is used to preserve the
+/// order of floats.
+pub fn decayed_upvote_key(bundle: &EventBundle, created_at: Option<u64>, now_ms: u64) -> u64 {
+    let count = bundle_upvote_count(bundle) as f64;
+    let age_ms = created_at.map_or(0, |created| now_ms.saturating_sub(created));
+    let hours = age_ms as f64 / 3_600_000.0;
+    (count / (hours + 2.0).powf(FEED_GRAVITY)).to_bits()
+}
+
 /// Pull bundles out of each `EventHint` and copy them into the local
 /// client stores. Hints are useful side-information the server
 /// provides (e.g. the profile of a post's author).
