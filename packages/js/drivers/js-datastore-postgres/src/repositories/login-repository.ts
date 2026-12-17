@@ -218,7 +218,6 @@ export class LoginRepository implements ILoginRepository {
       }
 
       // Remove the row from the database.
-
       await this.db.execute(sql`
         DELETE FROM logins
         WHERE identity = ${identity}

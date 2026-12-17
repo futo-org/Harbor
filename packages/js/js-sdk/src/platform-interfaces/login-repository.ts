@@ -163,8 +163,8 @@ export interface ILoginRepository {
 
   /**
    * Delete a login from the local repository.
-   * A `deletePrivateKey()` callback should be provided if the private key is
-   * not stored inline.
+   * A `deletePrivateKey()` callback should be provided if the private key may
+   * not be stored inline.
    */
   deleteLogin(
     identity: string,

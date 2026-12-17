@@ -5,7 +5,7 @@ const OPTIONS: SecureStore.SecureStoreOptions = {
   keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
 };
 
-/** Secure storage provider using expo-secure-storage as the backend. */
+/** Secure storage provider using expo-secure-store as the backend. */
 class ExpoSecureStorage implements ISecureStorage {
   readonly provider = 'expo-secure-storage';
 

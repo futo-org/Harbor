@@ -79,7 +79,7 @@ export class PolycentricClient {
   }
 
   private async initialize() {
-    // Initializate storage.
+    // Initialize storage.
     this.storageHandle = new StorageHandle({
       eventRepository: this.storageDriver.createEventRepository(),
       loginRepository: this.storageDriver.createLoginRepository(),

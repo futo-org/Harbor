@@ -41,7 +41,7 @@ export class LoginStore {
 
   /**
    * Insert a new login.
-   * Secure storage is used if `status` is pending.
+   * Secure storage is used when available if `status` is pending.
    * Fails if this identity already has a login with the same public key.
    */
   async putLogin(
@@ -57,7 +57,8 @@ export class LoginStore {
     const privateKey = keyPair.privateKey.key;
     const secureStorage = this.secureStorage;
 
-    // Store private key inline if the status is not pending.
+    // Store private key inline if the status is not pending or we have no
+    // secure storage provider.
     if (!secureStorage || !PENDING_STATUSES.has(status)) {
       await this.repository.putLogin(
         identity,
@@ -85,7 +86,7 @@ export class LoginStore {
       status,
     );
 
-    // Try to store the private key in secure storage and rollback on failure.
+    // Try to store the private key in secure storage and roll back on failure.
     try {
       await secureStorage.set(record.token, encodePrivateKey(privateKey));
     } catch (error) {
