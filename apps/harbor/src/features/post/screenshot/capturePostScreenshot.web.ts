@@ -26,9 +26,11 @@ export async function capturePostScreenshot(
       for (const text of clone.querySelectorAll<HTMLElement>(
         'div[dir="auto"]',
       )) {
+        const width = text.style.width;
         let element: HTMLElement | null = text;
 
-        while (element && element !== clone) {
+        // Stop at wider containers, such as the play button around its icon.
+        while (element && element !== clone && element.style.width === width) {
           element.style.width = 'auto';
           if (!element.matches(':only-child')) break;
           element = element.parentElement;
