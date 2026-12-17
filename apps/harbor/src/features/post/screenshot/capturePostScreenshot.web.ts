@@ -1,6 +1,7 @@
 import { domToBlob } from 'modern-screenshot';
 import type { RefObject } from 'react';
 import type { ViewInstance } from 'react-native';
+import { toast } from '@/src/common/components/toast/useToast';
 import { PHYS_CHUNK, SCREENSHOT_SCALE } from './capturePostScreenshot.shared';
 import { buildPngChunk, replacePngChunks } from './replacePngChunks';
 
@@ -76,4 +77,11 @@ export async function savePostScreenshot(screenshot: PostScreenshot) {
   // Revoked once the click is handled: revoking right away can cancel the
   // download in some browsers
   setTimeout(() => URL.revokeObjectURL(url));
+}
+
+export async function copyPostScreenshot(screenshot: PostScreenshot) {
+  await navigator.clipboard.write([
+    new ClipboardItem({ 'image/png': screenshot }),
+  ]);
+  toast.success('Copied to clipboard');
 }

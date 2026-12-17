@@ -3,20 +3,31 @@ import { toast } from '@/src/common/components/toast/useToast';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { canShareFiles } from '@/src/common/util/nativeShareUrl';
 import {
+  copyPostScreenshot,
   savePostScreenshot,
   sharePostScreenshot,
 } from './capturePostScreenshot';
 import { usePostScreenshotStore } from './usePostScreenshotStore';
 
+const canCopyImages =
+  typeof ClipboardItem !== 'undefined' && !!navigator.clipboard?.write;
+
 export function buildPostScreenshotMenuItems(
   post: PostData,
 ): (ActionMenuItem | false)[] {
   return [
-    canShareFiles && {
-      label: 'Share screenshot',
-      icon: 'image',
-      onPress: () => handOffPostScreenshot(post, 'share'),
-    },
+    canShareFiles
+      ? {
+          label: 'Share screenshot',
+          icon: 'image',
+          onPress: () => handOffPostScreenshot(post, 'share'),
+        }
+      : // Only without Share, whose sheet has its own Copy
+        canCopyImages && {
+          label: 'Copy screenshot',
+          icon: 'copy',
+          onPress: () => handOffPostScreenshot(post, 'copy'),
+        },
     {
       label: 'Save screenshot',
       icon: 'download',
@@ -25,7 +36,10 @@ export function buildPostScreenshotMenuItems(
   ];
 }
 
-async function handOffPostScreenshot(post: PostData, action: 'share' | 'save') {
+async function handOffPostScreenshot(
+  post: PostData,
+  action: 'share' | 'save' | 'copy',
+) {
   const screenshot = usePostScreenshotStore
     .getState()
     .requestPostScreenshot(post);
@@ -33,8 +47,11 @@ async function handOffPostScreenshot(post: PostData, action: 'share' | 'save') {
   if (!screenshot) return;
 
   try {
-    const handOff =
-      action === 'share' ? sharePostScreenshot : savePostScreenshot;
+    const handOff = {
+      share: sharePostScreenshot,
+      save: savePostScreenshot,
+      copy: copyPostScreenshot,
+    }[action];
 
     await handOff(await screenshot);
   } catch (err: unknown) {

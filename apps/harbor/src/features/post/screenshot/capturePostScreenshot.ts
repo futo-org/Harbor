@@ -55,7 +55,6 @@ export async function savePostScreenshot(screenshot: PostScreenshot) {
   await saveImageToPhotos(screenshot);
 }
 
-// Native only: the web sheet has no Copy
 export async function copyPostScreenshot(screenshot: PostScreenshot) {
   await Clipboard.setImageAsync(await new File(screenshot).base64());
   toast.success('Copied to clipboard');
