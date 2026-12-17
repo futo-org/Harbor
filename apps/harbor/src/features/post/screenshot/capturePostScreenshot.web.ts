@@ -1,16 +1,11 @@
 import { domToBlob } from 'modern-screenshot';
 import type { RefObject } from 'react';
 import type { ViewInstance } from 'react-native';
-import {
-  buildPhysChunk,
-  buildPngChunk,
-  replacePngChunks,
-} from './replacePngChunks';
+import { PHYS_CHUNK, SCREENSHOT_SCALE } from './capturePostScreenshot.shared';
+import { buildPngChunk, replacePngChunks } from './replacePngChunks';
 
-const SCREENSHOT_SCALE = 2;
 // Rendering intent 0 (perceptual)
 const SRGB_CHUNK = buildPngChunk('sRGB', new Uint8Array([0]));
-const PHYS_CHUNK = buildPhysChunk(SCREENSHOT_SCALE);
 
 export type PostScreenshot = File;
 

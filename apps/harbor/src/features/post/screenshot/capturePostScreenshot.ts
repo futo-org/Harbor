@@ -6,10 +6,8 @@ import type { ViewInstance } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { saveImageToPhotos } from '@/src/common/components/ImageViewer/saveImageToPhotos';
 import { toast } from '@/src/common/components/toast/useToast';
-import { buildPhysChunk, replacePngChunks } from './replacePngChunks';
-
-const SCREENSHOT_SCALE = 2;
-const PHYS_CHUNK = buildPhysChunk(SCREENSHOT_SCALE);
+import { PHYS_CHUNK, SCREENSHOT_SCALE } from './capturePostScreenshot.shared';
+import { replacePngChunks } from './replacePngChunks';
 
 /** The captured PNG: a cache file URI on native, a `File` on web. */
 export type PostScreenshot = string;

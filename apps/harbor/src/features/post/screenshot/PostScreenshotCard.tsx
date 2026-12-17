@@ -20,7 +20,7 @@ import { formatFullTimestamp } from '../formatFullTimestamp';
 import { PostAuthor } from '../PostAuthor';
 import { PostToolbar } from '../toolbar/PostToolbar';
 
-const CARD_WIDTH = 500;
+const CARD_WIDTH = 400;
 
 export function PostScreenshotCard({
   post,
