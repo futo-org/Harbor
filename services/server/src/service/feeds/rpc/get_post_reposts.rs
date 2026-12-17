@@ -18,7 +18,6 @@ pub(crate) type SortedBy = (); // We only use the event id.
 
 struct Params {
     event_key: TargetEventKey,
-    omit_labels: Vec<String>,
     cursor_filter: CursorFilter<SortedBy>,
     limit: u64,
 }
@@ -34,7 +33,6 @@ pub async fn handle(
     } = PaginationParams::from_req_params(req.page_params.as_ref())?;
     let params = Params {
         event_key,
-        omit_labels: Vec::new(), // Not supported by the request.
         cursor_filter,
         limit: limit.into(),
     };
@@ -85,11 +83,11 @@ async fn hydrate(
 
 async fn filter(
     _: &mut PublicContext,
-    params: &Params,
+    _: &Params,
     fetched: Fetched<SortedBy>,
     hydration: &HydrationState,
 ) -> Result<GetFeedResponseFilter<SortedBy>, Status> {
-    feeds_pipeline::filter(fetched, hydration, &params.omit_labels).await
+    feeds_pipeline::filter(fetched, hydration, &[]).await
 }
 
 async fn view(
