@@ -4,6 +4,7 @@ import {
   FetchMode,
   Query,
   QueryStatus,
+  toArrayBuffer,
   v2,
 } from '@polycentric/react-native-sdk';
 import { useMemo } from 'react';
@@ -161,7 +162,7 @@ export function usePostReactions(
       identity: post.identity,
       signedBy: {
         keyType: post.signedBy.keyType,
-        key: post.signedBy.key.slice().buffer as ArrayBuffer,
+        key: toArrayBuffer(post.signedBy.key),
       },
       sequence: BigInt(post.sequence),
     };

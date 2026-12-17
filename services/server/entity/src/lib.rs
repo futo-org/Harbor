@@ -57,12 +57,14 @@
 //!  * [`reply`] contains the posts that are replied by another post.
 //!  * [`profile`] contains the latest profile information for an identity.
 //!  * [`calendar_event_rsvp`] contains the current RSVPs to calendar events.
+//!  * [`attributed_to_post`] contains the posts attributed to URLs.
 //!
 //! The cache tables represent the current state, meaning that a delete event
 //! will remove it from the cache table, but the original event remains in the
 //! `events` table.
 
 pub mod application;
+pub mod attributed_to_post;
 pub mod attributed_to_reaction;
 pub mod attributed_to_reaction_summary;
 pub mod ban;

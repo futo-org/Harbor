@@ -9,15 +9,23 @@ sidebar_position: 3
 
 ## What is Harbor?
 
-Harbor is an open-source, distributed social network. Content is published to
-multiple servers at once, so no single server owns the network or your data.
-See the [Introduction](./intro.md) for the full model.
+Harbor is a social network that no single company controls. You post, follow,
+reply and react like anywhere else, but your account is yours and your posts
+are kept on several servers at once. See the [Introduction](./intro.md), or
+[How Harbor works](./how-it-works.md) for a plain-language walkthrough.
+
+## Do I need to understand cryptography to use it?
+
+No. The app creates and looks after your keys for you. The one thing to do is
+[make a backup](./features/identity.md#recovering-when-you-have-no-devices-logged-in),
+because there is no company that can reset your account if you lose every
+device.
 
 ## Do I need an account on a server?
 
-No. Your identity is a set of cryptographic keys held on your devices, not a
-server account. Every post is signed by a key you control, so servers cannot
-forge or alter your content, and your identity works across any servers you
+No. Your identity is a set of secret keys kept on your devices, not an account
+on a server. Every post is signed by a key only you have, so servers can't
+fake or change your posts, and your identity works with any servers you
 choose.
 
 ## What happens if a server shuts down or bans me?
@@ -27,60 +35,51 @@ use, and clients read from whichever server has the data. If one server
 disappears or refuses to serve your content, your audience can still reach you
 through the rest.
 
+## How is Harbor different from X, Facebook or Instagram?
+
+On those platforms one company holds your account, your posts and your
+followers, and decides what you see. On Harbor your identity stays on your
+devices, your posts live on several servers that different people run, and
+no company can remove you. See
+[Harbor and Big Tech](./compare/big-tech.md).
+
 ## How is Harbor different from Mastodon?
 
-Both are open networks where anyone can run a server. The main difference is
-where identity and content live: a Mastodon account belongs to its home server,
-while a Harbor identity is a set of keys you hold, and your content lives on
-several servers at once. See
-[Compared to federated networks](./intro.md#compared-to-federated-networks).
+Both are open networks where anyone can run a server. A Mastodon account
+belongs to its home server. A Harbor identity is a set of keys you hold, and
+your posts live on several servers at once. See
+[Harbor and Mastodon](./compare/mastodon.md).
 
 ## How is Harbor different from Nostr?
 
-Both use signed events stored on servers you choose, with no account on any
-server. Nostr keeps its core deliberately minimal and leaves the rest to
-optional extensions. Harbor is more opinionated: it specifies more up front so
-that apps and servers behave the same way.
+Both use keys you hold and signed posts stored on servers you choose. The main
+differences are that a Harbor identity can have a key per device and be
+recovered, that your posts are linked together so missing ones are noticed,
+and that Harbor has one specification every app and server follows. See
+[Harbor and Nostr](./compare/nostr.md).
 
-- **One specification.** Nostr's core is a small JSON event format, and almost
-  everything else, from replies and reactions to deletes and direct messages,
-  comes from optional NIPs that each client and relay may or may not support.
-  The [Polycentric Protocol](./protocol/overview.md) defines its event and
-  content types (posts, replies, reposts, reactions, follows, profiles,
-  reports, labels and verifications) as one typed
-  [Protocol Buffers schema](./protocol/data-model.md), and servers expose the
-  same [gRPC API](./protocol/grpc.mdx). A client can rely on every server
-  understanding the same events.
-- **Keys.** A Nostr identity is a single key pair, copied to every device and
-  app, and if it leaks or is lost the identity goes with it. A Harbor identity
-  is a document of keys: each device gets its own key, keys can be revoked, and
-  the identity can be recovered with a new key. See
-  [Identities and keys](./protocol/overview.md#identities-and-keys).
-- **Complete history.** Each Harbor event links to the ones before it, and
-  carries a vector clock recording the latest event it knew of from each of the
-  identity's other devices. A client can tell when a server is missing or hiding
-  someone's posts, and order posts made on different devices. Nostr events
-  stand alone, so a relay can leave some out without anyone noticing. See
-  [Hash-linking and proofs](./protocol/overview.md#hash-linking-and-proofs) and
-  [Vector clocks](./protocol/overview.md#vector-clocks).
-- **Deleting content.** Harbor events point to their content instead of
-  carrying it, so a post's content can be deleted while the history stays
-  verifiable.
-- **Discovery and moderation.** Search, recommended feeds and
-  [content labels](./features/moderation.md) are part of what every Harbor
-  server provides, and clients combine results from several servers. On Nostr
-  these come from whichever relays and third-party services a client chooses
-  to support.
-- **Verified accounts.** Harbor has
-  [verifications](./features/verifications.md) built in: you can prove you own
-  accounts on other platforms, and people you choose can vouch for claims about
-  you.
+## How is Harbor different from Bluesky?
+
+Bluesky is a company and an app built on the AT Protocol, which is an open
+set of rules. Under that protocol the server that hosts your account normally
+holds your keys, and your account lives on one server at a time. On Bluesky, nearly
+everything you see is also built by one service the company runs, and the app
+does not check it, so the network is centralised in practice.
+
+On Harbor your keys stay on your devices, your posts go to several servers at
+once, and your app checks every post itself. See
+[Harbor and Bluesky](./compare/bluesky.md).
 
 ## Is Harbor a blockchain?
 
-No. Harbor provides distributed synchronization and censorship resistance
-without consensus, so it avoids the latency and throughput costs of blockchain
-consensus. See [Why not a blockchain](./intro.md#why-not-a-blockchain).
+No. Harbor keeps your posts available on several servers without any of them
+having to agree on a single global record. There are no tokens, no mining and
+no fees, and posting is as fast as on any other network.
+
+## Are my posts private?
+
+No. Everything you publish on Harbor is public and can be read by anyone.
+There are no private accounts, and Harbor does not have private messages.
 
 ## Is Harbor post-quantum ready?
 
@@ -93,9 +92,15 @@ algorithms like [SQIsign](https://sqisign.org/).
 
 ## Who moderates content?
 
-Moderation is per-server: each server decides what it serves and curates its
-own discovery feeds, and you pick the servers whose moderation you trust. See
-[Content moderation & removal](./guides/running-a-server.md#content-moderation--removal).
+Moderation is per server. Each server decides what it hosts and what it
+recommends in its feeds, and you pick the servers whose moderation you trust.
+No one moderates the whole network, and because your posts are on several
+servers, one server removing them does not silence you for people on the
+others.
+
+On top of that, posts can carry visible labels such as Violence or Sexually
+Explicit, and you decide whether each kind is hidden, covered with a warning,
+or shown. See [Content Moderation](./features/moderation.md).
 
 ## Can I get a readable username?
 

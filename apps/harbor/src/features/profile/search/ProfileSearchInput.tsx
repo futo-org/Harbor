@@ -55,6 +55,7 @@ export function ProfileSearchInput({
           autoFocus={autoFocus}
           autoCapitalize="none"
           autoCorrect={false}
+          spellCheck={false}
           returnKeyType="search"
           accessibilityLabel="Search profiles"
         />

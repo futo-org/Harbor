@@ -1,3 +1,9 @@
+use ::entity::{
+    application, attributed_to_post, attributed_to_reaction_summary, content,
+    content_delete, content_label, content_post_attributed_url,
+    content_reaction, event, follow, interaction_tally, profile, quote,
+    reaction, reply, repost,
+};
 use polycentric_common::models::protos_v2::{SortAttributedToBy, SortPostsBy};
 use polycentric_common::models::{collections, content_types};
 use sea_orm::{
@@ -16,13 +22,8 @@ use crate::data::EventWithContentRow;
 use crate::data::{Cursor, CursorFilter};
 use crate::db::Connection;
 use crate::service::events::TargetEventKey;
-use crate::service::feeds::rpc::get_post_quotes;
+use crate::service::feeds::rpc::{get_post_quotes, get_post_reposts};
 use crate::util::db::{CONTENT_PREFIX, EVENT_PREFIX, select_model_columns};
-use ::entity::{
-    application, attributed_to_reaction_summary, content, content_delete,
-    content_label, content_post_attributed_url, content_reaction, event,
-    follow, interaction_tally, profile, quote, reaction, reply, repost,
-};
 
 /// Application identifiers hidden from the global Explore feed.
 ///
@@ -374,7 +375,15 @@ impl Query {
         query.inner_join(relation.to_tbl.clone(), relation);
 
         match sort_by {
-            SortPostsBy::Default | SortPostsBy::Latest => {}
+            SortPostsBy::Default | SortPostsBy::Latest => {
+                // For posts with a timestamp in the future we don't show them
+                // in the feed as it can be exploited to always show at the top
+                // of the latest feed.
+                query.and_where(
+                    Expr::col(event::Column::CreatedAt.as_column_ref())
+                        .lte(Expr::current_timestamp()),
+                );
+            }
             SortPostsBy::Top => {
                 query
                     .inner_join(
@@ -655,10 +664,17 @@ impl Query {
         let application = application_join();
         // One row for each identity posting about each URL.
         let attributed_url =
-            Expr::col(content_post_attributed_url::Column::Url.as_column_ref());
+            Expr::col(attributed_to_post::Column::Url.as_column_ref());
         let created_at = Expr::col(event::Column::CreatedAt.as_column_ref());
-        let mut commenters = attributed_posts();
+        let mut commenters = SelectStatement::new();
         commenters
+            .from(attributed_to_post::Entity)
+            .inner_join(
+                event::Entity,
+                Expr::col(event::Column::Id.as_column_ref()).equals(
+                    attributed_to_post::Column::EventId.as_column_ref(),
+                ),
+            )
             .expr_as(attributed_url.clone(), "url")
             .expr_as(Func::count(Expr::col(Asterisk)), "post_count")
             .expr_as(
@@ -771,11 +787,14 @@ impl Query {
         db: &mut C,
         url: String,
     ) -> Result<i64, DbErr> {
-        let mut query = attributed_posts();
-        query.expr(Func::count(Expr::col(Asterisk))).and_where(
-            Expr::col(content_post_attributed_url::Column::Url.as_column_ref())
-                .eq(url),
-        );
+        let mut query = SelectStatement::new();
+        query
+            .expr(Func::count(Expr::col(Asterisk)))
+            .from(attributed_to_post::Entity)
+            .and_where(
+                Expr::col(attributed_to_post::Column::Url.as_column_ref())
+                    .eq(url),
+            );
         let row = db.query_one(&query).await?;
         row.map_or(Ok(0), |row| row.try_get_by(0))
     }
@@ -1283,6 +1302,85 @@ impl Query {
         };
         Ok(results)
     }
+
+    #[tracing::instrument(skip_all)]
+    pub async fn reposts<C: Connection>(
+        db: &mut C,
+        post: &TargetEventKey,
+        cursor: &CursorFilter<get_post_reposts::SortedBy>,
+        limit: u64,
+    ) -> Result<Vec<EventWithContentRow>, DbErr> {
+        let mut query = event::Entity::find()
+            .select_also(content::Entity)
+            .join(JoinType::InnerJoin, content_join())
+            .join(
+                JoinType::InnerJoin,
+                event::Entity::belongs_to(repost::Entity)
+                    .from(event::Column::Id)
+                    .to(repost::Column::EventId)
+                    .into(),
+            )
+            // Filter repost to the specific post.
+            .filter(
+                Expr::col(repost::Column::Post.as_column_ref()).eq(
+                    Expr::SubQuery(
+                        None,
+                        Box::new(
+                            event::Entity::find_by_event_key((
+                                post.collection,
+                                post.identity.clone(),
+                                post.public_key_type,
+                                post.public_key.clone(),
+                                post.sequence,
+                            ))
+                            .select_only()
+                            .column(event::Column::Id)
+                            .into_query()
+                            .into(),
+                        ),
+                    ),
+                ),
+            );
+
+        let forward = match cursor {
+            CursorFilter::Forward(cur) => {
+                match cur {
+                    Cursor::Start => { /* No filtering. */ }
+                    Cursor::Mid(marker) => {
+                        query = query.filter(
+                            Expr::col(repost::Column::EventId.as_column_ref())
+                                .gt(Expr::from(marker.event_id)),
+                        );
+                    }
+                    Cursor::End => return Ok(Vec::new()),
+                }
+                true // Forwards.
+            }
+            CursorFilter::Backward(cur) => {
+                match cur {
+                    Cursor::Start => return Ok(Vec::new()),
+                    Cursor::Mid(marker) => {
+                        query = query.filter(
+                            Expr::col(repost::Column::EventId.as_column_ref())
+                                .lt(Expr::from(marker.event_id)),
+                        );
+                    }
+                    Cursor::End => { /* No filtering. */ }
+                }
+                false // Backwards.
+            }
+        };
+        let order = if forward { Order::Asc } else { Order::Desc };
+        query = query
+            .order_by(Expr::col(repost::Column::EventId.as_column_ref()), order)
+            .limit(limit);
+
+        let mut results = query.all(db).await?;
+        if !forward {
+            results.reverse()
+        };
+        Ok(results)
+    }
 }
 
 /// Relation joining a content row to its attributed-URL rows on content.id.
@@ -1326,30 +1424,6 @@ fn sort_posts_by_column(sort_by: SortPostsBy) -> Expr {
     }
 }
 
-/// Feed posts joined to the URLs they are attributed to, without those
-/// deleted by their author.
-fn attributed_posts() -> SelectStatement {
-    let content = content_join();
-    let attributed = attributed_url_join();
-
-    let mut query = SelectStatement::new();
-    query
-        .from(event::Entity)
-        .inner_join(content.to_tbl.clone(), content)
-        .inner_join(attributed.to_tbl.clone(), attributed)
-        // Only posts. Matches the `events_feed_posts_idx` index.
-        .and_where(
-            Expr::col(event::Column::Collection.as_column_ref())
-                .eq(Expr::Constant(FEED_COLLECTION.into())),
-        )
-        .and_where(
-            Expr::col(event::Column::ContentType.as_column_ref())
-                .eq(Expr::Constant(content_types::POST.into())),
-        )
-        .and_where(Expr::exists(deletes_by_author()).not());
-    query
-}
-
 /// Subquery of the deletes of the outer query's event by its own identity.
 pub(crate) fn deletes_by_author() -> SelectStatement {
     let delete_content = Alias::new("delete_content");
@@ -1357,7 +1431,7 @@ pub(crate) fn deletes_by_author() -> SelectStatement {
 
     let mut query = SelectStatement::new();
     query
-        .expr(Expr::value(1))
+        .expr(Expr::Constant(true.into()))
         .from(content_delete::Entity)
         .join_as(
             JoinType::InnerJoin,

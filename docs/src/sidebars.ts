@@ -8,7 +8,17 @@ const sidebars: SidebarsConfig = {
       type: 'category',
       label: 'Overview',
       collapsed: false,
-      items: ['intro', 'faq', 'servers', 'roadmap', 'support'],
+      items: ['intro', 'how-it-works', 'faq', 'servers', 'roadmap', 'support'],
+    },
+    {
+      type: 'category',
+      label: 'How Harbor Compares',
+      items: [
+        'compare/big-tech',
+        'compare/mastodon',
+        'compare/nostr',
+        'compare/bluesky',
+      ],
     },
     {
       type: 'category',

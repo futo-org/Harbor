@@ -117,6 +117,7 @@ export function CalendarEventFormFields({
           value={form.locationUrl}
           onChangeText={(locationUrl) => onChange({ locationUrl })}
           placeholder="https://… for online events"
+          spellCheck={false}
           autoCapitalize="none"
           keyboardType="url"
           disabled={disabled}

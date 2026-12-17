@@ -50,6 +50,7 @@ export function AnywhereUrlField({ url = '' }: { url?: string }) {
         selectTextOnFocus
         autoCapitalize="none"
         autoCorrect={false}
+        spellCheck={false}
         keyboardType="url"
         returnKeyType="go"
         style={[

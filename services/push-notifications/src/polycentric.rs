@@ -18,7 +18,7 @@ use tracing::warn;
 pub struct ProfileSummary {
     /// Non-empty display name, if set.
     pub name: Option<String>,
-    /// Blob digest of the avatar's smallest image variant, if set.
+    /// Blob digest of the avatar's largest image variant, if set.
     pub avatar: Option<ContentDigest>,
 }
 
@@ -47,7 +47,7 @@ impl PolycentricClient {
                 Ok(Some(content)) => {
                     if let Some(ContentBody::ProfileUpdate(profile)) = content.content_body {
                         let name = profile.name.filter(|s| !s.is_empty());
-                        let avatar = profile.avatar.and_then(|set| smallest_avatar_digest(&set));
+                        let avatar = profile.avatar.and_then(|set| largest_avatar_digest(&set));
                         if name.is_some() || avatar.is_some() {
                             return ProfileSummary { name, avatar };
                         }
@@ -167,12 +167,12 @@ impl PolycentricClient {
     }
 }
 
-/// The blob digest of the smallest image variant in an `ImageSet` — the
-/// cheapest one to fetch for a notification thumbnail.
-fn smallest_avatar_digest(set: &ImageSet) -> Option<ContentDigest> {
+/// The blob digest of the largest image variant in an `ImageSet`. Android
+/// stretches it across the expanded notification, so small ones blur.
+fn largest_avatar_digest(set: &ImageSet) -> Option<ContentDigest> {
     set.images
         .iter()
-        .min_by_key(|img| i64::from(img.width) * i64::from(img.height))
+        .max_by_key(|img| i64::from(img.width) * i64::from(img.height))
         .and_then(|img| img.blob.as_ref())
         .and_then(|blob| blob.digest.clone())
 }

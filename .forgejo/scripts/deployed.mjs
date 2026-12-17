@@ -4,7 +4,7 @@
 // anonymously, so it works locally: node .forgejo/scripts/deployed.mjs
 //
 // Built is when the chart was packaged, not when the tag moved.
-// Env: REGISTRY (default registry.futo.org/harbor).
+// Env: REGISTRY (default oci.futo.org/harbor).
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { chartAt, digest, registry } from './registry-helpers.mjs';

@@ -11,6 +11,8 @@ export interface FormField {
   label: string;
   kind: FormFieldKind;
   required?: boolean;
+  // Off for proper nouns, which spell check would flag. Defaults to on.
+  spellCheck?: boolean;
   // Filled in by the app, so no input is shown.
   hidden?: boolean;
 }
@@ -71,7 +73,13 @@ export const CLAIM_TYPES: ClaimType[] = [
     icon: 'form',
     tint: buildTint('#E7677F', '#9A263A'),
     fields: [
-      { key: 'name', label: 'Name', kind: 'text', required: true },
+      {
+        key: 'name',
+        label: 'Name',
+        kind: 'text',
+        required: true,
+        spellCheck: false,
+      },
       DESCRIPTION,
     ],
   },
@@ -91,7 +99,13 @@ export const CLAIM_TYPES: ClaimType[] = [
     tint: buildTint('#008000'),
     fields: [
       { key: 'job_title', label: 'Job Title', kind: 'text', required: true },
-      { key: 'company', label: 'Company', kind: 'text', required: true },
+      {
+        key: 'company',
+        label: 'Company',
+        kind: 'text',
+        required: true,
+        spellCheck: false,
+      },
       { key: 'location', label: 'Location', kind: 'text', required: true },
       { key: 'start_date', label: 'Start Date', kind: 'date', required: true },
       { key: 'end_date', label: 'End Date', kind: 'date' },
@@ -119,6 +133,7 @@ export const CLAIM_TYPES: ClaimType[] = [
         label: 'Institution',
         kind: 'text',
         required: true,
+        spellCheck: false,
       },
       {
         key: 'certification',

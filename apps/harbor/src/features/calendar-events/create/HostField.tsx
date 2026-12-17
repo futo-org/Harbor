@@ -55,6 +55,7 @@ export function HostField({ hosts, onChange, disabled }: HostFieldProps) {
             value={text}
             onChangeText={setText}
             placeholder="Find who is hosting, if anyone"
+            spellCheck={false}
             disabled={disabled}
             testID="calendar-event-create-host"
           />

@@ -19,7 +19,7 @@ export function EventSummary({
   style,
 }: {
   leading: ReactNode;
-  /** Usually the actor's username */
+  /** Nested in a `Text`: usually an inline `Username` */
   title: ReactNode;
   /** What happened, e.g. "reacted to your post" */
   action?: string;
@@ -33,18 +33,16 @@ export function EventSummary({
     <View style={[Atoms.flex_row, Atoms.gap_md, style]}>
       {leading}
       <View style={[Atoms.flex_1, Atoms.gap_xs]}>
-        <View style={[Atoms.flex_row, Atoms.items_center, Atoms.flex_wrap]}>
+        <Text>
           {title}
-          <Text>
-            {action ? ` ${action}` : null}
-            {createdAt && createdAt > 0 ? (
-              <Text color="muted">
-                {' '}
-                · <TimeAgo since={createdAt} />
-              </Text>
-            ) : null}
-          </Text>
-        </View>
+          {action ? ` ${action}` : null}
+          {createdAt && createdAt > 0 ? (
+            <Text color="muted">
+              {' '}
+              · <TimeAgo since={createdAt} />
+            </Text>
+          ) : null}
+        </Text>
         {preview ? (
           <Text color="muted" numberOfLines={2}>
             {preview}

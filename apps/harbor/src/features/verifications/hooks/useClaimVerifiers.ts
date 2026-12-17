@@ -1,4 +1,9 @@
-import { type EventKey, Query, v2 } from '@polycentric/react-native-sdk';
+import {
+  type EventKey,
+  Query,
+  toArrayBuffer,
+  v2,
+} from '@polycentric/react-native-sdk';
 import { useMemo } from 'react';
 import { hexToBytes } from '@/src/common/lib/polycentric-hooks/helpers';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
@@ -38,7 +43,7 @@ function decodeClaimEventKey(claimId: string | undefined): EventKey | null {
       identity: key.identity,
       signedBy: {
         keyType: key.signedBy.keyType,
-        key: new Uint8Array(key.signedBy.key).buffer,
+        key: toArrayBuffer(key.signedBy.key),
       },
       sequence: key.sequence,
     };

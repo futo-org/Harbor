@@ -150,6 +150,7 @@ function InteractionNotification({
             identity={notification.fromIdentity}
             fontWeight="bold"
             linkToProfile
+            inline
           />
         }
         action={summary(notification)}
@@ -185,7 +186,7 @@ function ClaimSummary({ claim }: { claim: DecodedClaim }) {
         logo={platform?.logo}
         tint={platform?.tint ?? claimType?.tint}
       />
-      <Text color="muted" numberOfLines={1}>
+      <Text color="muted" numberOfLines={1} style={Atoms.flex_shrink_1}>
         {title}
       </Text>
     </View>

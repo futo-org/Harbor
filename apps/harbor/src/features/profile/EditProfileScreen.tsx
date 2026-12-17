@@ -67,6 +67,7 @@ function EditProfileSheet({ identityKey }: { identityKey: string }) {
               value={edit.nameDraft}
               onChangeText={edit.setNameDraft}
               placeholder="Display name"
+              spellCheck={false}
               maxLength={MAX_NAME_LENGTH}
               autoFocus
               disabled={edit.saving}
@@ -105,6 +106,7 @@ function EditProfileSheet({ identityKey }: { identityKey: string }) {
               value={edit.aliasDraft}
               onChangeText={edit.setAliasDraft}
               placeholder="user@domain.com"
+              spellCheck={false}
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="email-address"

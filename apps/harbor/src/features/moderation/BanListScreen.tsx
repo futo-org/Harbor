@@ -55,6 +55,7 @@ export default function BanListScreen() {
                 onChangeText={setSearch}
                 autoCapitalize="none"
                 autoCorrect={false}
+                spellCheck={false}
               />
 
               {isLoading ? (

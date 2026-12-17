@@ -1,8 +1,8 @@
 use ::entity::{
-    application, attributed_to_reaction, attributed_to_reaction_summary, block,
-    calendar_event_rsvp, content, content_calendar_event,
-    content_calendar_event_host, content_delete, event, follow,
-    interaction_tally, profile, quote, reaction, reply, repost,
+    application, attributed_to_post, attributed_to_reaction,
+    attributed_to_reaction_summary, block, calendar_event_rsvp, content,
+    content_calendar_event, content_calendar_event_host, content_delete, event,
+    follow, interaction_tally, profile, quote, reaction, reply, repost,
 };
 use polycentric_common::models::protos_v2::attributed_to::To;
 use polycentric_common::models::protos_v2::content::ContentBody;
@@ -12,8 +12,9 @@ use polycentric_common::models::protos_v2::{
     Link, Post, ProfileUpdate, Reaction, Repost,
 };
 use polycentric_common::models::{collections, content_types};
+use sea_orm::sea_query::value::ArrayType;
 use sea_orm::sea_query::{
-    CommonTableExpression, DeleteStatement, Expr, InsertStatement,
+    CommonTableExpression, DeleteStatement, Expr, Func, InsertStatement,
     IntoCondition, IntoTableRef, OnConflict, ReturningClause, SelectExpr,
     SelectStatement, SubQueryStatement, UnionType, UpdateStatement, WithClause,
 };
@@ -25,7 +26,7 @@ use crate::db::fns::{decay_interaction_count, decay_interaction_count1};
 use crate::service::calendar::repository::ends_at;
 use crate::service::content::content_repository::Mutation as ContentRepository;
 use crate::service::content::repository::Mutation as ContentChildRepository;
-use crate::service::content::repository::{EventKeyParts, split_event_key};
+use crate::service::events::TargetEventKey;
 
 const COLLECTION_FEED: i16 = collections::FEED as i16;
 const COLLECTION_PROFILE: i16 = collections::PROFILE as i16;
@@ -448,7 +449,7 @@ impl Mutation {
             })?;
 
         if let Some(quote) = post.quote.as_ref() {
-            let key = split_event_key(Some(quote.clone()), "quote")
+            let key = TargetEventKey::from_proto(quote.clone(), "quote")
                 .map_err(|err| DbErr::Custom(err.message().into()))?;
             let mut post_event_id = select_not_deleted_event_id(key);
 
@@ -558,7 +559,7 @@ impl Mutation {
             && let Some(reply) = &reply.parent
         {
             // NOTE: only adding a reply to the parent, not for the root.
-            let key = split_event_key(Some(reply.clone()), "reply")
+            let key = TargetEventKey::from_proto(reply.clone(), "reply")
                 .map_err(|err| DbErr::Custom(err.message().into()))?;
             let mut post_event_id = select_not_deleted_event_id(key);
 
@@ -575,7 +576,10 @@ impl Mutation {
                         .clear_selects()
                         .from(event_table.clone())
                         .expr(SelectExpr {
-                            expr: Expr::col((event_table.clone(), event_id)),
+                            expr: Expr::col((
+                                event_table.clone(),
+                                event_id.clone(),
+                            )),
                             alias: Some(reply::Column::EventId.into()),
                             window: None,
                         })
@@ -661,6 +665,46 @@ impl Mutation {
             with.cte(cte);
         }
 
+        let attributed_urls: Vec<Value> = post
+            .attributed_to
+            .iter()
+            .filter_map(|attributed_to| match &attributed_to.to {
+                Some(To::Link(Link { url, .. })) if !url.is_empty() => {
+                    Some(Value::from(url))
+                }
+                _ => None,
+            })
+            .collect();
+        if !attributed_urls.is_empty() {
+            let mut insert_attributed_to_post = InsertStatement::new();
+            insert_attributed_to_post
+                .into_table(attributed_to_post::Entity)
+                .columns([
+                    attributed_to_post::Column::EventId,
+                    attributed_to_post::Column::Url,
+                ])
+                .select_from({
+                    let mut q = SelectStatement::new();
+                    q.from(event_table.clone())
+                        .expr(Expr::col((event_table, event_id)))
+                        .expr(Func::cust("UNNEST").arg(Expr::from(
+                            Value::Array(
+                                ArrayType::String,
+                                Some(Box::new(attributed_urls)),
+                            ),
+                        )));
+                    q
+                })
+                .map_err(|err| {
+                    DbErr::Custom(format!("incorrect amount of values: {err}"))
+                })?;
+
+            let mut cte = CommonTableExpression::new();
+            cte.table_name("inserted_attributed_to_post")
+                .query(insert_attributed_to_post);
+            with.cte(cte);
+        }
+
         Ok(query)
     }
 
@@ -721,8 +765,11 @@ impl Mutation {
         reaction: &Reaction,
         (event_table, event_id, identity): (DynIden, DynIden, DynIden),
     ) -> Result<UpdateStatement, DbErr> {
-        let key = split_event_key(reaction.event_key.clone(), "reaction")
-            .map_err(|err| DbErr::Custom(err.message().into()))?;
+        let key = TargetEventKey::from_request(
+            reaction.event_key.clone(),
+            "reaction",
+        )
+        .map_err(|err| DbErr::Custom(err.message().into()))?;
         let mut post_event_id = select_not_deleted_event_id(key);
 
         let mut insert_reaction = InsertStatement::new();
@@ -994,9 +1041,11 @@ impl Mutation {
         rsvp: &CalendarEventRsvp,
         (event_table, event_id, identity): (DynIden, DynIden, DynIden),
     ) -> Result<InsertStatement, DbErr> {
-        let key =
-            split_event_key(rsvp.event_key.clone(), "calendar event rsvp")
-                .map_err(|err| DbErr::Custom(err.message().into()))?;
+        let key = TargetEventKey::from_request(
+            rsvp.event_key.clone(),
+            "calendar event rsvp",
+        )
+        .map_err(|err| DbErr::Custom(err.message().into()))?;
         let status = i16::try_from(rsvp.status).map_err(|_| {
             DbErr::Custom("calendar event rsvp status out of range".into())
         })?;
@@ -1163,7 +1212,7 @@ impl Mutation {
         repost: &Repost,
         (event_table, event_id, identity): (DynIden, DynIden, DynIden),
     ) -> Result<UpdateStatement, DbErr> {
-        let key = split_event_key(repost.post.clone(), "repost")
+        let key = TargetEventKey::from_request(repost.post.clone(), "repost")
             .map_err(|err| DbErr::Custom(err.message().into()))?;
         let mut post_event_id = select_not_deleted_event_id(key);
 
@@ -1262,8 +1311,11 @@ impl Mutation {
         with: &mut WithClause,
         delete: &Delete,
     ) -> Result<Option<SubQueryStatement>, DbErr> {
-        let key = split_event_key(delete.event_key.clone(), "delete content")
-            .map_err(|err| DbErr::Custom(err.message().into()))?;
+        let key = TargetEventKey::from_request(
+            delete.event_key.clone(),
+            "delete content",
+        )
+        .map_err(|err| DbErr::Custom(err.message().into()))?;
         let collection = key.collection;
         let event_id = select_event_id(key);
 
@@ -1389,6 +1441,23 @@ impl Mutation {
                 let mut cte = CommonTableExpression::new();
                 const DELETED_REPOSTS: &str = "deleted_reposts";
                 cte.table_name(DELETED_REPOSTS).query(delete_repost);
+                with.cte(cte);
+
+                // Delete the attributed to URL.
+                let mut delete_attributed_to_post = DeleteStatement::new();
+                delete_attributed_to_post
+                    .from_table(attributed_to_post::Entity)
+                    .cond_where(
+                        Expr::col(attributed_to_post::Column::EventId)
+                            .in_subquery({
+                                let mut q = SelectStatement::new();
+                                q.column("id").from(DELETED_EVENT);
+                                q
+                            }),
+                    );
+                let mut cte = CommonTableExpression::new();
+                cte.table_name("deleted_attributed_to_post")
+                    .query(delete_attributed_to_post);
                 with.cte(cte);
 
                 let mut grouped_interaction_updates = SelectStatement::new();
@@ -1829,7 +1898,7 @@ fn delete_cached_rows<T: IntoTableRef>(table: T) -> DeleteStatement {
 }
 
 /// Returns a select statement to get the event id from `key`.
-fn select_event_id(key: EventKeyParts) -> SelectStatement {
+fn select_event_id(key: TargetEventKey) -> SelectStatement {
     let mut query = SelectStatement::new();
     query
         .column(event::Column::Id)
@@ -1842,7 +1911,7 @@ fn select_event_id(key: EventKeyParts) -> SelectStatement {
     query
 }
 
-fn select_not_deleted_event_id(key: EventKeyParts) -> SelectStatement {
+fn select_not_deleted_event_id(key: TargetEventKey) -> SelectStatement {
     let mut query = select_event_id(key);
     // Make sure the post is not deleted.
     query.and_where(Expr::not_exists({

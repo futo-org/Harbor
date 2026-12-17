@@ -156,7 +156,7 @@ fn list_reports_query(
         query.and_having(
             Func::coalesce([
                 Expr::cust(deciding_resolution("status")),
-                Expr::val(ReportStatus::Open as i16),
+                Expr::Constant((ReportStatus::Open as i16).into()),
             ])
             .eq(status),
         );

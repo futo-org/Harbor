@@ -8,6 +8,8 @@ type FollowCountsProps = {
   identityKey: string;
   following: number;
   followers: number;
+  /** Shows an ellipsis in place of the counts. */
+  loading?: boolean;
 };
 
 /** Following / followers counts linking to their lists. */
@@ -15,6 +17,7 @@ export function FollowCounts({
   identityKey,
   following,
   followers,
+  loading,
 }: FollowCountsProps) {
   const counts: {
     label: string;
@@ -43,7 +46,7 @@ export function FollowCounts({
           style={({ pressed }) => [pressed && Atoms.faded]}
         >
           <Text color="muted" selectable={false}>
-            <Text fontWeight="semibold">{count}</Text> {label}
+            <Text fontWeight="semibold">{loading ? '…' : count}</Text> {label}
           </Text>
         </Pressable>
       ))}
