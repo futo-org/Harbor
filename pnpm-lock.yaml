@@ -1286,8 +1286,8 @@ importers:
         specifier: 0.1.6
         version: 0.1.6
       opentype.js:
-        specifier: 2.0.0
-        version: 2.0.0
+        specifier: 2.0.2
+        version: 2.0.2
       sharp:
         specifier: 0.35.6
         version: 0.35.6(@types/node@26.6.12)
@@ -11228,8 +11228,8 @@ packages:
     resolution: {integrity: sha512-ur5UIdyw5Y7yEj9wLzhqXiy6GZ3Mwx0yGI+5sMn2r0N0v3cKJvUmFH5yPP+WXh9e0xfyzyJX95D8l088DNFj7A==}
     hasBin: true
 
-  opentype.js@2.0.0:
-    resolution: {integrity: sha512-kCyjv6xdDY1W/jLWZ/L3QhhTlKUqDZMQ5+Jdlw12b3dXkKNpYBqqlMMj0YDQPShWFTMwgZI1hG14kN3XUDSg/A==}
+  opentype.js@2.0.2:
+    resolution: {integrity: sha512-LliKRkSHBh8+muxnIv+d+C09WDH8KOJWttdsbRDpekgfSet0KkhbVVFPci+W8D+ijV52VhPvTipL+6FuYL0F+w==}
     hasBin: true
 
   ora@3.4.0:
@@ -27321,7 +27321,7 @@ snapshots:
 
   opener@1.5.2: {}
 
-  opentype.js@2.0.0: {}
+  opentype.js@2.0.2: {}
 
   ora@3.4.0:
     dependencies:
