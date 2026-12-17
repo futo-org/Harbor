@@ -1130,8 +1130,8 @@ importers:
         specifier: workspace:*
         version: link:../common/log
       browserless:
-        specifier: ^14.0.0
-        version: 14.9.1(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer@26.0.0)(supports-color@8.1.1)
+        specifier: ^15.0.0
+        version: 15.1.3(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.0.0)(puppeteer@26.0.0)(supports-color@8.1.1)
       html-get:
         specifier: ^2.24.6
         version: 2.28.1(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))
@@ -2243,26 +2243,34 @@ packages:
     resolution: {integrity: sha512-0GEz8qJWokkUVYQYRukmkSHIFNoBH8QTreeHrAFbvz1XFYc3Y+puhMs8PQ5x8GNugiC2l5jvDBXKLbBIByeSBw==}
     hasBin: true
 
-  '@browserless/devices@14.3.3':
-    resolution: {integrity: sha512-JRDFUaRgY7gxQvXR2DUzYGCQDBiqqyezPbg6uWXDfJtFoh4tY6PDylHMLoM+B95n9tIbFuC3FKoCYtuteF5F9w==}
+  '@browserless/devices@15.1.3':
+    resolution: {integrity: sha512-PzNhEehhWqiPz6Z0OYlG1/0fJJNMrPqrscKAbUmLoBhNLnOdoOL6FEUPC4lQeDpZ6thl1Mpx7/Mko2DW2RCmvQ==}
+    engines: {node: '>= 24'}
+    peerDependencies:
+      puppeteer: '26'
+      puppeteer-core: '26'
+    peerDependenciesMeta:
+      puppeteer:
+        optional: true
+      puppeteer-core:
+        optional: true
+
+  '@browserless/errors@15.1.3':
+    resolution: {integrity: sha512-LIqX0/SU/IVeomnEKjaLMf8kKpBBoepDAr4q2TQqqq6BW99r0i5WOxbGPE6SLOHi1YMUVti1pqmg2TguBbIdgQ==}
     engines: {node: '>= 24'}
 
-  '@browserless/errors@14.8.1':
-    resolution: {integrity: sha512-44B4q3sVqvOmYuQ7v5ZfLz0lbL37+hIdAoNG0qqUNVKOx5r6ZXV0q35mEcq6WWL7gvJ96xFYful4xjx8Yo3yvQ==}
-    engines: {node: '>= 24'}
-
-  '@browserless/goto@14.9.1':
-    resolution: {integrity: sha512-Wc3QOXdIfskOSi84Xh6RYRG8QMKpE8zIx/n2Hk+yc8YzgADMpN7B01SBXKgd2GhwkTayTZZVOUuN4bOOt13N3g==}
+  '@browserless/goto@15.1.3':
+    resolution: {integrity: sha512-UFgSSFjbiFe0UdLExAZGaz2Siv0X/SFpadvE5FGFqtVjBUn5V3WkOCJRBzoOj+/xAzI0+1KgacVcn0QYRm5xpQ==}
     engines: {node: '>= 24'}
     peerDependencies:
       puppeteer: '26'
 
-  '@browserless/pdf@14.9.1':
-    resolution: {integrity: sha512-hEphHVI90Ig5Lr4CRNAcaCBFp97jU5QmrQblJyBJjbBERj+f5ZATHGcIlEk5GDOo+p7AQa1EbM+G/iTkZ8O0hQ==}
+  '@browserless/pdf@15.1.3':
+    resolution: {integrity: sha512-6btmFi0J8NRLdo3Kf9QZaNBfzcc2ZuyEnpNpHGHM4/JOn7/eutUmypsSxdDBO8mQag49qo1IwbARchlw1Ae2tw==}
     engines: {node: '>= 24'}
 
-  '@browserless/screenshot@14.9.1':
-    resolution: {integrity: sha512-pnq1I6WSrmTVRrbdXM9JCrsSN0HzeHRFvDhODK5rEaOQyZFfLHV1CyiT482tGRwTIrsbBh5lD62B0cDPSD+Tlg==}
+  '@browserless/screenshot@15.1.3':
+    resolution: {integrity: sha512-Ow2/3sCp2KMKlq+nvG019m+eFp3XLcbM6F6hfLeTfrVhbJ8VmnAeYEh3aTjr57BTYDu/5j4IZrCdnsWGyoVzxQ==}
     engines: {node: '>= 24'}
 
   '@bsky.app/react-native-uitextview@2.7.1':
@@ -7161,9 +7169,14 @@ packages:
   browser-extension-url-match@1.2.0:
     resolution: {integrity: sha512-+O/t71m1opNU5KG/bJkeNLvXLp0OxlFekjdR8w6waUOyWhkL6+bnQ6dCDoJxc6YF6ZQM0r64ag/d9K4m05ULsg==}
 
-  browserless@14.9.1:
-    resolution: {integrity: sha512-JbfIu5QzpLCRAV0KAQms43Lw+qLB7sGalgGbWDSAK5LH+bXz7hiM9YRE5z38BNsXMjRABsthsX5iXYbXv7VMrQ==}
+  browserless@15.1.3:
+    resolution: {integrity: sha512-pp+0VdGgzxEOpHTKHvmek+lbPyt8BqxWLfawYXksAavpEmkeEvlTojfFGRDMZwli1xI7IKXqOSdNGc7JHTwAuA==}
     engines: {node: '>= 24'}
+    peerDependencies:
+      puppeteer-core: '26'
+    peerDependenciesMeta:
+      puppeteer-core:
+        optional: true
 
   browserslist@4.29.4:
     resolution: {integrity: sha512-2TcbbiwXEq+N0kD36tykpCfyyQigUXmuwNQbnPp4Xk4PX9JOqVIKjJlIDjpH7uY6tmRGoAd+apeT1p60T8wsdA==}
@@ -11088,6 +11101,10 @@ packages:
     resolution: {integrity: sha512-5qr2okC4ItAI0hG5SaV0HoYMpnM/Y6+Oqr7AmPYy/2uEoGvS+GbSKLeRxSS1uAdu59yz0ouzcuXievSgg///WA==}
     engines: {node: '>=18'}
 
+  non-error@0.1.0:
+    resolution: {integrity: sha512-TMB1uHiGsHRGv1uYclfhivcnf0/PdFp2pNqRxXjncaAsjYMoisaQJI+SSZCqRq+VliwRTC8tsMQfmrWjDMhkPQ==}
+    engines: {node: '>=20'}
+
   nopt@10.0.1:
     resolution: {integrity: sha512-df3sBr/6ax9hSGuC3CspvLlbnX8cP5L5nZwXF8cGN8l0zSWR6BvzmQ6jPUKjvo6+/xdpkNvEcucBNUdBeeV13g==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
@@ -11284,9 +11301,9 @@ packages:
     resolution: {integrity: sha512-RwFpb72c/BhQLEXIZ5K2e+AhgNVmIejGlTgiB9MzZ0e93GRvqZ7uSi0dvRF7/XIXDeNkra2fNHBxTyPDGySpjQ==}
     engines: {node: '>=8'}
 
-  p-reflect@2.1.0:
-    resolution: {integrity: sha512-paHV8NUz8zDHu5lhr/ngGWQiW067DK/+IbJ+RfZ4k+s8y4EKyYCz8pGYWjxCg35eHztpJAt+NUgvN4L+GCbPlg==}
-    engines: {node: '>=8'}
+  p-reflect@3.1.0:
+    resolution: {integrity: sha512-3sG3UlpisPSaX+o7u2q01hIQmrpkvdl5GSO1ZwL7pfc5kHB2bPF0eFNCfYTrW1/LTUdgmPwBAvmT0Zr8eSmaAQ==}
+    engines: {node: '>=12'}
 
   p-retry@4.6.2:
     resolution: {integrity: sha512-312Id396EbJdvRONlngUx0NydfrIQ5lsYu0znKVUzVvArzEIt08V1qhtyESbGVd1FGX7UKtiFp5uwKZdM8wIuQ==}
@@ -11300,9 +11317,9 @@ packages:
     resolution: {integrity: sha512-rhIwUycgwwKcP9yTOOFK/AKsAopjjCakVqLHePO3CC6Mir1Z99xT+R63jZxAT5lFZLa2inS5h+ZS2GvR99/FBg==}
     engines: {node: '>=8'}
 
-  p-timeout@4.1.0:
-    resolution: {integrity: sha512-+/wmHtzJuWii1sXn3HCuH/FTwGhrp4tmJTxSKJbfS+vkipci6osxXM5mY0jUiRzWKMTgUT8l7HFbeSwZAynqHw==}
-    engines: {node: '>=10'}
+  p-timeout@8.1.0:
+    resolution: {integrity: sha512-vajKtRMD6MqeaVhwkUVwoFTBEXwxn4MDUV9M1A8FNG5KS7Tg3nN0a9RrKjGYI8LApm0zHHcGSo6JTFD+2jzrmA==}
+    engines: {node: '>=22'}
 
   p-try@2.2.0:
     resolution: {integrity: sha512-R4nPAVTAU0B9D35/Gk3uJf/7XYbQcyohSKdvAxIRSNghFl4e71hVoGnBNQz9cWaXxO2I10KTC+3jMdvvoKw6dQ==}
@@ -12719,13 +12736,13 @@ packages:
     resolution: {integrity: sha512-1gnZf7DFcoIcajTjTwjwuDjzuz4PPcY2StKPlsGAQ1+YH20IRVrBaXSWmdjowTJ6u8Rc01PoYOGHXfP1mYcZNQ==}
     engines: {node: '>= 18'}
 
+  serialize-error@13.1.0:
+    resolution: {integrity: sha512-FT1EL2Pz7lAWA48I6Qb1qHEvGT9ZGz2pb1sYZ9Dhu2t+RmHN6O12WMu7HzFcqFRQaUWEl3Q+++EYBTrZpCoykQ==}
+    engines: {node: '>=20'}
+
   serialize-error@2.1.0:
     resolution: {integrity: sha512-ghgmKt5o4Tly5yEG/UJp8qTd0AN7Xalw4XBtDEKP655B699qMEtra1WlXeE6WIvdEG481JvRxULKsInq/iNysw==}
     engines: {node: '>=0.10.0'}
-
-  serialize-error@8.1.0:
-    resolution: {integrity: sha512-3NnuWfM6vBYoy5gZFvHiYsVbafvI9vZv/+jlIigFn4oP4zjNPK3LhcY0xSCgeb1a5L8jO71Mit9LlNoi2UfDDQ==}
-    engines: {node: '>=10'}
 
   serialize-javascript@7.0.5:
     resolution: {integrity: sha512-F4LcB0UqUl1zErq+1nYEEzSHJnIwb3AF2XWB94b+afhrekOUijwooAYqFyRbjYkm2PAKBabx6oYv/xDxNi8IBw==}
@@ -13142,6 +13159,10 @@ packages:
     resolution: {integrity: sha512-eNRKgb3z66Yp3D2CixVujOUvXLFUTij/zVnV8KRyvFdQwpz7I5DS8UfRkTeLzb64u+dkzDSdelE24izu+zSSUg==}
     engines: {node: ^14.18.0 || >=16.0.0}
 
+  tagged-tag@1.0.0:
+    resolution: {integrity: sha512-yEFYrVhod+hdNyx7g5Bnkkb0G6si8HJurOoOEgC8B/O0uXLHlaey/65KRv6cuWBNhBgHKAROVpc7QyYqE5gFng==}
+    engines: {node: '>=20'}
+
   tailwindcss@4.3.5:
     resolution: {integrity: sha512-FcQk9BuffmEHJP2G0XmB2SplU1aLTI7j07Kunk+U74Ny+XiWOtzXz9aujFZ/avntw1e2cOv/3PkgzflQ7gX2vQ==}
 
@@ -13375,10 +13396,6 @@ packages:
     resolution: {integrity: sha512-0fr/mIH1dlO+x7TlcMy+bIDqKPsw/70tVyeHW787goQjhmqaZe10uwLujubK9q9Lg6Fiho1KUKDYz0Z7k7g5/g==}
     engines: {node: '>=4'}
 
-  type-fest@0.20.2:
-    resolution: {integrity: sha512-Ne+eE4r0/iWnpAxD852z3A+N0Bt5RN//NjJwRd2VFHEmrywxf5vsZlh4R6lixl6B+wz/8d+maTSAkN1FIkI3LQ==}
-    engines: {node: '>=10'}
-
   type-fest@0.21.3:
     resolution: {integrity: sha512-t0rzBq87m3fVcduHDUFhKmyyX+9eo6WQjZvf51Ea/M0Q7+T374Jp1aUiyUl0GKxp8M/OETVHSDvmkyPgvX+X2w==}
     engines: {node: '>=10'}
@@ -13394,6 +13411,10 @@ packages:
   type-fest@2.19.0:
     resolution: {integrity: sha512-RAH822pAdBgcNMAfWnCBU3CFZcfZ/i1eZjwFU/dsLKumyuuP3niueg2UAukXYF0E2AAoc82ZSSf9J0WQBinzHA==}
     engines: {node: '>=12.20'}
+
+  type-fest@5.10.0:
+    resolution: {integrity: sha512-NoSdpq/WEiAg5sjmBkmV/hfxv6HJH4NqPNrqjtSO5CwRmpsDfaf4begxW34KdJykH/l1yHtwBWQkCRdoXO8mPA==}
+    engines: {node: '>=20'}
 
   type-is@1.6.18:
     resolution: {integrity: sha512-TkRKr9sUTxEH8MdfuCSP7VizJyzRNMjj2J2do2Jr3Kym598JVdEksuzPQCnlFPW4ky9Q+iA+ma9BGm06XQBy8g==}
@@ -15330,58 +15351,60 @@ snapshots:
     dependencies:
       css-tree: 3.2.1
 
-  '@browserless/devices@14.3.3(supports-color@8.1.1)':
+  '@browserless/devices@15.1.3(puppeteer-core@26.0.0)(puppeteer@26.0.0)(supports-color@8.1.1)':
     dependencies:
       didyoumean3: 1.2.5
       memoize-one: 7.0.0
       require-one-of: 1.0.25(supports-color@8.1.1)
+    optionalDependencies:
+      puppeteer: 26.0.0
+      puppeteer-core: 26.0.0
     transitivePeerDependencies:
       - supports-color
 
-  '@browserless/errors@14.8.1(debug@4.4.3(supports-color@8.1.1))':
+  '@browserless/errors@15.1.3(debug@4.4.3(supports-color@8.1.1))':
     dependencies:
       debug-logfmt: 1.4.15(debug@4.4.3(supports-color@8.1.1))
       ensure-error: 3.0.1
-      serialize-error: 8.1.0
+      serialize-error: 13.1.0
       whoops: 5.1.4
     transitivePeerDependencies:
       - debug
 
-  '@browserless/goto@14.9.1(debug@4.4.3(supports-color@8.1.1))(puppeteer@26.0.0)(supports-color@8.1.1)':
+  '@browserless/goto@15.1.3(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.0.0)(puppeteer@26.0.0)(supports-color@8.1.1)':
     dependencies:
-      '@browserless/devices': 14.3.3(supports-color@8.1.1)
+      '@browserless/devices': 15.1.3(puppeteer-core@26.0.0)(puppeteer@26.0.0)(supports-color@8.1.1)
+      '@browserless/errors': 15.1.3(debug@4.4.3(supports-color@8.1.1))
       '@duckduckgo/autoconsent': 18.18.0
       '@ghostery/adblocker-puppeteer': 2.20.1(puppeteer@26.0.0)
       '@kikobeats/got': 11.8.9
       debug-logfmt: 1.4.15(debug@4.4.3(supports-color@8.1.1))
       is-url-http: 2.3.13
-      p-reflect: 2.1.0
-      p-timeout: 4.1.0
+      p-reflect: 3.1.0
+      p-timeout: 8.1.0
       puppeteer: 26.0.0
       shallow-equal: 3.1.0
       tough-cookie: 6.1.0
     transitivePeerDependencies:
       - debug
+      - puppeteer-core
       - supports-color
 
-  '@browserless/pdf@14.9.1(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer@26.0.0)(supports-color@8.1.1)':
+  '@browserless/pdf@15.1.3(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.0.0)(puppeteer@26.0.0)(supports-color@8.1.1)':
     dependencies:
-      '@browserless/goto': 14.9.1(debug@4.4.3(supports-color@8.1.1))(puppeteer@26.0.0)(supports-color@8.1.1)
-      '@browserless/screenshot': 14.9.1(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer@26.0.0)(supports-color@8.1.1)
-      '@kikobeats/time-span': 1.0.13
-      debug-logfmt: 1.4.15(debug@4.4.3(supports-color@8.1.1))
-      p-reflect: 2.1.0
-      pretty-ms: 7.0.1
+      '@browserless/goto': 15.1.3(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.0.0)(puppeteer@26.0.0)(supports-color@8.1.1)
+      '@browserless/screenshot': 15.1.3(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.0.0)(puppeteer@26.0.0)(supports-color@8.1.1)
     transitivePeerDependencies:
       - '@types/node'
       - debug
       - puppeteer
+      - puppeteer-core
       - supports-color
 
-  '@browserless/screenshot@14.9.1(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer@26.0.0)(supports-color@8.1.1)':
+  '@browserless/screenshot@15.1.3(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.0.0)(puppeteer@26.0.0)(supports-color@8.1.1)':
     dependencies:
-      '@browserless/errors': 14.8.1(debug@4.4.3(supports-color@8.1.1))
-      '@browserless/goto': 14.9.1(debug@4.4.3(supports-color@8.1.1))(puppeteer@26.0.0)(supports-color@8.1.1)
+      '@browserless/errors': 15.1.3(debug@4.4.3(supports-color@8.1.1))
+      '@browserless/goto': 15.1.3(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.0.0)(puppeteer@26.0.0)(supports-color@8.1.1)
       '@kikobeats/content-type': 1.0.4
       '@kikobeats/got': 11.8.9
       '@kikobeats/time-span': 1.0.13
@@ -15393,8 +15416,7 @@ snapshots:
       map-values-deep: 1.0.2
       mime: 4.1.2
       null-prototype-object: 1.2.7
-      p-reflect: 2.1.0
-      pretty-ms: 7.0.1
+      p-reflect: 3.1.0
       prism-themes: 1.9.0
       sharp: 0.35.6(@types/node@26.6.12)
       svg-gradient: 1.0.5
@@ -15402,6 +15424,7 @@ snapshots:
       - '@types/node'
       - debug
       - puppeteer
+      - puppeteer-core
       - supports-color
 
   '@bsky.app/react-native-uitextview@2.7.1(patch_hash=9b9fdd11d78a49d7f786a4bb31cd42c5227e6b6307c19b174c2a0541ee2adf53)(react-native@0.88.1(@babel/core@7.29.17(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)':
@@ -21867,20 +21890,22 @@ snapshots:
     dependencies:
       fancy-regex: 0.5.4
 
-  browserless@14.9.1(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer@26.0.0)(supports-color@8.1.1):
+  browserless@15.1.3(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.0.0)(puppeteer@26.0.0)(supports-color@8.1.1):
     dependencies:
-      '@browserless/errors': 14.8.1(debug@4.4.3(supports-color@8.1.1))
-      '@browserless/goto': 14.9.1(debug@4.4.3(supports-color@8.1.1))(puppeteer@26.0.0)(supports-color@8.1.1)
-      '@browserless/pdf': 14.9.1(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer@26.0.0)(supports-color@8.1.1)
-      '@browserless/screenshot': 14.9.1(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer@26.0.0)(supports-color@8.1.1)
+      '@browserless/errors': 15.1.3(debug@4.4.3(supports-color@8.1.1))
+      '@browserless/goto': 15.1.3(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.0.0)(puppeteer@26.0.0)(supports-color@8.1.1)
+      '@browserless/pdf': 15.1.3(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.0.0)(puppeteer@26.0.0)(supports-color@8.1.1)
+      '@browserless/screenshot': 15.1.3(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.0.0)(puppeteer@26.0.0)(supports-color@8.1.1)
       debug-logfmt: 1.4.15(debug@4.4.3(supports-color@8.1.1))
       kill-process-group: 1.0.16
-      p-reflect: 2.1.0
+      p-reflect: 3.1.0
       p-retry: 4.6.2
-      p-timeout: 4.1.0
+      p-timeout: 8.1.0
       proxy-chain: 3.0.1(supports-color@8.1.1)
       require-one-of: 1.0.25(supports-color@8.1.1)
       superlock: 1.4.11
+    optionalDependencies:
+      puppeteer-core: 26.0.0
     transitivePeerDependencies:
       - '@types/node'
       - debug
@@ -27177,6 +27202,8 @@ snapshots:
 
   node-releases@2.0.59: {}
 
+  non-error@0.1.0: {}
+
   nopt@10.0.1:
     dependencies:
       abbrev: 5.0.0
@@ -27406,7 +27433,7 @@ snapshots:
       eventemitter3: 4.0.7
       p-timeout: 3.2.0
 
-  p-reflect@2.1.0: {}
+  p-reflect@3.1.0: {}
 
   p-retry@4.6.2:
     dependencies:
@@ -27423,7 +27450,7 @@ snapshots:
     dependencies:
       p-finally: 1.0.0
 
-  p-timeout@4.1.0: {}
+  p-timeout@8.1.0: {}
 
   p-try@2.2.0: {}
 
@@ -29072,11 +29099,12 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  serialize-error@2.1.0: {}
-
-  serialize-error@8.1.0:
+  serialize-error@13.1.0:
     dependencies:
-      type-fest: 0.20.2
+      non-error: 0.1.0
+      type-fest: 5.10.0
+
+  serialize-error@2.1.0: {}
 
   serialize-javascript@7.0.5: {}
 
@@ -29548,6 +29576,8 @@ snapshots:
     dependencies:
       '@pkgr/core': 0.3.6
 
+  tagged-tag@1.0.0: {}
+
   tailwindcss@4.3.5: {}
 
   tapable@2.3.4: {}
@@ -29758,8 +29788,6 @@ snapshots:
 
   type-detect@4.0.8: {}
 
-  type-fest@0.20.2: {}
-
   type-fest@0.21.3: {}
 
   type-fest@0.7.1: {}
@@ -29767,6 +29795,10 @@ snapshots:
   type-fest@1.4.0: {}
 
   type-fest@2.19.0: {}
+
+  type-fest@5.10.0:
+    dependencies:
+      tagged-tag: 1.0.0
 
   type-is@1.6.18:
     dependencies:
