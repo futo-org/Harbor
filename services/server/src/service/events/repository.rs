@@ -26,7 +26,7 @@ use crate::db::fns::{decay_interaction_count, decay_interaction_count1};
 use crate::service::calendar::repository::ends_at;
 use crate::service::content::content_repository::Mutation as ContentRepository;
 use crate::service::content::repository::Mutation as ContentChildRepository;
-use crate::service::content::repository::{EventKeyParts, split_event_key};
+use crate::service::events::TargetEventKey;
 
 const COLLECTION_FEED: i16 = collections::FEED as i16;
 const COLLECTION_PROFILE: i16 = collections::PROFILE as i16;
@@ -449,7 +449,7 @@ impl Mutation {
             })?;
 
         if let Some(quote) = post.quote.as_ref() {
-            let key = split_event_key(Some(quote.clone()), "quote")
+            let key = TargetEventKey::from_proto(quote.clone(), "quote")
                 .map_err(|err| DbErr::Custom(err.message().into()))?;
             let mut post_event_id = select_not_deleted_event_id(key);
 
@@ -559,7 +559,7 @@ impl Mutation {
             && let Some(reply) = &reply.parent
         {
             // NOTE: only adding a reply to the parent, not for the root.
-            let key = split_event_key(Some(reply.clone()), "reply")
+            let key = TargetEventKey::from_proto(reply.clone(), "reply")
                 .map_err(|err| DbErr::Custom(err.message().into()))?;
             let mut post_event_id = select_not_deleted_event_id(key);
 
@@ -765,8 +765,11 @@ impl Mutation {
         reaction: &Reaction,
         (event_table, event_id, identity): (DynIden, DynIden, DynIden),
     ) -> Result<UpdateStatement, DbErr> {
-        let key = split_event_key(reaction.event_key.clone(), "reaction")
-            .map_err(|err| DbErr::Custom(err.message().into()))?;
+        let key = TargetEventKey::from_request(
+            reaction.event_key.clone(),
+            "reaction",
+        )
+        .map_err(|err| DbErr::Custom(err.message().into()))?;
         let mut post_event_id = select_not_deleted_event_id(key);
 
         let mut insert_reaction = InsertStatement::new();
@@ -1038,9 +1041,11 @@ impl Mutation {
         rsvp: &CalendarEventRsvp,
         (event_table, event_id, identity): (DynIden, DynIden, DynIden),
     ) -> Result<InsertStatement, DbErr> {
-        let key =
-            split_event_key(rsvp.event_key.clone(), "calendar event rsvp")
-                .map_err(|err| DbErr::Custom(err.message().into()))?;
+        let key = TargetEventKey::from_request(
+            rsvp.event_key.clone(),
+            "calendar event rsvp",
+        )
+        .map_err(|err| DbErr::Custom(err.message().into()))?;
         let status = i16::try_from(rsvp.status).map_err(|_| {
             DbErr::Custom("calendar event rsvp status out of range".into())
         })?;
@@ -1207,7 +1212,7 @@ impl Mutation {
         repost: &Repost,
         (event_table, event_id, identity): (DynIden, DynIden, DynIden),
     ) -> Result<UpdateStatement, DbErr> {
-        let key = split_event_key(repost.post.clone(), "repost")
+        let key = TargetEventKey::from_request(repost.post.clone(), "repost")
             .map_err(|err| DbErr::Custom(err.message().into()))?;
         let mut post_event_id = select_not_deleted_event_id(key);
 
@@ -1306,8 +1311,11 @@ impl Mutation {
         with: &mut WithClause,
         delete: &Delete,
     ) -> Result<Option<SubQueryStatement>, DbErr> {
-        let key = split_event_key(delete.event_key.clone(), "delete content")
-            .map_err(|err| DbErr::Custom(err.message().into()))?;
+        let key = TargetEventKey::from_request(
+            delete.event_key.clone(),
+            "delete content",
+        )
+        .map_err(|err| DbErr::Custom(err.message().into()))?;
         let collection = key.collection;
         let event_id = select_event_id(key);
 
@@ -1890,7 +1898,7 @@ fn delete_cached_rows<T: IntoTableRef>(table: T) -> DeleteStatement {
 }
 
 /// Returns a select statement to get the event id from `key`.
-fn select_event_id(key: EventKeyParts) -> SelectStatement {
+fn select_event_id(key: TargetEventKey) -> SelectStatement {
     let mut query = SelectStatement::new();
     query
         .column(event::Column::Id)
@@ -1903,7 +1911,7 @@ fn select_event_id(key: EventKeyParts) -> SelectStatement {
     query
 }
 
-fn select_not_deleted_event_id(key: EventKeyParts) -> SelectStatement {
+fn select_not_deleted_event_id(key: TargetEventKey) -> SelectStatement {
     let mut query = select_event_id(key);
     // Make sure the post is not deleted.
     query.and_where(Expr::not_exists({

@@ -180,9 +180,12 @@ jobs:
           path: ${{ env.RUST_CACHE_PATHS }}
 
   services-db-schema:
-    name: DB Schema Check
+    name: DB Schema Check ${{ matrix.service }}
     needs: [ changes, setup-images ]
-    if: ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.services_db_schema && needs.setup-images.result != 'failure' }}
+    if: ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.db_schema && needs.setup-images.result != 'failure' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.changes.outputs.plan).matrix.db_schema }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 15
     container:
@@ -195,6 +198,9 @@ jobs:
       DB_PASSWORD: testing
       DB_NAME: postgres
       DB_PORT: 5432
+      # Variables specific to the services.
+      HARBOR_NOTIFICATIONS_DATABASE_SCHEMA: notifications
+      HARBOR_MODERATION_DATABASE_SCHEMA: moderation
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
@@ -203,7 +209,7 @@ jobs:
           environment: global
       - uses: ./.forgejo/actions/rust-env
         with:
-          cache: services-db-schema
+          cache: ${{ matrix.service }}-db-schema-
       - name: Start Postgres
         run: docker compose up -d --build --wait postgres || docker logs harbor-postgres
       - name: Install pg_dump
@@ -229,31 +235,14 @@ jobs:
           echo "DB_HOST=${PG_IP}" >> "${FORGEJO_ENV}"
           echo "HARBOR_DATABASE_URL=postgres://${DB_USER}:${DB_PASSWORD}@${PG_IP}:${DB_PORT}" >> "${FORGEJO_ENV}"
           echo "HARBOR_DATABASE_URL_RO=postgres://${DB_USER}:${DB_PASSWORD}@${PG_IP}:${DB_PORT}?options=-c%20default_transaction_read_only=on" >> "${FORGEJO_ENV}"
-      - name: Check server's DB schema up-to-date
-        run: |
-          cd services/server/migration
+      - name: Check DB schema up-to-date
+        run: | # zizmor: ignore[template-injection]
+          cd services/${{ matrix.service }}/migration
           cargo run
           cd ../
           touch .env
           make db_schema
           git diff --exit-code
-      # TODO: enable once the schema & Makefile (or similar) are setup.
-      #- name: Check moderation's DB schema up-to-date
-      #  run: |
-      #    cd services/moderation/migration
-      #    cargo run
-      #    cd ../
-      #    touch .env
-      #    make db_schema
-      #    git diff --exit-code
-      #- name: Check notification's DB schema up-to-date
-      #  run: |
-      #    cd services/push-notifications/migration
-      #    cargo run
-      #    cd ../
-      #    touch .env
-      #    make db_schema
-      #    git diff --exit-code
       - uses: ./.forgejo/actions/r2-cache
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -694,7 +683,7 @@ jobs:
           release: false
 
   service-images:
-    name: ${{ matrix.label }}
+    name: Build service image ${{ matrix.label }}
     needs: [ changes, service-binaries ]
     if: ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.service_images && needs.service-binaries.result == 'success' }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
