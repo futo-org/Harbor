@@ -1,27 +1,27 @@
 import { useRef, useState } from 'react';
-import { type LayoutChangeEvent, View, type ViewInstance } from 'react-native';
+import type { LayoutChangeEvent, ViewInstance } from 'react-native';
 import { shortenIdentityId } from '@/src/common/lib/polycentric-hooks/helpers';
-import { ScreenshotContext } from '@/src/common/lib/ScreenshotContext';
-import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { Atoms } from '@/src/common/theme/tokens';
-import { Post } from '../Post';
 import { capturePostScreenshot } from './capturePostScreenshot';
+import { PostScreenshotCard } from './PostScreenshotCard';
 import {
   type PostScreenshotRequest,
   usePostScreenshotStore,
 } from './usePostScreenshotStore';
 
-const CARD_WIDTH = 500;
 const IMAGE_TIMEOUT_MS = 1000;
 
 export function PostScreenshotHost() {
   const request = usePostScreenshotStore((state) => state.request);
-  return request ? <PostScreenshotCard request={request} /> : null;
+  return request ? <PostScreenshotCapture request={request} /> : null;
 }
 
-function PostScreenshotCard({ request }: { request: PostScreenshotRequest }) {
+function PostScreenshotCapture({
+  request,
+}: {
+  request: PostScreenshotRequest;
+}) {
   const { post } = request;
-  const styles = useStyles();
   const cardRef = useRef<ViewInstance>(null);
   const cardSize = useRef({ width: 0, height: 0 });
   const [pendingImages] = useState(() => new Set<string>());
@@ -66,27 +66,14 @@ function PostScreenshotCard({ request }: { request: PostScreenshotRequest }) {
   };
 
   return (
-    <View
+    <PostScreenshotCard
       ref={cardRef}
-      collapsable={false}
+      post={post}
+      pendingImages={pendingImages}
       onLayout={onCardLayout}
-      style={styles.card}
-    >
-      <ScreenshotContext value={pendingImages}>
-        <Post post={post} compactLinkPreview />
-      </ScreenshotContext>
-    </View>
+      // Hidden behind the screens, not off-screen: lazy images (the avatar)
+      // only load inside the viewport
+      style={[Atoms.absolute, { left: 0, top: 0, zIndex: -1 }]}
+    />
   );
 }
-
-const useStyles = createThemedStyles((theme, define) =>
-  define({
-    // Hidden behind the screens, not off-screen: lazy images (the avatar)
-    // only load inside the viewport
-    card: [
-      Atoms.absolute,
-      theme.atoms.box.primary.bg,
-      { left: 0, top: 0, zIndex: -1, width: CARD_WIDTH },
-    ],
-  }),
-);
