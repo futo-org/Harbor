@@ -1,9 +1,11 @@
 import * as ImagePicker from 'expo-image-picker';
 import { View } from 'react-native';
 import { Avatar } from '@/src/common/components/Avatar/Avatar';
+import { GALLERY_APP_NAME } from '@/src/common/components/ImageViewer/openGalleryApp';
 import { Button } from '@/src/common/components/primitives/Button';
 import { useImagePicker } from '@/src/common/lib/fs-pickers/useImagePicker';
 import { Atoms } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
 import { useSignup } from '@/src/features/onboarding/signup/SignupContext';
 
 export default function SetAvatarScreen() {
@@ -17,6 +19,7 @@ export default function SetAvatarScreen() {
 
   const takePhoto = async () => {
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
+
     if (status !== 'granted') {
       return;
     }
@@ -55,7 +58,7 @@ export default function SetAvatarScreen() {
           icon="camera"
         />
         <Button
-          title="Choose from Library"
+          title={isWeb ? 'Choose Image' : `Choose from ${GALLERY_APP_NAME}`}
           variant="secondary"
           fullWidth
           onPress={pickPhoto}

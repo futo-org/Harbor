@@ -12,6 +12,7 @@ import {
   ImageCropSheet,
   type ImageCropSource,
 } from '@/src/common/components/ImageCrop/ImageCropSheet';
+import { GALLERY_APP_NAME } from '@/src/common/components/ImageViewer/openGalleryApp';
 import { Text } from '@/src/common/components/primitives/Text';
 import { pickImage } from '@/src/common/lib/images/pickImage';
 import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
@@ -84,7 +85,7 @@ export function EditProfileHeader({
               onPress: () => pickAndCrop('camera', 'banner'),
             },
             {
-              label: 'Choose from library',
+              label: isWeb ? 'Choose image' : `Choose from ${GALLERY_APP_NAME}`,
               icon: 'images',
               onPress: () => pickAndCrop('library', 'banner'),
             },
@@ -121,7 +122,7 @@ export function EditProfileHeader({
               onPress: () => pickAndCrop('camera', 'avatar'),
             },
             {
-              label: 'Choose from library',
+              label: isWeb ? 'Choose image' : `Choose from ${GALLERY_APP_NAME}`,
               icon: 'images',
               onPress: () => pickAndCrop('library', 'avatar'),
             },
