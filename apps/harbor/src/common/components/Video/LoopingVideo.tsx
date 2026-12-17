@@ -44,19 +44,19 @@ export function LoopingVideo({
 
   // No playing video in screenshots: Android renders it into a SurfaceView,
   // which can't be captured, so they show its still image
-  if (!insideScreenshot) {
-    return <LiveVideo uris={uris} contentFit={contentFit} style={style} />;
+  if (insideScreenshot) {
+    return (
+      <View style={style}>
+        <Image uris={stillUris} contentFit={contentFit} style={styles.fill} />
+        <View pointerEvents="none" style={styles.centered}>
+          <PlayButton />
+        </View>
+        <GifBadge isPlaying={false} />
+      </View>
+    );
   }
 
-  return (
-    <View style={style}>
-      <Image uris={stillUris} contentFit={contentFit} style={styles.fill} />
-      <View pointerEvents="none" style={styles.centered}>
-        <PlayButton />
-      </View>
-      <GifBadge isPlaying={false} />
-    </View>
-  );
+  return <LiveVideo uris={uris} contentFit={contentFit} style={style} />;
 }
 
 function LiveVideo({
