@@ -31,7 +31,7 @@ jobs:
           environment: prod
       - uses: ./.forgejo/actions/deploy-tag
         with:
-          registry: ${{ vars.CI_REGISTRY || 'registry.futo.org/harbor' }}
+          registry: ${{ vars.CI_REGISTRY || 'oci.futo.org/harbor' }}
           image: push-notifications-service
           chart: harbor-push-notifications
           chart-version: ${{ inputs.sha || 'staging' }}

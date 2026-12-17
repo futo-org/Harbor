@@ -38,7 +38,7 @@ function copyEventKey(key: EventKey): EventKey {
     ...key,
     signedBy: Proto.PublicKey.create({
       keyType: key.signedBy.keyType,
-      key: key.signedBy.key.slice(),
+      key: new Uint8Array(key.signedBy.key),
     }),
   };
 }
@@ -48,9 +48,11 @@ function copyRow(row: EventRow): EventRow {
   return {
     ...row,
     eventKey: copyEventKey(row.eventKey),
-    eventBytes: row.eventBytes.slice(),
-    eventSignature: row.eventSignature.slice(),
-    contentBytes: row.contentBytes?.slice(),
+    eventBytes: new Uint8Array(row.eventBytes),
+    eventSignature: new Uint8Array(row.eventSignature),
+    contentBytes: row.contentBytes
+      ? new Uint8Array(row.contentBytes)
+      : undefined,
   };
 }
 
@@ -88,7 +90,7 @@ class MemoryEventRepository implements IEventRepository {
   ): Promise<void> {
     const row = this.require(owner, eventKey);
     row.contentStatus = 'present';
-    row.contentBytes = serializedContent.slice();
+    row.contentBytes = new Uint8Array(serializedContent);
   }
 
   async deleteContent(owner: string, eventKey: EventKey): Promise<void> {
@@ -436,7 +438,8 @@ export class MemoryFileStoreDriver implements IFileStoreDriver {
   }
 
   async get(path: string): Promise<Uint8Array | null> {
-    return this.fileAt(path)?.file.slice() ?? null;
+    const file = this.fileAt(path)?.file;
+    return file ? new Uint8Array(file) : null;
   }
 
   async put(path: string, bytes: Uint8Array): Promise<void> {
@@ -446,7 +449,7 @@ export class MemoryFileStoreDriver implements IFileStoreDriver {
       throw new FileStoreError('path conflict', `is a directory: ${path}`);
     }
 
-    dir.set(name, bytes.slice());
+    dir.set(name, new Uint8Array(bytes));
   }
 
   async delete(path: string): Promise<boolean> {

@@ -103,13 +103,15 @@ export const m000006_20261102_event_repository: IndexedDBMigration = {
             owner: key.identity,
             eventKeyIdentity: key.identity,
             eventKeyPublicKeyType: signedBy.keyType,
-            eventKeyPublicKeyBytes: signedBy.key.slice(),
+            eventKeyPublicKeyBytes: new Uint8Array(signedBy.key),
             eventKeyCollection: key.collection,
             eventKeySequence: Number(key.sequence),
-            eventBytes: row.eventBytes.slice(),
-            eventSignature: row.signature.slice(),
+            eventBytes: new Uint8Array(row.eventBytes),
+            eventSignature: new Uint8Array(row.signature),
             contentStatus: contentBytes ? 'present' : 'absent',
-            contentBytes: contentBytes?.slice(),
+            contentBytes: contentBytes
+              ? new Uint8Array(contentBytes)
+              : undefined,
           }),
         ),
       );

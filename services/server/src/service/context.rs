@@ -38,7 +38,6 @@ impl ServiceContext {
         db: DatabaseConnection,
     ) -> Arc<ServiceContext> {
         let kafka_producer = common_kafka::build_producer()
-            .await
             .expect("failed to build Kafka producer");
         ServiceContext::new(db.clone(), db, kafka_producer)
     }
