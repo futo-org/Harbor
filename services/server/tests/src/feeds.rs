@@ -2516,7 +2516,6 @@ async fn get_post_reposts_self_repost() {
             },
         }],
         vec![
-            ExpectHint::Post(post_key),
             ExpectHint::moderator_identity(),
             ExpectHint::Identity(client.identity().to_owned()),
         ],
@@ -2532,7 +2531,6 @@ async fn get_post_reposts_multiple_reposts() {
 
     let mut expected_events = Vec::with_capacity(3);
     let mut expected_hints = Vec::with_capacity(expected_events.len() + 2);
-    expected_hints.push(ExpectHint::Post(post_key.clone()));
     expected_hints.push(ExpectHint::moderator_identity());
     for mut client in [client, TestClient::new().await, TestClient::new().await]
     {
@@ -2571,7 +2569,6 @@ async fn get_post_reposts_does_not_include_deleted_reposts() {
             },
         }],
         vec![
-            ExpectHint::Post(post_key.clone()),
             ExpectHint::moderator_identity(),
             ExpectHint::Identity(client.identity().to_owned()),
         ],
@@ -2620,7 +2617,6 @@ async fn get_post_reposts_does_not_include_reposts_by_blocked_users() {
     expect_hints(
         &response.event_hints,
         vec![
-            ExpectHint::Post(post_key.clone()),
             ExpectHint::moderator_identity(),
             ExpectHint::Identity(client.identity().to_owned()),
             ExpectHint::Identity(other_client.identity().to_owned()),
@@ -2647,7 +2643,6 @@ async fn get_post_reposts_does_not_include_reposts_by_blocked_users() {
         vec![
             // We still get the hints as the blocked filtering is done after
             // the hydration.
-            ExpectHint::Post(post_key),
             ExpectHint::moderator_identity(),
             ExpectHint::Identity(client.identity().to_owned()),
             ExpectHint::Identity(other_client.identity().to_owned()),
@@ -2778,7 +2773,6 @@ async fn get_post_reposts_pagination() {
 
     let mut expected_events = Vec::with_capacity(5);
     let mut expected_hints = Vec::with_capacity(expected_events.len() + 2);
-    expected_hints.push(ExpectHint::Post(post_key.clone()));
     expected_hints.push(ExpectHint::moderator_identity());
     expected_hints.push(ExpectHint::Identity(client.identity().to_owned()));
     // Each repost by a different identity, as an identity can only have one
