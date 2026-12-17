@@ -1,5 +1,5 @@
 const env = process.env;
-export const registry = env.REGISTRY || 'registry.futo.org/harbor';
+export const registry = env.REGISTRY || 'oci.futo.org/harbor';
 const [host, ...path] = registry.split('/');
 const base = `https://${host}/v2/${path.join('/')}`;
 
