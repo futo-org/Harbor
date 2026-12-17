@@ -12,7 +12,7 @@ import {
 import Icon from '@/src/common/components/Icon';
 import { Image } from '@/src/common/components/Image/Image';
 import { useFallbackUri } from '@/src/common/components/Image/useFallbackUri';
-import { usePendingScreenshotImage } from '@/src/common/lib/usePendingScreenshotImage';
+import { useInsideScreenshot } from '@/src/common/lib/useInsideScreenshot';
 import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
@@ -40,11 +40,11 @@ export function LoopingVideo({
   style?: StyleProp<ViewStyle>;
 }) {
   const styles = useStyles();
-  const { isScreenshot } = usePendingScreenshotImage();
+  const { insideScreenshot } = useInsideScreenshot();
 
   // No playing video in screenshots: Android renders it into a SurfaceView,
   // which can't be captured, so they show its still image
-  if (!isScreenshot) {
+  if (!insideScreenshot) {
     return <LiveVideo uris={uris} contentFit={contentFit} style={style} />;
   }
 

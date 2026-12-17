@@ -2,11 +2,11 @@ import { useContext, useId, useLayoutEffect } from 'react';
 import { ScreenshotContext } from './ScreenshotContext';
 
 /**
- * Holds a screenshot back until the image settles: call `settle` from the
- * image's `onDisplay` and `onError`. Outside a screenshot, `settle` does
+ * Holds a screenshot back until the image settles: call `settleImage` from
+ * the image's `onDisplay` and `onError`. Outside a screenshot, it does
  * nothing.
  */
-export function usePendingScreenshotImage(uri?: string) {
+export function usePendingScreenshotImage(uri: string | undefined) {
   const pendingImages = useContext(ScreenshotContext);
   const id = useId();
 
@@ -21,8 +21,7 @@ export function usePendingScreenshotImage(uri?: string) {
   }, [pendingImages, id, uri]);
 
   return {
-    isScreenshot: pendingImages !== null,
-    settle: () => {
+    settleImage: () => {
       pendingImages?.delete(id);
     },
   };

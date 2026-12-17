@@ -5,6 +5,7 @@ import HoverCard from '@/src/common/components/HoverCard';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useInsideScreenshot } from '@/src/common/lib/useInsideScreenshot';
 import { Spacing } from '@/src/common/theme/tokens';
 import EmojiPickerInline from '../../reaction/EmojiPickerInline';
 import { useEmojiPickerStore } from '../../reaction/useEmojiPickerStore';
@@ -21,7 +22,10 @@ function PostReactionButton({ post }: PostReactionButtonProps) {
 
   const triggerRef = useRef<TriggerRef>(null);
 
-  const reaction = useReactions((s) => s.reactions.get(post.id));
+  const { insideScreenshot } = useInsideScreenshot();
+  const reaction = useReactions((s) =>
+    insideScreenshot ? undefined : s.reactions.get(post.id),
+  );
   const count = post.upvoteCount;
   const toggleReaction = useReactions((s) => s.toggleReaction);
   const openEmojiPicker = useEmojiPickerStore((s) => s.openFor);

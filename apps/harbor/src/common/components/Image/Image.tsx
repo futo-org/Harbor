@@ -9,8 +9,8 @@ type Props = Omit<ImageProps, 'source' | 'onError'> & {
 
 /** expo-image that retries the next URL when one fails to load. */
 export function Image({ uris, recyclingKey, ...rest }: Props) {
-  const { uri, onError } = useFallbackUri(uris);
-  const screenshotImage = usePendingScreenshotImage(uri);
+  const { uri, isLastUri, onError } = useFallbackUri(uris);
+  const { settleImage } = usePendingScreenshotImage(uri);
 
   return (
     <ExpoImage
@@ -18,12 +18,12 @@ export function Image({ uris, recyclingKey, ...rest }: Props) {
       {...rest}
       source={uri ? { uri } : undefined}
       recyclingKey={recyclingKey ?? uris[0]}
-      onDisplay={screenshotImage.settle}
+      onDisplay={settleImage}
       onError={
         uri
           ? () => {
               onError(uri);
-              screenshotImage.settle();
+              if (isLastUri) settleImage();
             }
           : undefined
       }

@@ -8,6 +8,7 @@ import { TimeAgo } from '@/src/common/components/TimeAgo';
 import { eventRoute } from '@/src/common/lib/navigation/eventRoute';
 import { useCardLinkPress } from '@/src/common/lib/navigation/useCardLinkPress';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useInsideScreenshot } from '@/src/common/lib/useInsideScreenshot';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
@@ -47,10 +48,12 @@ export const Post = memo(function Post({
   compactLinkPreview = false,
 }: PostProps) {
   const { theme } = useTheme();
+  const { insideScreenshot } = useInsideScreenshot();
+  const pressDisabled = disablePress || insideScreenshot;
 
   const authorIdentity = post.identity ?? null;
 
-  const postRoute = disablePress
+  const postRoute = pressDisabled
     ? null
     : eventRoute({ ...post, collection: COLLECTION.FEED });
   const cardLinkProps = useCardLinkPress(postRoute);
@@ -87,7 +90,7 @@ export const Post = memo(function Post({
       >
         <PostAuthor identity={authorIdentity} />
 
-        {shownAt ? (
+        {shownAt && !insideScreenshot ? (
           <>
             <Text color="muted" fontWeight="bold" style={Atoms.flex_shrink_0}>
               ·
@@ -107,7 +110,7 @@ export const Post = memo(function Post({
         ) : null}
       </View>
 
-      <PostMenu post={post} />
+      {insideScreenshot ? null : <PostMenu post={post} />}
     </View>
   );
 
@@ -137,11 +140,12 @@ export const Post = memo(function Post({
       style={({ pressed }) => [
         Atoms.w_full,
         Atoms.px_md,
-        !hideBottomBorder && [theme.atoms.box.primary.border, Atoms.border_b],
+        !hideBottomBorder &&
+          !insideScreenshot && [theme.atoms.box.primary.border, Atoms.border_b],
         pressed && theme.atoms.box.primary.bg_hover,
       ]}
       {...cardLinkProps}
-      disabled={disablePress}
+      disabled={pressDisabled}
     >
       <PostHeader
         repostedBy={post.repostedBy}
@@ -181,6 +185,9 @@ export const Post = memo(function Post({
           <View style={[Atoms.flex_1, Atoms.pb_xs, Atoms.gap_2xs]}>
             {authorRow}
             {body}
+            {insideScreenshot && fullTimestamp ? (
+              <Text color="muted">{fullTimestamp}</Text>
+            ) : null}
             <PostToolbar post={post} />
           </View>
         </View>

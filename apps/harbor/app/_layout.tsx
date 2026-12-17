@@ -21,6 +21,7 @@ import { AuthGateSheet } from '@/src/features/core/identity/AuthGateSheet';
 import ModerationStatusPrefetch from '@/src/features/moderation/ModerationStatusPrefetch';
 import { ModerationWarningSheet } from '@/src/features/moderation/ModerationWarningSheet';
 import { ReportSheet } from '@/src/features/moderation/ReportSheet';
+import { PostScreenshotHost } from '@/src/features/post/screenshot/PostScreenshotHost';
 import { EmojiPickerSheet } from '@/src/features/reaction/EmojiPickerSheet';
 import { ReactionDetailsSheet } from '@/src/features/reaction/ReactionDetailsSheet';
 import { LoggedOutShareNotice } from '@/src/features/share-intake/LoggedOutShareNotice';
@@ -235,6 +236,7 @@ export default function RootLayout() {
                       <RootStack />
                     </NavDrawer>
                   )}
+                  <PostScreenshotHost />
                   <PortalHost />
                   <Toaster />
                   <AuthGateSheet />

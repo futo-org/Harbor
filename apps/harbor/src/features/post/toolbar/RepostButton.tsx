@@ -1,14 +1,14 @@
-import { useState } from 'react';
 import { View } from 'react-native';
 import { ActionMenu } from '@/src/common/components/ActionMenu/ActionMenu';
 import { openCompose } from '@/src/common/constants/routes';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useInsideScreenshot } from '@/src/common/lib/useInsideScreenshot';
 import { canShareUrl, nativeShareUrl } from '@/src/common/util/nativeShareUrl';
 import { buildPostLink } from '../buildPostLink';
 import useReposts from '../hooks/useReposts';
-import { PostScreenshotCapture } from '../screenshot/PostScreenshotCapture';
+import { usePostScreenshotStore } from '../screenshot/usePostScreenshotStore';
 import PostActionButton from './PostActionButton';
 
 type RepostButtonProps = { post: PostData };
@@ -16,10 +16,13 @@ type RepostButtonProps = { post: PostData };
 export default function RepostButton({ post }: RepostButtonProps) {
   const { actor } = usePolycentric();
   const { hasIdentity } = useCurrentIdentity();
+  const { insideScreenshot } = useInsideScreenshot();
   const hasReposted = useReposts((s) => s.hasReposted(post.id));
   const addRepost = useReposts((s) => s.addRepost);
   const removeRepost = useReposts((s) => s.removeRepost);
-  const [isCapturing, setIsCapturing] = useState(false);
+  const requestPostScreenshot = usePostScreenshotStore(
+    (s) => s.requestPostScreenshot,
+  );
   const count = (post.repostCount ?? 0) + (post.quoteCount ?? 0);
 
   const onRepostPress = async () => {
@@ -43,7 +46,7 @@ export default function RepostButton({ post }: RepostButtonProps) {
   const button = (
     <PostActionButton
       icon="repost"
-      active={hasReposted}
+      active={hasReposted && !insideScreenshot}
       variant="success"
       accessibilityLabel="Repost or quote"
       count={count}
@@ -53,7 +56,7 @@ export default function RepostButton({ post }: RepostButtonProps) {
   // (Signed out)
   if (!hasIdentity) return <View>{button}</View>;
 
-  const menu = (
+  return (
     <ActionMenu
       asChild
       align="start"
@@ -71,26 +74,14 @@ export default function RepostButton({ post }: RepostButtonProps) {
           icon: 'share',
           onPress: onSharePress,
         },
-        {
+        !post.labels?.length && {
           label: 'Screenshot',
           icon: 'image',
-          onPress: () => setIsCapturing(true),
+          onPress: () => requestPostScreenshot(post),
         },
       ]}
     >
       {button}
     </ActionMenu>
-  );
-
-  return (
-    <>
-      {menu}
-      {isCapturing && (
-        <PostScreenshotCapture
-          post={post}
-          onDone={() => setIsCapturing(false)}
-        />
-      )}
-    </>
   );
 }
