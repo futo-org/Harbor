@@ -1,9 +1,10 @@
-use super::split_event_key;
-use crate::service::proto::Reaction;
 use entity::content_reaction;
 use sea_orm::DbErr;
 use sea_orm::sea_query::{DynIden, Expr, InsertStatement, SelectStatement};
 use tonic::Status;
+
+use crate::service::events::TargetEventKey;
+use crate::service::proto::Reaction;
 
 pub(super) fn add_query(
     reaction: Reaction,
@@ -14,7 +15,7 @@ pub(super) fn add_query(
         emoji,
         positive,
     } = reaction;
-    let key = split_event_key(event_key, "reaction content")?;
+    let key = TargetEventKey::from_request(event_key, "reaction content")?;
 
     let mut query = InsertStatement::new();
     query

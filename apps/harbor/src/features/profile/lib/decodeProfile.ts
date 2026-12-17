@@ -2,6 +2,7 @@ import {
   COLLECTION,
   labelsFromGetProfileResponse,
   type PostLabel,
+  toArrayBuffer,
   v2,
 } from '@polycentric/react-native-sdk';
 import {
@@ -30,14 +31,6 @@ export type DecodedProfile = {
 // Every subscriber of a profile query shares the same response buffer, so
 // one decode serves all of them (name, avatar, quote header, …).
 const decodeCache = new WeakMap<ArrayBuffer | Uint8Array, DecodedProfile>();
-
-function toArrayBuffer(bytes: ArrayBuffer | Uint8Array): ArrayBuffer {
-  if (!(bytes instanceof Uint8Array)) return bytes;
-  return bytes.buffer.slice(
-    bytes.byteOffset,
-    bytes.byteOffset + bytes.byteLength,
-  ) as ArrayBuffer;
-}
 
 /**
  * Decode a serialised `GetProfileResponse` into a flattened profile
@@ -70,7 +63,9 @@ export function decodeProfile(bytes: ArrayBuffer | Uint8Array): DecodedProfile {
   }
 
   const labelMap = labelMapFromSets(
-    labelsFromGetProfileResponse(toArrayBuffer(bytes)),
+    labelsFromGetProfileResponse(
+      bytes instanceof Uint8Array ? toArrayBuffer(bytes) : bytes,
+    ),
   );
   const genesis = genesisKey(response.eventHints);
   const eventId = genesis ? eventKeyId(genesis) : null;

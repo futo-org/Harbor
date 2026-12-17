@@ -10,7 +10,7 @@ import { APP_NAME } from '@/src/common/constants/constants';
 import { Spacing } from '@/src/common/theme/tokens';
 import { isAndroid } from '@/src/common/util/platform';
 import { downloadImageToCache } from '../downloadImageToCache';
-import { openGalleryApp } from '../openGalleryApp';
+import { GALLERY_APP_NAME, openGalleryApp } from '../openGalleryApp';
 import type { ResolvedImageSource } from '../resolveImageSources';
 
 export function ImageViewerMenu({
@@ -61,7 +61,7 @@ export function ImageViewerMenu({
         await MediaLibrary.Asset.create(file.uri);
       }
 
-      toast.success('Saved to Photos', {
+      toast.success(`Saved to ${GALLERY_APP_NAME}`, {
         onPress: () => void openGalleryApp(),
       });
     } catch (err: unknown) {

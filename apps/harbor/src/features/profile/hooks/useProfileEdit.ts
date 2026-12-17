@@ -15,6 +15,11 @@ interface ProfileRef {
   banner: v2.ImageSet | null;
 }
 
+export type BannerDraft =
+  | { kind: 'unchanged' }
+  | { kind: 'picked'; uri: string }
+  | { kind: 'removed' };
+
 export type ProfileEditState = {
   editing: boolean;
   setEditing: (value: boolean) => void;
@@ -26,6 +31,8 @@ export type ProfileEditState = {
   setAliasDraft: (value: string) => void;
   avatarUri: string | null;
   setAvatarUri: (value: string | null) => void;
+  bannerDraft: BannerDraft;
+  setBannerDraft: (value: BannerDraft) => void;
   saving: boolean;
   /** Set when a save was rejected because the alias failed verification. */
   aliasError: string | null;
@@ -46,6 +53,9 @@ export function useProfileEdit(
   const [descriptionDraft, setDescriptionDraft] = useState('');
   const [aliasDraft, setAliasDraft] = useState('');
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
+  const [bannerDraft, setBannerDraft] = useState<BannerDraft>({
+    kind: 'unchanged',
+  });
   const [saving, setSaving] = useState(false);
   const [aliasError, setAliasError] = useState<string | null>(null);
 
@@ -69,6 +79,7 @@ export function useProfileEdit(
 
   const handleSave = useCallback(async (): Promise<boolean> => {
     setSaving(true);
+
     try {
       const actor = requireActor();
 
@@ -78,9 +89,11 @@ export function useProfileEdit(
       // alias just clears it, no verification needed.
       const alias = aliasDraft.trim();
       const original = (profile.alias ?? '').trim();
+
       if (alias && alias !== original) {
         // Forced: the user may have just published their polycentric.json.
         const resolved = await forceResolveAlias(alias);
+
         if (!resolved || resolved.toLowerCase() !== identityKey.toLowerCase()) {
           setAliasError("This alias isn't linked to your profile.");
           return false;
@@ -92,18 +105,21 @@ export function useProfileEdit(
         description: descriptionDraft,
         avatarUri,
         avatar: profile.avatar,
-        banner: profile.banner,
+        bannerUri: bannerDraft.kind === 'picked' ? bannerDraft.uri : null,
+        banner: bannerDraft.kind === 'removed' ? null : profile.banner,
         alias: aliasDraft,
       });
       await actor.sync();
       invalidateQuery(client, profileQueryKey(actor.identity));
       setEditing(false);
+
       return true;
     } catch (err) {
       console.error('Failed to save profile:', err);
       toast.error(
         formatImageImportErrorOrFallback(err, 'Failed to save profile'),
       );
+
       return false;
     } finally {
       setSaving(false);
@@ -116,6 +132,7 @@ export function useProfileEdit(
     descriptionDraft,
     aliasDraft,
     avatarUri,
+    bannerDraft,
     profile,
   ]);
 
@@ -124,6 +141,7 @@ export function useProfileEdit(
     setDescriptionDraft(profile.description ?? '');
     setAliasDraft(profile.alias ?? '');
     setAvatarUri(null);
+    setBannerDraft({ kind: 'unchanged' });
     setEditing(false);
   }, [username, profile.description, profile.alias]);
 
@@ -138,6 +156,8 @@ export function useProfileEdit(
     setAliasDraft,
     avatarUri,
     setAvatarUri,
+    bannerDraft,
+    setBannerDraft,
     saving,
     aliasError,
     handleSave,
