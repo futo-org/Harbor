@@ -6,8 +6,10 @@ import type { ViewInstance } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { saveImageToPhotos } from '@/src/common/components/ImageViewer/saveImageToPhotos';
 import { toast } from '@/src/common/components/toast/useToast';
+import { buildPhysChunk, replacePngChunks } from './replacePngChunks';
 
 const SCREENSHOT_SCALE = 2;
+const PHYS_CHUNK = buildPhysChunk(SCREENSHOT_SCALE);
 
 /** The captured PNG: a cache file URI on native, a `File` on web. */
 export type PostScreenshot = string;
@@ -34,6 +36,15 @@ export async function capturePostScreenshot(
   await screenshot.move(new File(Paths.cache, `${name}.png`), {
     overwrite: true,
   });
+  await screenshot.write(
+    replacePngChunks(
+      await screenshot.bytes(),
+      [PHYS_CHUNK],
+      // iOS writes the screen's scale (3x on most iPhones) to pHYs and eXIf.
+      // iDOT holds byte offsets to the image data, which the rewrite can shift
+      ['pHYs', 'eXIf', 'iDOT'],
+    ),
+  );
 
   return screenshot.uri;
 }

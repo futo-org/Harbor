@@ -1,12 +1,16 @@
 import { domToBlob } from 'modern-screenshot';
 import type { RefObject } from 'react';
 import type { ViewInstance } from 'react-native';
+import {
+  buildPhysChunk,
+  buildPngChunk,
+  replacePngChunks,
+} from './replacePngChunks';
 
 const SCREENSHOT_SCALE = 2;
-// Length 1, type `sRGB`, rendering intent 0 (perceptual), CRC
-const SRGB_CHUNK = new Uint8Array([
-  0x00, 0x00, 0x00, 0x01, 0x73, 0x52, 0x47, 0x42, 0x00, 0xae, 0xce, 0x1c, 0xe9,
-]);
+// Rendering intent 0 (perceptual)
+const SRGB_CHUNK = buildPngChunk('sRGB', new Uint8Array([0]));
+const PHYS_CHUNK = buildPhysChunk(SCREENSHOT_SCALE);
 
 export type PostScreenshot = File;
 
@@ -39,10 +43,16 @@ export async function capturePostScreenshot(
   });
   const png = new Uint8Array(await blob.arrayBuffer());
 
-  // Chrome's encoder writes no color chunk, but the canvas content is sRGB.
-  // The chunk goes right after IHDR: the 8-byte signature + the 25-byte IHDR
   return new File(
-    [png.subarray(0, 33), SRGB_CHUNK, png.subarray(33)],
+    [
+      replacePngChunks(
+        png,
+        // Chrome's encoder writes no color chunk, but the canvas content is sRGB
+        [SRGB_CHUNK, PHYS_CHUNK],
+        // Safari writes its own sRGB; modern-screenshot writes 96 DPI times the scale
+        ['sRGB', 'pHYs'],
+      ),
+    ],
     `${name}.png`,
     { type: 'image/png' },
   );
