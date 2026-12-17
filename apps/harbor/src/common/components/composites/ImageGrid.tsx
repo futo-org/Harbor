@@ -21,6 +21,7 @@ import {
 import { MAX_ATTACHMENTS } from '@/src/common/lib/images/useImageAttachments';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { blobUrls } from '@/src/common/lib/polycentric-hooks/media';
+import { useInsideScreenshot } from '@/src/common/lib/useInsideScreenshot';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 
@@ -50,11 +51,18 @@ export const ImageGrid = memo(function ImageGrid({
 }) {
   const { theme } = useTheme();
   const polycentric = usePolycentric();
+  const { insideScreenshot } = useInsideScreenshot();
   const capped = useMemo(() => images.slice(0, MAX_ATTACHMENTS), [images]);
   const sources = useMemo(
     () =>
       resolveImageSources(
-        capped,
+        // Animated images: the video's still thumbnail, not a frame of the GIF
+        insideScreenshot
+          ? capped.map((image, index) => {
+              const thumbnails = videos?.[index]?.thumbnails;
+              return thumbnails?.images.length ? thumbnails : image;
+            })
+          : capped,
         (digest) => blobUrls(polycentric, digest),
         IMAGE_TARGET,
       ).map((source, index): TileSource | null => {
@@ -72,7 +80,7 @@ export const ImageGrid = memo(function ImageGrid({
               : source.aspectRatio,
         };
       }),
-    [polycentric, capped, videos],
+    [polycentric, capped, videos, insideScreenshot],
   );
 
   if (sources.length === 0) return null;
