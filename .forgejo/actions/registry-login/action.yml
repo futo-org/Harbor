@@ -2,12 +2,12 @@ name: registry-login
 description: Registry auth for docker, buildx, crane and helm, written without a network round trip.
 inputs:
   registry:
-    description: Registry root, e.g. registry.futo.org/harbor
+    description: Registry root, e.g. oci.futo.org/harbor
     required: true
   registry-user:
-    default: ''
+    default: ""
   registry-token:
-    default: ''
+    default: ""
 runs:
   using: composite
   steps:

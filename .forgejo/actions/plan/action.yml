@@ -2,7 +2,7 @@ name: plan
 description: Runs changes.mjs, the CI image check and the rs-core library checks; the workflows gate their jobs on the outputs.
 inputs:
   event-before:
-    default: ''
+    default: ""
 outputs:
   registry:
     value: ${{ steps.plan.outputs.registry }}
@@ -26,7 +26,7 @@ runs:
       id: plan
       shell: bash
       env:
-        REGISTRY: ${{ vars.CI_REGISTRY || 'registry.futo.org/harbor' }}
+        REGISTRY: ${{ vars.CI_REGISTRY || 'oci.futo.org/harbor' }}
         EVENT_BEFORE: ${{ inputs.event-before }}
       run: node .forgejo/scripts/changes.mjs
     - name: Check CI images

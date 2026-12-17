@@ -34,7 +34,7 @@ jobs:
   binaries:
     name: Build binaries
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
-    container: ${{ vars.CI_REGISTRY || 'registry.futo.org/harbor' }}/ci/rust:latest
+    container: ${{ vars.CI_REGISTRY || 'oci.futo.org/harbor' }}/ci/rust:latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
@@ -50,9 +50,9 @@ jobs:
     name: Deploy
     needs: binaries
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
-    container: ${{ vars.CI_REGISTRY || 'registry.futo.org/harbor' }}/ci/buildkit:latest
+    container: ${{ vars.CI_REGISTRY || 'oci.futo.org/harbor' }}/ci/buildkit:latest
     env:
-      REGISTRY: ${{ vars.CI_REGISTRY || 'registry.futo.org/harbor' }}
+      REGISTRY: ${{ vars.CI_REGISTRY || 'oci.futo.org/harbor' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
