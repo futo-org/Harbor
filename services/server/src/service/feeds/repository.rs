@@ -1270,7 +1270,7 @@ impl Query {
                     Cursor::Mid(marker) => {
                         query = query.filter(
                             Expr::col(quote::Column::EventId.as_column_ref())
-                                .gt(Expr::from(marker.event_id)),
+                                .lt(Expr::from(marker.event_id)),
                         );
                     }
                     Cursor::End => return Ok(Vec::new()),
@@ -1283,7 +1283,7 @@ impl Query {
                     Cursor::Mid(marker) => {
                         query = query.filter(
                             Expr::col(quote::Column::EventId.as_column_ref())
-                                .lt(Expr::from(marker.event_id)),
+                                .gt(Expr::from(marker.event_id)),
                         );
                     }
                     Cursor::End => { /* No filtering. */ }
@@ -1291,7 +1291,7 @@ impl Query {
                 false // Backwards.
             }
         };
-        let order = if forward { Order::Asc } else { Order::Desc };
+        let order = if forward { Order::Desc } else { Order::Asc };
         query = query
             .order_by(Expr::col(quote::Column::EventId.as_column_ref()), order)
             .limit(limit);
@@ -1349,7 +1349,7 @@ impl Query {
                     Cursor::Mid(marker) => {
                         query = query.filter(
                             Expr::col(repost::Column::EventId.as_column_ref())
-                                .gt(Expr::from(marker.event_id)),
+                                .lt(Expr::from(marker.event_id)),
                         );
                     }
                     Cursor::End => return Ok(Vec::new()),
@@ -1362,7 +1362,7 @@ impl Query {
                     Cursor::Mid(marker) => {
                         query = query.filter(
                             Expr::col(repost::Column::EventId.as_column_ref())
-                                .lt(Expr::from(marker.event_id)),
+                                .gt(Expr::from(marker.event_id)),
                         );
                     }
                     Cursor::End => { /* No filtering. */ }
@@ -1370,7 +1370,7 @@ impl Query {
                 false // Backwards.
             }
         };
-        let order = if forward { Order::Asc } else { Order::Desc };
+        let order = if forward { Order::Desc } else { Order::Asc };
         query = query
             .order_by(Expr::col(repost::Column::EventId.as_column_ref()), order)
             .limit(limit);

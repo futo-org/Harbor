@@ -2072,14 +2072,17 @@ async fn get_post_quotes_multiple_quotes() {
         let quote_key = client.get_last_event_key();
         client.submit_events().await;
 
-        expected_events.push(ExpectEvent {
-            key: quote_key,
-            kind: ExpectEventKind::Post {
-                text: quote_text.into(),
-                quote: Some(post_key.clone()),
-                reply: None,
+        expected_events.insert(
+            0,
+            ExpectEvent {
+                key: quote_key,
+                kind: ExpectEventKind::Post {
+                    text: quote_text.into(),
+                    quote: Some(post_key.clone()),
+                    reply: None,
+                },
             },
-        });
+        );
         expected_hints.push(ExpectHint::Identity(identity));
     }
 
@@ -2402,25 +2405,9 @@ async fn get_post_quotes_pagination() {
 
     let expected_events = vec![
         ExpectEvent {
-            key: quote1_key.clone(),
+            key: quote5_key.clone(),
             kind: ExpectEventKind::Post {
-                text: "Quote 1".into(),
-                quote: Some(post_key.clone()),
-                reply: None,
-            },
-        },
-        ExpectEvent {
-            key: quote2_key.clone(),
-            kind: ExpectEventKind::Post {
-                text: "Quote 2".into(),
-                quote: Some(post_key.clone()),
-                reply: None,
-            },
-        },
-        ExpectEvent {
-            key: quote3_key.clone(),
-            kind: ExpectEventKind::Post {
-                text: "Quote 3".into(),
+                text: "Quote 5".into(),
                 quote: Some(post_key.clone()),
                 reply: None,
             },
@@ -2434,9 +2421,25 @@ async fn get_post_quotes_pagination() {
             },
         },
         ExpectEvent {
-            key: quote5_key.clone(),
+            key: quote3_key.clone(),
             kind: ExpectEventKind::Post {
-                text: "Quote 5".into(),
+                text: "Quote 3".into(),
+                quote: Some(post_key.clone()),
+                reply: None,
+            },
+        },
+        ExpectEvent {
+            key: quote2_key.clone(),
+            kind: ExpectEventKind::Post {
+                text: "Quote 2".into(),
+                quote: Some(post_key.clone()),
+                reply: None,
+            },
+        },
+        ExpectEvent {
+            key: quote1_key.clone(),
+            kind: ExpectEventKind::Post {
+                text: "Quote 1".into(),
                 quote: Some(post_key.clone()),
                 reply: None,
             },
@@ -2617,12 +2620,15 @@ async fn get_post_reposts_multiple_reposts() {
         let repost_key = client.get_last_event_key();
         client.submit_events().await;
 
-        expected_events.push(ExpectEvent {
-            key: repost_key,
-            kind: ExpectEventKind::Repost {
-                post: post_key.clone(),
+        expected_events.insert(
+            0,
+            ExpectEvent {
+                key: repost_key,
+                kind: ExpectEventKind::Repost {
+                    post: post_key.clone(),
+                },
             },
-        });
+        );
         expected_hints.push(ExpectHint::Identity(identity));
     }
 
@@ -2860,12 +2866,15 @@ async fn get_post_reposts_pagination() {
         other_client.repost_key(post_key.clone(), current_timestamp());
         let repost_key = other_client.get_last_event_key();
         other_client.submit_events().await;
-        expected_events.push(ExpectEvent {
-            key: repost_key,
-            kind: ExpectEventKind::Repost {
-                post: post_key.clone(),
+        expected_events.insert(
+            0,
+            ExpectEvent {
+                key: repost_key,
+                kind: ExpectEventKind::Repost {
+                    post: post_key.clone(),
+                },
             },
-        });
+        );
         expected_hints
             .push(ExpectHint::Identity(other_client.identity().to_owned()));
     }
