@@ -2499,6 +2499,390 @@ async fn get_post_quotes(
 }
 
 #[tokio::test]
+async fn get_post_reposts_self_repost() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.repost_key(post_key.clone(), current_timestamp());
+    let repost_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    post_reposts(
+        post_key.clone(),
+        &[ExpectEvent {
+            key: repost_key,
+            kind: ExpectEventKind::Repost {
+                post: post_key.clone(),
+            },
+        }],
+        vec![
+            ExpectHint::Post(post_key),
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+        ],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_reposts_multiple_reposts() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+
+    let mut expected_events = Vec::with_capacity(3);
+    let mut expected_hints = Vec::with_capacity(expected_events.len() + 2);
+    expected_hints.push(ExpectHint::Post(post_key.clone()));
+    expected_hints.push(ExpectHint::moderator_identity());
+    for mut client in [client, TestClient::new().await, TestClient::new().await]
+    {
+        let identity = client.identity().to_owned();
+        client.repost_key(post_key.clone(), current_timestamp());
+        let repost_key = client.get_last_event_key();
+        client.submit_events().await;
+
+        expected_events.push(ExpectEvent {
+            key: repost_key,
+            kind: ExpectEventKind::Repost {
+                post: post_key.clone(),
+            },
+        });
+        expected_hints.push(ExpectHint::Identity(identity));
+    }
+
+    post_reposts(post_key, &expected_events, expected_hints).await;
+}
+
+#[tokio::test]
+async fn get_post_reposts_does_not_include_deleted_reposts() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.repost_key(post_key.clone(), current_timestamp());
+    let repost_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    post_reposts(
+        post_key.clone(),
+        &[ExpectEvent {
+            key: repost_key.clone(),
+            kind: ExpectEventKind::Repost {
+                post: post_key.clone(),
+            },
+        }],
+        vec![
+            ExpectHint::Post(post_key.clone()),
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+        ],
+    )
+    .await;
+
+    client.delete_key(repost_key, current_timestamp());
+    client.submit_events().await;
+
+    post_reposts(
+        post_key,
+        &[],        // Deleted repost is filtered out.
+        Vec::new(), // No hints.
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_reposts_does_not_include_reposts_by_blocked_users() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    let mut other_client = TestClient::new().await;
+    other_client.repost_key(post_key.clone(), current_timestamp());
+    let repost_key = other_client.get_last_event_key();
+    other_client.submit_events().await;
+
+    // Without blocking any identity we expect the repost to be there.
+    let response =
+        get_post_reposts(client.request_with_auth(GetPostRepostsRequest {
+            event_key: Some(post_key.clone()),
+            page_params: None,
+        }))
+        .await;
+    expect_events(
+        &response.event_bundles,
+        &[ExpectEvent {
+            key: repost_key.clone(),
+            kind: ExpectEventKind::Repost {
+                post: post_key.clone(),
+            },
+        }],
+    );
+    expect_hints(
+        &response.event_hints,
+        vec![
+            ExpectHint::Post(post_key.clone()),
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+            ExpectHint::Identity(other_client.identity().to_owned()),
+        ],
+    );
+
+    // Block the identity.
+    client.block_identity(
+        other_client.identity().to_owned(),
+        current_timestamp(),
+    );
+    client.submit_events().await;
+
+    let response =
+        get_post_reposts(client.request_with_auth(GetPostRepostsRequest {
+            event_key: Some(post_key.clone()),
+            page_params: None,
+        }))
+        .await;
+    // Repost by blocked identity is filtered out.
+    expect_events(&response.event_bundles, &[]);
+    expect_hints(
+        &response.event_hints,
+        vec![
+            // We still get the hints as the blocked filtering is done after
+            // the hydration.
+            ExpectHint::Post(post_key),
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+            ExpectHint::Identity(other_client.identity().to_owned()),
+        ],
+    );
+}
+
+#[tokio::test]
+async fn get_post_reposts_no_reposts() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    post_reposts(
+        post_key,
+        &[],        // No reposts.
+        Vec::new(), // No hints.
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_reposts_post_not_found() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.pending.clear(); // Not submitting post.
+
+    let mut other_client = TestClient::new().await;
+    other_client.repost_key(post_key.clone(), current_timestamp());
+    other_client.submit_events().await;
+
+    post_reposts(
+        post_key,
+        &[],        // No reposts.
+        Vec::new(), // No hints.
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_reposts_post_deleted_after_repost() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    let mut other_client = TestClient::new().await;
+    other_client.repost_key(post_key.clone(), current_timestamp());
+    other_client.submit_events().await;
+
+    client.delete_key(post_key.clone(), current_timestamp());
+    client.submit_events().await;
+
+    post_reposts(
+        post_key,
+        &[],        // No reposts.
+        Vec::new(), // No hints.
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_reposts_post_deleted_before_repost() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.delete_key(post_key.clone(), current_timestamp());
+    client.submit_events().await;
+
+    let mut other_client = TestClient::new().await;
+    other_client.repost_key(post_key.clone(), current_timestamp());
+    other_client.submit_events().await;
+
+    post_reposts(
+        post_key,
+        &[],        // No reposts.
+        Vec::new(), // No hints.
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_reposts_post_author_banned() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    set_ban_status(client.identity(), true).await;
+
+    post_reposts(
+        post_key,
+        &[],        // No reposts.
+        Vec::new(), // No hints.
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_reposts_repost_author_banned() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    let mut other_client = TestClient::new().await;
+    other_client.repost_key(post_key.clone(), current_timestamp());
+    other_client.submit_events().await;
+
+    set_ban_status(other_client.identity(), true).await;
+
+    post_reposts(
+        post_key,
+        &[],        // No reposts.
+        Vec::new(), // No hints.
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_reposts_pagination() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    let mut expected_events = Vec::with_capacity(5);
+    let mut expected_hints = Vec::with_capacity(expected_events.len() + 2);
+    expected_hints.push(ExpectHint::Post(post_key.clone()));
+    expected_hints.push(ExpectHint::moderator_identity());
+    expected_hints.push(ExpectHint::Identity(client.identity().to_owned()));
+    // Each repost by a different identity, as an identity can only have one
+    // active repost of a post.
+    for _ in 0..5 {
+        let mut other_client = TestClient::new().await;
+        other_client.repost_key(post_key.clone(), current_timestamp());
+        let repost_key = other_client.get_last_event_key();
+        other_client.submit_events().await;
+        expected_events.push(ExpectEvent {
+            key: repost_key,
+            kind: ExpectEventKind::Repost {
+                post: post_key.clone(),
+            },
+        });
+        expected_hints
+            .push(ExpectHint::Identity(other_client.identity().to_owned()));
+    }
+
+    post_reposts(post_key.clone(), &expected_events, expected_hints).await;
+
+    // Forward.
+    let mut page_info: Option<PageInfo> = None;
+    let mut expected_iter = expected_events.iter();
+    while let Some(expected) = expected_iter.next() {
+        let response =
+            get_post_reposts(tonic::Request::new(GetPostRepostsRequest {
+                event_key: Some(post_key.clone()),
+                page_params: Some(PageParams {
+                    limit: Some(1),
+                    backward_token: None,
+                    forward_token: page_info.take().map(|i| i.end_cursor),
+                }),
+            }))
+            .await;
+
+        expect_events(&response.event_bundles, slice::from_ref(expected));
+
+        page_info = response.page_info;
+        let page_info = page_info.as_ref().unwrap();
+        assert_eq!(
+            page_info.has_previous_page,
+            expected_iter.len() != (expected_events.len() - 1)
+        );
+        assert_eq!(page_info.has_next_page, expected_iter.len() >= 1);
+    }
+    assert!(!page_info.as_ref().unwrap().has_next_page);
+
+    // Backward.
+    let mut expected_iter = expected_events.iter().rev();
+    let _ = expected_iter.next(); // Skip first (previously last) result.
+    while let Some(expected) = expected_iter.next() {
+        let response =
+            get_post_reposts(tonic::Request::new(GetPostRepostsRequest {
+                event_key: Some(post_key.clone()),
+                page_params: Some(PageParams {
+                    limit: Some(1),
+                    backward_token: page_info.take().map(|i| i.start_cursor),
+                    forward_token: None,
+                }),
+            }))
+            .await;
+
+        expect_events(&response.event_bundles, slice::from_ref(expected));
+
+        page_info = response.page_info;
+        let page_info = page_info.as_ref().unwrap();
+        assert_eq!(page_info.has_previous_page, expected_iter.len() >= 1);
+        assert_eq!(
+            page_info.has_next_page,
+            expected_iter.len() != (expected_events.len() - 1)
+        );
+    }
+    assert!(!page_info.as_ref().unwrap().has_previous_page);
+}
+
+pub async fn post_reposts(
+    post: EventKey,
+    expected: &[ExpectEvent<'_>],
+    hints: Vec<ExpectHint>,
+) {
+    let response =
+        get_post_reposts(tonic::Request::new(GetPostRepostsRequest {
+            event_key: Some(post),
+            page_params: None,
+        }))
+        .await;
+    expect_events(&response.event_bundles, expected);
+    expect_hints(&response.event_hints, hints);
+    assert!(!response.page_info.map(|i| i.has_next_page).unwrap_or(false));
+}
+
+async fn get_post_reposts(
+    request: tonic::Request<GetPostRepostsRequest>,
+) -> GetFeedResponse {
+    connect_feeds()
+        .await
+        .get_post_reposts(request)
+        .await
+        .expect("failed to get reposts for post")
+        .into_inner()
+}
+
+#[tokio::test]
 async fn explore_feed_exists() {
     let mut feeds = connect_feeds().await;
 
