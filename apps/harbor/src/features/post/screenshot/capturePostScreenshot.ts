@@ -1,0 +1,45 @@
+import { File, Paths } from 'expo-file-system';
+import { shareAsync } from 'expo-sharing';
+import type { RefObject } from 'react';
+import type { ViewInstance } from 'react-native';
+import { captureRef } from 'react-native-view-shot';
+import { saveImageToPhotos } from '@/src/common/components/ImageViewer/saveImageToPhotos';
+
+const SCREENSHOT_SCALE = 2;
+
+/** The captured PNG: a cache file URI on native, a `File` on web. */
+export type PostScreenshot = string;
+
+export async function capturePostScreenshot(
+  cardRef: RefObject<ViewInstance | null>,
+  name: string,
+  cardSize: { width: number; height: number },
+): Promise<PostScreenshot> {
+  const path = await captureRef(cardRef, {
+    format: 'png',
+    result: 'tmpfile',
+    width: cardSize.width * SCREENSHOT_SCALE,
+    height: cardSize.height * SCREENSHOT_SCALE,
+    sizeUnit: 'px',
+  });
+
+  // iOS returns a bare path
+  const screenshot = new File(
+    path.startsWith('file://') ? path : `file://${path}`,
+  );
+
+  // Moved instead of passing `fileName`: view-shot adds a unique suffix to it
+  await screenshot.move(new File(Paths.cache, `${name}.png`), {
+    overwrite: true,
+  });
+
+  return screenshot.uri;
+}
+
+export async function sharePostScreenshot(screenshot: PostScreenshot) {
+  await shareAsync(screenshot, { mimeType: 'image/png', UTI: 'public.png' });
+}
+
+export async function savePostScreenshot(screenshot: PostScreenshot) {
+  await saveImageToPhotos(screenshot);
+}

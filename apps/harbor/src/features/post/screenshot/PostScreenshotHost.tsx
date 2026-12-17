@@ -1,26 +1,26 @@
 import { useRef, useState } from 'react';
 import { type LayoutChangeEvent, View, type ViewInstance } from 'react-native';
-import { toast } from '@/src/common/components/toast/useToast';
-import {
-  type PostData,
-  shortenIdentityId,
-} from '@/src/common/lib/polycentric-hooks/helpers';
+import { shortenIdentityId } from '@/src/common/lib/polycentric-hooks/helpers';
 import { ScreenshotContext } from '@/src/common/lib/ScreenshotContext';
 import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { Atoms } from '@/src/common/theme/tokens';
 import { Post } from '../Post';
-import { savePostScreenshot } from './savePostScreenshot';
-import { usePostScreenshotStore } from './usePostScreenshotStore';
+import { capturePostScreenshot } from './capturePostScreenshot';
+import {
+  type PostScreenshotRequest,
+  usePostScreenshotStore,
+} from './usePostScreenshotStore';
 
 const CARD_WIDTH = 500;
 const IMAGE_TIMEOUT_MS = 1000;
 
 export function PostScreenshotHost() {
-  const post = usePostScreenshotStore((state) => state.post);
-  return post ? <PostScreenshotCard post={post} /> : null;
+  const request = usePostScreenshotStore((state) => state.request);
+  return request ? <PostScreenshotCard request={request} /> : null;
 }
 
-function PostScreenshotCard({ post }: { post: PostData }) {
+function PostScreenshotCard({ request }: { request: PostScreenshotRequest }) {
+  const { post } = request;
   const styles = useStyles();
   const cardRef = useRef<ViewInstance>(null);
   const cardSize = useRef({ width: 0, height: 0 });
@@ -51,14 +51,15 @@ function PostScreenshotCard({ post }: { post: PostData }) {
         await new Promise(requestAnimationFrame);
       }
 
-      await savePostScreenshot(
-        cardRef,
-        `harbor-post-${shortenIdentityId(post.identity)}-${post.sequence}.png`,
-        cardSize.current,
+      request.resolve(
+        await capturePostScreenshot(
+          cardRef,
+          `harbor-post-${shortenIdentityId(post.identity)}-${post.sequence}`,
+          cardSize.current,
+        ),
       );
     } catch (err: unknown) {
-      console.warn('Failed to save the post screenshot:', err);
-      toast.error("Couldn't save the screenshot");
+      request.reject(err);
     } finally {
       finishPostScreenshot();
     }
