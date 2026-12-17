@@ -310,6 +310,9 @@ function NativeSheet({
   openRef.current = open;
   // TrueSheet warns when asked to present or dismiss redundantly, so we track state
   const presentedRef = useRef(!!open);
+  const dismissingRef = useRef<Promise<void> | null>(null);
+  // Set from dismiss() until onDidDismiss, which can arrive after dismiss() resolves
+  const dismissRequestedRef = useRef(false);
 
   // Inline mode: drive the native sheet from the `open` prop.
   useEffect(() => {
@@ -324,7 +327,11 @@ function NativeSheet({
       if (presentedRef.current) return;
       // Mounted but down (reopened while dismiss was still running).
       presentedRef.current = true;
-      void sheetRef.current?.present().catch(() => {});
+      // TrueSheet ignores present() until the running dismiss has finished
+      void (dismissingRef.current ?? Promise.resolve())
+        .then(() => sheetRef.current?.present())
+        .catch(() => {});
+
       return;
     }
     if (!mounted) return;
@@ -335,12 +342,15 @@ function NativeSheet({
     }
     // Otherwise stay mounted until the dismiss animation finishes.
     presentedRef.current = false;
-    void sheetRef.current
-      ?.dismiss()
-      .catch(() => {})
-      .finally(() => {
-        if (!openRef.current) setMounted(false);
-      });
+    dismissRequestedRef.current = true;
+    dismissingRef.current =
+      sheetRef.current
+        ?.dismiss()
+        .catch(() => {})
+        .finally(() => {
+          dismissingRef.current = null;
+          if (!openRef.current) setMounted(false);
+        }) ?? null;
   }, [isInline, open, mounted, sheetRef]);
 
   const [detentIndex, setDetentIndex] = useState(0);
@@ -382,11 +392,14 @@ function NativeSheet({
         props.onPresented?.();
       }}
       onDidDismiss={() => {
+        const dismissRequested = dismissRequestedRef.current;
+
         presentedRef.current = false;
+        dismissRequestedRef.current = false;
         if (isInline) {
           // Report only a dismissal the caller doesn't already know about: if
-          // `open` is still true this was the user swiping the sheet away.
-          if (openRef.current) onClose?.();
+          // the sheet wasn't asked to dismiss, this was the user swiping it away.
+          if (openRef.current && !dismissRequested) onClose?.();
           return;
         }
         if (animatedDismissRef.current) return;
