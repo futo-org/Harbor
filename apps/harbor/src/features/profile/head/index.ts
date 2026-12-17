@@ -48,8 +48,9 @@ export function profileHead(author: Author, view: ProfileView): Head {
 
 export const PROFILE_VIEWS = {
   profile: {},
-  // The photo viewer and identity sheet open over the profile
+  // The photo and banner viewers and identity sheet open over the profile
   photo: { noindex: true },
+  banner: { noindex: true },
   identity: { noindex: true },
   followers: { label: 'Followers', noindex: true },
   following: { label: 'Following', noindex: true },
