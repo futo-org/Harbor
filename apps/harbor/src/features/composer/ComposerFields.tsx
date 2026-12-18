@@ -24,7 +24,7 @@ import { isAndroid, isWeb } from '@/src/common/util/platform';
 import { MentionHighlights } from '@/src/features/composer/components/MentionHighlights';
 import { useComposerStore } from '@/src/features/composer/hooks/useComposerStore';
 import { useMentionInputSync } from '@/src/features/composer/hooks/useMentionInputSync';
-import { LinkPreviewCard } from '@/src/features/post/content/LinkPreviewCard';
+import { LinkCard } from '@/src/features/post/content/LinkCard';
 import ComposerPostEmbed from './ComposerPostEmbed';
 import { ComposerQuote } from './ComposerQuote';
 import { MAX_POST_LENGTH, type useComposer } from './hooks/useComposer';
@@ -346,7 +346,7 @@ function pushTextToInput(
 
 /**
  * Live link preview shown while composing: a loading row until the unfurl
- * resolves, then the same `LinkPreviewCard` used in the feed (so the composer
+ * resolves, then the same link card used in the feed (so the composer
  * preview matches what the post will look like). Both states carry an X
  * button that removes the preview from the draft.
  */
@@ -368,7 +368,7 @@ function ComposerLinkPreview({
   return (
     <View>
       {link ? (
-        <LinkPreviewCard link={link} />
+        <LinkCard link={link} />
       ) : (
         <View
           style={[
