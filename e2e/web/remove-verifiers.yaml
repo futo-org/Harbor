@@ -37,24 +37,23 @@ name: I can remove verifiers from my claim
 - assertVisible: ${output.verifications.verifiers}
 - assertVisible: ${MAESTRO_VERIFIER_A}
 - assertVisible: ${MAESTRO_VERIFIER_B}
-# Rows list the newest request first, so this cancels B's.
-- runFlow:
-    file: ../steps/remove-verifier-web.yaml
-    env:
-      CONFIRM_TITLE: ${output.verifications.cancelRequestTitle}
-# Removal syncs to the server before the list refreshes.
-- extendedWaitUntil:
-    visible: 1/1 verified
-    timeout: 30000
-- assertNotVisible: ${MAESTRO_VERIFIER_B}
-- assertVisible: ${MAESTRO_VERIFIER_A}
-# A verify only counts while requested, so removing A un-verifies the claim.
+# Requests appear oldest first, so removing A leaves only B's pending request.
 - runFlow:
     file: ../steps/remove-verifier-web.yaml
     env:
       CONFIRM_TITLE: ${output.verifications.removeVerifierTitle}
 - extendedWaitUntil:
-    visible: ${output.verifications.notVerified}
+    visible: 0/1 verified
     timeout: 30000
 - assertNotVisible: ${MAESTRO_VERIFIER_A}
+- assertVisible: ${MAESTRO_VERIFIER_B}
+# Cancel B's request to clear the verifier list.
+- runFlow:
+    file: ../steps/remove-verifier-web.yaml
+    env:
+      CONFIRM_TITLE: ${output.verifications.cancelRequestTitle}
+- extendedWaitUntil:
+    visible: ${output.verifications.notVerified}
+    timeout: 30000
+- assertNotVisible: ${MAESTRO_VERIFIER_B}
 - assertNotVisible: ${output.verifications.verifiers}
