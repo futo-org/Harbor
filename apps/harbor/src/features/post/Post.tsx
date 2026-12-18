@@ -17,6 +17,7 @@ import { PostContent } from './content/PostContent';
 import { PostAuthor } from './PostAuthor';
 import { PostHeader } from './PostHeader';
 import PostMenu from './PostMenu';
+import { PostStatsRow } from './PostStatsRow';
 import { PostToolbar } from './toolbar/PostToolbar';
 
 interface PostProps {
@@ -161,6 +162,7 @@ export const Post = memo(function Post({
           <View style={Atoms.gap_2xs}>{body}</View>
           {fullTimestamp ? <Text color="muted">{fullTimestamp}</Text> : null}
           <PostToolbar post={post} />
+          <PostStatsRow post={post} />
         </View>
       ) : (
         <View style={[Atoms.flex_row, Atoms.gap_md]}>
