@@ -164,10 +164,11 @@ html[data-theme="dark"] {
 }
 
 /* Landing pages: a bigger logo that lights up like the lighthouse on hover.
-   Keyed on .landing-page, which stays put while the page hydrates. The hover
-   uses `scale`, not `transform`, so the centering below never animates. */
+   Keyed on .landing-page, which stays put while the page hydrates. Only
+   `scale` animates, so the centering below never does. */
 html:has(.landing-page) .navbar__logo {
   height: 3rem;
+  filter: drop-shadow(0 0 50px black);
   transition:
     scale 0.2s ease-out,
     filter 0.2s ease-out;
@@ -175,7 +176,8 @@ html:has(.landing-page) .navbar__logo {
 
 html:has(.landing-page) .navbar__brand:hover .navbar__logo {
   scale: 1.02;
-  filter: drop-shadow(0 0 5px rgba(255, 233, 168, 0.3));
+  filter: drop-shadow(0 0 50px black)
+    drop-shadow(0 0 5px rgba(255, 233, 168, 0.3));
 }
 
 /* Desktop landing pages: the logo is centered in the bar. */
@@ -183,7 +185,9 @@ html:has(.landing-page) .navbar__brand:hover .navbar__logo {
   html:has(.landing-page) .navbar__logo {
     position: absolute;
     left: 50%;
-    transform: translateX(-50%);
+    /* `translate`, not `transform`: it applies after the hover's `scale`, so
+       the logo grows from its center instead of the box's original one. */
+    translate: -50%;
   }
 }
 
