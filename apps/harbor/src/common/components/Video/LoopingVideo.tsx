@@ -3,7 +3,7 @@ import { useVideoPlayer, type VideoContentFit, VideoView } from 'expo-video';
 import { useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
-  Pressable,
+  type PressableProps,
   type StyleProp,
   View,
   type ViewInstance,
@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import Icon from '@/src/common/components/Icon';
 import { useFallbackUri } from '@/src/common/components/Image/useFallbackUri';
+import { LongPressable } from '@/src/common/components/primitives/LongPressable';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 import { GifBadge } from './GifBadge';
@@ -29,10 +30,14 @@ export function LoopingVideo({
   uris,
   contentFit,
   style,
+  videoStyle,
+  onLongPress,
 }: {
   uris: string[];
   contentFit: VideoContentFit;
-  style?: StyleProp<ViewStyle>;
+  style: PressableProps['style'];
+  videoStyle: StyleProp<ViewStyle>;
+  onLongPress: (() => void) | undefined;
 }) {
   const { theme } = useTheme();
   const ref = useRef<ViewInstance>(null);
@@ -50,12 +55,15 @@ export function LoopingVideo({
   // Android's player retries for seconds before it reports a missing file.
   useEffect(() => {
     if (!uri) return;
+
     const abort = new AbortController();
+
     fetch(uri, { method: 'HEAD', signal: abort.signal })
       .then((response) => {
         if (!response.ok) onError(uri);
       })
       .catch(() => {});
+
     return () => abort.abort();
   }, [uri, onError]);
 
@@ -67,54 +75,60 @@ export function LoopingVideo({
   });
 
   return (
-    <View ref={ref} style={style}>
-      <View pointerEvents="none" style={[Atoms.w_full, Atoms.h_full]}>
-        <VideoView
-          player={player}
-          nativeControls={false}
-          playsInline
-          contentFit={contentFit}
-          style={[Atoms.w_full, Atoms.h_full]}
-        />
+    <LongPressable
+      accessibilityLabel={isPlaying ? 'Pause GIF' : 'Play GIF'}
+      onPress={(e) => {
+        // Stop the card around it from also firing.
+        e.stopPropagation?.();
+        toggle();
+      }}
+      onLongPress={onLongPress}
+      delayShrink
+      style={style}
+    >
+      <View ref={ref} style={videoStyle}>
+        <View pointerEvents="none" style={[Atoms.w_full, Atoms.h_full]}>
+          <VideoView
+            player={player}
+            nativeControls={false}
+            playsInline
+            contentFit={contentFit}
+            style={[Atoms.w_full, Atoms.h_full]}
+          />
+        </View>
+        <View
+          style={[
+            Atoms.absolute,
+            Atoms.inset_0,
+            Atoms.items_center,
+            Atoms.justify_center,
+          ]}
+        >
+          {status === 'loading' ? (
+            <ActivityIndicator size="large" color={theme.colors.light} />
+          ) : (
+            !isPlaying && (
+              <View
+                style={[
+                  Atoms.items_center,
+                  Atoms.justify_center,
+                  Atoms.rounded_full,
+                  theme.atoms.media_control.bg,
+                  { width: PLAY_BUTTON_SIZE, height: PLAY_BUTTON_SIZE },
+                ]}
+              >
+                <Icon
+                  name="play"
+                  size={PLAY_ICON_SIZE}
+                  color="light"
+                  style={{ transform: [{ translateX: PLAY_ICON_NUDGE }] }}
+                />
+              </View>
+            )
+          )}
+        </View>
+        <GifBadge isPlaying={isPlaying} onToggle={toggle} />
       </View>
-      <Pressable
-        accessibilityLabel={isPlaying ? 'Pause GIF' : 'Play GIF'}
-        onPress={(e) => {
-          // Stop the tile and the card around it from also firing.
-          e.stopPropagation?.();
-          toggle();
-        }}
-        style={[
-          Atoms.absolute,
-          Atoms.inset_0,
-          Atoms.items_center,
-          Atoms.justify_center,
-        ]}
-      >
-        {status === 'loading' ? (
-          <ActivityIndicator size="large" color={theme.colors.light} />
-        ) : (
-          !isPlaying && (
-            <View
-              style={[
-                Atoms.items_center,
-                Atoms.justify_center,
-                Atoms.rounded_full,
-                theme.atoms.media_control.bg,
-                { width: PLAY_BUTTON_SIZE, height: PLAY_BUTTON_SIZE },
-              ]}
-            >
-              <Icon
-                name="play"
-                size={PLAY_ICON_SIZE}
-                color="light"
-                style={{ transform: [{ translateX: PLAY_ICON_NUDGE }] }}
-              />
-            </View>
-          )
-        )}
-      </Pressable>
-      <GifBadge isPlaying={isPlaying} onToggle={toggle} />
-    </View>
+    </LongPressable>
   );
 }
