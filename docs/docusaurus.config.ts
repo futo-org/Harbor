@@ -124,13 +124,18 @@ const config: Config = {
         {
           to: '/apps',
           label: 'Apps',
-          position: 'right',
+          position: 'left',
         },
         {
           type: 'docSidebar',
           sidebarId: 'docsSidebar',
           label: 'Docs',
-          position: 'right',
+          position: 'left',
+        },
+        {
+          to: '/docs/faq',
+          label: 'FAQ',
+          position: 'left',
         },
         {
           href: 'https://code.futo.org/harbor/harbor',
