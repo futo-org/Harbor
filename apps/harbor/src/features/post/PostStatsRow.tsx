@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { InlineLink } from '@/src/common/components/primitives/InlineLink';
 import { Text } from '@/src/common/components/primitives/Text';
 import { Routes } from '@/src/common/constants/routes';
+import { markReturnAvailable } from '@/src/common/lib/navigation/openWithReturn';
 import {
   getKeyFingerprint,
   type PostData,
@@ -36,7 +37,11 @@ export function PostStatsRow({ post }: { post: PostData }) {
       {stats.map(({ count, label, route }, index) => (
         <Fragment key={label}>
           {index > 0 ? ' · ' : null}
-          <InlineLink href={route} underlineOnHover={false}>
+          <InlineLink
+            href={route}
+            underlineOnHover={false}
+            onPress={markReturnAvailable}
+          >
             <Text fontWeight="semibold">{count}</Text> {label}
           </InlineLink>
         </Fragment>

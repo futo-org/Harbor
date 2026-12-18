@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
@@ -7,6 +7,7 @@ import { PagerView } from '@/src/common/components/PagerView/PagerView';
 import { Text } from '@/src/common/components/primitives/Text';
 import { Tabs } from '@/src/common/components/tabs/Tabs';
 import { Routes } from '@/src/common/constants/routes';
+import { useCanReturn } from '@/src/common/lib/navigation/openWithReturn';
 import { replacePath } from '@/src/common/lib/navigation/replacePath';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { Atoms } from '@/src/common/theme/tokens';
@@ -38,17 +39,23 @@ export default function PostInteractionsScreen({
     sequence: string;
   }>();
   const [tab, setTab] = useState<PostInteractionsMode>(mode);
+  const canReturn = useCanReturn();
   const { post, isLoading } = usePostById(
     identityId,
     keyFingerprint,
     BigInt(sequence),
   );
 
+  const goBack = () => {
+    if (canReturn && router.canGoBack()) router.back();
+    else router.replace(Routes.tabs.post(identityId, keyFingerprint, sequence));
+  };
+
   if (!post) {
     return (
       <Screen>
         <Screen.PrimaryColumn>
-          <Screen.Topbar title="Post" />
+          <Screen.Topbar title="Post activity" onBack={goBack} />
           {isLoading ? null : (
             <View style={[Atoms.items_center, Atoms.py_3xl]}>
               <Text color="muted">Post not found.</Text>
@@ -74,7 +81,7 @@ export default function PostInteractionsScreen({
     dragProgress: SharedValue<number>;
   }) => (
     <>
-      <Screen.Topbar title="Post" />
+      <Screen.Topbar title="Post activity" onBack={goBack} />
       <Tabs progress={dragProgress}>
         {INTERACTION_TABS.map((value) => (
           <Tabs.Tab
