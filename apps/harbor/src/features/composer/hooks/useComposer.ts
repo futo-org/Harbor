@@ -442,6 +442,7 @@ function injectLocally(
     alterPostQuoteCount(feedQueryKeys.following(identity), quotedId, 1);
     alterPostQuoteCount(feedQueryKeys.identity(quoted.identity), quotedId, 1);
     alterPostQuoteCount(feedQueryKeys.explore(identity), quotedId, 1);
+    injectPostIntoFeedCache(feedQueryKeys.postQuotes(quotedId), bundle);
   }
 
   injectPostIntoFeedCache(feedQueryKeys.following(identity), bundle);
