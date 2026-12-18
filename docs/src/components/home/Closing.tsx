@@ -22,17 +22,6 @@ export function Closing() {
             </Link>{' '}
             across platforms.
           </p>
-          <p className="mt-4 mb-0 max-w-2xl text-lg text-neutral-300">
-            FUTO pays for Harbor and currently treats it as a loss leader. We
-            would like you to think well of us, and that is{' '}
-            <Link
-              className={LINK_CLASS}
-              to="/docs/faq#how-will-harbor-make-money"
-            >
-              the whole business model for now
-            </Link>
-            .
-          </p>
         </div>
 
         <JoinButton className="self-start md:self-auto" />
