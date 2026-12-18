@@ -115,17 +115,13 @@ See [Running a Server](./guides/running-a-server.md).
 
 ## How will Harbor make money?
 
-Making money from Harbor isn't a priority right now. [FUTO](https://futo.org),
-the organization that builds it, currently regards Harbor as a loss leader.
+[FUTO](https://futo.org) funds the development of Harbor with no expectation
+of direct revenue.
 
-FUTO's wider aim is for you to own and control your computer, and it sees
-taking social media back from the big platforms as part of that. For now, the
-main thing FUTO hopes to get from Harbor is that people who use it think well
-of FUTO.
-
-FUTO will be integrating Harbor into the products it sells. Harbor also runs
-on the open [Polycentric Protocol](./protocol/overview.md), which anyone can
-use to publish without going through FUTO.
+Harbor and the [Polycentric Protocol](./protocol/overview.md) have been
+deliberately developed to privilege no one, including FUTO. This is because
+free speech and sovereign identity are far more important to our world than
+FUTO's financial health.
 
 ## Where do I get help?
 
