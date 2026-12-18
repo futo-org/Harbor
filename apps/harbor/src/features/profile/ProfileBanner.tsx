@@ -19,6 +19,9 @@ import { useProfileModeration } from './hooks/useProfileModeration';
 // Of the whole banner, including the part it draws under the status bar on native
 export const BANNER_ASPECT_RATIO = 2.5;
 export const WEB_BANNER_MAX_HEIGHT = 200;
+// Room below the status bar for the back button to stay clear of the avatar. Measured from the inset rather than a fixed height,
+// so the banner only grows where the inset is tall and stays as close to the 2.5:1 aspect ratio as it can
+export const BANNER_MIN_HEIGHT_BELOW_INSET = 116;
 
 export function ProfileBanner({
   identityKey,

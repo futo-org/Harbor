@@ -18,7 +18,7 @@ export const AVATAR_SIZE_MAP: Record<AvatarSizePreset, number> = {
   sm: 32,
   md: 40,
   lg: 56,
-  xl: 112,
+  xl: 96,
   massive: 170,
 };
 
