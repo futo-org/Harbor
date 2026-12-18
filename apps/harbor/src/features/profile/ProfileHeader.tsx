@@ -28,6 +28,7 @@ import { FollowCounts } from './FollowCounts';
 import { IdentityHandle } from './IdentityHandle';
 import {
   BANNER_ASPECT_RATIO,
+  BANNER_MIN_HEIGHT_BELOW_INSET,
   ProfileBanner,
   WEB_BANNER_MAX_HEIGHT,
 } from './ProfileBanner';
@@ -76,8 +77,10 @@ function ProfileHeaderInner({ onBack, scrollY }: ProfileHeaderProps) {
     if (identityKey) openProfileBanner(identityKey);
   }, [identityKey]);
 
-  const bannerHeight =
-    Math.min(windowWidth, Breakpoints.sm) / BANNER_ASPECT_RATIO;
+  const bannerHeight = Math.max(
+    Math.min(windowWidth, Breakpoints.sm) / BANNER_ASPECT_RATIO,
+    insets.top + BANNER_MIN_HEIGHT_BELOW_INSET,
+  );
   // iOS overscroll at the top pulls the header down; the banner grows up into the gap.
   const bannerStretchStyle = useAnimatedStyle(() => ({
     transform: [{ scale: Math.max(1, 1 - scrollY.value / bannerHeight) }],
