@@ -122,7 +122,6 @@ export default function useVerifyPlatformClaim() {
           } catch (e) {
             console.warn('Failed to push claim to servers:', e);
           }
-
           await verifierApi.requestTextVerify(platform.slug, ref.id);
         } catch (e) {
           await deleteClaim(actor, ref.id).catch(() => {});
