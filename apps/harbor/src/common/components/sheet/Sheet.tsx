@@ -306,6 +306,7 @@ function NativeSheet({
   const isInline = open !== undefined;
 
   const [mounted, setMounted] = useState(!!open);
+  const [sheetKey, setSheetKey] = useState(0);
   const openRef = useRef(open);
   openRef.current = open;
   // TrueSheet warns when asked to present or dismiss redundantly, so we track state
@@ -327,10 +328,13 @@ function NativeSheet({
       if (presentedRef.current) return;
       // Mounted but down (reopened while dismiss was still running).
       presentedRef.current = true;
-      // TrueSheet ignores present() until the running dismiss has finished
-      void (dismissingRef.current ?? Promise.resolve())
-        .then(() => sheetRef.current?.present())
-        .catch(() => {});
+      // Remounted after the dismiss instead of present(), which can hang on
+      // Android: a new TrueSheet presents itself
+      void (dismissingRef.current ?? Promise.resolve()).then(() => {
+        // The old sheet's onDidDismiss may not have arrived to reset it
+        dismissRequestedRef.current = false;
+        setSheetKey((key) => key + 1);
+      });
 
       return;
     }
@@ -381,6 +385,7 @@ function NativeSheet({
 
   return (
     <TrueSheet
+      key={sheetKey}
       ref={sheetRef}
       dimmed={dimmed}
       backgroundColor={theme.colors.box.primary.bg}
