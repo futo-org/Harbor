@@ -11,7 +11,7 @@ inputs:
     description: Existing tag of the chart to relabel
     required: true
   environment:
-    description: staging or production
+    description: dev, staging or production
     required: true
   tag:
     description: Existing tag of the image to relabel (default GITHUB_SHA)

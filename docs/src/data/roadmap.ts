@@ -51,6 +51,7 @@ export const roadmap: (RoadmapItem | RoadmapPhase | RoadmapGap)[] = [
     title: 'Web of Trust',
     description:
       'Build your own web of trust from your network. The people you trust, and the people they trust, help you tell real accounts from fakes without relying on a central authority.',
+    link: { label: 'Web of Trust', to: '/docs/features/web-of-trust' },
   },
   {
     title: 'Verifications in the feed',

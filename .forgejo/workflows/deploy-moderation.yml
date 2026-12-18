@@ -1,16 +1,16 @@
-name: Deploy moderation to staging
+name: Deploy moderation
 
 on:
   workflow_dispatch:
   push:
-    branches: [ develop ]
+    branches: [ develop, master ]
     paths:
       - Cargo.toml
       - Cargo.lock
       - services/moderation/**
       - services/common/**
       - deploy/charts/harbor-moderation/**
-      - .forgejo/workflows/deploy-moderation-staging.yml
+      - .forgejo/workflows/deploy-moderation.yml
       - .forgejo/actions/rust-binaries/**
       - .forgejo/actions/stage-artifact/**
       - .forgejo/actions/rust-env/**
@@ -22,10 +22,13 @@ on:
 enable-openid-connect: true
 
 concurrency:
-  group: deploy-moderation-staging
+  group: deploy-moderation-${{ github.ref_name }}
   cancel-in-progress: true
 
 env:
+  # develop builds dev, master builds staging.
+  CHANNEL: ${{ github.ref_name == 'master' && 'staging' || 'dev' }}
+  INFISICAL_IDENTITY: ${{ github.ref_name == 'master' && vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID || vars.INFISICAL_HARBOR_CI_PLAN_DEV_ID }}
   CARGO_INCREMENTAL: "0"
   SCCACHE_R2_BUCKET: ${{ vars.SCCACHE_R2_BUCKET }}
 
@@ -38,8 +41,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
         with:
-          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID }}
-          environment: staging
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
       - uses: ./.forgejo/actions/rust-binaries
         with:
           packages: moderation-service moderation-migration
@@ -56,8 +59,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
         with:
-          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID }}
-          environment: staging
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
       - uses: ./.forgejo/actions/service-image
         with:
           image: moderation-service
@@ -81,6 +84,6 @@ jobs:
           image: moderation-service
           chart: harbor-moderation
           chart-version: ${{ steps.chart.outputs.version }}
-          environment: staging
+          environment: ${{ env.CHANNEL }}
           registry-user: ${{ env.REGISTRY_USER }}
           registry-token: ${{ env.REGISTRY_TOKEN }}

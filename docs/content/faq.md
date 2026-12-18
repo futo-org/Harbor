@@ -113,6 +113,16 @@ long key. See [Setting Up an Alias](./guides/setting-up-an-alias.md).
 Yes. Anyone can run a server and interoperate with the rest of the network.
 See [Running a Server](./guides/running-a-server.md).
 
+## How will Harbor make money?
+
+[FUTO](https://futo.org) funds the development of Harbor with no expectation
+of direct revenue.
+
+Harbor and the [Polycentric Protocol](./protocol/overview.md) have been
+deliberately developed to privilege no one, including FUTO. This is because
+free speech and sovereign identity are far more important to our world than
+FUTO's financial health.
+
 ## Where do I get help?
 
 See the [Support](./support.md) page for how to reach FUTO by chat or email.

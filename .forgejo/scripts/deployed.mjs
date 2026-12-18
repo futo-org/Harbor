@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// What staging and production run: the commit each chart's environment tag
+// What dev, staging and production run: the commit each chart's environment tag
 // pins (its appVersion) and whether the image tag agrees. Reads the registry
 // anonymously, so it works locally: node .forgejo/scripts/deployed.mjs
 //
@@ -9,7 +9,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { chartAt, digest, registry } from './registry-helpers.mjs';
 
-const environments = ['staging', 'production'];
+const environments = ['dev', 'staging', 'production'];
 
 const charts = readdirSync('deploy/charts')
   .sort()

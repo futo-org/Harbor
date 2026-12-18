@@ -1,16 +1,16 @@
-name: Deploy push notifications to staging
+name: Deploy otlp
 
 on:
   workflow_dispatch:
   push:
-    branches: [ develop ]
+    branches: [ develop, master ]
     paths:
       - Cargo.toml
       - Cargo.lock
-      - services/push-notifications/**
+      - services/otlp/**
       - services/common/**
-      - deploy/charts/harbor-push-notifications/**
-      - .forgejo/workflows/deploy-push-notifications-staging.yml
+      - deploy/charts/harbor-otlp/**
+      - .forgejo/workflows/deploy-otlp.yml
       - .forgejo/actions/rust-binaries/**
       - .forgejo/actions/stage-artifact/**
       - .forgejo/actions/rust-env/**
@@ -22,10 +22,13 @@ on:
 enable-openid-connect: true
 
 concurrency:
-  group: deploy-push-notifications-staging
+  group: deploy-otlp-${{ github.ref_name }}
   cancel-in-progress: true
 
 env:
+  # develop builds dev, master builds staging.
+  CHANNEL: ${{ github.ref_name == 'master' && 'staging' || 'dev' }}
+  INFISICAL_IDENTITY: ${{ github.ref_name == 'master' && vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID || vars.INFISICAL_HARBOR_CI_PLAN_DEV_ID }}
   CARGO_INCREMENTAL: "0"
   SCCACHE_R2_BUCKET: ${{ vars.SCCACHE_R2_BUCKET }}
 
@@ -38,11 +41,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
         with:
-          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID }}
-          environment: staging
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
       - uses: ./.forgejo/actions/rust-binaries
         with:
-          packages: push-notifications-service push-notifications-migration
+          packages: otlp-service
           release: true
 
   deploy:
@@ -56,12 +59,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
         with:
-          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID }}
-          environment: staging
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
       - uses: ./.forgejo/actions/service-image
         with:
-          image: push-notifications-service
-          dockerfile: services/push-notifications
+          image: otlp-service
+          dockerfile: services/otlp
           registry: ${{ env.REGISTRY }}
           stage-artifact: rust-service-binaries
           registry-user: ${{ env.REGISTRY_USER }}
@@ -71,16 +74,16 @@ jobs:
         id: chart
         with:
           registry: ${{ env.REGISTRY }}
-          chart: harbor-push-notifications
+          chart: harbor-otlp
           registry-user: ${{ env.REGISTRY_USER }}
           registry-token: ${{ env.REGISTRY_TOKEN }}
           cosign-key: ${{ env.COSIGN_PRIVATE_KEY }}
       - uses: ./.forgejo/actions/deploy-tag
         with:
           registry: ${{ env.REGISTRY }}
-          image: push-notifications-service
-          chart: harbor-push-notifications
+          image: otlp-service
+          chart: harbor-otlp
           chart-version: ${{ steps.chart.outputs.version }}
-          environment: staging
+          environment: ${{ env.CHANNEL }}
           registry-user: ${{ env.REGISTRY_USER }}
           registry-token: ${{ env.REGISTRY_TOKEN }}
