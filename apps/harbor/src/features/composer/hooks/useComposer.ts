@@ -469,6 +469,10 @@ async function refreshAfterPosting(
     }
   }
 
+  if (post.quote) {
+    invalidateQuery(client, feedQueryKeys.postQuotes(eventKeyId(post.quote)));
+  }
+
   // Threads
   const ancestors: Set<string> = new Set();
   const parent = post.reply?.parent;
