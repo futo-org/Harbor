@@ -115,8 +115,6 @@ pub struct GetPostRepostsArgs {
     pub limit: Option<i32>,
     pub backward_token: Option<String>,
     pub forward_token: Option<String>,
-    /// Reposts the emission may carry; the rest is held back.
-    pub window_size: Option<i32>,
 }
 
 #[derive(Clone, Debug, uniffi::Record)]
@@ -796,7 +794,6 @@ pub fn get_post_reposts(
         limit,
         backward_token,
         forward_token,
-        window_size,
     } = args;
     let client = query_client.client().clone();
 
@@ -847,7 +844,7 @@ pub fn get_post_reposts(
     Arc::new(query_client.fetch(
         query_key,
         query_fn,
-        validated_feed_merge(FeedOrder::CreatedAt, window_size, opts.auth_identity()),
+        validated_feed_merge(FeedOrder::CreatedAt, None, opts.auth_identity()),
         opts,
     ))
 }

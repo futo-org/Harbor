@@ -93,6 +93,16 @@ export const Routes = {
     profileBanner: (identityId: string) => `/${identityId}/banner` as const,
     post: (identityId: string, keyFingerprint: string, sequence: string) =>
       `/${identityId}/post/${keyFingerprint}/${sequence}` as const,
+    postQuotes: (
+      identityId: string,
+      keyFingerprint: string,
+      sequence: string,
+    ) => `/${identityId}/post/${keyFingerprint}/${sequence}/quotes` as const,
+    postReposts: (
+      identityId: string,
+      keyFingerprint: string,
+      sequence: string,
+    ) => `/${identityId}/post/${keyFingerprint}/${sequence}/reposts` as const,
     postImage: (
       identityId: string,
       keyFingerprint: string,
