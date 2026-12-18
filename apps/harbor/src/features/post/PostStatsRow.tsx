@@ -6,7 +6,6 @@ import {
   getKeyFingerprint,
   type PostData,
 } from '@/src/common/lib/polycentric-hooks/helpers';
-import { Atoms } from '@/src/common/theme/tokens';
 
 export function PostStatsRow({ post }: { post: PostData }) {
   const fingerprint = getKeyFingerprint(post.signedBy);
@@ -33,7 +32,7 @@ export function PostStatsRow({ post }: { post: PostData }) {
   if (stats.length === 0) return null;
 
   return (
-    <Text color="muted" style={Atoms.self_end}>
+    <Text color="muted">
       {stats.map(({ count, label, route }, index) => (
         <Fragment key={label}>
           {index > 0 ? ' · ' : null}

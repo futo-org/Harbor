@@ -161,8 +161,8 @@ export const Post = memo(function Post({
           </View>
           <View style={Atoms.gap_2xs}>{body}</View>
           {fullTimestamp ? <Text color="muted">{fullTimestamp}</Text> : null}
-          <PostToolbar post={post} />
           <PostStatsRow post={post} />
+          <PostToolbar post={post} />
         </View>
       ) : (
         <View style={[Atoms.flex_row, Atoms.gap_md]}>
