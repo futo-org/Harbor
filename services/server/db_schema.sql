@@ -1620,7 +1620,7 @@ CREATE INDEX events_identity_sequence ON public.events USING btree (identity, se
 -- Name: follow_follower_followee_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX follow_follower_followee_idx ON public.follow USING btree (follower, followee);
+CREATE UNIQUE INDEX follow_follower_followee_idx ON public.follow USING btree (follower, followee);
 
 
 --

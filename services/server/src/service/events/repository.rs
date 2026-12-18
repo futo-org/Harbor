@@ -730,7 +730,15 @@ impl Mutation {
             })
             .map_err(|err| {
                 DbErr::Custom(format!("incorrect amount of values: {err}"))
-            })?;
+            })?
+            .on_conflict({
+                let mut c = OnConflict::columns([
+                    follow::Column::Follower,
+                    follow::Column::Followee,
+                ]);
+                c.update_column(follow::Column::EventId);
+                c
+            });
         Ok(query)
     }
 

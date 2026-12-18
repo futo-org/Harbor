@@ -469,6 +469,37 @@ impl TestClient {
         self.follow(Follow { identity }, created_at)
     }
 
+    /// Rotate to a new key, revoking the current one with its latest pending
+    /// event in `collection` as the head.
+    pub fn revoke_key(&mut self, collection: i32, created_at: u64) -> Vec<u8> {
+        let events = self.pending.iter().filter_map(|b| {
+            let e = b.signed_event.as_ref()?;
+            let key = Event::decode(&*e.event_bytes).ok()?.key?;
+            (key.collection == collection)
+                .then_some((&*e.event_bytes, &*e.signature))
+        });
+        let mut signatures = merkle::canonical_signatures(events);
+        let head = signatures.pop().expect("no events to revoke");
+        let key = generate_signing_key();
+        let identity = Identity {
+            rotation_keys: vec![public_key_of(&key)],
+            signing_keys: vec![],
+            revocation_bounds: vec![make_revocation_bound(
+                &self.key,
+                collection,
+                head,
+                merkle_root(&signatures),
+                signatures.len() as u64,
+            )],
+            servers: None,
+            recovery_key: None,
+            recovery_signature: None,
+        };
+        let signature = self.set_identity(identity, created_at);
+        self.key = key;
+        signature
+    }
+
     pub fn block(&mut self, block: Block, created_at: u64) -> Vec<u8> {
         self.push_event_bundle(ContentBody::Block(block), created_at)
     }
@@ -735,9 +766,7 @@ impl TestClient {
                 None => None,
             })
             .collect::<Vec<_>>();
-        merkle::merkle_tree_hash(&canonical)
-            .map(|h| h.to_vec())
-            .unwrap_or_else(Vec::new)
+        merkle_root(&canonical)
     }
 
     fn push_event_bundle2(
@@ -1343,44 +1372,6 @@ pub fn make_post_bundle(
     bundle(sign(signing_key, event), content_bytes)
 }
 
-/// Build a follow bundle chained to previous social graph events:
-/// `previous_signature` is the previous event's signature (empty for the first)
-/// and `previous_root` is the MMR root
-#[allow(clippy::too_many_arguments)]
-pub fn make_follow_bundle(
-    identity: &str,
-    signing_key: &SigningKey,
-    sequence: u64,
-    identity_sequence: u64,
-    vector_clock: Vec<u64>,
-    previous_signature: Vec<u8>,
-    previous_root: Vec<u8>,
-    target: &str,
-    created_at: u64,
-) -> EventBundle {
-    let content = Content {
-        content_body: Some(ContentBody::Follow(Follow {
-            identity: target.to_string(),
-        })),
-    };
-    let (content_bytes, digest) = content_with_digest(content);
-    let event = make_event(
-        COLLECTION_SOCIAL_GRAPH,
-        identity,
-        signing_key,
-        sequence,
-        identity_sequence,
-        VectorClock {
-            sequence: vector_clock,
-        },
-        previous_signature,
-        previous_root,
-        digest,
-        created_at,
-    );
-    bundle(sign(signing_key, event), content_bytes)
-}
-
 /// Build a signed verification-claim bundle carrying a one-field schema
 /// (`handle`) and a value for it.
 pub fn make_verification_claim_bundle(
@@ -1473,6 +1464,12 @@ pub fn make_revocation_bound(
             leaf_count,
         }],
     }
+}
+
+fn merkle_root(signatures: &[Vec<u8>]) -> Vec<u8> {
+    merkle::merkle_tree_hash(signatures)
+        .map(|h| h.to_vec())
+        .unwrap_or_default()
 }
 
 /// Read the signature out of a freshly-built bundle (panics on a malformed bundle).

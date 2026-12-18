@@ -180,12 +180,11 @@ impl Query {
         db: &mut C,
         identity: &str,
     ) -> Result<u64, Status> {
-        Self::count_distinct(
-            db,
-            follow::Column::Followee,
-            follow::Column::Follower.eq(identity),
-        )
-        .await
+        follow::Entity::find()
+            .filter(follow::Column::Follower.eq(identity))
+            .count(db)
+            .await
+            .map_err(map_db_err)
     }
 
     /// Count of distinct identities following `identity` (tombstone-aware).
@@ -194,31 +193,11 @@ impl Query {
         db: &mut C,
         identity: &str,
     ) -> Result<u64, Status> {
-        Self::count_distinct(
-            db,
-            follow::Column::Follower,
-            follow::Column::Followee.eq(identity),
-        )
-        .await
-    }
-
-    /// Distinct count of follow events, such that duplicate follow events
-    /// of the same identity don't count twice.
-    async fn count_distinct<C: Connection>(
-        db: &mut C,
-        column: follow::Column,
-        filter: Expr,
-    ) -> Result<u64, Status> {
-        let count = follow::Entity::find()
-            .select_only()
-            .expr_as(Expr::col(column).count_distinct(), "count")
-            .filter(filter)
-            .into_tuple::<i64>()
-            .one(db)
+        follow::Entity::find()
+            .filter(follow::Column::Followee.eq(identity))
+            .count(db)
             .await
-            .map_err(map_db_err)?
-            .unwrap_or(0);
-        Ok(u64::try_from(count).unwrap_or(0))
+            .map_err(map_db_err)
     }
 
     /// Follow events authored by `identity` — who they follow. Newest
