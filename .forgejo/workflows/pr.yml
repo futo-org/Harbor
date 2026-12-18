@@ -2,7 +2,7 @@ name: PR
 
 # Pull requests: lint, package, image and docs builds and the tests on them;
 # changes.mjs picks the jobs. The images and rs-core libraries it pushes are
-# what the deploy-*-staging workflows reuse for the commit.
+# what the deploy workflows reuse for the commit.
 
 on:
   pull_request:

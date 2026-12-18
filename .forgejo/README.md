@@ -1,6 +1,6 @@
 # CI
 
-Forgejo Actions. Images and charts go to `registry.futo.org/harbor`, JS
+Forgejo Actions. Images and charts go to `oci.futo.org/harbor`, JS
 packages to npm, releases to Forgejo releases. Workflows, actions, scripts
 and the CI toolchain images (`images/`) all live here.
 
@@ -11,9 +11,9 @@ and the CI toolchain images (`images/`) all live here.
 | `pr.yml` | pull requests | lint, package, image, browser extension and docs builds, unit, integration and e2e tests, docs preview |
 | `pr-app.yml` | `PR / Build App` label on a PR, or `PR / Build App / Android APK`, `PR / Build App / Android AAB`, `PR / Build App / iOS` for one target | staging EAS builds |
 | `pr-docs-cleanup.yml` | PR closed | remove the docs preview |
-| `deploy-<component>-staging.yml` | push to `develop` touching the component, manual run | staging deploy |
+| `deploy-<component>.yml` | push to `develop` or `master` touching the component, manual run | dev deploy from `develop`, staging deploy from `master` |
 | `deploy-<component>-production.yml` | manual | production deploy |
-| `release.yml` | `v*` and `app-*` tags | packages, images, production apps, the release |
+| `release.yml` | `v*` and `app-*` tags, made on `master` | packages, images, production apps, the release |
 
 Shared steps are composite actions in `.forgejo/actions`; a job is a
 container, a checkout and an action. `pr.yml` starts with `changes.mjs` (the
@@ -43,36 +43,43 @@ Rules:
 Components: `server`, `moderation`, `push-notifications`, `grayjay-migrator`,
 `scraper`, `verifier-bot`, `web`, `app`, `browser-extension`, `docs`.
 
-`deploy-<component>-staging.yml` runs on a push to `develop` that touches the
+`develop` is where pull requests merge and what the `dev` channel runs;
+`master` is what staging and production run.
+
+`deploy-<component>.yml` runs on a push to `develop` (channel `dev`) or
+`master` (channel `staging`) that touches the
 component's paths (or the workflow and the actions it uses), and manually. A
 service deploy builds the commit's image (the Rust services build their
 binaries in a job of their own first; `web` and `verifier-bot`
 first build the SDKs, and wasm when its copy is missing), packages and pushes
 the component's chart as
 `<next patch>-<ref>.g<sha>` with the commit as `appVersion`, then moves the
-image and chart `staging` tags. helm-controller watches the chart tag. `web`
-also uploads its bundle to the static bucket. `app` builds the staging apps on
-EAS and submits them; `ios_e2e` runs the iOS suite on the store build.
-`browser-extension` builds the staging extension for Chrome, Edge, Firefox and
-Safari with the staging services packaged in, and keeps the store zips as the
-`browser-extension-staging` artifact; the mac runner wraps the Safari build in
-an unsigned macOS app (`browser-extension-safari-staging`). The Chrome, Firefox
-and Edge zips are submitted to the stores that have a listing set up (Firefox
-as unlisted), and every build is uploaded to the static bucket under
-`browser-extension/staging`, as the APK is. Safari is not submitted. `docs`
-deploys to Cloudflare Pages.
+image and chart channel tags (`dev` or `staging`). helm-controller watches the
+chart tag. `web` also uploads its bundle to the static bucket. `app` on
+`master` builds the staging apps on EAS and submits them; `ios_e2e` runs the
+iOS suite on the store build. On `develop` it builds the dev APK only
+(`dev-apk` profile).
+`browser-extension` builds the channel's extension for Chrome, Edge, Firefox
+and Safari with the channel's services packaged in, and keeps the store zips
+as the `browser-extension-<channel>` artifact; the mac runner wraps the Safari
+build in an unsigned macOS app (`browser-extension-safari-<channel>`). Every
+build is uploaded to the static bucket under `browser-extension/<channel>`, as
+the APK is. The staging Chrome, Firefox and Edge zips are also submitted to
+the stores that have a listing set up (Firefox as unlisted); dev and Safari
+are not submitted. `e2e-staging.yml` runs the web suite against staging after
+a push to `master`. `docs` and the store listing deploy from `master`.
 
 `deploy-<component>-production.yml` moves the `staging` image and chart tags
 to `production`, so production gets what staging runs. `sha` deploys that
 commit instead; its image and chart must exist, and a commit has a chart only
 for the components deployed at it. `deploy-app-production.yml` builds the
-production apps from `develop`'s head and submits them.
+production apps from `master`'s head and submits them.
 `deploy-browser-extension-production.yml` builds the production extension from
-`develop`'s head (`browser-extension-production` artifact), then submits and
+`master`'s head (`browser-extension-production` artifact), then submits and
 uploads it the same way (`browser-extension/production`, Firefox as listed).
 
-`node .forgejo/scripts/deployed.mjs` prints the commit each chart's `staging`
-and `production` tag pins, no login needed.
+`node .forgejo/scripts/deployed.mjs` prints the commit each chart's `dev`,
+`staging` and `production` tag pins, no login needed.
 
 ## Runners
 
@@ -99,6 +106,8 @@ Provisioned by harbor-infra (`futo-git/ci_values`, `ci_variables`).
 - `STATIC_S3_ENDPOINT`, `STATIC_S3_ACCESS_KEY_ID`,
   `STATIC_S3_SECRET_ACCESS_KEY`; variables `STATIC_S3_BUCKET`,
   `STATIC_PUBLIC_BASE_URL`.
+- Infisical environments (`/ci/harbor`): `global` for pull requests, `dev`
+  for `develop`, `staging` and `prod` for `master` and tags.
 - Browser extension stores, read from Infisical (`staging` and `prod`
   `/ci/harbor`, entered in its UI) under the names `wxt submit` reads, each
   store skipped until its listing is set. Chrome: `CHROME_EXTENSION_ID`,
@@ -138,11 +147,11 @@ runner to start job containers with seccomp and AppArmor unconfined
 
 `release-notes.mjs` has Claude (via OpenRouter) write user-facing notes from
 the subjects of the commits since the previous `v*` tag (by version, as a
-release may be tagged off `develop`), dropping purely
+release may be tagged off `master`), dropping purely
 technical changes. A `Changelog: <category>` line in the squash commit (from
 the PR template, carried over by `default_merge_message/SQUASH_TEMPLATE.md`)
 is passed along as a hint. The same notes serve a release (the Forgejo
-release and the Zulip announcement) and every staging and production
+release and the Zulip announcement) and every dev, staging and production
 app build between releases (`apk-deploy` jobs, into the `latest.json` the
 app shows in its update sheet), so a build's notes grow through the cycle
 and restart at each release. If they cannot be written, the build still

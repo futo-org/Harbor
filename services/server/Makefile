@@ -29,7 +29,7 @@ test:
 
 # Check if the build is ok.
 check:
-	cargo check
+	cargo check --all-targets
 
 # Linting.
 lint: clippy
@@ -46,7 +46,9 @@ doc:
 
 # Run the database migration.
 db_migrations:
-	cd migrations && cargo run
+	set -a && \
+	. $(ENV_FILE) && \
+	cargo run -p server-migration
 
 # Run psql connected to the database.
 psql:
@@ -77,6 +79,6 @@ clean:
 	cargo clean
 
 # Command to run before commiting.
-pre_commit: lint fmt test db_schema
+pre_commit: fmt lint test db_migrations db_schema
 
 .PHONY: check clean clippy db_dump db_migrations db_schema dev doc fmt lint pre_commit psql run start_dependencies test

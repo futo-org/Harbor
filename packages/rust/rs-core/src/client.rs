@@ -106,26 +106,34 @@ impl PolycentricClient {
 
     /// Copy a signed event into the event store.
     pub fn copy_event(&mut self, signed_event: SignedEvent) -> Result<(), CoreError> {
-        let event_key = EventKey::from_signed_event(&signed_event)?;
-        let identity = event_key.identity.clone();
-        let is_identity_event = event_key.collection == collections::IDENTITY;
+        // Decode the event and extract fields we need.
+        let event = Event::decode(signed_event.event_bytes.as_slice())
+            .map_err(|e| CoreError::InvalidEvent(format!("Failed to decode event: {}", e)))?;
 
-        // Keep the Merkle tree in step with the store.
-        if self.event_store.get(&event_key).is_none() {
-            self.merkle_tree_store.insert(&event_key, &signed_event);
-        }
+        let event_key = EventKey::from_proto_key(
+            event
+                .key
+                .clone()
+                .ok_or_else(|| CoreError::InvalidEvent("Missing key".to_string()))?,
+        )?;
 
-        self.invalidate_blocks_for(&identity);
+        let digest = event
+            .content_digest
+            .as_ref()
+            .ok_or_else(|| CoreError::InvalidEvent("Missing content digest".to_string()))?;
 
-        // Do the insertion
-        let inserted = self.event_store.insert_at(signed_event, event_key);
-        if !inserted {
+        // Short-circuit if we already have this event.
+        if self.event_store.get(&event_key).is_some() {
             return Ok(());
         }
 
-        // If we inserted an identity event, invalidate the relevant identity chain
-        if is_identity_event {
-            self.identity_store.invalidate(&identity);
+        // Keep the Merkle tree in step with the store.
+        self.merkle_tree_store.insert(&event_key, &signed_event);
+        self.event_store.insert_with_decoded(signed_event, &event);
+
+        // The bundle is complete if its content was already stored.
+        if let Some(content) = self.content_store.get_decoded(digest) {
+            self.on_bundle_complete(&event_key, &content);
         }
 
         Ok(())
@@ -139,6 +147,7 @@ impl PolycentricClient {
         digest: &ContentDigest,
         content_bytes: Vec<u8>,
     ) -> Result<(), CoreError> {
+        // Verify content integrity
         if digest.verify_against(&content_bytes).is_err() {
             let digest_hex: String = hex::encode(digest.value.as_slice());
             return Err(CoreError::InvalidEvent(format!(
@@ -146,31 +155,56 @@ impl PolycentricClient {
             )));
         }
 
+        // Insert content and short-circuit if we already have it.
         if !self.content_store.insert(digest, content_bytes) {
             return Ok(());
         }
 
-        let content_body = self
-            .content_store
-            .get_decoded(digest)
-            .and_then(|content| content.content_body);
+        // Every stored event referencing this content now has a complete bundle.
+        let event_keys: Vec<EventKey> = self
+            .event_store
+            .list_events_with_content(digest)
+            .cloned()
+            .collect();
 
-        // Invalidate caches based on the content type.
-        match content_body {
-            Some(ContentBody::Identity(_)) => {
-                // Identity chains may resolve differently.
-                // This invalidates cached chains and also affects which events are valid.
-                self.identity_store.invalidate_all();
-                self.blocked_identities.lock_recover().take();
+        let Some(content) = self.content_store.get_decoded(digest) else {
+            return Ok(());
+        };
+
+        for event_key in &event_keys {
+            self.on_bundle_complete(event_key, &content);
+        }
+
+        // Return success
+        Ok(())
+    }
+
+    /// Update any caches that may be affected by the event+content provided.
+    /// This should be called an event and its matching content are both stored.
+    /// New event proofs may also require cache updates.
+    /// This function may be called multiple times for the same bundle.
+    fn on_bundle_complete(&mut self, key: &EventKey, content: &Content) {
+        match key.collection {
+            collections::IDENTITY => {
+                // The identity chain may resolve differently, which also
+                // affects which of the identity's events are valid.
+                self.identity_store.invalidate(&key.identity);
+                self.invalidate_blocks_for(&key.identity);
             }
-            Some(ContentBody::Block(_) | ContentBody::Delete(_)) => {
-                // Both block events and tombstones can effect the set of valid blocks.
-                self.blocked_identities.lock_recover().take();
+            collections::SOCIAL_GRAPH => {
+                // Both block events and tombstones can affect the set of valid blocks.
+                self.invalidate_blocks_for(&key.identity);
+            }
+            collections::LABELS => {
+                if let Some(ContentBody::Labels(labels)) = &content.content_body
+                    && let Some(target) = labels.event_key.clone()
+                    && let Ok(target) = EventKey::from_proto_key(target)
+                {
+                    self.label_store.insert(target, key);
+                }
             }
             _ => {}
         }
-
-        Ok(())
     }
 
     /// Copy event metadata into the meta store.
@@ -277,70 +311,56 @@ impl PolycentricClient {
         })
     }
 
-    /// Sig-check and insert each bundle. Identity events go first (by
-    /// sequence) so downstream validation can find the genesis. Any
-    /// `event_proofs` travelling with a bundle are persisted in the
-    /// proofs side-store so read-side validation can re-verify revoked
-    /// signers later.
+    /// Inserts each bundle that has a valid signature.
+    /// Bundles with clearly invalid data are skipped.
     pub fn copy_bundles(&mut self, bundles: Vec<EventBundle>) {
-        let mut prepared: Vec<(Event, EventBundle)> = bundles
+        // Extract fields that we will need and filter out bad bundles.
+        let mut prepared: Vec<(EventKey, ContentDigest, SignedEvent, EventBundle)> = bundles
             .into_iter()
-            .filter_map(|bundle| {
-                let event = bundle.signed_event.as_ref()?.open().ok()?;
-                Some((event, bundle))
+            .filter_map(|mut bundle| {
+                let signed_event = bundle.signed_event.take()?;
+                let event = signed_event.open().ok()?;
+                let digest = event.content_digest.clone()?;
+                let key = EventKey::from_event(event).ok()?;
+                Some((key, digest, signed_event, bundle))
             })
             .collect();
 
-        prepared.sort_by_key(|(event, _)| {
-            let collection = event.key.as_ref().map(|k| k.collection).unwrap_or(i32::MAX);
-            let identity_first = if collection == collections::IDENTITY {
-                0
-            } else {
-                1
-            };
-            let sequence = event.key.as_ref().map(|k| k.sequence).unwrap_or(0);
-            (identity_first, sequence)
-        });
+        // Ensure identity events are inserted first so that they can be used for validation.
+        prepared.sort_by_key(|(key, ..)| (key.collection != collections::IDENTITY, key.sequence));
 
-        for (event, bundle) in prepared {
-            let digest = event.content_digest.as_ref();
-            let serialized = bundle.serialized_content;
-            let proofs = bundle.event_proofs;
+        // Insert the bundles.
+        for (key, digest, signed_event, bundle) in prepared {
+            // Proofs go first so that an already-stored event
+            // receiving both completes its bundle only once.
+            if self
+                .event_proofs_store
+                .insert(key.clone(), bundle.event_proofs)
+            {
+                self.complete_bundle_if_stored(&key, &digest);
+            }
 
-            let decoded_content = serialized
-                .as_ref()
-                .and_then(|c| Content::decode(c.content_bytes.as_slice()).ok());
-
-            if let (Some(digest), Some(content)) = (digest, serialized)
-                && let Err(e) = self.copy_content(digest, content.content_bytes)
+            if let Some(content) = bundle.serialized_content
+                && let Err(e) = self.copy_content(&digest, content.content_bytes)
             {
                 // Keep the validly-signed event; just drop the bad content.
                 crate::logging::log_warn(|| format!("dropping content: {e}"));
             }
-            if let Ok(key) = EventKey::from_event(event) {
-                if !proofs.is_empty() {
-                    self.event_proofs_store.insert(key.clone(), proofs);
-                }
-                if key.collection == collections::LABELS {
-                    let target = decoded_content
-                        .and_then(|content| match content.content_body {
-                            Some(ContentBody::Labels(labels)) => Some(labels),
-                            _ => None,
-                        })
-                        .and_then(|labels| labels.event_key)
-                        .and_then(|target| EventKey::from_proto_key(target).ok());
 
-                    if let Some(target) = target {
-                        self.label_store.insert(target, &key);
-                    }
-                }
-                if let Some(meta) = bundle.meta {
-                    self.copy_meta(key, meta);
-                }
+            if let Some(meta) = bundle.meta {
+                self.copy_meta(key, meta);
             }
-            if let Some(signed_event) = bundle.signed_event {
-                let _ = self.copy_event(signed_event);
-            }
+
+            let _ = self.copy_event(signed_event);
+        }
+    }
+
+    /// Run `on_bundle_complete()` if both the event at `key` and its content are stored.
+    fn complete_bundle_if_stored(&mut self, key: &EventKey, digest: &ContentDigest) {
+        if self.event_store.get(key).is_some()
+            && let Some(content) = self.content_store.get_decoded(digest)
+        {
+            self.on_bundle_complete(key, &content);
         }
     }
 

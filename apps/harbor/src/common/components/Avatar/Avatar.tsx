@@ -18,7 +18,7 @@ export const AVATAR_SIZE_MAP: Record<AvatarSizePreset, number> = {
   sm: 32,
   md: 40,
   lg: 56,
-  xl: 112,
+  xl: 96,
   massive: 170,
 };
 
@@ -113,6 +113,7 @@ export function Avatar({
         cachePolicy="memory-disk"
         // Fades in rather than popping when it lands a frame after the row.
         transition={150}
+        preferHighDynamicRange
         {...restImageProps}
         source={source}
         recyclingKey={recyclingKey ?? sourceUri(source)}

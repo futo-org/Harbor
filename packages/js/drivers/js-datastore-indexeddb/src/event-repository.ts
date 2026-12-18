@@ -54,13 +54,15 @@ export class IndexedDBEventRepository implements IEventRepository {
       owner: row.owner,
       eventKeyIdentity: row.eventKey.identity,
       eventKeyPublicKeyType: row.eventKey.signedBy.keyType,
-      eventKeyPublicKeyBytes: row.eventKey.signedBy.key.slice(),
+      eventKeyPublicKeyBytes: new Uint8Array(row.eventKey.signedBy.key),
       eventKeyCollection: row.eventKey.collection,
       eventKeySequence: persistedSequence(row.eventKey),
-      eventBytes: row.eventBytes.slice(),
-      eventSignature: row.eventSignature.slice(),
+      eventBytes: new Uint8Array(row.eventBytes),
+      eventSignature: new Uint8Array(row.eventSignature),
       contentStatus: row.contentStatus,
-      contentBytes: row.contentBytes?.slice(),
+      contentBytes: row.contentBytes
+        ? new Uint8Array(row.contentBytes)
+        : undefined,
     };
 
     try {
@@ -91,7 +93,7 @@ export class IndexedDBEventRepository implements IEventRepository {
       const updated: PersistedEvent = {
         ...entry,
         contentStatus: 'present',
-        contentBytes: serializedContent.slice(),
+        contentBytes: new Uint8Array(serializedContent),
       };
 
       await IndexedDBDatabase.requestAsPromise(store.put(updated));
@@ -194,7 +196,7 @@ export class IndexedDBEventRepository implements IEventRepository {
             owner,
             owner,
             entry.eventKeyPublicKeyType,
-            entry.eventKeyPublicKeyBytes.slice(),
+            new Uint8Array(entry.eventKeyPublicKeyBytes),
             entry.eventKeyCollection,
           ]);
         };
@@ -255,7 +257,7 @@ function entryKey(owner: string, eventKey: EventKey): IDBValidKey {
     owner,
     eventKey.identity,
     eventKey.signedBy.keyType,
-    eventKey.signedBy.key.slice(),
+    new Uint8Array(eventKey.signedBy.key),
     eventKey.collection,
     persistedSequence(eventKey),
   ];

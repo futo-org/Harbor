@@ -5,17 +5,22 @@ import {
   type CalendarEventData,
   type CalendarEventForm,
   calendarEventFromForm,
+  calendarEventToForm,
   EMPTY_CALENDAR_EVENT_FORM,
 } from '../lib/calendar-event';
 import { useCoverPhoto } from './useCoverPhoto';
 
-/** State and submit for the create event form */
-export function useCalendarEventCreateForm() {
+/** State and submit for the create event form. Starts as a copy of `source` */
+export function useCalendarEventCreateForm(source?: CalendarEventData) {
   const { actor, requireActor } = usePolycentric();
-  const [form, setForm] = useState(EMPTY_CALENDAR_EVENT_FORM);
+  const initialForm = () =>
+    source
+      ? calendarEventToForm(source, actor?.identity ?? '')
+      : EMPTY_CALENDAR_EVENT_FORM;
+  const [form, setForm] = useState(initialForm);
   const [error, setError] = useState<string | null>(null);
   const [isPending, setPending] = useState(false);
-  const coverPhoto = useCoverPhoto(isPending, setError);
+  const coverPhoto = useCoverPhoto(isPending, setError, source?.image);
 
   const patch = (changes: Partial<CalendarEventForm>) => {
     setError(null);
@@ -23,7 +28,7 @@ export function useCalendarEventCreateForm() {
   };
 
   const reset = () => {
-    setForm(EMPTY_CALENDAR_EVENT_FORM);
+    setForm(initialForm());
     coverPhoto.reset();
     setError(null);
   };
@@ -44,7 +49,7 @@ export function useCalendarEventCreateForm() {
 
     try {
       const actor = requireActor();
-      const [image] = await coverPhoto.resolveImageSets();
+      const [image = coverPhoto.uploaded] = await coverPhoto.resolveImageSets();
 
       return await createCalendarEvent(actor, { ...result.event, image });
     } catch (err) {

@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { resolveAvatarSize } from '@/src/common/components/Avatar/Avatar';
 import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
@@ -11,6 +12,7 @@ import { FollowCounts } from '@/src/features/profile/FollowCounts';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';
 import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
 import { Username } from '@/src/features/profile/Username';
+import { useNavDrawerStore } from './hooks/useNavDrawerStore';
 
 export function NavDrawerHeader() {
   const { identity } = useCurrentIdentity();
@@ -63,16 +65,28 @@ export function NavDrawerHeader() {
           />
         </View>
       </View>
-      <Metrics identityKey={identityKey} />
+      <Metrics key={identityKey} identityKey={identityKey} />
     </View>
   );
 }
 
 function Metrics({ identityKey }: { identityKey: string }) {
+  const open = useNavDrawerStore((s) => s.open);
   const profile = useProfile(identityKey);
+  const [fetched, setFetched] = useState(false);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fetches on the first drawer open
+  useEffect(() => {
+    if (!open || fetched) return;
+
+    profile.refresh();
+    setFetched(true);
+  }, [open]);
+
   return (
     <FollowCounts
       identityKey={identityKey}
+      loading={!fetched || profile.isLoading}
       following={profile.followingCount}
       followers={profile.followersCount}
     />

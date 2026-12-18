@@ -2,16 +2,19 @@ import type { v2 } from '@polycentric/react-native-sdk';
 import { memo, useMemo } from 'react';
 import {
   type ImageStyle,
-  Pressable,
   type StyleProp,
   View,
   type ViewStyle,
 } from 'react-native';
+import { useActionMenuSheetStore } from '@/src/common/components/ActionMenu/ActionMenuSheet';
 import { Image } from '@/src/common/components/Image/Image';
 import {
   type ResolvedImageSource,
   resolveImageSources,
 } from '@/src/common/components/ImageViewer/resolveImageSources';
+import { saveImage } from '@/src/common/components/ImageViewer/saveImage';
+import { shareImage } from '@/src/common/components/ImageViewer/shareImage';
+import { LongPressable } from '@/src/common/components/primitives/LongPressable';
 import { GifBadge } from '@/src/common/components/Video/GifBadge';
 import { LoopingVideo } from '@/src/common/components/Video/LoopingVideo';
 import {
@@ -22,7 +25,8 @@ import { MAX_ATTACHMENTS } from '@/src/common/lib/images/useImageAttachments';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { blobUrls } from '@/src/common/lib/polycentric-hooks/media';
 import { useTheme } from '@/src/common/theme/provider';
-import { Atoms } from '@/src/common/theme/tokens';
+import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
 
 type TileSource = ResolvedImageSource & { videoUris?: string[] };
 
@@ -36,7 +40,8 @@ const GRID_GAP = 2;
 /**
  * Image grid for attached images (posts, claims). Twitter-style layouts for
  * 1-4 images; extras are dropped (matches the composer's `MAX_ATTACHMENTS`).
- * Tapping a tile calls `onOpenImage` with its index.
+ * Tapping a tile calls `onOpenImage` with its index; long-pressing one on
+ * native opens a Share/Save menu.
  */
 export const ImageGrid = memo(function ImageGrid({
   images,
@@ -61,6 +66,7 @@ export const ImageGrid = memo(function ImageGrid({
         const video = videos?.[index];
         const digest = video?.blob?.digest;
         if (!source || !digest) return source;
+
         return {
           ...source,
           videoUris: blobUrls(polycentric, digest),
@@ -73,6 +79,34 @@ export const ImageGrid = memo(function ImageGrid({
       }),
     [polycentric, capped, videos],
   );
+  const openActionMenuSheet = useActionMenuSheetStore((s) => s.openFor);
+
+  // No long-press menu on web: the browser's own context menu saves images
+  const onLongPressImage = isWeb
+    ? undefined
+    : (index: number) => {
+        const image = capped[index];
+        if (!image) return;
+
+        // Share and Save use the viewer's full-size variant, not the tile's
+        const [source] = resolveImageSources([image], (digest) =>
+          blobUrls(polycentric, digest),
+        );
+        if (!source) return;
+
+        openActionMenuSheet([
+          {
+            label: 'Share image',
+            icon: 'share',
+            onPress: () => void shareImage(source),
+          },
+          {
+            label: 'Save image',
+            icon: 'download',
+            onPress: () => void saveImage(source),
+          },
+        ]);
+      };
 
   if (sources.length === 0) return null;
 
@@ -80,35 +114,30 @@ export const ImageGrid = memo(function ImageGrid({
   // or super-wide upload doesn't blow out the card.
   if (sources.length === 1) {
     return (
-      <Pressable
+      <PressableMedia
+        source={sources[0]}
+        contentFit="contain"
         // unstable_pressDelay={300}
-        onPress={(e) => {
-          e.stopPropagation?.();
-          onOpenImage(0);
-        }}
+        onPress={() => onOpenImage(0)}
+        onLongPress={onLongPressImage && (() => onLongPressImage(0))}
         style={({ pressed }) => [
           Atoms.w_full,
           Atoms.rounded_md,
           Atoms.mt_sm,
           pressed && Atoms.faded_subtle,
         ]}
-      >
-        <TileMedia
-          source={sources[0]}
-          contentFit="contain"
-          style={[
-            Atoms.w_full,
-            Atoms.rounded_md,
-            {
-              aspectRatio: Math.min(
-                MAX_ASPECT_RATIO,
-                Math.max(sources[0]?.aspectRatio ?? 1, MIN_ASPECT_RATIO),
-              ),
-            },
-            theme.atoms.box.raised.bg,
-          ]}
-        />
-      </Pressable>
+        mediaStyle={[
+          Atoms.w_full,
+          Atoms.rounded_md,
+          {
+            aspectRatio: Math.min(
+              MAX_ASPECT_RATIO,
+              Math.max(sources[0]?.aspectRatio ?? 1, MIN_ASPECT_RATIO),
+            ),
+          },
+          theme.atoms.box.raised.bg,
+        ]}
+      />
     );
   }
 
@@ -117,35 +146,86 @@ export const ImageGrid = memo(function ImageGrid({
       style={[
         Atoms.w_full,
         Atoms.flex_row,
-        Atoms.rounded_md,
-        Atoms.overflow_hidden,
         Atoms.mt_sm,
-        theme.atoms.box.raised.bg,
         { aspectRatio: GRID_ASPECT, gap: GRID_GAP },
       ]}
     >
       {sources.length === 2 ? (
         <>
-          <GridTile source={sources[0]} index={0} onOpen={onOpenImage} />
-          <GridTile source={sources[1]} index={1} onOpen={onOpenImage} />
+          <GridTile
+            source={sources[0]}
+            index={0}
+            roundedCorners={{ topLeft: true, bottomLeft: true }}
+            onOpen={onOpenImage}
+            onLongPress={onLongPressImage}
+          />
+          <GridTile
+            source={sources[1]}
+            index={1}
+            roundedCorners={{ topRight: true, bottomRight: true }}
+            onOpen={onOpenImage}
+            onLongPress={onLongPressImage}
+          />
         </>
       ) : sources.length === 3 ? (
         <>
-          <GridTile source={sources[0]} index={0} onOpen={onOpenImage} />
+          <GridTile
+            source={sources[0]}
+            index={0}
+            roundedCorners={{ topLeft: true, bottomLeft: true }}
+            onOpen={onOpenImage}
+            onLongPress={onLongPressImage}
+          />
           <View style={[Atoms.flex_1, Atoms.flex_col, { gap: GRID_GAP }]}>
-            <GridTile source={sources[1]} index={1} onOpen={onOpenImage} />
-            <GridTile source={sources[2]} index={2} onOpen={onOpenImage} />
+            <GridTile
+              source={sources[1]}
+              index={1}
+              roundedCorners={{ topRight: true }}
+              onOpen={onOpenImage}
+              onLongPress={onLongPressImage}
+            />
+            <GridTile
+              source={sources[2]}
+              index={2}
+              roundedCorners={{ bottomRight: true }}
+              onOpen={onOpenImage}
+              onLongPress={onLongPressImage}
+            />
           </View>
         </>
       ) : (
         <>
           <View style={[Atoms.flex_1, Atoms.flex_col, { gap: GRID_GAP }]}>
-            <GridTile source={sources[0]} index={0} onOpen={onOpenImage} />
-            <GridTile source={sources[2]} index={2} onOpen={onOpenImage} />
+            <GridTile
+              source={sources[0]}
+              index={0}
+              roundedCorners={{ topLeft: true }}
+              onOpen={onOpenImage}
+              onLongPress={onLongPressImage}
+            />
+            <GridTile
+              source={sources[2]}
+              index={2}
+              roundedCorners={{ bottomLeft: true }}
+              onOpen={onOpenImage}
+              onLongPress={onLongPressImage}
+            />
           </View>
           <View style={[Atoms.flex_1, Atoms.flex_col, { gap: GRID_GAP }]}>
-            <GridTile source={sources[1]} index={1} onOpen={onOpenImage} />
-            <GridTile source={sources[3]} index={3} onOpen={onOpenImage} />
+            <GridTile
+              source={sources[1]}
+              index={1}
+              roundedCorners={{ topRight: true }}
+              onOpen={onOpenImage}
+              onLongPress={onLongPressImage}
+            />
+            <GridTile
+              source={sources[3]}
+              index={3}
+              roundedCorners={{ bottomRight: true }}
+              onOpen={onOpenImage}
+              onLongPress={onLongPressImage}
+            />
           </View>
         </>
       )}
@@ -156,60 +236,94 @@ export const ImageGrid = memo(function ImageGrid({
 function GridTile({
   source,
   index,
+  roundedCorners,
   onOpen,
+  onLongPress,
 }: {
   source: TileSource | null;
   index: number;
+  roundedCorners: {
+    topLeft?: boolean;
+    topRight?: boolean;
+    bottomLeft?: boolean;
+    bottomRight?: boolean;
+  };
   onOpen: (index: number) => void;
+  onLongPress: ((index: number) => void) | undefined;
 }) {
   const { theme } = useTheme();
 
   return (
-    <Pressable
-      onPress={(e) => {
-        // Stop the outer card press from also firing.
-        e.stopPropagation?.();
-        onOpen(index);
-      }}
-      style={({ pressed }) => [Atoms.flex_1, pressed && Atoms.faded_subtle]}
-    >
-      <TileMedia
-        source={source}
-        contentFit="cover"
-        style={[Atoms.w_full, Atoms.h_full, theme.atoms.box.raised.bg]}
-      />
-    </Pressable>
+    <PressableMedia
+      source={source}
+      contentFit="cover"
+      onPress={() => onOpen(index)}
+      onLongPress={onLongPress && (() => onLongPress(index))}
+      style={({ pressed }) => [
+        Atoms.flex_1,
+        Atoms.overflow_hidden,
+        {
+          borderTopLeftRadius: roundedCorners.topLeft ? BorderRadius.md : 0,
+          borderTopRightRadius: roundedCorners.topRight ? BorderRadius.md : 0,
+          borderBottomLeftRadius: roundedCorners.bottomLeft
+            ? BorderRadius.md
+            : 0,
+          borderBottomRightRadius: roundedCorners.bottomRight
+            ? BorderRadius.md
+            : 0,
+        },
+        pressed && Atoms.faded_subtle,
+      ]}
+      mediaStyle={[Atoms.w_full, Atoms.h_full, theme.atoms.box.raised.bg]}
+    />
   );
 }
 
 /** The tile's video when it has one, its image otherwise. */
-function TileMedia({
+function PressableMedia({
   source,
   contentFit,
+  onPress,
+  onLongPress,
   style,
+  mediaStyle,
 }: {
   source: TileSource | null | undefined;
   contentFit: 'contain' | 'cover';
-  style: StyleProp<ViewStyle>;
+  onPress: () => void;
+  onLongPress: (() => void) | undefined;
+  style: (state: { pressed: boolean }) => StyleProp<ViewStyle>;
+  mediaStyle: StyleProp<ViewStyle>;
 }) {
-  const media = source?.videoUris ? (
-    <LoopingVideo
-      uris={source.videoUris}
-      contentFit={contentFit}
-      style={style}
-    />
-  ) : (
-    <Image
-      uris={source?.uris ?? []}
-      contentFit={contentFit}
-      style={style as StyleProp<ImageStyle>}
-    />
-  );
+  // No onPress for a video: tapping it plays or pauses it instead of opening the viewer
+  if (source?.videoUris) {
+    return (
+      <LoopingVideo
+        uris={source.videoUris}
+        contentFit={contentFit}
+        onLongPress={onLongPress}
+        style={style}
+        videoStyle={mediaStyle}
+      />
+    );
+  }
+
   return (
-    <>
-      {media}
-      {/* A video shows its own, with its play state. */}
-      {source?.mimeType === 'image/gif' && !source.videoUris && <GifBadge />}
-    </>
+    <LongPressable
+      onPress={(e) => {
+        // Stop the outer card press from also firing.
+        e.stopPropagation?.();
+        onPress();
+      }}
+      onLongPress={onLongPress}
+      style={style}
+    >
+      <Image
+        uris={source?.uris ?? []}
+        contentFit={contentFit}
+        style={mediaStyle as StyleProp<ImageStyle>}
+      />
+      {source?.mimeType === 'image/gif' && <GifBadge />}
+    </LongPressable>
   );
 }

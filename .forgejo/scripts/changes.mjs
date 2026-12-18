@@ -101,6 +101,7 @@ const moderation = touches(
   CHARTS,
 );
 const moderationIntegration = touches(
+  CARGO,
   'services/moderation/',
   'services/server/',
   /^compose\.yml$/,
@@ -312,6 +313,10 @@ for (const [name, rows] of Object.entries(matrix)) {
 // the integration tests need this one.
 if (!flags.service_images) {
   matrix.service_images.include.push({ label: 'Build service images' });
+}
+// Same for the DB schema check, which the complete job needs.
+if (!flags.db_schema) {
+  matrix.db_schema.include.push({ service: 'services' });
 }
 // The tags web e2e runs: this run's image where it builds one, else staging's.
 const built = (build) => (build ? env.GITHUB_SHA : 'staging');

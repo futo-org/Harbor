@@ -2,6 +2,7 @@ import {
   COLLECTION,
   type EventKey,
   Query,
+  toArrayBuffer,
 } from '@polycentric/react-native-sdk';
 import { useMemo } from 'react';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
@@ -35,7 +36,7 @@ export function useThread(
       identity: post.identity,
       signedBy: {
         keyType: post.signedBy.keyType,
-        key: post.signedBy.key.slice().buffer as ArrayBuffer,
+        key: toArrayBuffer(post.signedBy.key),
       },
       sequence: BigInt(post.sequence),
     };

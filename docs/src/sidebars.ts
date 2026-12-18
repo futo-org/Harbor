@@ -32,6 +32,7 @@ const sidebars: SidebarsConfig = {
         'features/search',
         'features/notifications',
         'features/verifications',
+        'features/web-of-trust',
         'features/moderation',
         'features/identity',
       ],

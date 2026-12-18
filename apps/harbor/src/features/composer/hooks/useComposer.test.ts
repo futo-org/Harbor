@@ -513,7 +513,7 @@ describe('useComposer handlePost', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('posts a text-only draft and closes', async () => {
+  it('keeps a published draft read-only until the composer unmounts', async () => {
     const { result } = await renderComposer();
     act(() => result.current.setText('hello world'));
 
@@ -529,9 +529,11 @@ describe('useComposer handlePost', () => {
       content: mockClient.contentManager.build.mock.results[0].value,
     });
     expect(onClose).toHaveBeenCalled();
-    expect(result.current.submitting).toBe(false);
-    // Closing unmounts the composer, which resets it.
+    // The closing animation can leave the field mounted after onClose.
+    expect(result.current.submitting).toBe(true);
+    expect(result.current.canPost).toBe(false);
     act(() => renderers.at(-1)?.unmount());
+    expect(useComposerStore.getState().submitting).toBe(false);
     expect(useComposerStore.getState().text).toBe('');
   });
 
@@ -611,6 +613,7 @@ describe('useComposer handlePost', () => {
 
     expect(result.current.error).toBe("Couldn't publish the post. Try again.");
     expect(result.current.submitting).toBe(false);
+    expect(result.current.canPost).toBe(true);
     expect(onClose).not.toHaveBeenCalled();
 
     error.mockRestore();
