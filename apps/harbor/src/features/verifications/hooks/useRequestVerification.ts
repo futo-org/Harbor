@@ -11,10 +11,10 @@ import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { verifierApi } from '../utils/verifier-api';
 
 /**
- * Publish a VerificationTarget aiming a claim at identities. Committed
+ * Add a VerificationTarget aiming a claim at identities. Committed
  * locally — the caller owns syncing.
  */
-export async function publishVerificationTarget(
+export async function addVerificationTargets(
   actor: PolycentricActor,
   claimEventKey: v2.EventKey,
   targetIdentities: string[],
@@ -29,27 +29,22 @@ export async function publishVerificationTarget(
     },
   });
   await actor.createEvent({ collection: COLLECTION.VERIFICATIONS, content });
-  try {
-    await actor.sync(SyncStrategy.PARTIAL_PUSH);
-  } catch (err) {
-    console.error(err);
-  }
 }
 
 /**
- * Publish a VerificationTarget aiming a claim at the configured verifier
- * bots, so a bot verify is preceded by a request like any other
- * verification. `claimId` is the hex event key (`DecodedClaim.id`).
+ * Add a VerificationTarget aiming a claim at the configured verifier bots,
+ * so a bot verify is preceded by a request like any other verification.
+ * `claimId` is the hex event key (`DecodedClaim.id`). Committed locally —
+ * the caller owns syncing and invalidating `verification-targets`.
  */
-export async function publishVerifierBotTargets(
+export async function addVerifierBotTargets(
   actor: PolycentricActor,
   claimId: string,
 ): Promise<void> {
   const bots = await verifierApi.verifierIdentities();
   if (bots.size === 0) return;
   const claimEventKey = v2.EventKey.fromBinary(hexToBytes(claimId));
-  await publishVerificationTarget(actor, claimEventKey, [...bots]);
-  invalidateQuery(actor.client, ['verification-targets', claimId]);
+  await addVerificationTargets(actor, claimEventKey, [...bots]);
 }
 
 // Request verification of an existing claim from a specific identity.
@@ -75,7 +70,7 @@ export default function useRequestVerification() {
       setPending(true);
       try {
         const claimEventKey = v2.EventKey.fromBinary(hexToBytes(claimId));
-        await publishVerificationTarget(actor, claimEventKey, [identity]);
+        await addVerificationTargets(actor, claimEventKey, [identity]);
 
         // Delivery to servers is best-effort — the target is already saved
         // locally and will be pushed on the next sync if this fails.
