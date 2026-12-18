@@ -37,14 +37,17 @@ export function Hero({ onIntent }: HeroProps) {
         <JoinButton className="self-start" />
       </div>
 
-      {/* Shows there is more below the fold */}
-      <a
-        className="scroll-cue absolute right-6 bottom-6 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-neutral-975/40 text-white backdrop-blur-xl hover:bg-neutral-975/60 hover:text-white"
-        href="#different"
-      >
-        <Icon name="chevronDown" className="h-5 w-5" />
-        <span className="sr-only">Scroll to what makes Harbor different</span>
-      </a>
+      {/* Shows there is more below the fold. The box is one screen tall, so
+          the arrow stays on the first screen when the hero runs taller. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-svh">
+        <a
+          className="scroll-cue pointer-events-auto absolute right-6 bottom-6 flex h-11 w-11 items-center justify-center rounded-full bg-neutral-975/40 text-white backdrop-blur-xl hover:bg-neutral-975/60 hover:text-white"
+          href="#different"
+        >
+          <Icon name="chevronDown" className="h-5 w-5" />
+          <span className="sr-only">Scroll to what makes Harbor different</span>
+        </a>
+      </div>
     </header>
   );
 }
