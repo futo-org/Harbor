@@ -72,6 +72,10 @@ export default function useRequestVerification() {
         const claimEventKey = v2.EventKey.fromBinary(hexToBytes(claimId));
         await addVerificationTargets(actor, claimEventKey, [identity]);
 
+        // Refresh the claim's requested-verifiers list concurrently with the
+        // sync since the new request is already available locally in rs-core.
+        invalidateQuery(client, ['verification-targets', claimId]);
+
         // Delivery to servers is best-effort — the target is already saved
         // locally and will be pushed on the next sync if this fails.
         try {
@@ -79,9 +83,6 @@ export default function useRequestVerification() {
         } catch (e) {
           console.warn('Failed to push verification target to servers:', e);
         }
-
-        // Refresh the claim's requested-verifiers list.
-        invalidateQuery(client, ['verification-targets', claimId]);
       } finally {
         setPending(false);
       }

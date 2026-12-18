@@ -113,6 +113,7 @@ export default function useVerifyPlatformClaim() {
         // retries don't pile up claims.
         try {
           await addVerifierBotTargets(actor, ref.id);
+          invalidateQuery(client, ['verification-targets', ref.id]);
 
           // Push the claim and verification requests before telling the bot
           // to do the verification.
@@ -121,8 +122,6 @@ export default function useVerifyPlatformClaim() {
           } catch (e) {
             console.warn('Failed to push claim to servers:', e);
           }
-
-          invalidateQuery(client, ['verification-targets', ref.id]);
 
           await verifierApi.requestTextVerify(platform.slug, ref.id);
         } catch (e) {

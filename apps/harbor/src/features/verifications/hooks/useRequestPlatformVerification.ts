@@ -34,6 +34,7 @@ export default function useRequestPlatformVerification() {
           platform.slug,
         );
         await addVerifierBotTargets(actor, claimId);
+        invalidateQuery(client, ['verification-targets', claimId]);
 
         // Let's push the verification request event before requesting the
         // verification from the bot.
@@ -42,8 +43,6 @@ export default function useRequestPlatformVerification() {
         } catch (e) {
           console.warn('Failed to push verification targets to servers:', e);
         }
-
-        invalidateQuery(client, ['verification-targets', claimId]);
 
         if (types?.has('text')) {
           await verifierApi.requestTextVerify(platform.slug, claimId);
