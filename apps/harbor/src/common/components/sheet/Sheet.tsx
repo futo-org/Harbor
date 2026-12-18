@@ -307,6 +307,7 @@ function NativeSheet({
 
   const [mounted, setMounted] = useState(!!open);
   const [sheetKey, setSheetKey] = useState(0);
+  const sheetKeyRef = useRef(0);
   const openRef = useRef(open);
   openRef.current = open;
   // TrueSheet warns when asked to present or dismiss redundantly, so we track state
@@ -331,9 +332,11 @@ function NativeSheet({
       // Remounted after the dismiss instead of present(), which can hang on
       // Android: a new TrueSheet presents itself
       void (dismissingRef.current ?? Promise.resolve()).then(() => {
-        // The old sheet's onDidDismiss may not have arrived to reset it
+        // The old sheet's onDidDismiss is ignored, so it won't reset this
         dismissRequestedRef.current = false;
-        setSheetKey((key) => key + 1);
+        // Bumped right away: the old sheet's late events arrive before the rerender
+        sheetKeyRef.current += 1;
+        setSheetKey(sheetKeyRef.current);
       });
 
       return;
@@ -400,6 +403,9 @@ function NativeSheet({
         props.onPresented?.();
       }}
       onDidDismiss={() => {
+        // A replaced sheet's late dismissal
+        if (sheetKey !== sheetKeyRef.current) return;
+
         const dismissRequested = dismissRequestedRef.current;
 
         presentedRef.current = false;
