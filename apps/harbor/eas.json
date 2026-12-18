@@ -18,6 +18,15 @@
         "image": "latest"
       }
     },
+    "dev-apk": {
+      "autoIncrement": true,
+      "distribution": "internal",
+      "environment": "development",
+      "env": {
+        "APP_VARIANT": "dev",
+        "APP_DISTRIBUTION": "apk"
+      }
+    },
     "staging": {
       "autoIncrement": true,
       "environment": "staging",

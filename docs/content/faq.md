@@ -113,6 +113,20 @@ long key. See [Setting Up an Alias](./guides/setting-up-an-alias.md).
 Yes. Anyone can run a server and interoperate with the rest of the network.
 See [Running a Server](./guides/running-a-server.md).
 
+## How will Harbor make money?
+
+Making money from Harbor isn't a priority right now. [FUTO](https://futo.org),
+the organization that builds it, currently regards Harbor as a loss leader.
+
+FUTO's wider aim is for you to own and control your computer, and it sees
+taking social media back from the big platforms as part of that. For now, the
+main thing FUTO hopes to get from Harbor is that people who use it think well
+of FUTO.
+
+FUTO will be integrating Harbor into the products it sells. Harbor also runs
+on the open [Polycentric Protocol](./protocol/overview.md), which anyone can
+use to publish without going through FUTO.
+
 ## Where do I get help?
 
 See the [Support](./support.md) page for how to reach FUTO by chat or email.

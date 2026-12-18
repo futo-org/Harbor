@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ActionMenu,
   type ActionMenuProps,
@@ -22,6 +23,7 @@ import { useProfile } from './hooks/useProfile';
 import type { ProfileEditState } from './hooks/useProfileEdit';
 import {
   BANNER_ASPECT_RATIO,
+  BANNER_MIN_HEIGHT_BELOW_INSET,
   ProfileBanner,
   WEB_BANNER_MAX_HEIGHT,
 } from './ProfileBanner';
@@ -34,6 +36,7 @@ export function EditProfileHeader({
   edit: ProfileEditState;
 }) {
   const styles = useStyles();
+  const insets = useSafeAreaInsets();
   const profile = useProfile(identityKey);
 
   const hasBanner =
@@ -101,7 +104,11 @@ export function EditProfileHeader({
               onPress: () => edit.setBannerDraft({ kind: 'removed' }),
             },
           ]}
-          style={styles.banner}
+          style={[
+            styles.banner,
+            // Matches the profile header's banner, which reaches under the status bar
+            !isWeb && { minHeight: insets.top + BANNER_MIN_HEIGHT_BELOW_INSET },
+          ]}
         >
           <ProfileBanner
             identityKey={identityKey}

@@ -3,11 +3,13 @@ import { AttachImageButtons } from '@/src/common/components/composites/AttachIma
 import { AttachmentGrid } from '@/src/common/components/composites/AttachmentGrid';
 import { DateTimeField } from '@/src/common/components/form/DateTimeField/DateTimeField';
 import Icon from '@/src/common/components/Icon';
+import { Button } from '@/src/common/components/primitives/Button';
 import { Text } from '@/src/common/components/primitives/Text';
 import { TextInput } from '@/src/common/components/primitives/TextInput';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
+import { CalendarEventCover } from '../card/CalendarEventCover';
 import type { CoverPhoto } from '../hooks/useCoverPhoto';
 import type { CalendarEventForm } from '../lib/calendar-event';
 import { placeLabel } from '../lib/geocoder-api';
@@ -141,6 +143,8 @@ export function CalendarEventFormFields({
   );
 }
 
+const COVER_PREVIEW_SIZE = 600;
+
 type CoverPhotoFieldProps = {
   coverPhoto: CoverPhoto;
   disabled: boolean;
@@ -151,6 +155,8 @@ function CoverPhotoField({ coverPhoto, disabled }: CoverPhotoFieldProps) {
 
   const {
     cover,
+    uploaded,
+    removeUploaded,
     attachDisabled,
     handleAttachImage,
     handleCaptureImage,
@@ -164,6 +170,25 @@ function CoverPhotoField({ coverPhoto, disabled }: CoverPhotoFieldProps) {
         disabled={disabled}
         onRemoveAttachment={handleRemoveAttachment}
       />
+    );
+  }
+
+  if (uploaded) {
+    return (
+      <View style={[Atoms.gap_xs, Atoms.items_start]}>
+        <CalendarEventCover
+          image={uploaded}
+          targetSize={COVER_PREVIEW_SIZE}
+          style={[Atoms.w_full, Atoms.rounded_md, { aspectRatio: 16 / 9 }]}
+        />
+        <Button
+          title="Remove photo"
+          variant="secondary"
+          size="sm"
+          disabled={disabled}
+          onPress={removeUploaded}
+        />
+      </View>
     );
   }
 

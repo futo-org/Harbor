@@ -1,6 +1,6 @@
 name: Deploy browser extension to production
 
-# Builds the production extension for every browser from the default branch's
+# Builds the production extension for every browser from master's
 # head, submits it to the stores and uploads the builds to the static bucket.
 
 on:
@@ -20,7 +20,7 @@ env:
 jobs:
   changes:
     name: Plan
-    if: github.ref_name == github.event.repository.default_branch
+    if: github.ref_name == 'master'
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     outputs:
