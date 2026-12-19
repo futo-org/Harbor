@@ -6,7 +6,7 @@ import { SEEDED_USERS, seed } from './seed.mjs';
 import { startVerifyServer } from './verify.mjs';
 
 const PLATFORMS = ['ios', 'android', 'web'];
-const APP_ID = process.env.MAESTRO_APP_ID ?? 'org.futo.polycentric.dev';
+const APP_ID = process.env.MAESTRO_APP_ID ?? 'org.futo.polycentric.local';
 const FLOWS = new URL('.', import.meta.url).pathname;
 const WEB_URL = process.env.MAESTRO_WEB_URL ?? 'http://localhost:8081';
 // A fixed report directory instead of a timestamped one, for CI artifacts.
