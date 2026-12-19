@@ -123,6 +123,9 @@ deliberately developed to privilege no one, including FUTO. This is because
 free speech and sovereign identity are far more important to our world than
 FUTO's financial health.
 
+If we can figure out ways to make money that don't interfere with the goals of
+free speech and sovereign identity, we might consider them.
+
 ## Where do I get help?
 
 See the [Support](./support.md) page for how to reach FUTO by chat or email.
