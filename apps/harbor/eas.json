@@ -18,14 +18,17 @@
         "image": "latest"
       }
     },
-    "dev-apk": {
+    "dev": {
       "autoIncrement": true,
-      "distribution": "internal",
       "environment": "dev",
       "env": {
         "APP_VARIANT": "dev",
         "APP_DISTRIBUTION": "apk"
       }
+    },
+    "dev-apk": {
+      "extends": "dev",
+      "distribution": "internal"
     },
     "staging": {
       "autoIncrement": true,
@@ -61,6 +64,11 @@
     }
   },
   "submit": {
+    "dev": {
+      "ios": {
+        "ascAppId": "6849587583"
+      }
+    },
     "staging": {
       "ios": {
         "ascAppId": "6800794994"
