@@ -21,7 +21,7 @@
     "dev-apk": {
       "autoIncrement": true,
       "distribution": "internal",
-      "environment": "development",
+      "environment": "dev",
       "env": {
         "APP_VARIANT": "dev",
         "APP_DISTRIBUTION": "apk"
@@ -46,7 +46,7 @@
     },
     "production": {
       "autoIncrement": true,
-      "environment": "production",
+      "environment": "prod",
       "env": {
         "APP_DISTRIBUTION": "store"
       }
@@ -54,7 +54,7 @@
     "production-apk": {
       "extends": "production",
       "distribution": "internal",
-      "environment": "production",
+      "environment": "prod",
       "env": {
         "APP_DISTRIBUTION": "apk"
       }

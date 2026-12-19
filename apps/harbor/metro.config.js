@@ -43,5 +43,5 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
 // Disabled, it resolves every Storybook import to an empty module, which keeps
 // it out of non-dev bundles
 module.exports = withStorybook(config, {
-  enabled: process.env.APP_VARIANT === 'dev',
+  enabled: ['local', 'dev'].includes(process.env.APP_VARIANT),
 });
