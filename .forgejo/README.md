@@ -67,7 +67,8 @@ build is uploaded to the static bucket under `browser-extension/<channel>`, as
 the APK is. The staging Chrome, Firefox and Edge zips are also submitted to
 the stores that have a listing set up (Firefox as unlisted); dev and Safari
 are not submitted. `e2e-staging.yml` runs the web suite against staging after
-a push to `master`. `docs` and the store listing deploy from `master`.
+a push to `master`. The store listing deploys from `master`; `docs` deploys
+to Cloudflare Pages from `develop`.
 
 `deploy-<component>-production.yml` moves the `staging` image and chart tags
 to `production`, so production gets what staging runs. `sha` deploys that
