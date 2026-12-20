@@ -212,7 +212,7 @@ catalogs:
       version: 15.1.3
     puppeteer:
       specifier: ^26.0.0
-      version: 26.1.0
+      version: 26.2.0
     typescript:
       specifier: ^5.9.3
       version: 5.9.3
@@ -1134,7 +1134,7 @@ importers:
         version: link:../common/log
       browserless:
         specifier: ^17.0.0
-        version: 17.1.9(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1)
+        version: 17.1.9(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1)
       html-get:
         specifier: ^2.24.6
         version: 2.31.0(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))
@@ -1158,7 +1158,7 @@ importers:
         version: 15.1.3
       puppeteer:
         specifier: 'catalog:'
-        version: 26.1.0
+        version: 26.2.0
     devDependencies:
       '@polycentric/tsconfig':
         specifier: workspace:*
@@ -1216,16 +1216,16 @@ importers:
         version: 15.1.3
       puppeteer:
         specifier: 'catalog:'
-        version: 26.1.0
+        version: 26.2.0
       puppeteer-extra:
         specifier: ^3.3.6
-        version: 3.3.6(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1)
+        version: 3.3.6(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1)
       puppeteer-extra-plugin:
         specifier: ^3.2.3
-        version: 3.2.3(puppeteer-extra@3.3.6(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1))(supports-color@8.1.1)
+        version: 3.2.3(puppeteer-extra@3.3.6(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1))(supports-color@8.1.1)
       puppeteer-extra-plugin-stealth:
         specifier: ^2.11.2
-        version: 2.11.2(puppeteer-extra@3.3.6(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1))(supports-color@8.1.1)
+        version: 2.11.2(puppeteer-extra@3.3.6(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1))(supports-color@8.1.1)
       qs:
         specifier: ^6.15.3
         version: 6.17.2
@@ -4544,8 +4544,8 @@ packages:
   '@protobuf-ts/runtime@2.11.1':
     resolution: {integrity: sha512-KuDaT1IfHkugM2pyz+FwiY80ejWrkH1pAtOBOZFuR6SXEFTsnb/jiQWQ1rCIrcKx2BtyxnxW6BWwsVSA/Ie+WQ==}
 
-  '@puppeteer/browsers@3.3.2':
-    resolution: {integrity: sha512-1rWoNCQQycUgZX0Wtn3yQBO58zxFaQa6DXMXLHZC4lNPpS5SJ1FDEzdl5iNf6d4TXERXdAl9j7aw1h8it8VqFA==}
+  '@puppeteer/browsers@3.3.3':
+    resolution: {integrity: sha512-Spnk3z9f0kdpv2MDtrYKLBgfiOHZS8VpoSPUMRtvNSByTR6cwZqNoQkHebwKTfFiKhzYrFJs4TvEnegFjGAf2g==}
     engines: {node: '>=22.12.0'}
     hasBin: true
     peerDependencies:
@@ -8198,8 +8198,8 @@ packages:
   devlop@1.1.0:
     resolution: {integrity: sha512-RWmIqhcFf1lRYBvNmr7qTNuyCt/7/ns2jbpp1+PalgE/rDQcBT0fioSMUpJ93irlUhC5hrg4cYqe6U+0ImW0rA==}
 
-  devtools-protocol@0.0.1734725:
-    resolution: {integrity: sha512-MR4wa1X950I/Xah+jSm5WyquFKm/7vWX1tzTCxqDlu2Oxb7sGHkZ3kMk/xKpCbJt1iwSvKTxwV6PSnJNw73Xqg==}
+  devtools-protocol@0.0.1756183:
+    resolution: {integrity: sha512-ZRO5szxXXxeeNmZUfcbfsOan1hXrnluXbFxyYUDUeXrEGn1uUEgMueLfqzOPgWHHiMj0/j67OufnzNY366ccpQ==}
 
   didyoumean3@1.2.5:
     resolution: {integrity: sha512-ROol2k9IQ04NjrCiB98knunQ1cOmoXdYaGFjMfDIcXl9PuaxNVHxAZrG163aWkrRq5jIL+LatmqCgPasOvRwSQ==}
@@ -12130,8 +12130,8 @@ packages:
     resolution: {integrity: sha512-LjgDO2zPtoXP2wJpDjZrGdojii1uqO0cnwKoIoUzkfS98HDmbeiGmYiXo3lXeFlq2xvne1QFQhwYXSUCLKtEuA==}
     engines: {node: '>=12.20'}
 
-  puppeteer-core@26.1.0:
-    resolution: {integrity: sha512-zDIIi8ja5hGSg4uujrrUELLe2neNDSwRIdmzRCjVMGyUJyf72cpMxYvVZUW8PG1mjQSaflcBM++4aZe4ZRIOrA==}
+  puppeteer-core@26.2.0:
+    resolution: {integrity: sha512-MZeTcd4GyhaKvARtB5evhyVeqnHiGa8Y5X5T98DBJvAA6T2iVr+vDkt5j0PdUi/5m9WZYTspmKbvSkp4jH9d9Q==}
     engines: {node: '>=22.12.0'}
 
   puppeteer-extra-plugin-stealth@2.11.2:
@@ -12197,8 +12197,8 @@ packages:
       puppeteer-core:
         optional: true
 
-  puppeteer@26.1.0:
-    resolution: {integrity: sha512-Jrw9dAKNSF59GE8uLPeb1ep6YVnXQSGVtoLcETh4EzZgr/s0fwA1PAUov3rwlQqmN1fGOticlpU8lNJCJxeP+A==}
+  puppeteer@26.2.0:
+    resolution: {integrity: sha512-s5cAuGAVdCHwvEEnBnK4mlqLB+PJ1YJrNbjZt9Krq9fQTF8/jYy4VPpOH/pCxjm8OFnl3zcLQxwF/SmeoGEHjw==}
     engines: {node: '>=22.12.0'}
     hasBin: true
 
@@ -15438,14 +15438,14 @@ snapshots:
     dependencies:
       css-tree: 3.2.1
 
-  '@browserless/devices@17.1.9(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1)':
+  '@browserless/devices@17.1.9(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1)':
     dependencies:
       didyoumean3: 1.2.5
       memoize-one: 7.0.0
       require-one-of: 1.0.25(supports-color@8.1.1)
     optionalDependencies:
-      puppeteer: 26.1.0
-      puppeteer-core: 26.1.0
+      puppeteer: 26.2.0
+      puppeteer-core: 26.2.0
     transitivePeerDependencies:
       - supports-color
 
@@ -15458,18 +15458,18 @@ snapshots:
     transitivePeerDependencies:
       - debug
 
-  '@browserless/goto@17.1.9(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1)':
+  '@browserless/goto@17.1.9(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1)':
     dependencies:
-      '@browserless/devices': 17.1.9(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1)
+      '@browserless/devices': 17.1.9(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1)
       '@browserless/errors': 17.1.9(debug@4.4.3(supports-color@8.1.1))
       '@duckduckgo/autoconsent': 18.18.0
-      '@ghostery/adblocker-puppeteer': 2.20.1(puppeteer@26.1.0)
+      '@ghostery/adblocker-puppeteer': 2.20.1(puppeteer@26.2.0)
       '@kikobeats/got': 11.8.9
       debug-logfmt: 1.4.15(debug@4.4.3(supports-color@8.1.1))
       is-url-http: 2.3.13
       p-reflect: 3.1.0
       p-timeout: 8.1.0
-      puppeteer: 26.1.0
+      puppeteer: 26.2.0
       shallow-equal: 3.1.0
       timeweb: 0.3.2
       tough-cookie: 6.1.0
@@ -15478,10 +15478,10 @@ snapshots:
       - puppeteer-core
       - supports-color
 
-  '@browserless/pdf@17.1.9(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1)':
+  '@browserless/pdf@17.1.9(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1)':
     dependencies:
-      '@browserless/goto': 17.1.9(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1)
-      '@browserless/screenshot': 17.1.9(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1)
+      '@browserless/goto': 17.1.9(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1)
+      '@browserless/screenshot': 17.1.9(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1)
     transitivePeerDependencies:
       - '@types/node'
       - debug
@@ -15489,10 +15489,10 @@ snapshots:
       - puppeteer-core
       - supports-color
 
-  '@browserless/screenshot@17.1.9(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1)':
+  '@browserless/screenshot@17.1.9(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1)':
     dependencies:
       '@browserless/errors': 17.1.9(debug@4.4.3(supports-color@8.1.1))
-      '@browserless/goto': 17.1.9(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1)
+      '@browserless/goto': 17.1.9(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1)
       '@kikobeats/content-type': 1.0.4
       '@kikobeats/got': 11.8.9
       '@kikobeats/time-span': 1.0.13
@@ -17964,11 +17964,11 @@ snapshots:
 
   '@ghostery/adblocker-extended-selectors@2.20.1': {}
 
-  '@ghostery/adblocker-puppeteer@2.20.1(puppeteer@26.1.0)':
+  '@ghostery/adblocker-puppeteer@2.20.1(puppeteer@26.2.0)':
     dependencies:
       '@ghostery/adblocker': 2.20.1
       '@ghostery/adblocker-content': 2.20.1
-      puppeteer: 26.1.0
+      puppeteer: 26.2.0
       tldts-experimental: 7.4.10
 
   '@ghostery/adblocker@2.20.1':
@@ -19179,7 +19179,7 @@ snapshots:
 
   '@protobuf-ts/runtime@2.11.1': {}
 
-  '@puppeteer/browsers@3.3.2':
+  '@puppeteer/browsers@3.3.3':
     dependencies:
       modern-tar: 0.8.7
       yargs: 18.2.0
@@ -22055,12 +22055,12 @@ snapshots:
     dependencies:
       fancy-regex: 0.5.4
 
-  browserless@17.1.9(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1):
+  browserless@17.1.9(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1):
     dependencies:
       '@browserless/errors': 17.1.9(debug@4.4.3(supports-color@8.1.1))
-      '@browserless/goto': 17.1.9(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1)
-      '@browserless/pdf': 17.1.9(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1)
-      '@browserless/screenshot': 17.1.9(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1)
+      '@browserless/goto': 17.1.9(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1)
+      '@browserless/pdf': 17.1.9(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1)
+      '@browserless/screenshot': 17.1.9(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1)
       debug-logfmt: 1.4.15(debug@4.4.3(supports-color@8.1.1))
       kill-process-group: 1.0.16
       p-reflect: 3.1.0
@@ -22070,7 +22070,7 @@ snapshots:
       require-one-of: 1.0.25(supports-color@8.1.1)
       superlock: 1.4.11
     optionalDependencies:
-      puppeteer-core: 26.1.0
+      puppeteer-core: 26.2.0
     transitivePeerDependencies:
       - '@types/node'
       - debug
@@ -22270,9 +22270,9 @@ snapshots:
 
   chrome-trace-event@1.0.4: {}
 
-  chromium-bidi@157.0.8090-0(devtools-protocol@0.0.1734725):
+  chromium-bidi@157.0.8090-0(devtools-protocol@0.0.1756183):
     dependencies:
-      devtools-protocol: 0.0.1734725
+      devtools-protocol: 0.0.1756183
       mitt: 3.0.1
       zod: 4.6.7
 
@@ -23052,7 +23052,7 @@ snapshots:
     dependencies:
       dequal: 2.0.3
 
-  devtools-protocol@0.0.1734725: {}
+  devtools-protocol@0.0.1756183: {}
 
   didyoumean3@1.2.5: {}
 
@@ -28386,11 +28386,11 @@ snapshots:
     dependencies:
       escape-goat: 4.0.0
 
-  puppeteer-core@26.1.0:
+  puppeteer-core@26.2.0:
     dependencies:
-      '@puppeteer/browsers': 3.3.2
-      chromium-bidi: 157.0.8090-0(devtools-protocol@0.0.1734725)
-      devtools-protocol: 0.0.1734725
+      '@puppeteer/browsers': 3.3.3
+      chromium-bidi: 157.0.8090-0(devtools-protocol@0.0.1756183)
+      devtools-protocol: 0.0.1756183
       typed-query-selector: 2.12.4
       webdriver-bidi-protocol: 1.0.2
       ws: 8.23.3
@@ -28400,66 +28400,66 @@ snapshots:
       - utf-8-validate
       - yauzl
 
-  puppeteer-extra-plugin-stealth@2.11.2(puppeteer-extra@3.3.6(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1))(supports-color@8.1.1):
+  puppeteer-extra-plugin-stealth@2.11.2(puppeteer-extra@3.3.6(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1))(supports-color@8.1.1):
     dependencies:
       debug: 4.4.3(supports-color@8.1.1)
-      puppeteer-extra-plugin: 3.2.3(puppeteer-extra@3.3.6(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1))(supports-color@8.1.1)
-      puppeteer-extra-plugin-user-preferences: 2.4.1(puppeteer-extra@3.3.6(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1))(supports-color@8.1.1)
+      puppeteer-extra-plugin: 3.2.3(puppeteer-extra@3.3.6(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1))(supports-color@8.1.1)
+      puppeteer-extra-plugin-user-preferences: 2.4.1(puppeteer-extra@3.3.6(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1))(supports-color@8.1.1)
     optionalDependencies:
-      puppeteer-extra: 3.3.6(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1)
+      puppeteer-extra: 3.3.6(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1)
     transitivePeerDependencies:
       - supports-color
 
-  puppeteer-extra-plugin-user-data-dir@2.4.1(puppeteer-extra@3.3.6(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1))(supports-color@8.1.1):
+  puppeteer-extra-plugin-user-data-dir@2.4.1(puppeteer-extra@3.3.6(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1))(supports-color@8.1.1):
     dependencies:
       debug: 4.4.3(supports-color@8.1.1)
       fs-extra: 10.1.0
-      puppeteer-extra-plugin: 3.2.3(puppeteer-extra@3.3.6(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1))(supports-color@8.1.1)
+      puppeteer-extra-plugin: 3.2.3(puppeteer-extra@3.3.6(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1))(supports-color@8.1.1)
       rimraf: 3.0.2
     optionalDependencies:
-      puppeteer-extra: 3.3.6(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1)
+      puppeteer-extra: 3.3.6(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1)
     transitivePeerDependencies:
       - supports-color
 
-  puppeteer-extra-plugin-user-preferences@2.4.1(puppeteer-extra@3.3.6(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1))(supports-color@8.1.1):
+  puppeteer-extra-plugin-user-preferences@2.4.1(puppeteer-extra@3.3.6(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1))(supports-color@8.1.1):
     dependencies:
       debug: 4.4.3(supports-color@8.1.1)
       deepmerge: 4.3.1
-      puppeteer-extra-plugin: 3.2.3(puppeteer-extra@3.3.6(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1))(supports-color@8.1.1)
-      puppeteer-extra-plugin-user-data-dir: 2.4.1(puppeteer-extra@3.3.6(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1))(supports-color@8.1.1)
+      puppeteer-extra-plugin: 3.2.3(puppeteer-extra@3.3.6(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1))(supports-color@8.1.1)
+      puppeteer-extra-plugin-user-data-dir: 2.4.1(puppeteer-extra@3.3.6(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1))(supports-color@8.1.1)
     optionalDependencies:
-      puppeteer-extra: 3.3.6(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1)
+      puppeteer-extra: 3.3.6(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1)
     transitivePeerDependencies:
       - supports-color
 
-  puppeteer-extra-plugin@3.2.3(puppeteer-extra@3.3.6(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1))(supports-color@8.1.1):
+  puppeteer-extra-plugin@3.2.3(puppeteer-extra@3.3.6(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1))(supports-color@8.1.1):
     dependencies:
       '@types/debug': 4.1.13
       debug: 4.4.3(supports-color@8.1.1)
       merge-deep: 3.0.3
     optionalDependencies:
-      puppeteer-extra: 3.3.6(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1)
+      puppeteer-extra: 3.3.6(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1)
     transitivePeerDependencies:
       - supports-color
 
-  puppeteer-extra@3.3.6(puppeteer-core@26.1.0)(puppeteer@26.1.0)(supports-color@8.1.1):
+  puppeteer-extra@3.3.6(puppeteer-core@26.2.0)(puppeteer@26.2.0)(supports-color@8.1.1):
     dependencies:
       '@types/debug': 4.1.13
       debug: 4.4.3(supports-color@8.1.1)
       deepmerge: 4.3.1
     optionalDependencies:
-      puppeteer: 26.1.0
-      puppeteer-core: 26.1.0
+      puppeteer: 26.2.0
+      puppeteer-core: 26.2.0
     transitivePeerDependencies:
       - supports-color
 
-  puppeteer@26.1.0:
+  puppeteer@26.2.0:
     dependencies:
-      '@puppeteer/browsers': 3.3.2
-      chromium-bidi: 157.0.8090-0(devtools-protocol@0.0.1734725)
-      devtools-protocol: 0.0.1734725
+      '@puppeteer/browsers': 3.3.3
+      chromium-bidi: 157.0.8090-0(devtools-protocol@0.0.1756183)
+      devtools-protocol: 0.0.1756183
       lilconfig: 3.1.5
-      puppeteer-core: 26.1.0
+      puppeteer-core: 26.2.0
       typed-query-selector: 2.12.4
     transitivePeerDependencies:
       - bufferutil
