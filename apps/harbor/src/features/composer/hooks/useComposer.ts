@@ -442,6 +442,7 @@ function injectLocally(
     alterPostQuoteCount(feedQueryKeys.following(identity), quotedId, 1);
     alterPostQuoteCount(feedQueryKeys.identity(quoted.identity), quotedId, 1);
     alterPostQuoteCount(feedQueryKeys.explore(identity), quotedId, 1);
+    injectPostIntoFeedCache(feedQueryKeys.postQuotes(quotedId), bundle);
   }
 
   injectPostIntoFeedCache(feedQueryKeys.following(identity), bundle);
@@ -466,6 +467,10 @@ async function refreshAfterPosting(
     if (to.oneofKind === 'link') {
       invalidateQuery(client, feedQueryKeys.attribution(to.link.url));
     }
+  }
+
+  if (post.quote) {
+    invalidateQuery(client, feedQueryKeys.postQuotes(eventKeyId(post.quote)));
   }
 
   // Threads

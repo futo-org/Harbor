@@ -8,8 +8,9 @@ use polycentric_common::models::protos_v2::{
     AttributedTo, AttributedToFeedItem, EventBundle, EventHint, GetAttributedToFeedRequest,
     GetAttributedToFeedResponse, GetAttributedToStatsRequest, GetAttributedToStatsResponse,
     GetAttributionFeedRequest, GetExploreFeedRequest, GetFeedResponse, GetFollowingFeedRequest,
-    GetIdentityFeedRequest, GetPostThreadRequest, GetPostThreadResponse, PageParams,
-    SortAttributedToBy, SortPostsBy, attributed_to::To, feeds_service_client::FeedsServiceClient,
+    GetIdentityFeedRequest, GetPostQuotesRequest, GetPostRepostsRequest, GetPostThreadRequest,
+    GetPostThreadResponse, PageParams, SortAttributedToBy, SortPostsBy, attributed_to::To,
+    feeds_service_client::FeedsServiceClient,
 };
 use prost::Message;
 
@@ -95,6 +96,25 @@ pub struct GetPostThreadArgs {
     pub event_key: EventKey,
     pub limit: i32,
     pub omit_labels: Vec<String>,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct GetPostQuotesArgs {
+    pub event_key: EventKey,
+    pub limit: Option<i32>,
+    pub backward_token: Option<String>,
+    pub forward_token: Option<String>,
+    pub omit_labels: Vec<String>,
+    /// Posts the emission may carry; the rest is held back.
+    pub window_size: Option<i32>,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct GetPostRepostsArgs {
+    pub event_key: EventKey,
+    pub limit: Option<i32>,
+    pub backward_token: Option<String>,
+    pub forward_token: Option<String>,
 }
 
 #[derive(Clone, Debug, uniffi::Record)]
@@ -689,6 +709,142 @@ pub fn get_attribution_feed(
         query_key,
         query_fn,
         validated_feed_merge(FeedOrder::CreatedAt, window_size, opts.auth_identity()),
+        opts,
+    ))
+}
+
+pub fn get_post_quotes(
+    query_client: &QueryClient<Vec<u8>>,
+    query_key: Option<QueryKey>,
+    args: GetPostQuotesArgs,
+    opts: QueryOpts,
+) -> Arc<dyn QueryObservable> {
+    let GetPostQuotesArgs {
+        event_key,
+        limit,
+        backward_token,
+        forward_token,
+        window_size,
+        omit_labels,
+    } = args;
+    let client = query_client.client().clone();
+
+    let auth_as = opts.auth_as.clone();
+    let query_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
+        let event_key = event_key.clone();
+        let omit_labels = omit_labels.clone();
+        let client = client.clone();
+
+        let sits_out = server_sits_out(&backward_token, &forward_token, &server_url);
+        let (backward_token, backward_offset) =
+            FakeCursorToken::extract(&backward_token, &server_url);
+        let (forward_token, forward_offset) = FakeCursorToken::extract(&forward_token, &server_url);
+
+        async move {
+            if sits_out {
+                return Ok(GetFeedResponse::default().encode_to_vec());
+            }
+
+            let mut response =
+                FeedsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .get_post_quotes(GetPostQuotesRequest {
+                        event_key: Some(event_key.into()),
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                        omit_labels,
+                    })
+                    .await
+                    .map_err(|e| format!("get_post_quotes [{server_url}]: {e}"))?
+                    .into_inner();
+
+            prepare_page_info(
+                &mut response.page_info,
+                &server_url,
+                backward_offset,
+                forward_offset,
+            )?;
+            let bytes = response.encode_to_vec();
+
+            copy_hints(&client, response.event_hints);
+            client.lock_recover().copy_bundles(response.event_bundles);
+            Ok(bytes)
+        }
+    };
+
+    Arc::new(query_client.fetch(
+        query_key,
+        query_fn,
+        validated_feed_merge(FeedOrder::CreatedAt, window_size, opts.auth_identity()),
+        opts,
+    ))
+}
+
+pub fn get_post_reposts(
+    query_client: &QueryClient<Vec<u8>>,
+    query_key: Option<QueryKey>,
+    args: GetPostRepostsArgs,
+    opts: QueryOpts,
+) -> Arc<dyn QueryObservable> {
+    let GetPostRepostsArgs {
+        event_key,
+        limit,
+        backward_token,
+        forward_token,
+    } = args;
+    let client = query_client.client().clone();
+
+    let auth_as = opts.auth_as.clone();
+    let query_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
+        let event_key = event_key.clone();
+        let client = client.clone();
+
+        let sits_out = server_sits_out(&backward_token, &forward_token, &server_url);
+        let (backward_token, backward_offset) =
+            FakeCursorToken::extract(&backward_token, &server_url);
+        let (forward_token, forward_offset) = FakeCursorToken::extract(&forward_token, &server_url);
+
+        async move {
+            if sits_out {
+                return Ok(GetFeedResponse::default().encode_to_vec());
+            }
+
+            let mut response =
+                FeedsServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .get_post_reposts(GetPostRepostsRequest {
+                        event_key: Some(event_key.into()),
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                    })
+                    .await
+                    .map_err(|e| format!("get_post_reposts [{server_url}]: {e}"))?
+                    .into_inner();
+
+            prepare_page_info(
+                &mut response.page_info,
+                &server_url,
+                backward_offset,
+                forward_offset,
+            )?;
+            let bytes = response.encode_to_vec();
+
+            copy_hints(&client, response.event_hints);
+            client.lock_recover().copy_bundles(response.event_bundles);
+            Ok(bytes)
+        }
+    };
+
+    Arc::new(query_client.fetch(
+        query_key,
+        query_fn,
+        validated_feed_merge(FeedOrder::CreatedAt, None, opts.auth_identity()),
         opts,
     ))
 }

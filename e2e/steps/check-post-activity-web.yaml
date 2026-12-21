@@ -1,0 +1,28 @@
+url: ${MAESTRO_WEB_URL}
+---
+- extendedWaitUntil:
+    visible: 1 Quote
+    timeout: 30000
+- assertVisible: 1 Repost
+- tapOn:
+    css: 'a[href$="/reposts"]'
+- extendedWaitUntil:
+    visible: Reposts
+    timeout: 30000
+# The sidebars and the quote can show the same name as the reposter.
+- evalBrowserScript:
+    script: |
+      if (!location.pathname.endsWith('/reposts')) throw new Error('Expected Reposts');
+      for (let i = 0; i < 300; i++) {
+        const links = document.querySelectorAll('[data-testid="primaryColumn"] a:not([role="article"] a)');
+        const name = [...links].find((link) => link.offsetWidth && link.textContent)?.textContent;
+        if (name && name !== '…') return name;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      throw new Error('No reposter found');
+    output: reposterName
+- assertTrue: ${reposterName === REPOSTER}
+- tapOn: ${output.post.quotesTab}
+- extendedWaitUntil:
+    visible: ${QUOTE_TEXT}
+    timeout: 30000

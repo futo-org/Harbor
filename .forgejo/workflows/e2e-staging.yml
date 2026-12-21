@@ -84,7 +84,7 @@ jobs:
           key: ${{ env.RUST_CACHE_KEY }}
           path: ${{ env.RUST_CACHE_PATHS }}
 
-  # seed.mjs and verify.mjs import the js SDKs.
+  # seed.mjs and act-as.mjs import the js SDKs.
   sdks:
     name: Build SDKs
     needs: [ changes, wasm ]

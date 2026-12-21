@@ -53,10 +53,15 @@ function decodeRepost(
   };
 }
 
-function invalidateFeeds(client: PolycentricClient, identity: string) {
+function invalidateFeeds(
+  client: PolycentricClient,
+  identity: string,
+  targetId: string,
+) {
   invalidateQuery(client, feedQueryKeys.following(identity));
   invalidateQuery(client, feedQueryKeys.identity(identity));
   invalidateQuery(client, feedQueryKeys.explore(identity));
+  invalidateQuery(client, feedQueryKeys.postReposts(targetId));
 }
 
 const useReposts = create<RepostsState>((set, get) => ({
@@ -96,7 +101,7 @@ const useReposts = create<RepostsState>((set, get) => ({
 
     try {
       await actor.sync();
-      invalidateFeeds(actor.client, actor.identity);
+      invalidateFeeds(actor.client, actor.identity, post.id);
     } catch (err) {
       console.error(err);
     }
@@ -168,7 +173,7 @@ const useReposts = create<RepostsState>((set, get) => ({
 
     if (targets.length > 0) {
       await actor.sync();
-      invalidateFeeds(actor.client, self);
+      invalidateFeeds(actor.client, self, targetId);
     }
   },
   /**

@@ -75,6 +75,8 @@ export const feedQueryKeys = {
     sort ? ['feed', 'explore', identity, sort] : ['feed', 'explore', identity],
   /** Posts about a URL. */
   attribution: (url: string): string[] => ['feed', 'attribution', url],
+  postQuotes: (postId: string): string[] => ['feed', 'post-quotes', postId],
+  postReposts: (postId: string): string[] => ['feed', 'post-reposts', postId],
 };
 
 export function threadQueryKey(parentId: string, limit = 0): string[] {
