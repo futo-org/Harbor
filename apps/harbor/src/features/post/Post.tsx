@@ -143,6 +143,9 @@ export const Post = memo(function Post({
       ]}
       {...cardLinkProps}
       disabled={disablePress}
+      // Not one accessibility element when it can't be pressed, so screen
+      // readers and e2e tests reach the links and buttons inside.
+      accessible={!disablePress}
     >
       <PostHeader
         repostedBy={post.repostedBy}

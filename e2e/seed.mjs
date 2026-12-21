@@ -2,7 +2,7 @@
 // Seeds the named identities the e2e flows search for ("Request verification"
 // finds users by profile name on the server). Idempotent: each private key is
 // derived from a fixed string, and the identity key is a hash of the identity
-// document, so every machine and CI job lands on the same two identities;
+// document, so every machine and CI job lands on the same identities;
 // nothing is written when the server already has them.
 // These are throwaway test users, so the keys being public is fine.
 import { createHash } from 'node:crypto';
@@ -15,6 +15,7 @@ import { createPolycentricNodeClient } from '@polycentric/node-sdk';
 export const SEEDED_USERS = {
   MAESTRO_VERIFIER_A: 'Maestro Verifier Alpha',
   MAESTRO_VERIFIER_B: 'Maestro Verifier Bravo',
+  MAESTRO_COUNTERPART: 'Maestro Counterpart',
 };
 
 const POSTS_PER_SEEDED_USER = 15;
@@ -107,7 +108,7 @@ async function ensureUser(client, name) {
   console.log(`${name}: ${actor.identity}`);
 }
 
-// Returns the client, which verify.mjs reuses to act as the seeded users.
+// Returns the client, which act-as.mjs reuses to act as the seeded users.
 export async function seed() {
   mkdirSync(`${STATE_DIR}blobs`, { recursive: true });
   const client = await createPolycentricNodeClient({

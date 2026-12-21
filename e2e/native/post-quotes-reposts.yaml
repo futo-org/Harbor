@@ -1,0 +1,102 @@
+appId: ${MAESTRO_APP_ID}
+name: A post lists who quoted and reposted it
+---
+- runFlow: ../elements/load.yaml
+- runFlow: onboarding-create-identity.yaml
+# Texts are unique per run, so every post is new and its counts are exact.
+- evalScript: ${output.runId = Date.now().toString(36)}
+
+# Others quote and repost my post.
+- runFlow: ../steps/open-composer-native.yaml
+- inputText: Activity of my post ${output.runId}
+- tapOn:
+    id: ${output.composer.submit}
+- extendedWaitUntil:
+    notVisible:
+      id: ${output.composer.submit}
+    timeout: 30000
+- runScript:
+    file: ../steps/quote-and-repost-as.js
+    env:
+      ACTOR_NAME: ${MAESTRO_COUNTERPART}
+      POST_TEXT: Activity of my post ${output.runId}
+      QUOTE_TEXT: Counterpart quoting ${output.runId}
+# A new post heads the Feed tab.
+- tapOn: ${output.nav.feed}
+- extendedWaitUntil:
+    visible: Activity of my post ${output.runId}
+    timeout: 30000
+- tapOn: Activity of my post ${output.runId}
+# Only the opened post shows its counts.
+- extendedWaitUntil:
+    visible: 1 Quote · 1 Repost
+    timeout: 30000
+# Android exposes the count and label separately, iOS exposes the whole link.
+- tapOn: '1?\s*Repost'
+- extendedWaitUntil:
+    visible: ${MAESTRO_COUNTERPART}
+    timeout: 30000
+# The same name appears on the quote if the link opened the wrong tab.
+- assertNotVisible: Counterpart quoting ${output.runId}
+- tapOn: ${output.post.quotesTab}
+- extendedWaitUntil:
+    visible: Counterpart quoting ${output.runId}
+    timeout: 30000
+
+# I quote and repost someone else's post.
+- runScript:
+    file: ../steps/create-post-as.js
+    env:
+      ACTOR_NAME: ${MAESTRO_COUNTERPART}
+      POST_TEXT: Activity of their post ${output.runId}
+# Search rather than a deep link, whose scheme differs between app variants.
+# The query leaves out the post's first word, so the search field's text
+# can't match the post's.
+# The post screens cover the tab bar.
+- repeat:
+    while:
+      notVisible: ${output.nav.explore}
+    commands:
+      - tapOn: ${output.nav.back}
+- tapOn: ${output.nav.explore}
+- tapOn: ${output.explore.search}
+- inputText: their post ${output.runId}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: Activity of their post ${output.runId}
+    timeout: 30000
+- tapOn: Activity of their post ${output.runId}
+# Native search has no back button, the post screen does.
+- extendedWaitUntil:
+    visible: ${output.nav.back}
+    timeout: 30000
+- assertNotVisible: ".*[0-9]+ (Quote|Repost)s?.*"
+- tapOn: ${output.post.menu}
+- tapOn: ${output.post.repost}
+- tapOn: ${output.post.menu}
+- tapOn: ${output.post.quote}
+- extendedWaitUntil:
+    visible:
+      id: ${output.composer.submit}
+    timeout: 30000
+# The field has focus when the composer opens.
+- inputText: Me quoting ${output.runId}
+- tapOn:
+    id: ${output.composer.submit}
+- extendedWaitUntil:
+    notVisible:
+      id: ${output.composer.submit}
+    timeout: 30000
+- extendedWaitUntil:
+    visible: 1 Quote · 1 Repost
+    timeout: 30000
+- tapOn: '1?\s*Repost'
+# iOS groups the name and handle. A substring also matches Maestro Counterpart.
+- extendedWaitUntil:
+    visible: "^Maestro(, .*)?$"
+    timeout: 30000
+- assertNotVisible: Me quoting ${output.runId}
+- tapOn: ${output.post.quotesTab}
+- extendedWaitUntil:
+    visible: Me quoting ${output.runId}
+    timeout: 30000

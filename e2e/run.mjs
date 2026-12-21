@@ -2,8 +2,8 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
+import { startActAsServer } from './act-as.mjs';
 import { SEEDED_USERS, seed } from './seed.mjs';
-import { startVerifyServer } from './verify.mjs';
 
 const PLATFORMS = ['ios', 'android', 'web'];
 const APP_ID = process.env.MAESTRO_APP_ID ?? 'org.futo.polycentric.dev';
@@ -44,7 +44,7 @@ function read(dir) {
   }
 }
 
-// Async so the verify helper can answer the flows while Maestro runs.
+// Async so the act-as helper can answer the flows while Maestro runs.
 async function run(command, args) {
   const child = spawn(command, args, { stdio: 'inherit' });
   const status = await new Promise((resolve) => child.on('exit', resolve));
@@ -201,11 +201,11 @@ function iosArgs(device) {
 }
 
 // Users the flows search for must exist on the server under test, and the
-// flows act as them through the verify helper.
+// flows act as them through the act-as helper.
 const client = await seed();
 const flowEnvs = [
   ...Object.entries(SEEDED_USERS).map(([k, v]) => `${k}=${v}`),
-  `MAESTRO_VERIFY_URL=${await startVerifyServer(client)}`,
+  `MAESTRO_ACT_AS_URL=${await startActAsServer(client)}`,
 ].flatMap((kv) => ['-e', kv]);
 
 // Web goes through maestro-runner too: Maestro's own web driver is in beta
