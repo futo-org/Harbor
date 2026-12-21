@@ -2072,19 +2072,17 @@ async fn get_post_quotes_multiple_quotes() {
         let quote_key = client.get_last_event_key();
         client.submit_events().await;
 
-        expected_events.insert(
-            0,
-            ExpectEvent {
-                key: quote_key,
-                kind: ExpectEventKind::Post {
-                    text: quote_text.into(),
-                    quote: Some(post_key.clone()),
-                    reply: None,
-                },
+        expected_events.push(ExpectEvent {
+            key: quote_key,
+            kind: ExpectEventKind::Post {
+                text: quote_text.into(),
+                quote: Some(post_key.clone()),
+                reply: None,
             },
-        );
+        });
         expected_hints.push(ExpectHint::Identity(identity));
     }
+    expected_events.reverse();
 
     post_quotes(
         post_key,
@@ -2403,27 +2401,11 @@ async fn get_post_quotes_pagination() {
     let quote5_key = client.get_last_event_key();
     client.submit_events().await;
 
-    let expected_events = vec![
+    let mut expected_events = vec![
         ExpectEvent {
-            key: quote5_key.clone(),
+            key: quote1_key.clone(),
             kind: ExpectEventKind::Post {
-                text: "Quote 5".into(),
-                quote: Some(post_key.clone()),
-                reply: None,
-            },
-        },
-        ExpectEvent {
-            key: quote4_key.clone(),
-            kind: ExpectEventKind::Post {
-                text: "Quote 4".into(),
-                quote: Some(post_key.clone()),
-                reply: None,
-            },
-        },
-        ExpectEvent {
-            key: quote3_key.clone(),
-            kind: ExpectEventKind::Post {
-                text: "Quote 3".into(),
+                text: "Quote 1".into(),
                 quote: Some(post_key.clone()),
                 reply: None,
             },
@@ -2437,14 +2419,31 @@ async fn get_post_quotes_pagination() {
             },
         },
         ExpectEvent {
-            key: quote1_key.clone(),
+            key: quote3_key.clone(),
             kind: ExpectEventKind::Post {
-                text: "Quote 1".into(),
+                text: "Quote 3".into(),
+                quote: Some(post_key.clone()),
+                reply: None,
+            },
+        },
+        ExpectEvent {
+            key: quote4_key.clone(),
+            kind: ExpectEventKind::Post {
+                text: "Quote 4".into(),
+                quote: Some(post_key.clone()),
+                reply: None,
+            },
+        },
+        ExpectEvent {
+            key: quote5_key.clone(),
+            kind: ExpectEventKind::Post {
+                text: "Quote 5".into(),
                 quote: Some(post_key.clone()),
                 reply: None,
             },
         },
     ];
+    expected_events.reverse();
 
     post_quotes(
         post_key.clone(),
@@ -2620,17 +2619,15 @@ async fn get_post_reposts_multiple_reposts() {
         let repost_key = client.get_last_event_key();
         client.submit_events().await;
 
-        expected_events.insert(
-            0,
-            ExpectEvent {
-                key: repost_key,
-                kind: ExpectEventKind::Repost {
-                    post: post_key.clone(),
-                },
+        expected_events.push(ExpectEvent {
+            key: repost_key,
+            kind: ExpectEventKind::Repost {
+                post: post_key.clone(),
             },
-        );
+        });
         expected_hints.push(ExpectHint::Identity(identity));
     }
+    expected_events.reverse();
 
     post_reposts(post_key, &expected_events, expected_hints).await;
 }
@@ -2859,25 +2856,21 @@ async fn get_post_reposts_pagination() {
     let mut expected_hints = Vec::with_capacity(expected_events.len() + 2);
     expected_hints.push(ExpectHint::moderator_identity());
     expected_hints.push(ExpectHint::Identity(client.identity().to_owned()));
-    // Each repost by a different identity, as an identity can only have one
-    // active repost of a post.
     for _ in 0..5 {
         let mut other_client = TestClient::new().await;
         other_client.repost_key(post_key.clone(), current_timestamp());
         let repost_key = other_client.get_last_event_key();
         other_client.submit_events().await;
-        expected_events.insert(
-            0,
-            ExpectEvent {
-                key: repost_key,
-                kind: ExpectEventKind::Repost {
-                    post: post_key.clone(),
-                },
+        expected_events.push(ExpectEvent {
+            key: repost_key,
+            kind: ExpectEventKind::Repost {
+                post: post_key.clone(),
             },
-        );
+        });
         expected_hints
             .push(ExpectHint::Identity(other_client.identity().to_owned()));
     }
+    expected_events.reverse();
 
     post_reposts(post_key.clone(), &expected_events, expected_hints).await;
 
