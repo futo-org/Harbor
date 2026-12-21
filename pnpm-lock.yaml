@@ -1137,7 +1137,7 @@ importers:
         version: 17.1.9(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)
       html-get:
         specifier: ^2.24.6
-        version: 2.31.0(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))
+        version: 2.31.2(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))
       metascraper:
         specifier: ^6.0.0
         version: 6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))
@@ -9443,8 +9443,8 @@ packages:
   html-escaper@3.0.3:
     resolution: {integrity: sha512-RuMffC89BOWQoY0WKGpIhn5gX3iI54O6nRA0yC124NYVtzjmFWBIiFd8M0x+ZdX0P9R4lADg1mgP8C7PxGOWuQ==}
 
-  html-get@2.31.0:
-    resolution: {integrity: sha512-OCHyBuB0H6B/ZXQPEF+2Ya8uS1dZ8w9ibUCDborrb7kYLEtcdAlMqn43T+oJFWfJW5xFa+l5zPr9MP8HOtO4Aw==}
+  html-get@2.31.2:
+    resolution: {integrity: sha512-AAn7rw3NbOFyC9DwLaEhJBTxuxGY37nQVXAAn5wrxrQgFDU+vziFwo0I5A19chaV05nC/dsFrlqHrryVa7WDOw==}
     engines: {node: '>= 24'}
     hasBin: true
 
@@ -13608,8 +13608,8 @@ packages:
     resolution: {integrity: sha512-gptHNQghINnc/vTGIk0SOFGFNXw7JVrlRUtConJRlvaw6DuX0wO5Jeko9sWrMBhh+PsYAZ7oXAiOnf/UKogyiw==}
     engines: {node: '>= 10.0.0'}
 
-  unpdf@3.0.0:
-    resolution: {integrity: sha512-mhQzkhOZIB13g/zXCjxKBU26ymcBZvO1NJc9rYTseut8Byo9N84oPG9f7z9KI5Q9DjIvLA+R+yTo6cwRzA+lGA==}
+  unpdf@3.1.0:
+    resolution: {integrity: sha512-QR8UEfSvfKoj6dJ94p9Ao91ozcyGQlUHwYs3/ev0fYXW++WMBo7KFQYQ9VAvnDzbx+WHeaf/ZsacUaUqnWfhYg==}
     peerDependencies:
       '@napi-rs/canvas': ^0.1.69 || ^1.0.0
       pdfjs-dist: '*'
@@ -24907,7 +24907,7 @@ snapshots:
 
   html-escaper@3.0.3: {}
 
-  html-get@2.31.0(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1)):
+  html-get@2.31.2(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1)):
     dependencies:
       '@kikobeats/got': 11.8.9
       '@kikobeats/time-span': 1.0.13
@@ -24928,7 +24928,7 @@ snapshots:
       p-retry: 4.6.2
       tinyspawn: 1.5.12
       top-sites: 1.1.228
-      unpdf: 3.0.0
+      unpdf: 3.1.0
     transitivePeerDependencies:
       - '@napi-rs/canvas'
       - '@noble/hashes'
@@ -30053,7 +30053,7 @@ snapshots:
 
   universalify@2.0.1: {}
 
-  unpdf@3.0.0: {}
+  unpdf@3.1.0: {}
 
   unpipe@1.0.0: {}
 
