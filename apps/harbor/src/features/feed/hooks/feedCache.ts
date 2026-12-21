@@ -2,6 +2,7 @@ import {
   FeedSort,
   labelsFromFeedResponse,
   labelsFromThreadResponse,
+  type PolycentricClient,
   v2,
 } from '@polycentric/react-native-sdk';
 import { useEffect } from 'react';
@@ -13,6 +14,7 @@ import {
   type PostData,
 } from '@/src/common/lib/polycentric-hooks/helpers';
 import {
+  invalidateQuery,
   isUnderQueryKey,
   type QueryKey,
   useQueryStore,
@@ -161,33 +163,9 @@ type FeedDataStoreState = {
    */
   injectPostReply: (queryKey: string, post: PostData) => void;
 
-  /**
-   * Alter or create a local overlay for a post to increase or decrease
-   * the post's reply count by `amount`.
-   */
-  alterReplyCount: (queryKey: string, postId: string, amount: number) => void;
-
-  /**
-   * Alter or create a local overlay for a post to increase or decrease
-   * the post's repost count by `amount`.
-   */
-  alterRepostCount: (queryKey: string, postId: string, amount: number) => void;
-
-  /**
-   * Alter or create a local overlay for a post to increase or decrease
-   * the post's quote count by `amount`.
-   */
-  alterQuoteCount: (queryKey: string, postId: string, amount: number) => void;
-
-  /**
-   * Merge existing overlay with updated client reaction state for a post.
-   */
-  injectReaction: (
-    queryKey: string,
+  updatePostOverlays: (
     postId: string,
-    prev: Reaction | undefined,
-    next: Reaction | undefined,
-    overlayTallies: boolean,
+    update: (entry: PostEntry) => PostOverlay | undefined,
   ) => void;
 };
 
@@ -223,8 +201,10 @@ function decodeThreadResponse(
   const labelMap = labelMapFromSets(labelsFromThreadResponse(data));
 
   const decoded: PostData[] = [];
+
   for (const bundle of response.thread) {
     const d = decodePostBundle(bundle);
+
     if (d) {
       const labels = labelMap.get(d.id);
       if (labels) d.labels = labels;
@@ -255,6 +235,7 @@ export const useFeedDataStore = create<FeedDataStoreState>((set, get) => {
       }
 
       const entry = updatePostEntry(posts.get(postId(post)), post);
+
       posts.set(postId(post), entry);
     }
 
@@ -281,12 +262,15 @@ export const useFeedDataStore = create<FeedDataStoreState>((set, get) => {
       };
 
       const upstreamEntry = updatePostEntry(posts.get(repost.id), asNonRepost);
+
       posts.set(repost.id, upstreamEntry);
 
       // Fake the repost object to look like the original post + overlay but
       // directly from the server.
       applyPostOverlay(repost, upstreamEntry.overlay);
+
       const repostEntry = updatePostEntry(posts.get(repost.repostId), repost);
+
       posts.set(repost.repostId, repostEntry);
     }
   };
@@ -416,76 +400,17 @@ export const useFeedDataStore = create<FeedDataStoreState>((set, get) => {
     };
   };
 
-  /**
-   * Boilerplate for most functions that modify the overlays.
-   * Pull from the derived feed cache if needed and return useful data.
-   * Caller should invoke `purgeCachedEntry()` once they are sure their changes
-   * will be committed to the store to prevent stale cache data from being read.
-   */
-  const prepareOverlayMod = (
-    state: FeedDataStoreState,
-    queryKey: string,
-  ): {
-    queryData: ArrayBuffer | undefined;
-    feedData: Map<string, FeedEntry>;
-    existing: FeedEntry | undefined;
-    purgeCachedEntry: () => void;
-  } => {
-    let queryData = useQueryStore.getState().queries.get(queryKey)?.data;
-    const feedData = new Map(state.feedData);
+  const getFeedForUpdate = (state: FeedDataStoreState, queryKey: string) => {
+    const stored = state.feedData.get(queryKey);
+    const queryData =
+      useQueryStore.getState().queries.get(queryKey)?.data ?? stored?.queryData;
+    if (!queryData) return undefined;
 
-    // Pull cached outputs so that the next read gets the latest
-    // overlays.
-    if (queryData) {
-      const cached = derivedFeedCache.get(queryData);
+    // A render may have derived a newer feed before its effect calls pullCachedFeed.
+    const entry = derivedFeedCache.get(queryData) ?? stored;
+    if (!entry) return undefined;
 
-      if (cached) {
-        feedData.set(queryKey, cached);
-      }
-    }
-
-    const existing = feedData.get(queryKey);
-    queryData = queryData ?? existing?.queryData;
-
-    // Caller must purge the cached data and force a recompute on the next read.
-    const purgeCachedEntry = () => {
-      if (queryData) derivedFeedCache.delete(queryData);
-    };
-
-    return { queryData, feedData, existing, purgeCachedEntry };
-  };
-
-  /**
-   * Boilerplate for functions that alter a single post's overlay.
-   * `update` receives the current entry and returns the new overlay.
-   */
-  const modifyPostOverlay = (
-    state: FeedDataStoreState,
-    queryKey: string,
-    postId: string,
-    update: (oldPost: PostEntry) => PostOverlay | undefined,
-  ): Partial<FeedDataStoreState> => {
-    const { queryData, feedData, existing, purgeCachedEntry } =
-      prepareOverlayMod(state, queryKey);
-
-    if (!queryData) return state;
-    if (!existing) return state;
-
-    const oldPost = existing.posts.get(postId);
-    if (!oldPost) return state;
-
-    purgeCachedEntry();
-
-    const overlay = update(oldPost);
-
-    // Reapply the overlay to a fresh copy of the untouched server data.
-    const newPost = { ...oldPost.originalPost };
-    applyPostOverlay(newPost, overlay);
-
-    const posts = new Map(existing.posts);
-    posts.set(postId, { ...oldPost, post: newPost, overlay });
-    feedData.set(queryKey, { ...existing, output: undefined, posts });
-    return { feedData };
+    return { entry, queryData };
   };
 
   return {
@@ -496,19 +421,23 @@ export const useFeedDataStore = create<FeedDataStoreState>((set, get) => {
 
       // Check store
       const stored = get().feedData.get(queryKey);
+
       if (stored && stored.queryData === queryData && stored.output) {
         return stored;
       }
 
       // Check cache map
       const cached = derivedFeedCache.get(queryData);
+
       if (cached) {
         return cached;
       }
 
       // Derive new output
       const newEntry = deriveEntry(queryKey, queryData, decode);
+
       derivedFeedCache.set(queryData, newEntry);
+
       return newEntry;
     },
 
@@ -520,26 +449,30 @@ export const useFeedDataStore = create<FeedDataStoreState>((set, get) => {
         derivedFeedCache.delete(queryData);
 
         const next = new Map(state.feedData);
+
         next.set(queryKey, cached);
+
         return { feedData: next };
       });
     },
 
     injectPostToFront: (queryKey, post) => {
       set((state) => {
-        const { queryData, feedData, existing, purgeCachedEntry } =
-          prepareOverlayMod(state, queryKey);
+        const feed = getFeedForUpdate(state, queryKey);
+        if (!feed) return state;
 
-        if (!queryData) return state;
-        if (!existing) return state;
+        const { entry: existing, queryData } = feed;
 
-        purgeCachedEntry();
+        derivedFeedCache.delete(queryData);
+
+        const feedData = new Map(state.feedData);
 
         const frontInjections: string[] = [
           postId(post),
           ...existing.frontInjections,
         ];
         const posts: Map<string, PostEntry> = new Map(existing.posts);
+
         if (!posts.has(postId(post)))
           posts.set(postId(post), {
             originalPost: post,
@@ -557,19 +490,20 @@ export const useFeedDataStore = create<FeedDataStoreState>((set, get) => {
         };
 
         feedData.set(queryKey, next);
+
         return { feedData };
       });
     },
 
     injectPostReply: (queryKey, post) => {
       set((state) => {
-        const { queryData, feedData, existing, purgeCachedEntry } =
-          prepareOverlayMod(state, queryKey);
+        const feed = getFeedForUpdate(state, queryKey);
+        if (!feed) return state;
 
-        if (!queryData) return state;
-        if (!existing) return state;
+        const { entry: existing, queryData } = feed;
 
         const posts: Map<string, PostEntry> = new Map(existing.posts);
+
         if (!posts.has(postId(post)))
           posts.set(postId(post), {
             originalPost: post,
@@ -580,11 +514,14 @@ export const useFeedDataStore = create<FeedDataStoreState>((set, get) => {
         const parentId = post.reply?.parentId;
         if (!parentId) return state;
 
-        purgeCachedEntry();
+        derivedFeedCache.delete(queryData);
+
+        const feedData = new Map(state.feedData);
 
         const replyInjections = new Map(existing.replyInjections);
         const existingReplies = replyInjections.get(parentId) ?? [];
         const newReplies: string[] = [postId(post), ...existingReplies];
+
         replyInjections.set(parentId, newReplies);
 
         const entry: FeedEntry = {
@@ -597,60 +534,37 @@ export const useFeedDataStore = create<FeedDataStoreState>((set, get) => {
         };
 
         feedData.set(queryKey, entry);
+
         return { feedData };
       });
     },
 
-    alterReplyCount: (queryKey, postId, amount) => {
-      set((state) =>
-        modifyPostOverlay(state, queryKey, postId, (oldPost) => {
-          const base =
-            oldPost.overlay?.replyCount ??
-            new CounterOverlay(oldPost.originalPost.replyCount ?? 0, 0);
-          const capped = Math.max(amount, -base.get());
-          const replyCount = base.localUpdate(capped, true);
-          return patchPostOverlay(oldPost.overlay, { replyCount });
-        }),
-      );
-    },
+    updatePostOverlays: (postId, update) => {
+      set((state) => {
+        let feedData: Map<string, FeedEntry> | undefined;
 
-    alterRepostCount: (queryKey, postId, amount) => {
-      set((state) =>
-        modifyPostOverlay(state, queryKey, postId, (oldPost) => {
-          const base =
-            oldPost.overlay?.repostCount ??
-            new CounterOverlay(oldPost.originalPost.repostCount ?? 0, 0);
-          const capped = Math.max(amount, -base.get());
-          const repostCount = base.localUpdate(capped, true);
-          return patchPostOverlay(oldPost.overlay, { repostCount });
-        }),
-      );
-    },
+        for (const key of state.feedData.keys()) {
+          const feed = getFeedForUpdate(state, key);
+          if (!feed) continue;
 
-    alterQuoteCount: (queryKey, postId, amount) => {
-      set((state) =>
-        modifyPostOverlay(state, queryKey, postId, (oldPost) => {
-          const base =
-            oldPost.overlay?.quoteCount ??
-            new CounterOverlay(oldPost.originalPost.quoteCount ?? 0, 0);
-          const capped = Math.max(amount, -base.get());
-          const quoteCount = base.localUpdate(capped, true);
-          return patchPostOverlay(oldPost.overlay, { quoteCount });
-        }),
-      );
-    },
+          const entry = feed.entry.posts.get(postId);
+          if (!entry) continue;
 
-    injectReaction: (queryKey, postId, prev, next, overlayTallies) => {
-      set((state) =>
-        modifyPostOverlay(state, queryKey, postId, (oldPost) => {
-          const oldReaction = oldPost.overlay?.reaction;
-          const server = oldPost.originalPost;
-          const reaction = oldReaction
-            ? oldReaction.localUpdate(prev, next, server, overlayTallies)
-            : ReactionOverlay.create(prev, next, server, overlayTallies);
-          return patchPostOverlay(oldPost.overlay, { reaction });
-        }),
-      );
+          const overlay = update(entry);
+          const post = { ...entry.originalPost };
+
+          applyPostOverlay(post, overlay);
+
+          const posts = new Map(feed.entry.posts);
+
+          posts.set(postId, { ...entry, post, overlay });
+          derivedFeedCache.delete(feed.queryData);
+          feedData ??= new Map(state.feedData);
+          feedData.set(key, { ...feed.entry, output: undefined, posts });
+        }
+
+        return feedData ? { feedData } : state;
+      });
     },
   };
 });
@@ -666,18 +580,10 @@ export function useFeedWithOverlays(
   queryKey: QueryKey,
   queryData: ArrayBuffer | undefined,
 ): PostData[] {
-  const key = queryKey.join('\0');
-  const output = useFeedDataStore(
-    (s) =>
-      s.getFeedEntry(key, queryData, decodeFeedResponse)?.output ?? EMPTY_FEED,
+  return (
+    useFeedEntryWithOverlays(queryKey, queryData, decodeFeedResponse)?.output ??
+    EMPTY_FEED
   );
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: output's value is a dependency within pullCachedFeed()
-  useEffect(() => {
-    if (queryData) useFeedDataStore.getState().pullCachedFeed(key, queryData);
-  }, [key, queryData, output]);
-
-  return output;
 }
 
 /**
@@ -691,19 +597,25 @@ export function useThreadWithOverlays(
   queryKey: QueryKey,
   queryData: ArrayBuffer | undefined,
 ): PostData[] {
-  const key = queryKey.join('\0');
-  const output = useFeedDataStore(
-    (s) =>
-      s.getFeedEntry(key, queryData, decodeThreadResponse)?.output ??
-      EMPTY_FEED,
+  return (
+    useFeedEntryWithOverlays(queryKey, queryData, decodeThreadResponse)
+      ?.output ?? EMPTY_FEED
   );
+}
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: output's value is a dependency within pullCachedFeed()
+export function useFeedEntryWithOverlays(
+  queryKey: QueryKey,
+  queryData: ArrayBuffer | undefined,
+  decode: DecodeFn,
+): FeedEntry | undefined {
+  const key = queryKey.join('\0');
+  const entry = useFeedDataStore((s) => s.getFeedEntry(key, queryData, decode));
+
   useEffect(() => {
-    if (queryData) useFeedDataStore.getState().pullCachedFeed(key, queryData);
-  }, [key, queryData, output]);
+    if (entry) useFeedDataStore.getState().pullCachedFeed(key, entry.queryData);
+  }, [key, entry]);
 
-  return output;
+  return entry;
 }
 
 /**
@@ -744,6 +656,7 @@ export function injectPostIntoFeedCache(
 ): void {
   const post = decodePostBundle(newBundle);
   if (!post) return;
+
   for (const key of cachedKeysUnder(queryKey)) {
     useFeedDataStore.getState().injectPostToFront(key, post);
   }
@@ -758,73 +671,54 @@ export function injectReplyIntoThreadCache(
 ): void {
   const post = decodePostBundle(newBundle);
   if (!post) return;
+
   const parentId = post?.reply?.parentId;
   if (!parentId) return;
 
   const key = threadQueryKey(parentId, limit).join('\0');
+
   useFeedDataStore.getState().injectPostReply(key, post);
 }
 
-/**
- * Locally change the reply count of the post corresponding to `parentPostId`
- * by `amount` until the server catches up.
- */
-export function alterPostReplyCount(
-  queryKey: string[],
-  parentPostId: string,
+export function alterPostCount(
+  postId: string,
+  counter: 'replyCount' | 'repostCount' | 'quoteCount',
   amount: number,
 ): void {
-  for (const key of cachedKeysUnder(queryKey)) {
-    useFeedDataStore.getState().alterReplyCount(key, parentPostId, amount);
-  }
+  useFeedDataStore
+    .getState()
+    .updatePostOverlays(postId, ({ overlay, originalPost }) => {
+      const base =
+        overlay?.[counter] ?? new CounterOverlay(originalPost[counter] ?? 0, 0);
+      const capped = Math.max(amount, -base.get());
+
+      return patchPostOverlay(overlay, {
+        [counter]: base.localUpdate(capped, true),
+      });
+    });
 }
 
-/**
- * Locally change the repost count of the post corresponding to `parentPostId`
- * by `amount` until the server catches up.
- */
-export function alterPostRepostCount(
-  queryKey: string[],
-  parentPostId: string,
-  amount: number,
-): void {
-  for (const key of cachedKeysUnder(queryKey)) {
-    useFeedDataStore.getState().alterRepostCount(key, parentPostId, amount);
-  }
-}
-
-/**
- * Locally change the quote count of the post corresponding to `parentPostId`
- * by `amount` until the server catches up.
- */
-export function alterPostQuoteCount(
-  queryKey: string[],
-  parentPostId: string,
-  amount: number,
-): void {
-  for (const key of cachedKeysUnder(queryKey)) {
-    useFeedDataStore.getState().alterQuoteCount(key, parentPostId, amount);
-  }
-}
-
-/**
- * Optimistically overlay the current identity's reaction change onto
- * `post` in the given query.
- * Any previous reaction should be given as `prev` and the new reaction
- * should be `next`.
- * `overlayTallies` should only be true on queries where the server responds
- * with tallies.
- */
 export function injectReactionIntoFeedCache(
-  queryKey: string[],
   postId: string,
   prev: Reaction | undefined,
   next: Reaction | undefined,
-  overlayTallies: boolean,
 ): void {
-  for (const key of cachedKeysUnder(queryKey)) {
-    useFeedDataStore
-      .getState()
-      .injectReaction(key, postId, prev, next, overlayTallies);
-  }
+  useFeedDataStore
+    .getState()
+    .updatePostOverlays(postId, ({ overlay, originalPost }) => {
+      const reaction = overlay?.reaction
+        ? overlay.reaction.localUpdate(prev, next, originalPost)
+        : ReactionOverlay.create(prev, next, originalPost);
+      return patchPostOverlay(overlay, { reaction });
+    });
+}
+
+export function invalidatePostFeeds(
+  client: PolycentricClient,
+  identity: string,
+) {
+  // Skip For You - a refetch can reorder posts mid-scroll, so let the reader refresh it.
+  invalidateQuery(client, feedQueryKeys.following(identity));
+  invalidateQuery(client, feedQueryKeys.identity(identity));
+  invalidateQuery(client, feedQueryKeys.explore(identity));
 }

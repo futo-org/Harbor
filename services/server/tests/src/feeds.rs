@@ -1202,6 +1202,76 @@ async fn omit_labels_untrusted_label_does_not_hide() {
     );
 }
 
+#[tokio::test]
+async fn profile_and_following_feeds_include_counts_on_reposted_posts() {
+    let mut author = TestClient::new().await;
+    let post_signature = author.post_text("Original post", current_timestamp());
+    let post_key = author.get_last_event_key();
+    author.thumbs_up(post_key.clone(), current_timestamp());
+    author.submit_events().await;
+
+    let mut reposter = TestClient::new().await;
+    reposter.thumbs_up(post_key.clone(), current_timestamp());
+    let repost_signature = reposter.repost_key(post_key, current_timestamp());
+    reposter.submit_events().await;
+
+    let mut follower = TestClient::new().await;
+    follower
+        .follow_identity(reposter.identity().to_owned(), current_timestamp());
+    follower.submit_events().await;
+
+    let mut feeds = connect_feeds().await;
+    let profile = feeds
+        .get_identity_feed(GetIdentityFeedRequest {
+            identity: reposter.identity().to_owned(),
+            ..Default::default()
+        })
+        .await
+        .expect("get_identity_feed failed")
+        .into_inner();
+    let following = feeds
+        .get_following_feed(GetFollowingFeedRequest {
+            follower_identity: follower.identity().to_owned(),
+            sort_by: Some(SortPostsBy::Latest.into()),
+            ..Default::default()
+        })
+        .await
+        .expect("get_following_feed failed")
+        .into_inner();
+
+    for (name, feed) in [("profile", profile), ("following", following)] {
+        assert_eq!(feed.event_bundles.len(), 1, "{name}");
+        assert_eq!(
+            bundle_signature(&feed.event_bundles[0]),
+            repost_signature,
+            "{name}"
+        );
+
+        let original = feed
+            .event_hints
+            .iter()
+            .filter_map(|hint| hint.event_bundle.as_ref())
+            .find(|bundle| bundle_signature(bundle) == post_signature)
+            .unwrap_or_else(|| panic!("{name}: missing original post"));
+        let meta = original
+            .meta
+            .as_ref()
+            .unwrap_or_else(|| panic!("{name}: missing original post counts"));
+        assert_eq!(meta.reaction_count, Some(2), "{name}");
+        assert_eq!(meta.upvote_count, Some(2), "{name}");
+        assert_eq!(meta.repost_count, Some(1), "{name}");
+        assert_eq!(
+            meta.emoji_reactions,
+            [ReactionTally {
+                emoji: "👍".to_owned(),
+                positive: true,
+                count: 2,
+            }],
+            "{name}"
+        );
+    }
+}
+
 #[tokio::test] // Regression test for #1492.
 async fn identity_feed_include_reply_to_identity() {
     // One identity makes a post.

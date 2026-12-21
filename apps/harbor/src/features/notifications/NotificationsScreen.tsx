@@ -24,6 +24,7 @@ export default function NotificationsScreen() {
   const { items, isLoading, isRefreshing, refresh } =
     useListNotifications(enabled);
   const listRef = useRef<ListRef>(null);
+
   // A nav re-tap scrolls back to the top and refreshes.
   useFocusedRefresh(() => {
     listRef.current?.scrollToTop();
@@ -34,12 +35,21 @@ export default function NotificationsScreen() {
   // newest one shown.
   const acknowledge = useAcknowledgeNotifications();
   const focused = useIsFocused();
-  const newest = items[0];
+  const newestKey = items[0]?.triggerKey;
+
   useEffect(() => {
-    if (focused && !isLoading && !isRefreshing && newest) {
-      void acknowledge(newest.triggerKey);
+    if (focused && !isLoading && !isRefreshing && newestKey) {
+      void acknowledge(newestKey);
     }
-  }, [focused, isLoading, isRefreshing, newest, acknowledge]);
+  }, [
+    focused,
+    isLoading,
+    isRefreshing,
+    // Reactions replace the notification object but keep its key, so we avoid
+    // acknowledging the same notification again.
+    newestKey,
+    acknowledge,
+  ]);
 
   return (
     <Screen>
