@@ -22,7 +22,6 @@ use crate::data::EventWithContentRow;
 use crate::data::{Cursor, CursorFilter};
 use crate::db::Connection;
 use crate::service::events::TargetEventKey;
-use crate::service::feeds::rpc::{get_post_quotes, get_post_reposts};
 use crate::util::db::{CONTENT_PREFIX, EVENT_PREFIX, select_model_columns};
 
 /// Application identifiers hidden from the global Explore feed.
@@ -557,6 +556,15 @@ impl Query {
                 .filter(content_post_attributed_url::Column::Url.eq(url));
         }
 
+        Self::paginate_feed_events(db, query, cursor_filter, limit).await
+    }
+
+    async fn paginate_feed_events<C: Connection>(
+        db: &mut C,
+        query: SelectTwo<event::Entity, content::Entity>,
+        cursor_filter: &CursorFilter<EventCreatedAt>,
+        limit: u64,
+    ) -> Result<Vec<EventWithContentRow>, DbErr> {
         let columns = (event::Column::CreatedAt, event::Column::Id);
         let mut sea_cursor = query.cursor_by(columns);
         sea_cursor.desc();
@@ -1228,10 +1236,10 @@ impl Query {
     pub async fn quotes<C: Connection>(
         db: &mut C,
         post: &TargetEventKey,
-        cursor: &CursorFilter<get_post_quotes::SortedBy>,
+        cursor: &CursorFilter<EventCreatedAt>,
         limit: u64,
     ) -> Result<Vec<EventWithContentRow>, DbErr> {
-        let mut query = event::Entity::find()
+        let query = event::Entity::find()
             .select_also(content::Entity)
             .join(JoinType::InnerJoin, content_join())
             .join(
@@ -1263,54 +1271,17 @@ impl Query {
                 ),
             );
 
-        let forward = match cursor {
-            CursorFilter::Forward(cur) => {
-                match cur {
-                    Cursor::Start => { /* No filtering. */ }
-                    Cursor::Mid(marker) => {
-                        query = query.filter(
-                            Expr::col(quote::Column::EventId.as_column_ref())
-                                .lt(Expr::from(marker.event_id)),
-                        );
-                    }
-                    Cursor::End => return Ok(Vec::new()),
-                }
-                true // Forwards.
-            }
-            CursorFilter::Backward(cur) => {
-                match cur {
-                    Cursor::Start => return Ok(Vec::new()),
-                    Cursor::Mid(marker) => {
-                        query = query.filter(
-                            Expr::col(quote::Column::EventId.as_column_ref())
-                                .gt(Expr::from(marker.event_id)),
-                        );
-                    }
-                    Cursor::End => { /* No filtering. */ }
-                }
-                false // Backwards.
-            }
-        };
-        let order = if forward { Order::Desc } else { Order::Asc };
-        query = query
-            .order_by(Expr::col(quote::Column::EventId.as_column_ref()), order)
-            .limit(limit);
-
-        let mut results = query.all(db).await?;
-        if !forward {
-            results.reverse()
-        };
-        Ok(results)
+        Self::paginate_feed_events(db, query, cursor, limit).await
     }
 
     #[tracing::instrument(skip_all)]
     pub async fn reposts<C: Connection>(
         db: &mut C,
         post: &TargetEventKey,
-        cursor: &CursorFilter<get_post_reposts::SortedBy>,
+        cursor: &CursorFilter<EventCreatedAt>,
         limit: u64,
     ) -> Result<Vec<EventWithContentRow>, DbErr> {
-        let mut query = event::Entity::find()
+        let query = event::Entity::find()
             .select_also(content::Entity)
             .join(JoinType::InnerJoin, content_join())
             .join(
@@ -1342,44 +1313,7 @@ impl Query {
                 ),
             );
 
-        let forward = match cursor {
-            CursorFilter::Forward(cur) => {
-                match cur {
-                    Cursor::Start => { /* No filtering. */ }
-                    Cursor::Mid(marker) => {
-                        query = query.filter(
-                            Expr::col(repost::Column::EventId.as_column_ref())
-                                .lt(Expr::from(marker.event_id)),
-                        );
-                    }
-                    Cursor::End => return Ok(Vec::new()),
-                }
-                true // Forwards.
-            }
-            CursorFilter::Backward(cur) => {
-                match cur {
-                    Cursor::Start => return Ok(Vec::new()),
-                    Cursor::Mid(marker) => {
-                        query = query.filter(
-                            Expr::col(repost::Column::EventId.as_column_ref())
-                                .gt(Expr::from(marker.event_id)),
-                        );
-                    }
-                    Cursor::End => { /* No filtering. */ }
-                }
-                false // Backwards.
-            }
-        };
-        let order = if forward { Order::Desc } else { Order::Asc };
-        query = query
-            .order_by(Expr::col(repost::Column::EventId.as_column_ref()), order)
-            .limit(limit);
-
-        let mut results = query.all(db).await?;
-        if !forward {
-            results.reverse()
-        };
-        Ok(results)
+        Self::paginate_feed_events(db, query, cursor, limit).await
     }
 }
 
