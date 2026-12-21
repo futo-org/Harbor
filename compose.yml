@@ -244,7 +244,7 @@ services:
       start_period: 10s
 
   rustfs-init:
-    image: rustfs/rc:latest@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a
+    image: rustfs/rc:latest@sha256:2efea3a709947d58b6d501aa62272dad09970de8225664875e7b3f733d558f43
     depends_on:
       rustfs:
         condition: service_healthy
