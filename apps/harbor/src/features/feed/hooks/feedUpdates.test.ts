@@ -1,6 +1,7 @@
 import {
   COLLECTION,
   type PolycentricActor,
+  QueryStatus,
   v2,
 } from '@polycentric/react-native-sdk';
 import { act, renderHook } from '@testing-library/react-native';
@@ -9,10 +10,14 @@ import {
   eventKeyId,
   type PostData,
 } from '@/src/common/lib/polycentric-hooks/helpers';
-import { isUnderQueryKey } from '@/src/common/query/hooks/useQuery';
+import {
+  isUnderQueryKey,
+  type QueryRef,
+} from '@/src/common/query/hooks/useQuery';
 import { useComposer } from '@/src/features/composer/hooks/useComposer';
 import { useComposerStore } from '@/src/features/composer/hooks/useComposerStore';
 import useFollows from '@/src/features/follow/hooks/useFollows';
+import useListNotifications from '@/src/features/notifications/hooks/useListNotifications';
 import usePostActions from '@/src/features/post/hooks/usePostActions';
 import useReposts from '@/src/features/post/hooks/useReposts';
 import useReactions from '@/src/features/reaction/useReactions';
@@ -22,11 +27,12 @@ import { feedQueryKeys, threadQueryKey, useFeedDataStore } from './feedCache';
 jest.mock('@polycentric/react-native-sdk', () => ({
   v2: jest.requireActual('../../../../../../packages/js/js-sdk/src/proto/v2'),
   COLLECTION: { FEED: 1, INTERACTIONS: 2, GRAPH: 3 },
-  QueryStatus: { Loading: 'loading' },
+  QueryStatus: { Loading: 'loading', Success: 'success' },
   SearchPostsSort: { Default: 0, Top: 1, Latest: 2 },
   SyncStrategy: { PARTIAL_PUSH: 'partial' },
   FetchMode: { OfflineOnly: 'offline' },
-  Query: { GetEvent: class {} },
+  Query: { GetEvent: class {}, ListNotifications: class {} },
+  labelsFromNotificationsResponse: () => [],
 }));
 
 jest.mock('expo-router', () => ({
@@ -50,7 +56,9 @@ jest.mock('@/src/common/lib/images/useImageAttachments', () => ({
 jest.mock('@/src/common/link-previews/provider', () => ({
   useLinkPreviews: () => ({ enabled: false }),
 }));
-jest.mock('@/src/common/settings/useOmitLabels', () => ({}));
+jest.mock('@/src/common/settings/useOmitLabels', () => ({
+  useOmitLabels: () => [],
+}));
 jest.mock('@/src/common/components/toast/useToast', () => ({
   toast: { success: jest.fn() },
 }));
@@ -62,6 +70,7 @@ const postKey = v2.EventKey.create({
   signedBy,
   sequence: 1n,
 });
+const notificationPostKey = v2.EventKey.create({ ...postKey, sequence: 2n });
 const laughs = { emoji: '😂', positive: true, count: 10 };
 const post: PostData = {
   id: eventKeyId(postKey),
@@ -83,16 +92,19 @@ const post: PostData = {
 
 const localEvents: v2.EventBundle[] = [];
 const invalidateQuery = jest.fn<void, [string[]]>();
+const fetchQuery = jest.fn().mockReturnValue({
+  subscribe: ({ complete }: { complete: () => void }) => complete(),
+});
 const postsAtSync: Record<string, PostData>[] = [];
+const sync = jest.fn(async () => {
+  postsAtSync.push(readCachedPosts());
+  invalidateQuery.mockClear();
+});
 const mockActor = {
   identity: 'me',
   client: {
-    core: {
-      invalidateQuery,
-      fetchQuery: () => ({
-        subscribe: ({ complete }: { complete: () => void }) => complete(),
-      }),
-    },
+    core: { invalidateQuery, fetchQuery },
+    resolveServersFor: () => [],
     contentManager: {
       build: (contentBody: v2.Content['contentBody']) =>
         v2.Content.create({ contentBody }),
@@ -126,10 +138,7 @@ const mockActor = {
 
     return { eventKey, signedEvent, contentBytes };
   },
-  async sync() {
-    postsAtSync.push(readCachedPosts());
-    invalidateQuery.mockClear();
-  },
+  sync,
 } as unknown as PolycentricActor;
 
 const homeFeeds = {
@@ -241,6 +250,75 @@ describe.each(feeds)('$name', ({ name }) => {
   );
 });
 
+describe.each([
+  ['reply', v2.NotificationKind.REPLY],
+  ['quote', v2.NotificationKind.QUOTE],
+  ['mention', v2.NotificationKind.MENTION],
+] as const)('%s notification', (_, kind) => {
+  it('shows a local reaction, emoji change and removal without server counts', async () => {
+    const getPost = await renderNotification(kind);
+    const { toggleReaction } = useReactions.getState();
+    const toggle = (emoji: string) =>
+      readBeforeSync(getPost, () =>
+        toggleReaction(mockActor, getPost(), emoji),
+      );
+
+    const added = await toggle('😂');
+    const changed = await toggle('❤️');
+    const removed = await toggle('❤️');
+
+    expect(added).toMatchObject({
+      upvoteCount: 1,
+      totalReactionCount: 1,
+      reactionTallies: [{ emoji: '😂', positive: true, count: 1 }],
+    });
+    expect(changed).toMatchObject({
+      upvoteCount: 1,
+      totalReactionCount: 1,
+      reactionTallies: [{ emoji: '❤️', positive: true, count: 1 }],
+    });
+    expect(removed.upvoteCount ?? 0).toBe(0);
+    expect(removed.totalReactionCount ?? 0).toBe(0);
+    expect(removed.reactionTallies ?? []).toEqual([]);
+  });
+
+  it('shows a repost and undo before sync completes', async () => {
+    const getPost = await renderNotification(kind);
+    const { addRepost, removeRepost } = useReposts.getState();
+    const added = await readBeforeSync(getPost, () =>
+      addRepost(mockActor, getPost()),
+    );
+    const removed = await readBeforeSync(getPost, () =>
+      removeRepost(mockActor, getPost().id),
+    );
+
+    expect([added.repostCount, removed.repostCount ?? 0]).toEqual([1, 0]);
+  });
+
+  it.each(['replyCount', 'quoteCount'] as const)(
+    'updates %s on publish and delete',
+    async (counter) => {
+      const getPost = await renderNotification(kind);
+      const pending = Promise.withResolvers<void>();
+
+      sync.mockReturnValueOnce(pending.promise);
+
+      const deletePost = await publishPost(
+        counter === 'replyCount'
+          ? { replyTo: getPost() }
+          : { quote: notificationPostKey },
+      );
+      const added = getPost()[counter];
+
+      await act(async () => {
+        pending.resolve();
+        await deletePost();
+      });
+      expect([added, getPost()[counter] ?? 0]).toEqual([1, 0]);
+    },
+  );
+});
+
 describe.each(Object.entries(homeFeeds))('%s refresh', (_, key) => {
   it('refreshes after publishing and deleting a post', async () => {
     const deletePost = await publishPost({});
@@ -298,6 +376,80 @@ function readCachedPosts(): Record<string, PostData> {
   }
 
   return posts;
+}
+
+async function renderNotification(kind: v2.NotificationKind) {
+  const content = v2.Content.create({
+    contentBody: { oneofKind: 'post', post: v2.Post.create({ text: 'hello' }) },
+  });
+  const triggerEvent = v2.EventBundle.create({
+    signedEvent: {
+      eventBytes: v2.Event.toBinary(
+        v2.Event.create({ key: notificationPostKey }),
+      ),
+    },
+    serializedContent: { contentBytes: v2.Content.toBinary(content) },
+  });
+  const response = v2.ListNotificationsResponse.create({
+    notifications: [{ kind, triggerEvent }],
+  });
+
+  fetchQuery.mockReturnValueOnce({
+    subscribe({
+      next,
+      complete,
+    }: {
+      next: (result: Partial<QueryRef>) => void;
+      complete: () => void;
+    }) {
+      next({
+        data: v2.ListNotificationsResponse.toBinary(response).slice().buffer,
+        status: QueryStatus.Success,
+        successfulServers: 1,
+        pendingServers: 0,
+      });
+      complete();
+
+      return { unsubscribe: jest.fn() };
+    },
+  });
+
+  const { result } = await renderHook(() => useListNotifications());
+
+  return () => {
+    const item = result.current.items[0];
+    if (item.kind === 'reply') return item.reply;
+
+    if (item.kind === 'quote') return item.quote;
+
+    if (item.kind === 'mention') return item.mentioningPost;
+
+    throw new Error('Expected a post notification');
+  };
+}
+
+async function readBeforeSync(
+  getPost: () => PostData,
+  action: () => Promise<void>,
+) {
+  const pending = Promise.withResolvers<void>();
+
+  sync.mockReturnValueOnce(pending.promise);
+
+  let completed: Promise<void>;
+
+  await act(async () => {
+    completed = action();
+  });
+
+  const current = getPost();
+
+  await act(async () => {
+    pending.resolve();
+    await completed;
+  });
+
+  return current;
 }
 
 async function publishPost(target: {
