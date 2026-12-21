@@ -127,6 +127,9 @@ describe('checkForUpdate', () => {
 
 describe('updateManifestUrl', () => {
   it('selects the feed for the baked variant', () => {
+    mockExtra.variant = 'dev';
+    expect(updateManifestUrl()).toMatch(/\/apk\/dev\/latest\.json$/);
+
     mockExtra.variant = 'staging';
     expect(updateManifestUrl()).toMatch(/\/apk\/staging\/latest\.json$/);
 
