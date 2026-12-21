@@ -70,6 +70,23 @@
       "matchPackageNames": ["tonic", "tonic-*"]
     },
     {
+      "groupName": "uniffi",
+      "description": "Group uniffi with uniffi-bindgen-react-native and its runtimes into one MR; the bindings and the scaffolding must come from the same uniffi minor. ubrn only publishes `<uniffi version>-<n>` versions, so unstable versions are allowed.",
+      "matchPackageNames": [
+        "uniffi",
+        "uniffi-runtime-wasm",
+        "uniffi-bindgen-react-native",
+        "/^@ubjs//"
+      ],
+      "ignoreUnstable": false
+    },
+    {
+      "description": "uniffi-bindgen-react-native pins uniffi to the minor in its own version (0.31.0-8 needs uniffi =0.31). Raise this together with ubrn.",
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["uniffi"],
+      "allowedVersions": "/^0\\.31\\./"
+    },
+    {
       "groupName": "React Native Ecosystem Modules",
       "description": "Group community react-native module updates into one MR.",
       "matchUpdateTypes": ["patch", "minor"],
