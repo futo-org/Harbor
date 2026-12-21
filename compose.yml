@@ -225,7 +225,7 @@ services:
       - ${HARBOR_VICTORIA_TRACES_PORT:-10428}:10428
 
   rustfs:
-    image: rustfs/rustfs:latest@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+    image: rustfs/rustfs:latest@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620
     container_name: harbor-rustfs
     volumes:
       - rustfs-data:/data
