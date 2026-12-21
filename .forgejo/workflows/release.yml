@@ -1,12 +1,11 @@
 name: Release
 
-# v* tags, made by merging a release branch (release-tag.yml): the packages
-# and images of the tagged commit, the release branch's production apps to
-# the stores and its APK to the update manifest, then the release.
+# v* and app-* tags, made on a release branch: the packages, images and
+# production apps of the tagged commit, then the release (GitLab release.yml).
 
 on:
   push:
-    tags: [ "v*" ]
+    tags: [ "v*", "app-*" ]
 
 enable-openid-connect: true
 
@@ -281,12 +280,11 @@ jobs:
 
   # Apps ---------------------------------------------------------------------
 
-  # The release branch built them (release-branch.yml); the tag submits them
-  # and moves the APK's update manifest.
-
-  # eas-cli needs the expo project config even when submitting by id.
-  store-deploy:
+  # Store builds only queue on EAS, so their submit jobs follow right away
+  # and EAS waits for the build itself.
+  store:
     name: ${{ matrix.label }}
+    needs: sdks
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     strategy:
@@ -294,8 +292,66 @@ jobs:
       matrix:
         include:
           - platform: android
+            name: app-android-aab-production
+            label: Build Android AAB
+          - platform: ios
+            name: app-ios-production
+            label: Build iOS app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.forgejo/actions/infisical-secrets
+        with:
+          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_PROD_ID }}
+          environment: prod
+      - uses: ./.forgejo/actions/eas-build
+        with:
+          platform: ${{ matrix.platform }}
+          profile: production
+      - uses: forgejo/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: apps/harbor/eas-build.json
+          retention-days: 7
+
+  apk:
+    name: Build Android APK
+    needs: sdks
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.forgejo/actions/infisical-secrets
+        with:
+          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_PROD_ID }}
+          environment: prod
+      - uses: ./.forgejo/actions/eas-build
+        with:
+          platform: android
+          profile: production-apk
+          wait: "true"
+      - uses: forgejo/upload-artifact@v4
+        with:
+          name: app-android-apk-production
+          path: |
+            apps/harbor/eas-build.json
+            apps/harbor/harbor.apk
+          retention-days: 7
+
+  # eas-cli needs the expo project config even when submitting by id.
+  store-deploy:
+    name: ${{ matrix.label }}
+    needs: store
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            build: app-android-aab-production
             label: Deploy Android app
           - platform: ios
+            build: app-ios-production
             label: Deploy iOS app
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -303,6 +359,10 @@ jobs:
         with:
           identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_PROD_ID }}
           environment: prod
+      - uses: forgejo/download-artifact@v4
+        with:
+          name: ${{ matrix.build }}
+          path: apps/harbor
       - uses: ./.forgejo/actions/setup-pnpm
         with:
           install-args: --filter polycentric-app...
@@ -310,15 +370,15 @@ jobs:
         working-directory: apps/harbor
         env:
           PLATFORM: ${{ matrix.platform }}
-          STATIC_PUBLIC_BASE_URL: ${{ vars.STATIC_PUBLIC_BASE_URL }}
           # Same app id as the build, so EAS picks that app's credentials.
           APP_DISTRIBUTION: store
         run: |
-          BUILD_ID=$(node ../../.forgejo/scripts/fetch-release-build.mjs --store "$PLATFORM")
+          BUILD_ID=$(node -p "[].concat(JSON.parse(require('fs').readFileSync('eas-build.json', 'utf8')))[0].id")
           npx eas-cli submit --platform "$PLATFORM" --profile production --id "$BUILD_ID" --non-interactive --no-wait
 
   apk-deploy:
     name: Deploy APK
+    needs: apk
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     env:
@@ -333,8 +393,10 @@ jobs:
         with:
           identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_PROD_ID }}
           environment: prod
-      - name: Fetch the release's APK
-        run: node .forgejo/scripts/fetch-release-build.mjs --apk
+      - uses: forgejo/download-artifact@v4
+        with:
+          name: app-android-apk-production
+          path: apps/harbor
       # Notes since the last release; the publish step falls back to the
       # commit title if they could not be written.
       - name: Release notes
@@ -347,12 +409,6 @@ jobs:
           export CI_COMMIT_SHORT_SHA=$(echo "$GITHUB_SHA" | cut -c1-8)
           export CI_COMMIT_TITLE=$(git log -1 --format=%s)
           node .forgejo/scripts/publish-android-update.mjs
-      # For the release's assets.
-      - uses: forgejo/upload-artifact@v4
-        with:
-          name: app-android-apk-production
-          path: apps/harbor/harbor.apk
-          retention-days: 7
 
   # Release ------------------------------------------------------------------
 
@@ -478,11 +534,13 @@ jobs:
 
   release:
     name: Create release
-    needs: [ notes, npm, crates, tag-images, apk-deploy, kotlin-sdk ]
+    needs: [ notes, npm, crates, tag-images, apk, kotlin-sdk ]
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: ./.forgejo/actions/infisical-secrets
         with:
           identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_PROD_ID }}
@@ -507,7 +565,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          node .forgejo/scripts/release.mjs release_notes.md \
+          # The notes are for users; the release also lists its pull requests.
+          node .forgejo/scripts/developer-changelog.mjs > changelog.md
+          {
+            cat release_notes.md
+            printf '\n<details>\n<summary>Changelog</summary>\n\n'
+            cat changelog.md
+            printf '\n</details>\n'
+          } > release_body.md
+          node .forgejo/scripts/release.mjs release_body.md \
             "harbor-${GITHUB_REF_NAME}.apk=apps/harbor/harbor.apk" \
             "polycentric-kotlin-sdk-${GITHUB_REF_NAME#v}.aar=packages/kotlin/kotlin-sdk/core/build/outputs/aar/core-release.aar" \
             crates/*.crate

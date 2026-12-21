@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Waits until staging runs master: first the latest server and web staging
+// Waits until staging runs the pushed release branch: first the latest server and web staging
 // deploys, then the Flux rollout, until server and web serve on /version the
 // commit their chart's `staging` tag pins.
 // Env: GITHUB_SERVER_URL, GITHUB_REPOSITORY (set by Forgejo), and what
@@ -105,7 +105,7 @@ async function waitForRollout() {
 // which cancels this run anyway.
 async function findLatestRun(workflowId) {
   const response = await fetch(
-    `${env.GITHUB_SERVER_URL}/api/v1/repos/${env.GITHUB_REPOSITORY}/actions/runs?workflow_id=${workflowId}&ref=refs/heads/master&event=push&limit=1&page=1`,
+    `${env.GITHUB_SERVER_URL}/api/v1/repos/${env.GITHUB_REPOSITORY}/actions/runs?workflow_id=${workflowId}&ref=${env.GITHUB_REF}&event=push&limit=1&page=1`,
   );
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return (await response.json()).workflow_runs[0];

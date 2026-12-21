@@ -10,12 +10,12 @@ sidebar_position: 9
 Harbor is built in four variants. Each has its own name, ids and icon colour,
 so all four install side by side on one device.
 
-| Variant      | App            | Icon   | Talks to                      | Built from   |
-| ------------ | -------------- | ------ | ----------------------------- | ------------ |
-| `local`      | Harbor Local   | Blue   | What `apps/harbor/.env` names | Your machine |
-| `dev`        | Harbor Dev     | Green  | `dev.harbor.social`           | `develop`    |
-| `staging`    | Harbor Staging | Yellow | `staging.harbor.social`       | `master`     |
-| `production` | Harbor         | Orange | `harbor.social`               | Release tags |
+| Variant      | App            | Icon   | Talks to                      | Built from       |
+| ------------ | -------------- | ------ | ----------------------------- | ---------------- |
+| `local`      | Harbor Local   | Blue   | What `apps/harbor/.env` names | Your machine     |
+| `dev`        | Harbor Dev     | Green  | `dev.harbor.social`           | `develop`        |
+| `staging`    | Harbor Staging | Yellow | `staging.harbor.social`       | A release branch |
+| `production` | Harbor         | Orange | `harbor.social`               | Release tags     |
 
 The variant is `APP_VARIANT`, read by `apps/harbor/app.config.ts` and
 `apps/harbor-browser-extension/wxt.config.ts`. The local scripts set `local`;

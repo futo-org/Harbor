@@ -10,7 +10,7 @@
 // notes grow through the cycle and restart at each release.
 //
 // A release tag whose version has a section in RELEASE_NOTES.md, written by
-// release-pr.mjs and maybe edited since, gets that section instead.
+// prepare-release.mjs and maybe edited since, gets that section instead.
 //
 // Env: GITHUB_SHA, GITHUB_REF_NAME, OPEN_ROUTER_API_TOKEN (required unless
 // RELEASE_NOTES.md has the notes), OPEN_ROUTER_MODEL (optional override). The

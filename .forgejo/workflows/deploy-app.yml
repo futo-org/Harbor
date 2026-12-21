@@ -1,6 +1,7 @@
 name: Deploy app
 
-# master: the staging apps on EAS, submitted to the stores, and the APK.
+# A manual run on a release branch: the staging apps on EAS, submitted to the
+# stores, and the APK.
 # develop: the dev iOS app on EAS, submitted to TestFlight, and the APK.
 
 on:
@@ -11,7 +12,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [ develop, master ]
+    branches: [ develop ]
     paths:
       - pnpm-lock.yaml
       - apps/**
@@ -31,9 +32,9 @@ concurrency:
   cancel-in-progress: ${{ github.ref_name == 'develop' }}
 
 env:
-  # develop builds dev, master builds staging.
-  CHANNEL: ${{ github.ref_name == 'master' && 'staging' || 'dev' }}
-  INFISICAL_IDENTITY: ${{ github.ref_name == 'master' && vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID || vars.INFISICAL_HARBOR_CI_PLAN_DEV_ID }}
+  # develop builds dev, a release branch staging.
+  CHANNEL: ${{ startsWith(github.ref_name, 'release/') && 'staging' || 'dev' }}
+  INFISICAL_IDENTITY: ${{ startsWith(github.ref_name, 'release/') && vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID || vars.INFISICAL_HARBOR_CI_PLAN_DEV_ID }}
   CARGO_INCREMENTAL: "0"
   CARGO_PROFILE_DEV_DEBUG: "0"
   SCCACHE_R2_BUCKET: ${{ vars.SCCACHE_R2_BUCKET }}
@@ -174,7 +175,7 @@ jobs:
     strategy:
       fail-fast: false
       # Dev has no Play app.
-      matrix: ${{ github.ref_name == 'master' && fromJSON('{"include":[{"platform":"android","name":"app-android-aab","label":"Build Android AAB"},{"platform":"ios","name":"app-ios","label":"Build iOS app"}]}') || fromJSON('{"include":[{"platform":"ios","name":"app-ios","label":"Build iOS app"}]}') }}
+      matrix: ${{ startsWith(github.ref_name, 'release/') && fromJSON('{"include":[{"platform":"android","name":"app-android-aab","label":"Build Android AAB"},{"platform":"ios","name":"app-ios","label":"Build iOS app"}]}') || fromJSON('{"include":[{"platform":"ios","name":"app-ios","label":"Build iOS app"}]}') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
@@ -223,7 +224,7 @@ jobs:
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     strategy:
       fail-fast: false
-      matrix: ${{ github.ref_name == 'master' && fromJSON('{"include":[{"platform":"android","build":"app-android-aab","label":"Deploy Android app"},{"platform":"ios","build":"app-ios","label":"Deploy iOS app"}]}') || fromJSON('{"include":[{"platform":"ios","build":"app-ios","label":"Deploy iOS app"}]}') }}
+      matrix: ${{ startsWith(github.ref_name, 'release/') && fromJSON('{"include":[{"platform":"android","build":"app-android-aab","label":"Deploy Android app"},{"platform":"ios","build":"app-ios","label":"Deploy iOS app"}]}') || fromJSON('{"include":[{"platform":"ios","build":"app-ios","label":"Deploy iOS app"}]}') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
@@ -254,7 +255,7 @@ jobs:
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     env:
-      UPDATE_CHANNEL: ${{ github.ref_name == 'master' && 'staging' || 'dev' }}
+      UPDATE_CHANNEL: ${{ startsWith(github.ref_name, 'release/') && 'staging' || 'dev' }}
       STATIC_S3_BUCKET: ${{ vars.STATIC_S3_BUCKET }}
       STATIC_PUBLIC_BASE_URL: ${{ vars.STATIC_PUBLIC_BASE_URL }}
     steps:
@@ -289,7 +290,7 @@ jobs:
     runs-on: ${{ vars.CI_RUNNER_IOS_DEVICE || 'ios-device' }}
     continue-on-error: true
     strategy:
-      matrix: ${{ inputs.ios_e2e && github.ref_name == 'master' && fromJSON('{"include":[{"channel":"staging"}]}') || fromJSON('{"include":[]}') }}
+      matrix: ${{ inputs.ios_e2e && startsWith(github.ref_name, 'release/') && fromJSON('{"include":[{"channel":"staging"}]}') || fromJSON('{"include":[]}') }}
     env:
       MAESTRO_OUTPUT: reports
       MAESTRO_APP_ID: org.futo.polycentric.staging

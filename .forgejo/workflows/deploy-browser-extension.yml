@@ -1,12 +1,13 @@
 name: Deploy browser extension
 
 # Builds the extension for every browser and uploads the builds to the static
-# bucket: staging on master, also submitted to the stores, and dev on develop.
+# bucket: dev on develop, and staging, also submitted to the stores, by a
+# manual run on a release branch.
 
 on:
   workflow_dispatch:
   push:
-    branches: [ develop, master ]
+    branches: [ develop ]
     paths:
       - pnpm-lock.yaml
       - apps/**
@@ -29,9 +30,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # develop builds dev, master builds staging.
-  CHANNEL: ${{ github.ref_name == 'master' && 'staging' || 'dev' }}
-  INFISICAL_IDENTITY: ${{ github.ref_name == 'master' && vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID || vars.INFISICAL_HARBOR_CI_PLAN_DEV_ID }}
+  # develop builds dev, a release branch staging.
+  CHANNEL: ${{ startsWith(github.ref_name, 'release/') && 'staging' || 'dev' }}
+  INFISICAL_IDENTITY: ${{ startsWith(github.ref_name, 'release/') && vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID || vars.INFISICAL_HARBOR_CI_PLAN_DEV_ID }}
   CARGO_INCREMENTAL: "0"
   CARGO_PROFILE_DEV_DEBUG: "0"
   SCCACHE_R2_BUCKET: ${{ vars.SCCACHE_R2_BUCKET }}
@@ -157,7 +158,7 @@ jobs:
   store-deploy:
     name: ${{ matrix.label }}
     needs: build
-    if: github.ref_name == 'master'
+    if: startsWith(github.ref_name, 'release/')
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     strategy:
@@ -199,7 +200,7 @@ jobs:
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     env:
-      UPDATE_CHANNEL: ${{ github.ref_name == 'master' && 'staging' || 'dev' }}
+      UPDATE_CHANNEL: ${{ startsWith(github.ref_name, 'release/') && 'staging' || 'dev' }}
       STATIC_S3_BUCKET: ${{ vars.STATIC_S3_BUCKET }}
       STATIC_PUBLIC_BASE_URL: ${{ vars.STATIC_PUBLIC_BASE_URL }}
     steps:

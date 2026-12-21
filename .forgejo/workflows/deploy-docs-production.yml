@@ -5,7 +5,7 @@ name: Deploy docs to production
 on:
   workflow_dispatch:
   push:
-    branches: [ develop, master ]
+    branches: [ develop ]
     paths:
       - docs/**
       - protos/polycentric/v2/**
