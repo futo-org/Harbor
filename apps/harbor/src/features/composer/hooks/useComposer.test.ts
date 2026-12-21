@@ -129,7 +129,6 @@ function deferred<T>() {
     resolve = res;
     reject = rej;
   });
-
   return { promise, resolve, reject };
 }
 
@@ -157,16 +156,13 @@ let renderers: TestRenderer.ReactTestRenderer[] = [];
  */
 const renderComposer = (args = {}) => {
   const result: { current: ComposerApi } = { current: null as never };
-
   function Probe() {
     result.current = useComposer({ onPostCreated, onClose, ...args });
     return null;
   }
-
   act(() => {
     renderers.push(TestRenderer.create(React.createElement(Probe)));
   });
-
   return { result };
 };
 
@@ -198,9 +194,7 @@ afterEach(() => {
 describe('useComposer attachments', () => {
   it('adds a picked image immediately in the processing state', async () => {
     libraryReturns([{ uri: 'file://a.jpg', width: 100, height: 80 }]);
-
     const upload = deferred<{ images: [] }>();
-
     mockProcess.mockReturnValueOnce(upload.promise);
 
     const { result } = await renderComposer();
@@ -238,7 +232,6 @@ describe('useComposer attachments', () => {
     );
 
     const { result } = await renderComposer();
-
     await act(async () => {
       await result.current.handleAttachImage();
     });
@@ -257,7 +250,6 @@ describe('useComposer attachments', () => {
     );
 
     const { result } = await renderComposer();
-
     await act(async () => {
       await result.current.handleAttachImage();
     });
@@ -273,7 +265,6 @@ describe('useComposer attachments', () => {
     mockProcess.mockRejectedValueOnce(new Error('resize failed'));
 
     const { result } = await renderComposer();
-
     await act(async () => {
       await result.current.handleAttachImage();
     });
@@ -285,7 +276,6 @@ describe('useComposer attachments', () => {
 
   it('dismisses the keyboard before opening the picker', async () => {
     libraryReturns([{ uri: 'file://a.jpg', width: 100, height: 80 }]);
-
     const { result } = await renderComposer();
 
     await act(async () => {
@@ -301,9 +291,7 @@ describe('useComposer attachments', () => {
       { uri: 'file://a.jpg', width: 10, height: 10 },
       { uri: 'file://b.jpg', width: 10, height: 10 },
     ]);
-
     const { result } = await renderComposer();
-
     await act(async () => {
       await result.current.handleAttachImage();
     });
@@ -333,13 +321,10 @@ describe('useComposer attachments', () => {
 
   it('removes an attachment', async () => {
     libraryReturns([{ uri: 'file://a.jpg', width: 10, height: 10 }]);
-
     const { result } = await renderComposer();
-
     await act(async () => {
       await result.current.handleAttachImage();
     });
-
     const id = result.current.attachments[0].id;
 
     act(() => result.current.handleRemoveAttachment(id));
@@ -352,9 +337,7 @@ describe('useComposer attachments', () => {
       assets: null,
       // biome-ignore lint/suspicious/noExplicitAny: test mock cast
     } as any);
-
     const { result } = await renderComposer();
-
     await act(async () => {
       await result.current.handleAttachImage();
     });
@@ -369,7 +352,6 @@ describe('useComposer camera capture', () => {
       granted: false,
       // biome-ignore lint/suspicious/noExplicitAny: test mock cast
     } as any);
-
     const { result } = await renderComposer();
 
     await act(async () => {
@@ -391,7 +373,6 @@ describe('useComposer camera capture', () => {
       assets: [{ uri: 'file://shot.jpg', width: 30, height: 40 }],
       // biome-ignore lint/suspicious/noExplicitAny: test mock cast
     } as any);
-
     const { result } = await renderComposer();
 
     await act(async () => {
@@ -406,7 +387,6 @@ describe('useComposer camera capture', () => {
 describe('useComposer canPost', () => {
   it('is false when empty and true once there is text', async () => {
     const { result } = await renderComposer();
-
     expect(result.current.canPost).toBe(false);
 
     act(() => result.current.setText('hello'));
@@ -481,9 +461,7 @@ describe('useComposer pending share', () => {
 
   it('replaces an open draft once the discard is confirmed', async () => {
     libraryReturns([{ uri: 'file://a.jpg', width: 100, height: 80 }]);
-
     const { result } = await renderComposer();
-
     act(() => result.current.setText('my draft'));
     await act(async () => {
       await result.current.handleAttachImage();
@@ -512,7 +490,6 @@ describe('useComposer pending share', () => {
 
   it('keeps an open draft and drops the share when the discard is cancelled', async () => {
     const { result } = await renderComposer();
-
     act(() => result.current.setText('my draft'));
 
     act(() =>
@@ -530,7 +507,6 @@ describe('useComposer pending share', () => {
 describe('useComposer handlePost', () => {
   it('does nothing with no text and no attachments', async () => {
     const { result } = await renderComposer();
-
     await act(async () => {
       await result.current.handlePost();
     });
@@ -540,7 +516,6 @@ describe('useComposer handlePost', () => {
 
   it('keeps a published draft read-only until the composer unmounts', async () => {
     const { result } = await renderComposer();
-
     act(() => result.current.setText('hello world'));
 
     await act(async () => {
@@ -568,14 +543,11 @@ describe('useComposer handlePost', () => {
     const aliasId = 'b'.repeat(64);
     const accountAliasId = 'c'.repeat(64);
     const { result } = await renderComposer();
-
     act(() => {
       result.current.setText(
         ' hi @Jane Doe @ann.example.com @bob@example.com ',
       );
-
       const { addMentionRange } = useComposerStore.getState();
-
       addMentionRange({ start: 4, end: 13, identity: nameId });
       addMentionRange({ start: 14, end: 30, identity: aliasId });
       addMentionRange({ start: 31, end: 47, identity: accountAliasId });
@@ -599,13 +571,10 @@ describe('useComposer handlePost', () => {
 
   it('awaits the in-flight upload before creating the post', async () => {
     libraryReturns([{ uri: 'file://a.jpg', width: 100, height: 80 }]);
-
     const upload = deferred<{ images: [] }>();
-
     mockProcess.mockReturnValueOnce(upload.promise);
 
     const { result } = await renderComposer();
-
     await act(async () => {
       await result.current.handleAttachImage();
     });
@@ -614,7 +583,6 @@ describe('useComposer handlePost', () => {
     // state update to `submitting` flushes within act, the promise stays
     // pending on the upload).
     let postPromise!: Promise<void>;
-
     act(() => {
       postPromise = result.current.handlePost();
     });
@@ -635,11 +603,9 @@ describe('useComposer handlePost', () => {
 
   it('shows a fixed message, not the raw error, when posting fails', async () => {
     mockActor.createEvent.mockRejectedValueOnce(new Error('create boom'));
-
     // Suppress the console error that we expect from cluttering the output
     const error = jest.spyOn(console, 'error').mockImplementation(() => {});
     const { result } = await renderComposer();
-
     act(() => result.current.setText('hello'));
 
     await act(async () => {
@@ -660,7 +626,6 @@ describe('useComposer link previews', () => {
 
   it('embeds a link preview when enabled and the draft has a url', async () => {
     const { result } = await renderComposer();
-
     act(() => result.current.setText(draftWithUrl));
 
     await act(async () => {
@@ -670,18 +635,14 @@ describe('useComposer link previews', () => {
     expect(mockClient.urlInfo).toHaveBeenCalledWith('https://example.com', [
       'https://server.test',
     ]);
-
     const built = mockClient.contentManager.build.mock.calls[0][0];
-
     expect(built.post.links).toHaveLength(1);
   });
 
   it('drops the stale card as soon as the url is swapped', async () => {
     jest.useFakeTimers();
-
     try {
       const { result } = await renderComposer();
-
       act(() => result.current.setText(draftWithUrl));
       // The loading state waits for the debounced fetch to actually start.
       expect(result.current.linkPreviewLoading).toBe(false);
@@ -712,14 +673,10 @@ describe('useComposer link previews', () => {
 
   it('disables posting until the preview finishes loading', async () => {
     jest.useFakeTimers();
-
     try {
       const unfurl = deferred<Awaited<ReturnType<typeof mockClient.urlInfo>>>();
-
       mockClient.urlInfo.mockReturnValueOnce(unfurl.promise);
-
       const { result } = await renderComposer();
-
       act(() => result.current.setText(draftWithUrl));
 
       // Debounce elapses, the fetch starts: posting is held.
@@ -746,13 +703,10 @@ describe('useComposer link previews', () => {
 
   it('re-enables posting when a loading preview is removed', async () => {
     jest.useFakeTimers();
-
     try {
       // Never resolves: the user removes the preview instead of waiting.
       mockClient.urlInfo.mockReturnValueOnce(new Promise(() => {}));
-
       const { result } = await renderComposer();
-
       act(() => result.current.setText(draftWithUrl));
 
       await act(async () => {
@@ -770,10 +724,8 @@ describe('useComposer link previews', () => {
 
   it('revives previews when a different link is typed after dismissal', async () => {
     jest.useFakeTimers();
-
     try {
       const { result } = await renderComposer();
-
       act(() => result.current.setText(draftWithUrl));
       await act(async () => {
         jest.advanceTimersByTime(1000);
@@ -797,10 +749,8 @@ describe('useComposer link previews', () => {
 
   it('revives previews when the same link is deleted and retyped', async () => {
     jest.useFakeTimers();
-
     try {
       const { result } = await renderComposer();
-
       act(() => result.current.setText(draftWithUrl));
       await act(async () => {
         jest.advanceTimersByTime(1000);
@@ -830,7 +780,6 @@ describe('useComposer link previews', () => {
 
   it('drops the preview and stops embedding once dismissed', async () => {
     const { result } = await renderComposer();
-
     act(() => result.current.setText(draftWithUrl));
 
     act(() => result.current.handleRemoveLinkPreview());
@@ -842,17 +791,13 @@ describe('useComposer link previews', () => {
     });
 
     expect(mockClient.urlInfo).not.toHaveBeenCalled();
-
     const built = mockClient.contentManager.build.mock.calls[0][0];
-
     expect(built.post.links).toHaveLength(0);
   });
 
   it('skips link preview generation when disabled', async () => {
     mockLinkPreviewsEnabled = false;
-
     const { result } = await renderComposer();
-
     act(() => result.current.setText(draftWithUrl));
 
     // The disabled setting clears any live preview rather than fetching one.
@@ -863,9 +808,7 @@ describe('useComposer link previews', () => {
     });
 
     expect(mockClient.urlInfo).not.toHaveBeenCalled();
-
     const built = mockClient.contentManager.build.mock.calls[0][0];
-
     expect(built.post.links).toHaveLength(0);
   });
 });

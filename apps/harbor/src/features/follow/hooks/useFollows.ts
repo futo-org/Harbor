@@ -49,6 +49,7 @@ const useFollows = create<FollowsState>((set, get) => ({
       return;
     }
 
+    // Sync to remotes, then invalidate the following feed and own follow counts
     try {
       await actor.sync();
       invalidateQuery(actor.client, feedQueryKeys.following(self));
@@ -79,14 +80,12 @@ const useFollows = create<FollowsState>((set, get) => ({
     try {
       for (const { event } of targets) {
         if (!event.key) continue;
-
         const deleteContent = v2.Content.create({
           contentBody: {
             oneofKind: 'delete',
             delete: { eventKey: event.key },
           },
         });
-
         await actor.createEvent({
           collection: COLLECTION.GRAPH,
           content: deleteContent,
@@ -94,7 +93,6 @@ const useFollows = create<FollowsState>((set, get) => ({
       }
 
       const follows = new Map(get().follows);
-
       follows.delete(identity);
       set({ follows });
     } catch (err) {
@@ -104,6 +102,7 @@ const useFollows = create<FollowsState>((set, get) => ({
 
     if (targets.length === 0) return;
 
+    // Sync to remotes, then invalidate the following feed and own follow counts
     try {
       await actor.sync();
       invalidateQuery(actor.client, feedQueryKeys.following(self));
@@ -122,7 +121,6 @@ const useFollows = create<FollowsState>((set, get) => ({
     const bundles = client.listValidEvents(identity, COLLECTION.GRAPH);
 
     const follows = new Map<string, boolean>();
-
     for (const bundle of bundles) {
       const entry = decodeBundle(bundle, 'follow');
       if (entry) follows.set(entry.content.identity, true);
