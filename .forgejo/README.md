@@ -12,8 +12,11 @@ and the CI toolchain images (`images/`) all live here.
 | `pr-app.yml` | `PR / Build App` label on a PR, or `PR / Build App / Android APK`, `PR / Build App / Android AAB`, `PR / Build App / iOS` for one target | staging EAS builds |
 | `pr-docs-cleanup.yml` | PR closed | remove the docs preview |
 | `deploy-<component>.yml` | push to `develop` or `master` touching the component, manual run | dev deploy from `develop`, staging deploy from `master` |
-| `deploy-<component>-production.yml` | manual | production deploy |
-| `release.yml` | `v*` and `app-*` tags, made on `master` | packages, images, production apps, the release |
+| `e2e-staging.yml` | push to `master`, manual run | the web suite against staging, then the deploy pull request |
+| `release-branch.yml` | push to a `release/v*` branch | the release's notes and changelog, its pull request and its production apps, built but not submitted |
+| `deploy-<app, browser-extension, docs>-production.yml` | manual | production build of the app, the extension or the docs |
+| `release-tag.yml` | push to `master` touching `RELEASE_NOTES.md` | tags the merged release's version |
+| `release.yml` | `v*` tags, made by `release-tag.yml` | packages, images, the release branch's apps to the stores, the release |
 
 Shared steps are composite actions in `.forgejo/actions`; a job is a
 container, a checkout and an action. `pr.yml` starts with `changes.mjs` (the
@@ -70,17 +73,80 @@ are not submitted. `e2e-staging.yml` runs the web suite against staging after
 a push to `master`. The store listing deploys from `master`; `docs` deploys
 to Cloudflare Pages from `develop`.
 
-`deploy-<component>-production.yml` moves the `staging` image and chart tags
-to `production`, so production gets what staging runs. `sha` deploys that
-commit instead; its image and chart must exist, and a commit has a chart only
-for the components deployed at it. `deploy-app-production.yml` builds the
-production apps from `master`'s head and submits them.
+`deploy-app-production.yml` builds the production apps from `master`'s head
+and submits them.
 `deploy-browser-extension-production.yml` builds the production extension from
 `master`'s head (`browser-extension-production` artifact), then submits and
 uploads it the same way (`browser-extension/production`, Firefox as listed).
 
-`node .forgejo/scripts/deployed.mjs` prints the commit each chart's `dev`,
-`staging` and `production` tag pins, no login needed.
+`node .forgejo/scripts/deployed.mjs` prints the commit each chart's `dev` and
+`staging` tag pins, no login needed.
+
+## Production
+
+Production follows no tag. harbor-infra pins each service's and web's chart
+version (`kubernetes/apps/prod`), and a change to that is a pull request
+there.
+
+When `e2e-staging.yml` passes, its last job runs `deploy-pr.mjs`, which opens
+or rewrites the `deploy/production` pull request in harbor-infra: every chart
+whose staging version differs, pinned to it, with the commits that brings
+grouped by their `Changelog:` line. Merging it deploys; reverting the merge
+rolls back. The branch is one rolling branch, not one per version: services
+deploy on their own schedule, not a release's. The web bundle is uploaded to
+the static bucket (`web/production`) before the pull request opens, as the
+pods ask for it as soon as they roll.
+
+## Releases
+
+A release is a `release/v<version>` branch, made by hand from `master`:
+
+```sh
+git switch -c release/v2.30.0 origin/master && git push -u origin release/v2.30.0
+```
+
+`release-branch.yml` runs on every push to it:
+
+- `release-pr.mjs` commits the version's section to two files and opens the
+  pull request against `master`, with both in its description:
+  - `RELEASE_NOTES.md`, for the people using Harbor (`release-notes.mjs`).
+    Written once; edit it on the branch.
+  - `CHANGELOG.md`, for the people working on it: the pull requests since the
+    last `v*` tag, grouped by their `Changelog:` line as in the deploy pull
+    request. Rewritten whenever the branch's commits change.
+- The production apps are built on EAS at the branch's version: the Android
+  bundle and the iOS app for the stores, and the APK. Nothing is submitted.
+  `record-release-build.mjs` uploads the APK to the static bucket under its
+  immutable name and records the three builds at
+  `apk/production/releases/v<version>.json`. A push that changes only those
+  two files builds nothing; any other push builds again and replaces the
+  record.
+
+Merging the pull request makes `release-tag.yml` tag `v<version>` at the merge
+commit (`release-tag.mjs`: the version on top of `RELEASE_NOTES.md`, when it
+has no tag). The tag starts `release.yml`, which builds no apps: it submits the
+recorded store builds (`fetch-release-build.mjs`, `eas submit`), points
+`apk/production/latest.json` and `harbor-latest.apk` at the recorded APK,
+publishes the packages, tags the images and makes the Forgejo release with
+the notes as merged. The stores release a submitted build themselves, as set
+up in App Store Connect and the Play Console.
+
+The apps are the branch's last build, not the merge commit's: merge the branch
+without anything else landing on it. A `v*` tag pushed by hand has no recorded
+builds and fails at the first job that needs them.
+
+A release does not deploy services, and a deploy does not release.
+
+## The bot
+
+The pull requests, the notes commit and the tag are made as `harbor-bot`, the
+account Renovate runs as, with its `HARBOR_CI_TOKEN`: harbor-infra mints it
+(`futo-git/secrets`) and publishes it to Infisical `staging` and `prod`
+`/ci/harbor`, which only protected refs read. A job's own token would not do:
+it cannot reach harbor-infra, and nothing it pushes or tags starts a
+workflow. `harbor-bot` is an org Owner, so its token could push to either
+`master`; the scripts push only `deploy/production` and the release branch
+they run on.
 
 ## Runners
 
@@ -151,12 +217,14 @@ the subjects of the commits since the previous `v*` tag (by version, as a
 release may be tagged off `master`), dropping purely
 technical changes. A `Changelog: <category>` line in the squash commit (from
 the PR template, carried over by `default_merge_message/SQUASH_TEMPLATE.md`)
-is passed along as a hint. The same notes serve a release (the Forgejo
-release and the Zulip announcement) and every dev, staging and production
-app build between releases (`apk-deploy` jobs, into the `latest.json` the
-app shows in its update sheet), so a build's notes grow through the cycle
-and restart at each release. If they cannot be written, the build still
-publishes with the commit title.
+is passed along as a hint. They are the notes a release branch gets in
+`RELEASE_NOTES.md`, and of every dev, staging and production app build between
+releases (`apk-deploy` jobs, into the `latest.json` the app shows in its
+update sheet), so a build's notes grow through the cycle and restart at each
+release. A release (the Forgejo release and the Zulip announcement) takes its
+version's section of `RELEASE_NOTES.md`, as merged, and has them written only
+when there is none. If they cannot be written, the build still publishes with
+the commit title.
 
 ## Forgejo notes
 

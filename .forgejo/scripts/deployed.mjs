@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// What dev, staging and production run: the commit each chart's environment tag
-// pins (its appVersion) and whether the image tag agrees. Reads the registry
+// What dev and staging run: the commit each chart's environment tag pins (its
+// appVersion) and whether the image tag agrees. Production's versions are
+// pinned in harbor-infra (kubernetes/apps/prod). Reads the registry
 // anonymously, so it works locally: node .forgejo/scripts/deployed.mjs
 //
 // Built is when the chart was packaged, not when the tag moved.
@@ -9,7 +10,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { chartAt, digest, registry } from './registry-helpers.mjs';
 
-const environments = ['dev', 'staging', 'production'];
+const environments = ['dev', 'staging'];
 
 const charts = readdirSync('deploy/charts')
   .sort()
