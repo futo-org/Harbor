@@ -14,6 +14,7 @@ import { isWeb } from '@/src/common/util/platform';
 import { useLabelModeration } from '@/src/features/moderation/hooks/useLabelModeration';
 import { LabelWarnOverlay } from '@/src/features/moderation/LabelWarnOverlay';
 import { PostContent } from './content/PostContent';
+import { formatFullTimestamp } from './formatFullTimestamp';
 import { PostAuthor } from './PostAuthor';
 import { PostHeader } from './PostHeader';
 import PostMenu from './PostMenu';
@@ -57,20 +58,10 @@ export const Post = memo(function Post({
   const cardLinkProps = useCardLinkPress(postRoute);
 
   const shownAt = post.createdAt;
-  const fullTimestamp = useMemo(() => {
-    if (!shownAt) return '';
-    const date = new Date(Number(shownAt));
-    const timePart = date.toLocaleTimeString(undefined, {
-      hour: 'numeric',
-      minute: '2-digit',
-    });
-    const datePart = date.toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
-    return `${timePart} · ${datePart}`;
-  }, [shownAt]);
+  const fullTimestamp = useMemo(
+    () => (shownAt ? formatFullTimestamp(shownAt) : ''),
+    [shownAt],
+  );
 
   const { hasWarnContent, warnLabels } = useLabelModeration(post.labels);
   const [warnDismissed, setWarnDismissed] = useState(false);

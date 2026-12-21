@@ -24,6 +24,7 @@ import {
 import { MAX_ATTACHMENTS } from '@/src/common/lib/images/useImageAttachments';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { blobUrls } from '@/src/common/lib/polycentric-hooks/media';
+import { useInsideScreenshot } from '@/src/common/lib/useInsideScreenshot';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
@@ -55,11 +56,18 @@ export const ImageGrid = memo(function ImageGrid({
 }) {
   const { theme } = useTheme();
   const polycentric = usePolycentric();
+  const { insideScreenshot } = useInsideScreenshot();
   const capped = useMemo(() => images.slice(0, MAX_ATTACHMENTS), [images]);
   const sources = useMemo(
     () =>
       resolveImageSources(
-        capped,
+        // Animated images: the video's still thumbnail, not a frame of the GIF
+        insideScreenshot
+          ? capped.map((image, index) => {
+              const thumbnails = videos?.[index]?.thumbnails;
+              return thumbnails?.images.length ? thumbnails : image;
+            })
+          : capped,
         (digest) => blobUrls(polycentric, digest),
         IMAGE_TARGET,
       ).map((source, index): TileSource | null => {
@@ -77,7 +85,7 @@ export const ImageGrid = memo(function ImageGrid({
               : source.aspectRatio,
         };
       }),
-    [polycentric, capped, videos],
+    [polycentric, capped, videos, insideScreenshot],
   );
   const openActionMenuSheet = useActionMenuSheetStore((s) => s.openFor);
 
@@ -300,6 +308,7 @@ function PressableMedia({
     return (
       <LoopingVideo
         uris={source.videoUris}
+        stillUris={source.uris}
         contentFit={contentFit}
         onLongPress={onLongPress}
         style={style}

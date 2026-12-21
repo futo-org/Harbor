@@ -10,6 +10,8 @@ const NONE: ReadonlySet<string> = new Set();
  */
 export function useFallbackUri(candidates: string[]): {
   uri: string | undefined;
+  /** No candidate left to fall through to after `uri`. */
+  isLastUri: boolean;
   /** Report the URL that failed to load; the next candidate takes over. */
   onError: (failedUri: string) => void;
 } {
@@ -21,9 +23,8 @@ export function useFallbackUri(candidates: string[]): {
     );
   }, []);
 
-  const uri =
-    candidates.find((candidate) => !failed.has(candidate)) ??
-    candidates[candidates.length - 1];
+  const lastUri = candidates[candidates.length - 1];
+  const uri = candidates.find((candidate) => !failed.has(candidate)) ?? lastUri;
 
-  return { uri, onError };
+  return { uri, isLastUri: uri === lastUri, onError };
 }
