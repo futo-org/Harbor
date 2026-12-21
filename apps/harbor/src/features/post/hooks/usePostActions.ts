@@ -122,6 +122,7 @@ export default function usePostActions(post: PostData): PostActions {
 
     const key = threadQueryKey(quoteId);
     invalidateQuery(client, key);
+    invalidateQuery(client, feedQueryKeys.postQuotes(quoteId));
 
     if (deletion) {
       alterPostQuoteCount(key, quoteId, -1);

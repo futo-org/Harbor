@@ -239,7 +239,7 @@ const flags = {
     moderation_integration: moderationIntegration,
     scraper_integration: scraper,
     verifier_bot_tests: verifierBot,
-    // Every PR, on staging's web and server images where it builds none.
+    // Every PR, on dev's web and server images where it builds none.
     web_e2e: pr,
     docs,
     docs_examples: docs || jsSdk || rnSdk || rsCore,
@@ -318,8 +318,8 @@ if (!flags.service_images) {
 if (!flags.db_schema) {
   matrix.db_schema.include.push({ service: 'services' });
 }
-// The tags web e2e runs: this run's image where it builds one, else staging's.
-const built = (build) => (build ? env.GITHUB_SHA : 'staging');
+// The tags web e2e runs: this run's image where it builds one, else dev's.
+const built = (build) => (build ? env.GITHUB_SHA : 'dev');
 const images = {
   web: built(flags.web_image),
   server: built(

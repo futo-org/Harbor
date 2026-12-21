@@ -32,7 +32,7 @@ export default function ComposerPostEmbed({
         { minHeight: 64, marginBottom: 10 },
       ]}
     >
-      <Text variant="small">
+      <Text variant="small" testID="composer-post-heading">
         {intentText} {truncateName(authorName, 20)}
       </Text>
       <Text numberOfLines={2} style={{ marginTop: 2 }}>
