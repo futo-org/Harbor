@@ -41,7 +41,15 @@ export default function NotificationsScreen() {
     if (focused && !isLoading && !isRefreshing && newestKey) {
       void acknowledge(newestKey);
     }
-  }, [focused, isLoading, isRefreshing, newestKey, acknowledge]);
+  }, [
+    focused,
+    isLoading,
+    isRefreshing,
+    // Reactions replace the notification object but keep its key, so we avoid
+    // acknowledging the same notification again.
+    newestKey,
+    acknowledge,
+  ]);
 
   return (
     <Screen>
