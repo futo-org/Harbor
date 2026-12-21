@@ -7,15 +7,19 @@ import { renderWithTwemoji } from './Text';
  */
 export function InlineLink({
   underlineOnHover = true,
+  onPress,
   children,
   ...props
-}: Omit<LinkProps, 'onPress'> & { underlineOnHover?: boolean }) {
+}: LinkProps & { underlineOnHover?: boolean }) {
   return (
     <Link
       className={underlineOnHover ? 'underlineOnHover' : undefined}
       {...props}
       // On web, Link's click bubbles to the card.
-      onPress={(event) => event.stopPropagation?.()}
+      onPress={(event) => {
+        event.stopPropagation?.();
+        onPress?.(event);
+      }}
     >
       {/* Link renders an RN Text, which on native leaves emoji to the system font. */}
       {renderWithTwemoji(children)}

@@ -74,3 +74,15 @@ impl From<EventKey> for proto::EventKey {
         }
     }
 }
+
+impl From<EventKey> for crate::store::keys::EventKey {
+    fn from(k: EventKey) -> Self {
+        Self {
+            identity: k.identity,
+            collection: k.collection,
+            signed_by_key_type: k.signed_by.key_type,
+            signed_by_key: k.signed_by.key,
+            sequence: k.sequence,
+        }
+    }
+}

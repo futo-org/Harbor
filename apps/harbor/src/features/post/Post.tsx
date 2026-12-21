@@ -14,9 +14,11 @@ import { isWeb } from '@/src/common/util/platform';
 import { useLabelModeration } from '@/src/features/moderation/hooks/useLabelModeration';
 import { LabelWarnOverlay } from '@/src/features/moderation/LabelWarnOverlay';
 import { PostContent } from './content/PostContent';
+import { formatFullTimestamp } from './formatFullTimestamp';
 import { PostAuthor } from './PostAuthor';
 import { PostHeader } from './PostHeader';
 import PostMenu from './PostMenu';
+import { PostStatsRow } from './PostStatsRow';
 import { PostToolbar } from './toolbar/PostToolbar';
 
 interface PostProps {
@@ -56,20 +58,10 @@ export const Post = memo(function Post({
   const cardLinkProps = useCardLinkPress(postRoute);
 
   const shownAt = post.createdAt;
-  const fullTimestamp = useMemo(() => {
-    if (!shownAt) return '';
-    const date = new Date(Number(shownAt));
-    const timePart = date.toLocaleTimeString(undefined, {
-      hour: 'numeric',
-      minute: '2-digit',
-    });
-    const datePart = date.toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
-    return `${timePart} · ${datePart}`;
-  }, [shownAt]);
+  const fullTimestamp = useMemo(
+    () => (shownAt ? formatFullTimestamp(shownAt) : ''),
+    [shownAt],
+  );
 
   const { hasWarnContent, warnLabels } = useLabelModeration(post.labels);
   const [warnDismissed, setWarnDismissed] = useState(false);
@@ -142,6 +134,9 @@ export const Post = memo(function Post({
       ]}
       {...cardLinkProps}
       disabled={disablePress}
+      // Not one accessibility element when it can't be pressed, so screen
+      // readers and e2e tests reach the links and buttons inside.
+      accessible={!disablePress}
     >
       <PostHeader
         repostedBy={post.repostedBy}
@@ -160,6 +155,7 @@ export const Post = memo(function Post({
           </View>
           <View style={Atoms.gap_2xs}>{body}</View>
           {fullTimestamp ? <Text color="muted">{fullTimestamp}</Text> : null}
+          <PostStatsRow post={post} />
           <PostToolbar post={post} />
         </View>
       ) : (

@@ -3,6 +3,7 @@ import { useVideoPlayer, type VideoContentFit, VideoView } from 'expo-video';
 import { useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
+  Pressable,
   type PressableProps,
   type StyleProp,
   View,
@@ -10,8 +11,11 @@ import {
   type ViewStyle,
 } from 'react-native';
 import Icon from '@/src/common/components/Icon';
+import { Image } from '@/src/common/components/Image/Image';
 import { useFallbackUri } from '@/src/common/components/Image/useFallbackUri';
 import { LongPressable } from '@/src/common/components/primitives/LongPressable';
+import { useInsideScreenshot } from '@/src/common/lib/useInsideScreenshot';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 import { GifBadge } from './GifBadge';
@@ -27,6 +31,52 @@ const PLAY_ICON_NUDGE = PLAY_ICON_SIZE / 12;
  * pauses or plays it. Falls through to the next URL when one fails to load.
  */
 export function LoopingVideo({
+  uris,
+  stillUris,
+  contentFit,
+  style,
+  videoStyle,
+  onLongPress,
+}: {
+  uris: string[];
+  stillUris: string[];
+  contentFit: VideoContentFit;
+  style: PressableProps['style'];
+  videoStyle: StyleProp<ViewStyle>;
+  onLongPress: (() => void) | undefined;
+}) {
+  const styles = useStyles();
+  const { insideScreenshot } = useInsideScreenshot();
+
+  // No playing video in screenshots: Android renders it into a SurfaceView,
+  // which can't be captured, so they show its still image
+  if (insideScreenshot) {
+    return (
+      // Disabled Pressable: `style` may be a function of the press state
+      <Pressable disabled style={style}>
+        <View style={videoStyle}>
+          <Image uris={stillUris} contentFit={contentFit} style={styles.fill} />
+          <View pointerEvents="none" style={styles.centered}>
+            <PlayButton />
+          </View>
+          <GifBadge isPlaying={false} />
+        </View>
+      </Pressable>
+    );
+  }
+
+  return (
+    <LiveVideo
+      uris={uris}
+      contentFit={contentFit}
+      style={style}
+      videoStyle={videoStyle}
+      onLongPress={onLongPress}
+    />
+  );
+}
+
+function LiveVideo({
   uris,
   contentFit,
   style,
@@ -107,24 +157,7 @@ export function LoopingVideo({
           {status === 'loading' ? (
             <ActivityIndicator size="large" color={theme.colors.light} />
           ) : (
-            !isPlaying && (
-              <View
-                style={[
-                  Atoms.items_center,
-                  Atoms.justify_center,
-                  Atoms.rounded_full,
-                  theme.atoms.media_control.bg,
-                  { width: PLAY_BUTTON_SIZE, height: PLAY_BUTTON_SIZE },
-                ]}
-              >
-                <Icon
-                  name="play"
-                  size={PLAY_ICON_SIZE}
-                  color="light"
-                  style={{ transform: [{ translateX: PLAY_ICON_NUDGE }] }}
-                />
-              </View>
-            )
+            !isPlaying && <PlayButton />
           )}
         </View>
         <GifBadge isPlaying={isPlaying} onToggle={toggle} />
@@ -132,3 +165,38 @@ export function LoopingVideo({
     </LongPressable>
   );
 }
+
+function PlayButton() {
+  const { theme } = useTheme();
+
+  return (
+    <View
+      style={[
+        Atoms.items_center,
+        Atoms.justify_center,
+        Atoms.rounded_full,
+        theme.atoms.media_control.bg,
+        { width: PLAY_BUTTON_SIZE, height: PLAY_BUTTON_SIZE },
+      ]}
+    >
+      <Icon
+        name="play"
+        size={PLAY_ICON_SIZE}
+        color="light"
+        style={{ transform: [{ translateX: PLAY_ICON_NUDGE }] }}
+      />
+    </View>
+  );
+}
+
+const useStyles = createThemedStyles((_theme, define) =>
+  define({
+    fill: [Atoms.w_full, Atoms.h_full],
+    centered: [
+      Atoms.absolute,
+      Atoms.inset_0,
+      Atoms.items_center,
+      Atoms.justify_center,
+    ],
+  }),
+);

@@ -4,6 +4,7 @@ import { Pressable } from 'react-native';
 import { useExternalLinkPress } from '@/src/common/components/ExternalLinkPressable';
 import { Text } from '@/src/common/components/primitives/Text';
 import { Routes } from '@/src/common/constants/routes';
+import { useInsideScreenshot } from '@/src/common/lib/useInsideScreenshot';
 import { useWebHover } from '@/src/common/lib/useWebHover';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
@@ -40,8 +41,9 @@ export const PostText = memo(function PostText({
   /** Rendered inline after the last line of text. */
   trailing?: ReactNode;
 }) {
+  const { insideScreenshot } = useInsideScreenshot();
   const [expanded, setExpanded] = useState(false);
-  const truncateToPreview = expandable && !expanded;
+  const truncateToPreview = expandable && !expanded && !insideScreenshot;
 
   const parsedSegments = useMemo(() => parseTextLinks(content), [content]);
   const { segments, truncated } = useMemo(

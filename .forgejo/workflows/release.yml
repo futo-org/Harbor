@@ -1,8 +1,7 @@
 name: Release
 
-# v* and app-* tags: the packages, images and production apps of the tagged
-# commit, then the release (GitLab release.yml). The commit was tested on its
-# PR.
+# v* and app-* tags, made on a release branch: the packages, images and
+# production apps of the tagged commit, then the release (GitLab release.yml).
 
 on:
   push:
@@ -540,6 +539,8 @@ jobs:
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: ./.forgejo/actions/infisical-secrets
         with:
           identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_PROD_ID }}
@@ -564,7 +565,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          node .forgejo/scripts/release.mjs release_notes.md \
+          # The notes are for users; the release also lists its pull requests.
+          node .forgejo/scripts/developer-changelog.mjs > changelog.md
+          {
+            cat release_notes.md
+            printf '\n<details>\n<summary>Changelog</summary>\n\n'
+            cat changelog.md
+            printf '\n</details>\n'
+          } > release_body.md
+          node .forgejo/scripts/release.mjs release_body.md \
             "harbor-${GITHUB_REF_NAME}.apk=apps/harbor/harbor.apk" \
             "polycentric-kotlin-sdk-${GITHUB_REF_NAME#v}.aar=packages/kotlin/kotlin-sdk/core/build/outputs/aar/core-release.aar" \
             crates/*.crate

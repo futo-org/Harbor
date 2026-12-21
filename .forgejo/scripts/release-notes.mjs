@@ -9,9 +9,13 @@
 // builds between releases: everything since the last `v*` tag, so a build's
 // notes grow through the cycle and restart at each release.
 //
-// Env: GITHUB_SHA, GITHUB_REF_NAME, OPEN_ROUTER_API_TOKEN (required),
-// OPEN_ROUTER_MODEL (optional override). The version comes from the tag,
-// else from apps/harbor/eas-build.json when present.
+// A release tag whose version has a section in RELEASE_NOTES.md, written by
+// prepare-release.mjs and maybe edited since, gets that section instead.
+//
+// Env: GITHUB_SHA, GITHUB_REF_NAME, OPEN_ROUTER_API_TOKEN (required unless
+// RELEASE_NOTES.md has the notes), OPEN_ROUTER_MODEL (optional override). The
+// version is RELEASE_VERSION, else the tag's, else from
+// apps/harbor/eas-build.json when present.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -20,6 +24,21 @@ const head = process.env.GITHUB_SHA || 'HEAD';
 const tag = process.env.GITHUB_REF_NAME?.match(/^v(\d.*)$/)?.[1];
 const openRouterToken = process.env.OPEN_ROUTER_API_TOKEN;
 const model = process.env.OPEN_ROUTER_MODEL || 'anthropic/claude-sonnet-5.5';
+
+const written =
+  tag &&
+  existsSync('RELEASE_NOTES.md') &&
+  readFileSync('RELEASE_NOTES.md', 'utf8')
+    .split(/^(?=## )/m)
+    .find((section) => section.startsWith(`## ${tag} `));
+if (written) {
+  writeFileSync(
+    process.argv[2] ?? 'release_notes.md',
+    written.trimEnd() + '\n',
+  );
+  process.stdout.write(written);
+  process.exit(0);
+}
 
 if (!openRouterToken) {
   console.error('OPEN_ROUTER_API_TOKEN is not set; cannot write release notes');
@@ -69,7 +88,8 @@ function buildVersion() {
     : build.appVersion;
 }
 
-const version = tag ?? buildVersion() ?? head.slice(0, 8);
+const version =
+  process.env.RELEASE_VERSION ?? tag ?? buildVersion() ?? head.slice(0, 8);
 const date = new Date().toISOString().slice(0, 10);
 const header = `## ${version} (${date})\n\n`;
 console.error(`notes for ${version} since ${previous || 'the first commit'}`);

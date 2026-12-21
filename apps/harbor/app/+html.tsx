@@ -24,8 +24,8 @@ const FONT_STYLE = `
 @font-face{font-family:Twemoji;src:url(/fonts/${TWEMOJI_WEB_FONT_FILE});font-weight:100 900;font-style:normal;font-display:block}
 `;
 
-// Switches to dev icons on local builds. Deployed apps use icons defined by server.js
-const ICON_SUFFIX = process.env.APP_VARIANT === 'dev' ? '-dev' : '';
+// Switches to local icons on local builds. Deployed apps use icons defined by server.js
+const ICON_SUFFIX = process.env.APP_VARIANT === 'local' ? '-local' : '';
 
 // Any EXPO_PUBLIC_* set on the container, collected by server.js
 function runtimeEnvScript(): string {

@@ -108,6 +108,18 @@ describe('NotificationsScreen acknowledging', () => {
     expect(mockAcknowledge).toHaveBeenLastCalledWith(newer.triggerKey);
   });
 
+  it('does not acknowledge again when the newest post gets a reaction', async () => {
+    const { rerender } = await render(<NotificationsScreen />);
+
+    mockList = {
+      ...mockList,
+      items: [{ ...newest, reply: { totalReactionCount: 1 } }],
+    };
+    await rerender(<NotificationsScreen />);
+
+    expect(mockAcknowledge).toHaveBeenCalledTimes(1);
+  });
+
   it('waits for the list to load', async () => {
     mockList = { ...mockList, isLoading: true };
     const { rerender } = await render(<NotificationsScreen />);

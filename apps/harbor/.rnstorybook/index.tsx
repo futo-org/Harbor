@@ -5,7 +5,7 @@ import type { ComponentProps } from 'react';
 import { view } from './storybook.requires';
 import { useStorySchemeStore } from './useStorySchemeStore';
 
-// Outside the dev variant, withStorybook swaps this file for its own stub
+// Outside the local and dev variants, withStorybook swaps this file for its own stub
 const StorybookUIRoot = view.getStorybookUI({
   storage: {
     getItem: AsyncStorage.getItem,

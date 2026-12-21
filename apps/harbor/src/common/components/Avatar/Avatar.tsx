@@ -7,6 +7,8 @@ import {
   View,
   type ViewProps,
 } from 'react-native';
+import { useInsideScreenshot } from '@/src/common/lib/useInsideScreenshot';
+import { usePendingScreenshotImage } from '@/src/common/lib/usePendingScreenshotImage';
 import { useWebHover } from '@/src/common/lib/useWebHover';
 import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { Atoms } from '@/src/common/theme/tokens';
@@ -68,6 +70,11 @@ interface AvatarProps
    */
   recyclingKey?: string;
   size?: AvatarSizePreset | number;
+  /**
+   * False while `onError` moves on to another source: a screenshot keeps
+   * waiting for it.
+   */
+  isLastSource?: boolean;
   containerProps?: ViewProps;
   onPress?: () => void;
 }
@@ -85,6 +92,7 @@ export function Avatar({
   source,
   recyclingKey,
   size: sizeProp = 'md',
+  isLastSource = true,
   containerProps,
   onPress,
   href,
@@ -98,6 +106,8 @@ export function Avatar({
   const { hovered, onHoverIn, onHoverOut } = useWebHover();
   const { style: imageStyle, ...restImageProps } = imageProps;
   const label = imageProps.accessibilityLabel ?? imageProps.alt;
+  const { insideScreenshot } = useInsideScreenshot();
+  const { settleImage } = usePendingScreenshotImage(sourceUri(source));
 
   const size = resolveAvatarSize(sizeProp);
 
@@ -112,11 +122,17 @@ export function Avatar({
       <Image
         cachePolicy="memory-disk"
         // Fades in rather than popping when it lands a frame after the row.
-        transition={150}
+        // Not in screenshots, which would catch it mid-fade
+        transition={insideScreenshot ? 0 : 150}
         preferHighDynamicRange
         {...restImageProps}
         source={source}
         recyclingKey={recyclingKey ?? sourceUri(source)}
+        onDisplay={settleImage}
+        onError={(event) => {
+          restImageProps.onError?.(event);
+          if (isLastSource) settleImage();
+        }}
         contentFit="cover"
         style={[styles.image, imageStyle]}
       />

@@ -10,7 +10,7 @@ import { renderScreenWithSplashHide } from '@/src/common/lib/renderScreenWithSpl
 import { LinkPreviewsProvider } from '@/src/common/link-previews/provider';
 import { ThemeProvider, useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
-import { APP_VARIANT } from '@/src/common/util/application';
+import { HAS_STORYBOOK } from '@/src/common/util/application';
 import { isBrowserExtension, isWeb } from '@/src/common/util/platform';
 import { extensionScreenLayout } from '@/src/features/anywhere/browser-extension/lib/extension-screen-layout';
 import { ExtensionLoginSheet } from '@/src/features/anywhere/ExtensionLoginSheet';
@@ -21,6 +21,7 @@ import { AuthGateSheet } from '@/src/features/core/identity/AuthGateSheet';
 import ModerationStatusPrefetch from '@/src/features/moderation/ModerationStatusPrefetch';
 import { ModerationWarningSheet } from '@/src/features/moderation/ModerationWarningSheet';
 import { ReportSheet } from '@/src/features/moderation/ReportSheet';
+import { PostScreenshotHost } from '@/src/features/post/screenshot/PostScreenshotHost';
 import { EmojiPickerSheet } from '@/src/features/reaction/EmojiPickerSheet';
 import { ReactionDetailsSheet } from '@/src/features/reaction/ReactionDetailsSheet';
 import { LoggedOutShareNotice } from '@/src/features/share-intake/LoggedOutShareNotice';
@@ -199,7 +200,7 @@ function RootStack() {
           options={imageViewerScreenOptions}
         />
 
-        <Stack.Protected guard={APP_VARIANT === 'dev'}>
+        <Stack.Protected guard={HAS_STORYBOOK}>
           <Stack.Screen
             name="storybook"
             options={isWeb ? undefined : { orientation: 'all' }}
@@ -235,6 +236,7 @@ export default function RootLayout() {
                       <RootStack />
                     </NavDrawer>
                   )}
+                  <PostScreenshotHost />
                   <PortalHost />
                   <Toaster />
                   <AuthGateSheet />

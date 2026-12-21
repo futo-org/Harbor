@@ -3,7 +3,7 @@ name: Deploy push notifications
 on:
   workflow_dispatch:
   push:
-    branches: [ develop, master ]
+    branches: [ develop, "release/v*" ]
     paths:
       - Cargo.toml
       - Cargo.lock
@@ -26,9 +26,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # develop builds dev, master builds staging.
-  CHANNEL: ${{ github.ref_name == 'master' && 'staging' || 'dev' }}
-  INFISICAL_IDENTITY: ${{ github.ref_name == 'master' && vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID || vars.INFISICAL_HARBOR_CI_PLAN_DEV_ID }}
+  # develop builds dev, a release branch staging.
+  CHANNEL: ${{ startsWith(github.ref_name, 'release/') && 'staging' || 'dev' }}
+  INFISICAL_IDENTITY: ${{ startsWith(github.ref_name, 'release/') && vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID || vars.INFISICAL_HARBOR_CI_PLAN_DEV_ID }}
   CARGO_INCREMENTAL: "0"
   SCCACHE_R2_BUCKET: ${{ vars.SCCACHE_R2_BUCKET }}
 

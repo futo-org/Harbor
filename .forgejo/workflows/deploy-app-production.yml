@@ -1,7 +1,7 @@
 name: Deploy app to production
 
 # GitLab build_app.yml (EAS) and deploy_app.yml (app), production channel,
-# from master's head. Release tags go through release.yml.
+# from a release branch's head. Release tags go through release.yml.
 
 on:
   workflow_dispatch:
@@ -20,7 +20,7 @@ env:
 jobs:
   changes:
     name: Plan
-    if: github.ref_name == 'master'
+    if: startsWith(github.ref_name, 'release/')
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     outputs:

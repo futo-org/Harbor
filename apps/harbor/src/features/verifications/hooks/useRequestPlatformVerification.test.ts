@@ -1,5 +1,15 @@
+// `@polycentric/react-native-sdk`'s barrel pulls in native uniffi init at import
+// time, which can't run under jest — expose just what the hooks need.
+jest.mock('@polycentric/react-native-sdk', () => ({
+  SyncStrategy: { PARTIAL_PUSH: 'partial-push' },
+}));
+
 const mockClient = {};
-const mockActor = { identity: 'me-key', client: mockClient };
+const mockActor = {
+  identity: 'me-key',
+  client: mockClient,
+  sync: jest.fn(async () => undefined),
+};
 jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentric: () => ({
     client: mockClient,
@@ -19,7 +29,7 @@ const mockApi = {
   requestOAuthVerify: jest.fn(async () => undefined),
 };
 jest.mock('./useRequestVerification', () => ({
-  publishVerifierBotTargets: jest.fn(async () => undefined),
+  addVerifierBotTargets: jest.fn(async () => undefined),
 }));
 
 jest.mock('../utils/verifier-api', () => ({
@@ -44,9 +54,9 @@ import TestRenderer from 'react-test-renderer';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import type { Platform } from '../utils/platforms';
 import useRequestPlatformVerification from './useRequestPlatformVerification';
-import { publishVerifierBotTargets } from './useRequestVerification';
+import { addVerifierBotTargets } from './useRequestVerification';
 
-const mockPublishTargets = publishVerifierBotTargets as jest.Mock;
+const mockPublishTargets = addVerifierBotTargets as jest.Mock;
 
 const GITHUB = { name: 'GitHub', slug: 'github' } as Platform;
 const X = { name: 'X', slug: 'x' } as Platform;

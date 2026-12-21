@@ -1,0 +1,34 @@
+name: Forward to develop
+
+# A release branch: a fix made on the branch itself, not picked from develop,
+# gets a pull request that brings it to develop.
+
+on:
+  push:
+    branches: [ "release/v*" ]
+
+enable-openid-connect: true
+
+concurrency:
+  group: forward-to-develop-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  forward:
+    name: Open pull requests into develop
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          # The script pushes as harbor-bot.
+          persist-credentials: false
+      - uses: ./.forgejo/actions/infisical-secrets
+        with:
+          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_PROD_ID }}
+          environment: prod
+      - name: Forward
+        env:
+          BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
+        run: node .forgejo/scripts/forward-to-develop.mjs
