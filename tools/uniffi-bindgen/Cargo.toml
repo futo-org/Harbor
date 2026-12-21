@@ -8,7 +8,7 @@ publish = false
 # Standalone (own [workspace]) so the root workspace doesn't need editing.
 # NOTE: this crate is REQUIRED by packages/kotlin/kotlin-sdk's `uniffiGenerate`
 # Gradle task — it is build infrastructure, not disposable output. Its
-# uniffi version must match the workspace pin (=0.31.0) exactly.
+# uniffi version must match the workspace pin (=0.31.2) exactly.
 [workspace]
 
 [[bin]]
@@ -16,4 +16,4 @@ name = "uniffi-bindgen"
 path = "src/main.rs"
 
 [dependencies]
-uniffi = { version = "=0.31.0", features = ["cli"] }
+uniffi = { version = "=0.31.2", features = ["cli"] }
