@@ -3,7 +3,7 @@
 # hashed from its sources: ci/rs-core-<name>:<key>. A job takes the copy for
 # its sources or builds it; a copy for other sources is never used.
 #
-# Usage: rs-core-libraries.sh check name...     writes have_<name>=true|false to GITHUB_OUTPUT (curl only)
+# Usage: rs-core-libraries.sh check name...     writes have_<name>=true|false to GITHUB_OUTPUT (node, no login)
 #        rs-core-libraries.sh fetch name...     restores the ones this run did not build (crane)
 #        rs-core-libraries.sh publish name...   pushes the ones this run built (crane, after registry-login)
 # Env: REGISTRY.
@@ -44,14 +44,10 @@ image() {
 }
 
 check() {
-  host=${REGISTRY%%/*}
-  path=${REGISTRY#*/}
   for name in "$@"; do
     ref=$(image "$name")
     have=false
-    curl --max-time 10 -fsSI \
-      -H 'Accept: application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json' \
-      "https://$host/v2/$path/ci/rs-core-$name/manifests/${ref##*:}" >/dev/null 2>&1 && have=true
+    node "$(dirname "$0")/registry-has.mjs" "ci/rs-core-$name" "${ref##*:}" && have=true
     echo "$ref: $have"
     echo "have_$name=$have" >> "$GITHUB_OUTPUT"
   done

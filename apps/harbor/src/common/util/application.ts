@@ -9,6 +9,9 @@ export const APP_VARIANT: string =
   Constants.expoConfig?.extra?.variant ??
   'production';
 
+/** Local and dev builds bundle Storybook (see metro.config.js). */
+export const HAS_STORYBOOK = APP_VARIANT === 'local' || APP_VARIANT === 'dev';
+
 /** Installed from Google Play (`APP_DISTRIBUTION` in eas.json) or the App Store. */
 export const IS_STORE_BUILD =
   isIOS || Constants.expoConfig?.extra?.distribution === 'store';

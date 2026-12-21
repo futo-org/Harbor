@@ -14,6 +14,7 @@ import {
   truncateSegments,
 } from '@/src/common/util/parseTextLinks';
 import { isWeb } from '@/src/common/util/platform';
+import { playLongPressHaptic } from '@/src/common/util/playLongPressHaptic';
 
 const PREVIEW_LIMIT = 240;
 const MAX_DISPLAY_LIMIT = 2000;
@@ -179,10 +180,21 @@ function ExternalLinkSegment({
   value: string;
   size: PostTextSize;
 }) {
-  const pressHandlers = useExternalLinkPress(url);
+  const { onPress, onLongPress } = useExternalLinkPress(url);
 
+  // No LongPressable here: RN can't scale a Text nested in a Text, so this
+  // only plays its haptic
   return (
-    <Text color="accent" fontWeight="regular" {...size} {...pressHandlers}>
+    <Text
+      color="accent"
+      fontWeight="regular"
+      {...size}
+      onPress={onPress}
+      onLongPress={() => {
+        playLongPressHaptic();
+        onLongPress();
+      }}
+    >
       {value}
     </Text>
   );

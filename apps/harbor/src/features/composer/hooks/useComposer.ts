@@ -264,12 +264,13 @@ export function useComposer({
         );
       }
 
-      setSubmitting(false);
       toast.success(isReply ? 'Reply posted' : 'Post published');
 
       // Don't close the composer here: the "Discard post?" guard is still on and
       // would show. Setting `posted` turns the guard off, and the effect below then
-      // closes the composer. Its draft is cleared when the composer unmounts.
+      // closes the composer. Keep the field read-only until unmount resets the
+      // draft. Re-enabling it during dismissal can lose the Ctrl release in
+      // Firefox on KDE Wayland after Ctrl+Enter.
       setPosted(true);
 
       void actor
@@ -286,7 +287,6 @@ export function useComposer({
           "Couldn't publish the post. Try again.",
         ),
       );
-    } finally {
       setSubmitting(false);
     }
   }, [

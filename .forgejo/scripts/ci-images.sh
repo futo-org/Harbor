@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # CI toolchain images, tagged by the content hash of .forgejo/images.
 #
-#   ci-images.sh check [name...]   writes images_missing=true|false to GITHUB_OUTPUT (curl only)
+#   ci-images.sh check [name...]   writes images_missing=true|false to GITHUB_OUTPUT (node, no login)
 #   ci-images.sh build [name...]   builds the missing ones (crane + docker, registry-login done)
 #
 # Names: rust rust-dind rust-android buildkit (default: all). Env: REGISTRY, TAG.
@@ -9,15 +9,11 @@ set -euo pipefail
 
 mode=${1:-}; shift || true
 [ $# -gt 0 ] || set -- rust rust-dind rust-android buildkit
-host=${REGISTRY%%/*}
-path=${REGISTRY#*/}
 
 check() {
   missing=false
   for name in "$@"; do
-    if curl --max-time 10 -fsSI \
-      -H 'Accept: application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json' \
-      "https://$host/v2/$path/ci/$name/manifests/$TAG" >/dev/null 2>&1; then
+    if node "$(dirname "$0")/registry-has.mjs" "ci/$name" "$TAG"; then
       echo "ci/$name:$TAG exists"
     else
       echo "ci/$name:$TAG missing"

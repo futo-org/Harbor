@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
   Pressable,
+  type PressableProps,
   type StyleProp,
   View,
   type ViewInstance,
@@ -12,6 +13,7 @@ import {
 import Icon from '@/src/common/components/Icon';
 import { Image } from '@/src/common/components/Image/Image';
 import { useFallbackUri } from '@/src/common/components/Image/useFallbackUri';
+import { LongPressable } from '@/src/common/components/primitives/LongPressable';
 import { useInsideScreenshot } from '@/src/common/lib/useInsideScreenshot';
 import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { useTheme } from '@/src/common/theme/provider';
@@ -33,11 +35,15 @@ export function LoopingVideo({
   stillUris,
   contentFit,
   style,
+  videoStyle,
+  onLongPress,
 }: {
   uris: string[];
   stillUris: string[];
   contentFit: VideoContentFit;
-  style?: StyleProp<ViewStyle>;
+  style: PressableProps['style'];
+  videoStyle: StyleProp<ViewStyle>;
+  onLongPress: (() => void) | undefined;
 }) {
   const styles = useStyles();
   const { insideScreenshot } = useInsideScreenshot();
@@ -46,27 +52,42 @@ export function LoopingVideo({
   // which can't be captured, so they show its still image
   if (insideScreenshot) {
     return (
-      <View style={style}>
-        <Image uris={stillUris} contentFit={contentFit} style={styles.fill} />
-        <View pointerEvents="none" style={styles.centered}>
-          <PlayButton />
+      // Disabled Pressable: `style` may be a function of the press state
+      <Pressable disabled style={style}>
+        <View style={videoStyle}>
+          <Image uris={stillUris} contentFit={contentFit} style={styles.fill} />
+          <View pointerEvents="none" style={styles.centered}>
+            <PlayButton />
+          </View>
+          <GifBadge isPlaying={false} />
         </View>
-        <GifBadge isPlaying={false} />
-      </View>
+      </Pressable>
     );
   }
 
-  return <LiveVideo uris={uris} contentFit={contentFit} style={style} />;
+  return (
+    <LiveVideo
+      uris={uris}
+      contentFit={contentFit}
+      style={style}
+      videoStyle={videoStyle}
+      onLongPress={onLongPress}
+    />
+  );
 }
 
 function LiveVideo({
   uris,
   contentFit,
   style,
+  videoStyle,
+  onLongPress,
 }: {
   uris: string[];
   contentFit: VideoContentFit;
-  style?: StyleProp<ViewStyle>;
+  style: PressableProps['style'];
+  videoStyle: StyleProp<ViewStyle>;
+  onLongPress: (() => void) | undefined;
 }) {
   const { theme } = useTheme();
   const ref = useRef<ViewInstance>(null);
@@ -104,38 +125,44 @@ function LiveVideo({
   });
 
   return (
-    <View ref={ref} style={style}>
-      <View pointerEvents="none" style={[Atoms.w_full, Atoms.h_full]}>
-        <VideoView
-          player={player}
-          nativeControls={false}
-          playsInline
-          contentFit={contentFit}
-          style={[Atoms.w_full, Atoms.h_full]}
-        />
+    <LongPressable
+      accessibilityLabel={isPlaying ? 'Pause GIF' : 'Play GIF'}
+      onPress={(e) => {
+        // Stop the card around it from also firing.
+        e.stopPropagation?.();
+        toggle();
+      }}
+      onLongPress={onLongPress}
+      delayShrink
+      style={style}
+    >
+      <View ref={ref} style={videoStyle}>
+        <View pointerEvents="none" style={[Atoms.w_full, Atoms.h_full]}>
+          <VideoView
+            player={player}
+            nativeControls={false}
+            playsInline
+            contentFit={contentFit}
+            style={[Atoms.w_full, Atoms.h_full]}
+          />
+        </View>
+        <View
+          style={[
+            Atoms.absolute,
+            Atoms.inset_0,
+            Atoms.items_center,
+            Atoms.justify_center,
+          ]}
+        >
+          {status === 'loading' ? (
+            <ActivityIndicator size="large" color={theme.colors.light} />
+          ) : (
+            !isPlaying && <PlayButton />
+          )}
+        </View>
+        <GifBadge isPlaying={isPlaying} onToggle={toggle} />
       </View>
-      <Pressable
-        accessibilityLabel={isPlaying ? 'Pause GIF' : 'Play GIF'}
-        onPress={(e) => {
-          // Stop the tile and the card around it from also firing.
-          e.stopPropagation?.();
-          toggle();
-        }}
-        style={[
-          Atoms.absolute,
-          Atoms.inset_0,
-          Atoms.items_center,
-          Atoms.justify_center,
-        ]}
-      >
-        {status === 'loading' ? (
-          <ActivityIndicator size="large" color={theme.colors.light} />
-        ) : (
-          !isPlaying && <PlayButton />
-        )}
-      </Pressable>
-      <GifBadge isPlaying={isPlaying} onToggle={toggle} />
-    </View>
+    </LongPressable>
   );
 }
 

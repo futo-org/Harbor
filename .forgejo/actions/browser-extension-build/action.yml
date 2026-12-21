@@ -2,7 +2,7 @@ name: browser-extension-build
 description: Exports the web app and packages it into the browser extension for every browser, uploaded as browser-extension-<variant> (store zips, plus the Firefox sources zip). Needs the sdk-build artifacts; the job's EXPO_PUBLIC_* env is the packaged app's config.
 inputs:
   variant:
-    description: APP_VARIANT (dev, staging or production)
+    description: APP_VARIANT (local, dev, staging or production)
     required: true
 runs:
   using: composite

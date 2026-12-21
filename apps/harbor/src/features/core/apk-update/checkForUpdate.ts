@@ -14,10 +14,11 @@ export function canSelfUpdate(): boolean {
   return isAndroid && Constants.expoConfig?.extra?.distribution !== 'store';
 }
 
-/** Staging installs poll the staging feed; everything else production. */
+/** Dev and staging installs poll their own feed; everything else production. */
 export function updateManifestUrl(): string {
   const variant = Constants.expoConfig?.extra?.variant;
-  const channel = variant === 'staging' ? 'staging' : 'production';
+  const channel =
+    variant === 'dev' || variant === 'staging' ? variant : 'production';
   return `${HARBOR_STATIC_URL}/apk/${channel}/latest.json`;
 }
 

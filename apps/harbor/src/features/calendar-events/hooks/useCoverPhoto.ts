@@ -1,3 +1,4 @@
+import type { v2 } from '@polycentric/react-native-sdk';
 import { useCallback, useState } from 'react';
 import {
   type ImageAttachment,
@@ -9,8 +10,11 @@ import {
 export function useCoverPhoto(
   disabled: boolean,
   setError: (error: string | null) => void,
+  /** Already uploaded photo to start with */
+  initial?: v2.ImageSet,
 ) {
   const [cover, setCover] = useState<ImageAttachment[]>([]);
+  const [uploaded, setUploaded] = useState(initial);
 
   const getAttachments = useCallback(() => cover, [cover]);
 
@@ -45,8 +49,13 @@ export function useCoverPhoto(
   return {
     ...attachments,
     cover,
+    uploaded,
+    removeUploaded: () => setUploaded(undefined),
     isUploading: cover.some((attachment) => attachment.status !== 'ready'),
-    reset: () => setCover([]),
+    reset: () => {
+      setCover([]);
+      setUploaded(initial);
+    },
   };
 }
 

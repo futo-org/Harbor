@@ -64,6 +64,12 @@
       "matchPackageNames": ["/^@rn-primitives//"]
     },
     {
+      "groupName": "tonic",
+      "description": "Group the tonic crates into one MR; they release together.",
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["tonic", "tonic-*"]
+    },
+    {
       "groupName": "React Native Ecosystem Modules",
       "description": "Group community react-native module updates into one MR.",
       "matchUpdateTypes": ["patch", "minor"],

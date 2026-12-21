@@ -1,6 +1,7 @@
-name: Deploy app to staging
+name: Deploy app
 
-# GitLab build_app.yml (EAS) and deploy_app.yml (app), staging channel.
+# master: the staging apps on EAS, submitted to the stores, and the APK.
+# develop: the dev iOS app on EAS, submitted to TestFlight, and the APK.
 
 on:
   workflow_dispatch:
@@ -10,11 +11,11 @@ on:
         type: boolean
         default: false
   push:
-    branches: [ develop ]
+    branches: [ develop, master ]
     paths:
       - pnpm-lock.yaml
       - apps/**
-      - .forgejo/workflows/deploy-app-staging.yml
+      - .forgejo/workflows/deploy-app.yml
       - .forgejo/actions/plan/**
       - .forgejo/actions/ci-images/**
       - .forgejo/actions/android-build/**
@@ -26,10 +27,13 @@ on:
 enable-openid-connect: true
 
 concurrency:
-  group: deploy-app-staging
-  cancel-in-progress: false
+  group: deploy-app-${{ github.ref_name }}
+  cancel-in-progress: ${{ github.ref_name == 'develop' }}
 
 env:
+  # develop builds dev, master builds staging.
+  CHANNEL: ${{ github.ref_name == 'master' && 'staging' || 'dev' }}
+  INFISICAL_IDENTITY: ${{ github.ref_name == 'master' && vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID || vars.INFISICAL_HARBOR_CI_PLAN_DEV_ID }}
   CARGO_INCREMENTAL: "0"
   CARGO_PROFILE_DEV_DEBUG: "0"
   SCCACHE_R2_BUCKET: ${{ vars.SCCACHE_R2_BUCKET }}
@@ -64,8 +68,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
         with:
-          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID }}
-          environment: staging
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
       - uses: ./.forgejo/actions/ci-images
         if: needs.changes.outputs.images_missing == 'true'
         with:
@@ -88,8 +92,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
         with:
-          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID }}
-          environment: staging
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
       - uses: ./.forgejo/actions/wasm-build
       - uses: ./.forgejo/actions/r2-cache
         if: ${{ !cancelled() }}
@@ -110,8 +114,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
         with:
-          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID }}
-          environment: staging
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
       - uses: ./.forgejo/actions/android-build
       - uses: ./.forgejo/actions/r2-cache
         if: ${{ !cancelled() }}
@@ -147,8 +151,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
         with:
-          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID }}
-          environment: staging
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
       - uses: ./.forgejo/actions/sdk-build
         with:
           registry: ${{ needs.changes.outputs.registry }}
@@ -169,27 +173,21 @@ jobs:
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - platform: android
-            name: app-android-aab-staging
-            label: Build Android AAB
-          - platform: ios
-            name: app-ios-staging
-            label: Build iOS app
+      # Dev has no Play app.
+      matrix: ${{ github.ref_name == 'master' && fromJSON('{"include":[{"platform":"android","name":"app-android-aab","label":"Build Android AAB"},{"platform":"ios","name":"app-ios","label":"Build iOS app"}]}') || fromJSON('{"include":[{"platform":"ios","name":"app-ios","label":"Build iOS app"}]}') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
         with:
-          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID }}
-          environment: staging
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
       - uses: ./.forgejo/actions/eas-build
         with:
           platform: ${{ matrix.platform }}
-          profile: staging
+          profile: ${{ env.CHANNEL }}
       - uses: forgejo/upload-artifact@v4
         with:
-          name: ${{ matrix.name }}
+          name: ${{ matrix.name }}-${{ env.CHANNEL }}
           path: apps/harbor/eas-build.json
           retention-days: 7
 
@@ -202,16 +200,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
         with:
-          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID }}
-          environment: staging
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
       - uses: ./.forgejo/actions/eas-build
         with:
           platform: android
-          profile: staging-apk
+          profile: ${{ env.CHANNEL }}-apk
           wait: "true"
       - uses: forgejo/upload-artifact@v4
         with:
-          name: app-android-apk-staging
+          name: app-android-apk-${{ env.CHANNEL }}
           path: |
             apps/harbor/eas-build.json
             apps/harbor/harbor.apk
@@ -225,23 +223,16 @@ jobs:
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - platform: android
-            build: app-android-aab-staging
-            label: Deploy Android app
-          - platform: ios
-            build: app-ios-staging
-            label: Deploy iOS app
+      matrix: ${{ github.ref_name == 'master' && fromJSON('{"include":[{"platform":"android","build":"app-android-aab","label":"Deploy Android app"},{"platform":"ios","build":"app-ios","label":"Deploy iOS app"}]}') || fromJSON('{"include":[{"platform":"ios","build":"app-ios","label":"Deploy iOS app"}]}') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
         with:
-          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID }}
-          environment: staging
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
       - uses: forgejo/download-artifact@v4
         with:
-          name: ${{ matrix.build }}
+          name: ${{ matrix.build }}-${{ env.CHANNEL }}
           path: apps/harbor
       - uses: ./.forgejo/actions/setup-pnpm
         with:
@@ -251,11 +242,11 @@ jobs:
         env:
           PLATFORM: ${{ matrix.platform }}
           # Same app id as the build, so EAS picks that app's credentials.
-          APP_VARIANT: staging
+          APP_VARIANT: ${{ env.CHANNEL }}
           APP_DISTRIBUTION: store
         run: |
           BUILD_ID=$(node -p "[].concat(JSON.parse(require('fs').readFileSync('eas-build.json', 'utf8')))[0].id")
-          npx eas-cli submit --platform "$PLATFORM" --profile staging --id "$BUILD_ID" --non-interactive --no-wait
+          npx eas-cli submit --platform "$PLATFORM" --profile "$CHANNEL" --id "$BUILD_ID" --non-interactive --no-wait
 
   apk-deploy:
     name: Deploy APK
@@ -263,7 +254,7 @@ jobs:
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     env:
-      UPDATE_CHANNEL: staging
+      UPDATE_CHANNEL: ${{ github.ref_name == 'master' && 'staging' || 'dev' }}
       STATIC_S3_BUCKET: ${{ vars.STATIC_S3_BUCKET }}
       STATIC_PUBLIC_BASE_URL: ${{ vars.STATIC_PUBLIC_BASE_URL }}
     steps:
@@ -272,11 +263,11 @@ jobs:
           fetch-depth: 0
       - uses: ./.forgejo/actions/infisical-secrets
         with:
-          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID }}
-          environment: staging
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
       - uses: forgejo/download-artifact@v4
         with:
-          name: app-android-apk-staging
+          name: app-android-apk-${{ env.CHANNEL }}
           path: apps/harbor
       # Notes since the last release; the publish step falls back to the
       # commit title if they could not be written.
@@ -298,7 +289,7 @@ jobs:
     runs-on: ${{ vars.CI_RUNNER_IOS_DEVICE || 'ios-device' }}
     continue-on-error: true
     strategy:
-      matrix: ${{ inputs.ios_e2e && fromJSON('{"include":[{"channel":"staging"}]}') || fromJSON('{"include":[]}') }}
+      matrix: ${{ inputs.ios_e2e && github.ref_name == 'master' && fromJSON('{"include":[{"channel":"staging"}]}') || fromJSON('{"include":[]}') }}
     env:
       MAESTRO_OUTPUT: reports
       MAESTRO_APP_ID: org.futo.polycentric.staging
@@ -306,8 +297,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
         with:
-          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID }}
-          environment: staging
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
       - uses: forgejo/download-artifact@v4
         with:
           name: app-ios-staging
