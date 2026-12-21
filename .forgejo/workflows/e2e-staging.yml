@@ -159,6 +159,48 @@ jobs:
           path: e2e/reports
           retention-days: 7
 
+  # Staging is good: propose it for production.
+  promote:
+    name: Open the deploy pull request
+    needs: e2e
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container: ${{ vars.CI_TOOLS_IMAGE || 'node:26-alpine' }}
+    env:
+      REGISTRY: ${{ vars.CI_REGISTRY || 'oci.futo.org/harbor' }}
+      STATIC_S3_BUCKET: ${{ vars.STATIC_S3_BUCKET }}
+      STATIC_PUBLIC_BASE_URL: ${{ vars.STATIC_PUBLIC_BASE_URL }}
+    steps:
+      - name: Install tools
+        run: apk add --no-cache bash git crane
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          # The script pushes as harbor-bot.
+          persist-credentials: false
+      - uses: ./.forgejo/actions/infisical-secrets
+        with:
+          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_PROD_ID }}
+          environment: prod
+      - uses: ./.forgejo/actions/registry-login
+        with:
+          registry: ${{ env.REGISTRY }}
+          registry-user: ${{ env.REGISTRY_USER }}
+          registry-token: ${{ env.REGISTRY_TOKEN }}
+      # Production's pods ask the bucket for their bundle as soon as the
+      # deploy pull request merges. The files are content-hashed, so
+      # uploading them ahead of that changes nothing for the pods running now.
+      - name: Upload the web bundle for production
+        shell: bash
+        run: |
+          COMMIT=$(node -e 'import("./.forgejo/scripts/registry-helpers.mjs").then(async (m) => console.log((await m.chartAt("harbor-web", "staging")).commit))')
+          crane export "$REGISTRY/web:$COMMIT" - | tar -x app/dist/client
+          node .forgejo/scripts/publish-web-assets.mjs app/dist/client web/production "${STATIC_PUBLIC_BASE_URL%/}/web/production"
+          rm -rf app/dist
+      - name: Deploy pull request
+        env:
+          BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
+        run: node .forgejo/scripts/deploy-pr.mjs
+
   # A failed setup job skips e2e, so nothing else would post.
   setup-failed:
     name: Report setup failure
