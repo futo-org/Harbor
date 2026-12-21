@@ -185,10 +185,10 @@ catalogs:
   default:
     '@noble/curves':
       specifier: ^2.2.0
-      version: 2.5.0
+      version: 2.5.1
     '@noble/hashes':
       specifier: ^2.2.0
-      version: 2.5.0
+      version: 2.5.1
     '@types/jest':
       specifier: ^30.0.0
       version: 30.0.0
@@ -291,10 +291,10 @@ importers:
         version: 3.11.18(98c7612bd8607cf5527c286981c5280a)
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.1
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.1
       '@opentelemetry/api':
         specifier: 1.10.0
         version: 1.10.0
@@ -593,7 +593,7 @@ importers:
         version: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1)
       vitest:
         specifier: ^5.0.0
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@2.5.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
       wxt:
         specifier: ^0.21.5
         version: 0.21.5(@rspack/core@1.7.11)(esbuild@0.28.2)(oxc-parser@0.155.0)(rolldown@1.5.1)(typescript@6.0.3)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))(webpack@5.114.0)
@@ -715,10 +715,10 @@ importers:
     dependencies:
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.1
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.1
       '@polycentric/js-sdk':
         specifier: workspace:*
         version: link:../../js-sdk
@@ -749,7 +749,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@2.5.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
       webpack:
         specifier: ^5.100.1
         version: 5.114.0(@swc/core@1.15.40)(@swc/html@1.15.40)(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.35)(sharp@0.35.6(@types/node@26.6.12))(svgo@3.3.3)(webpack-cli@7.3.1)
@@ -821,7 +821,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@2.5.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
       webpack:
         specifier: ^5.100.1
         version: 5.114.0(@swc/core@1.15.40)(@swc/html@1.15.40)(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.35)(sharp@0.35.6(@types/node@26.6.12))(svgo@3.3.3)(webpack-cli@7.3.1)
@@ -871,7 +871,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@2.5.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/js/drivers/video-transcoding/example:
     dependencies:
@@ -920,10 +920,10 @@ importers:
     dependencies:
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.1
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.1
       '@polycentric/js-wasm':
         specifier: workspace:*
         version: link:../drivers/js-wasm
@@ -963,7 +963,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^5.0.0
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@2.5.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
       webpack:
         specifier: ^5.100.1
         version: 5.114.0(@swc/core@1.15.40)(@swc/html@1.15.40)(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.35)(sharp@0.35.6(@types/node@26.6.12))(svgo@3.3.3)(webpack-cli@7.3.1)
@@ -975,7 +975,7 @@ importers:
     dependencies:
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.1
       '@polycentric/js-datastore-postgres':
         specifier: workspace:*
         version: link:../drivers/js-datastore-postgres
@@ -1046,7 +1046,7 @@ importers:
         version: 7.29.20
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.1
       '@polycentric/js-datastore-indexeddb':
         specifier: workspace:*
         version: link:../drivers/js-datastore-indexeddb
@@ -1137,22 +1137,22 @@ importers:
         version: 17.1.9(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)
       html-get:
         specifier: ^2.24.6
-        version: 2.31.2(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))
+        version: 2.31.2(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
       metascraper:
         specifier: ^6.0.0
-        version: 6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))
+        version: 6.0.7(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
       metascraper-description:
         specifier: ^6.0.0
-        version: 6.0.8(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1)))
+        version: 6.0.8(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.7(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1)))
       metascraper-image:
         specifier: ^6.0.0
-        version: 6.0.8(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1)))
+        version: 6.0.8(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.7(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1)))
       metascraper-title:
         specifier: ^6.0.0
-        version: 6.0.8(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1)))
+        version: 6.0.8(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.7(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1)))
       metascraper-url:
         specifier: ^6.0.0
-        version: 6.0.8(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1)))
+        version: 6.0.8(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.7(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1)))
       prom-client:
         specifier: 'catalog:'
         version: 15.1.3
@@ -1177,7 +1177,7 @@ importers:
     dependencies:
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.1
       '@polycentric/js-sdk':
         specifier: workspace:*
         version: link:../../packages/js/js-sdk
@@ -3992,16 +3992,16 @@ packages:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
 
-  '@noble/curves@2.5.0':
-    resolution: {integrity: sha512-5PmvPl+TYtKIANX9oGbLxmwjRI2LDwO4jtu5KdHZxm+jVKpRcs8BGlBj3kZjIPkYnVMyEzEzdSXHtsuhcMuidQ==}
+  '@noble/curves@2.5.1':
+    resolution: {integrity: sha512-1FShlPp+nntgIrpGmAShGLiF/hOJGFV7oP99Wckc1VQEXnt9NURZQqXwdAe9f/1lC3tbYs30ca3tiGI/Kg0wdQ==}
     engines: {node: '>= 20.19.0'}
 
   '@noble/hashes@1.4.0':
     resolution: {integrity: sha512-V1JJ1WTRUqHHrOSh597hURcMqVKVGL/ea3kv0gSnEdsEZ0/+VyPghM1lMNGc00z7CIQorSvbKpuJkxvuHbvdbg==}
     engines: {node: '>= 16'}
 
-  '@noble/hashes@2.5.0':
-    resolution: {integrity: sha512-SJV8dKyHXdSX3YveupF9LGoP5fzCZVsB0uC9m30zc0b3/K6yElQq4VKAaCnw06yr2/sznoE7FrBBFRVtiUi7nA==}
+  '@noble/hashes@2.5.1':
+    resolution: {integrity: sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g==}
     engines: {node: '>= 20.19.0'}
 
   '@nodelib/fs.scandir@2.1.5':
@@ -17114,9 +17114,9 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@exodus/bytes@1.16.0(@noble/hashes@2.5.0)':
+  '@exodus/bytes@1.16.0(@noble/hashes@2.5.1)':
     optionalDependencies:
-      '@noble/hashes': 2.5.0
+      '@noble/hashes': 2.5.1
 
   '@expo-google-fonts/material-symbols@0.4.38': {}
 
@@ -18608,7 +18608,7 @@ snapshots:
     dependencies:
       '@chevrotain/types': 13.2.0
 
-  '@metascraper/helpers@5.55.2(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))':
+  '@metascraper/helpers@5.55.2(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))':
     dependencies:
       audio-extensions: 0.0.0
       chrono-node: 2.10.3
@@ -18623,7 +18623,7 @@ snapshots:
       is-uri: 1.2.14
       iso-639-3: 3.0.1
       isostring: 0.0.1
-      jsdom: 30.0.1(@noble/hashes@2.5.0)
+      jsdom: 30.0.1(@noble/hashes@2.5.1)
       jsonrepair: 3.15.0
       lodash: 4.18.1
       memoize-one: 6.0.0
@@ -18640,7 +18640,7 @@ snapshots:
       - canvas
       - debug
 
-  '@metascraper/helpers@6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))':
+  '@metascraper/helpers@6.0.7(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))':
     dependencies:
       audio-extensions: 0.0.0
       chrono-node: 2.10.3
@@ -18655,7 +18655,7 @@ snapshots:
       is-uri: 1.2.14
       iso-639-3: 3.0.1
       isostring: 0.0.1
-      jsdom: 30.1.3(@noble/hashes@2.5.0)
+      jsdom: 30.1.3(@noble/hashes@2.5.1)
       jsonrepair: 3.15.0
       lodash: 4.18.1
       memoize-one: 7.0.0
@@ -18710,13 +18710,13 @@ snapshots:
       '@tybys/wasm-util': 0.10.5
     optional: true
 
-  '@noble/curves@2.5.0':
+  '@noble/curves@2.5.1':
     dependencies:
-      '@noble/hashes': 2.5.0
+      '@noble/hashes': 2.5.1
 
   '@noble/hashes@1.4.0': {}
 
-  '@noble/hashes@2.5.0': {}
+  '@noble/hashes@2.5.1': {}
 
   '@nodelib/fs.scandir@2.1.5':
     dependencies:
@@ -21242,7 +21242,7 @@ snapshots:
       '@vitest/mocker': 5.1.2(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
       playwright: 1.66.1
       tinyrainbow: 3.2.0
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@2.5.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
     transitivePeerDependencies:
       - bufferutil
       - msw
@@ -21259,7 +21259,7 @@ snapshots:
       pngjs: 7.0.0
       sirv: 3.0.2
       tinyrainbow: 3.2.0
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@2.5.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
       ws: 8.23.3
     transitivePeerDependencies:
       - bufferutil
@@ -21290,7 +21290,7 @@ snapshots:
       pathe: 2.0.3
       sirv: 3.0.2
       tinyrainbow: 3.2.0
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@2.5.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
 
   '@vitest/utils@5.1.2':
     dependencies:
@@ -22864,17 +22864,17 @@ snapshots:
       whatwg-mimetype: 4.0.0
       whatwg-url: 14.2.0
 
-  data-urls@7.0.0(@noble/hashes@2.5.0):
+  data-urls@7.0.0(@noble/hashes@2.5.1):
     dependencies:
       whatwg-mimetype: 5.0.0
-      whatwg-url: 16.0.1(@noble/hashes@2.5.0)
+      whatwg-url: 16.0.1(@noble/hashes@2.5.1)
     transitivePeerDependencies:
       - '@noble/hashes'
 
-  data-urls@8.0.0(@noble/hashes@2.5.0):
+  data-urls@8.0.0(@noble/hashes@2.5.1):
     dependencies:
       whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.0(@noble/hashes@2.5.0)
+      whatwg-url: 17.3.0(@noble/hashes@2.5.1)
     transitivePeerDependencies:
       - '@noble/hashes'
 
@@ -24891,15 +24891,15 @@ snapshots:
     dependencies:
       whatwg-encoding: 3.1.1
 
-  html-encoding-sniffer@6.0.0(@noble/hashes@2.5.0):
+  html-encoding-sniffer@6.0.0(@noble/hashes@2.5.1):
     dependencies:
-      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.0)
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.1)
     transitivePeerDependencies:
       - '@noble/hashes'
 
-  html-encoding-sniffer@7.0.0(@noble/hashes@2.5.0):
+  html-encoding-sniffer@7.0.0(@noble/hashes@2.5.1):
     dependencies:
-      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.0)
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.1)
     transitivePeerDependencies:
       - '@noble/hashes'
 
@@ -24907,18 +24907,18 @@ snapshots:
 
   html-escaper@3.0.3: {}
 
-  html-get@2.31.2(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1)):
+  html-get@2.31.2(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1)):
     dependencies:
       '@kikobeats/got': 11.8.9
       '@kikobeats/time-span': 1.0.13
-      '@metascraper/helpers': 6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))
+      '@metascraper/helpers': 6.0.7(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
       cheerio: 1.2.0
       content-type: 3.1.1
       css-url-regex: 4.0.0
       debug-logfmt: 1.4.15(debug@4.4.3(supports-color@8.1.1))
       execall: 2.0.0
       html-encode: 2.1.15
-      html-urls: 2.5.5(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))
+      html-urls: 2.5.5(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
       is-html-content: 1.0.0
       is-local-address: 2.4.4
       lodash: 4.18.1
@@ -24958,9 +24958,9 @@ snapshots:
 
   html-tags@3.3.1: {}
 
-  html-urls@2.5.5(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1)):
+  html-urls@2.5.5(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1)):
     dependencies:
-      '@metascraper/helpers': 5.55.2(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))
+      '@metascraper/helpers': 5.55.2(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
       cheerio: 1.2.0
       is-uri: 1.2.14
       is-url-http: 2.3.13
@@ -25882,17 +25882,17 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  jsdom@30.0.1(@noble/hashes@2.5.0):
+  jsdom@30.0.1(@noble/hashes@2.5.1):
     dependencies:
       '@asamuzakjp/css-color': 6.0.7
       '@asamuzakjp/dom-selector': 8.3.2
       '@bramus/specificity': 2.4.3
       '@csstools/css-syntax-patches-for-csstree': 1.1.15(css-tree@3.2.1)
-      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.0)
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.1)
       css-tree: 3.2.1
-      data-urls: 7.0.0(@noble/hashes@2.5.0)
+      data-urls: 7.0.0(@noble/hashes@2.5.1)
       decimal.js: 10.6.0
-      html-encoding-sniffer: 6.0.0(@noble/hashes@2.5.0)
+      html-encoding-sniffer: 6.0.0(@noble/hashes@2.5.1)
       is-potential-custom-element-name: 1.0.1
       lru-cache: 11.5.3
       parse5: 8.0.1
@@ -25903,22 +25903,22 @@ snapshots:
       w3c-xmlserializer: 5.0.0
       webidl-conversions: 8.0.1
       whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.0(@noble/hashes@2.5.0)
+      whatwg-url: 17.3.0(@noble/hashes@2.5.1)
       xml-name-validator: 5.0.0
     transitivePeerDependencies:
       - '@noble/hashes'
 
-  jsdom@30.1.3(@noble/hashes@2.5.0):
+  jsdom@30.1.3(@noble/hashes@2.5.1):
     dependencies:
       '@asamuzakjp/css-color': 7.1.7
       '@asamuzakjp/dom-selector': 10.0.4
       '@bramus/specificity': 2.4.3
       '@csstools/css-syntax-patches-for-csstree': 1.1.15(css-tree@3.2.1)
-      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.0)
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.1)
       css-tree: 3.2.1
-      data-urls: 8.0.0(@noble/hashes@2.5.0)
+      data-urls: 8.0.0(@noble/hashes@2.5.1)
       decimal.js: 10.6.0
-      html-encoding-sniffer: 7.0.0(@noble/hashes@2.5.0)
+      html-encoding-sniffer: 7.0.0(@noble/hashes@2.5.1)
       is-potential-custom-element-name: 1.0.1
       lru-cache: 11.5.3
       parse5: 8.0.1
@@ -25928,7 +25928,7 @@ snapshots:
       w3c-xmlserializer: 6.0.0
       webidl-conversions: 8.0.1
       whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.0(@noble/hashes@2.5.0)
+      whatwg-url: 17.3.0(@noble/hashes@2.5.1)
       xml-name-validator: 5.0.0
     transitivePeerDependencies:
       - '@noble/hashes'
@@ -26452,45 +26452,45 @@ snapshots:
       ts-dedent: 2.3.0
       uuid: 14.0.2
 
-  metascraper-description@6.0.8(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))):
+  metascraper-description@6.0.8(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.7(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))):
     dependencies:
-      '@metascraper/helpers': 6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))
-      metascraper: 6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))
+      '@metascraper/helpers': 6.0.7(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
+      metascraper: 6.0.7(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
     transitivePeerDependencies:
       - '@noble/hashes'
       - canvas
       - debug
 
-  metascraper-image@6.0.8(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))):
+  metascraper-image@6.0.8(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.7(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))):
     dependencies:
-      '@metascraper/helpers': 6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))
-      metascraper: 6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))
+      '@metascraper/helpers': 6.0.7(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
+      metascraper: 6.0.7(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
     transitivePeerDependencies:
       - '@noble/hashes'
       - canvas
       - debug
 
-  metascraper-title@6.0.8(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))):
+  metascraper-title@6.0.8(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.7(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))):
     dependencies:
-      '@metascraper/helpers': 6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))
-      metascraper: 6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))
+      '@metascraper/helpers': 6.0.7(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
+      metascraper: 6.0.7(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
     transitivePeerDependencies:
       - '@noble/hashes'
       - canvas
       - debug
 
-  metascraper-url@6.0.8(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))):
+  metascraper-url@6.0.8(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.7(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))):
     dependencies:
-      '@metascraper/helpers': 6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))
-      metascraper: 6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))
+      '@metascraper/helpers': 6.0.7(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
+      metascraper: 6.0.7(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
     transitivePeerDependencies:
       - '@noble/hashes'
       - canvas
       - debug
 
-  metascraper@6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1)):
+  metascraper@6.0.7(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1)):
     dependencies:
-      '@metascraper/helpers': 6.0.7(@noble/hashes@2.5.0)(debug@4.4.3(supports-color@8.1.1))
+      '@metascraper/helpers': 6.0.7(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
       cheerio: 1.2.0
       debug-logfmt: 1.4.15(debug@4.4.3(supports-color@8.1.1))
       whoops: 5.1.4
@@ -30233,7 +30233,7 @@ snapshots:
       tsx: 4.23.16
       yaml: 2.9.1
 
-  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@2.5.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1)):
+  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jsdom@30.1.3(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1)):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/mocker': 5.1.2(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))
@@ -30254,7 +30254,7 @@ snapshots:
       '@types/node': 26.6.12
       '@vitest/browser-playwright': 5.1.2(playwright@1.66.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.1))(vitest@5.1.2)
       '@vitest/ui': 5.1.2(vitest@5.1.2)
-      jsdom: 30.1.3(@noble/hashes@2.5.0)
+      jsdom: 30.1.3(@noble/hashes@2.5.1)
     transitivePeerDependencies:
       - msw
 
@@ -30471,17 +30471,17 @@ snapshots:
       tr46: 5.1.1
       webidl-conversions: 7.0.0
 
-  whatwg-url@16.0.1(@noble/hashes@2.5.0):
+  whatwg-url@16.0.1(@noble/hashes@2.5.1):
     dependencies:
-      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.0)
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.1)
       tr46: 6.0.0
       webidl-conversions: 8.0.1
     transitivePeerDependencies:
       - '@noble/hashes'
 
-  whatwg-url@17.3.0(@noble/hashes@2.5.0):
+  whatwg-url@17.3.0(@noble/hashes@2.5.1):
     dependencies:
-      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.0)
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.1)
       tr46: 7.0.0
       webidl-conversions: 8.0.1
     transitivePeerDependencies:
