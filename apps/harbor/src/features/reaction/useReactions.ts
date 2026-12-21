@@ -11,11 +11,7 @@ import {
   hexToBytes,
   type PostData,
 } from '@/src/common/lib/polycentric-hooks/helpers';
-import {
-  feedQueryKeys,
-  injectReactionIntoFeedCache,
-  threadQueryKey,
-} from '@/src/features/feed/hooks/feedCache';
+import { injectReactionIntoFeedCache } from '@/src/features/feed/hooks/feedCache';
 import type { Reaction } from '@/src/features/feed/hooks/overlayTypes';
 
 type ReactionChoice = {
@@ -60,40 +56,6 @@ type ReactionsState = {
 function toReaction(dto: ReactionEventDto | undefined): Reaction | undefined {
   if (!dto) return undefined;
   return { emoji: dto.emoji, positive: dto.positive };
-}
-
-/**
- * Optimistically overlay the reaction change on feeds that are likely to display
- * the post/reaction.
- */
-function injectReactionOverlays(
-  actor: PolycentricActor,
-  post: PostData,
-  prev: Reaction | undefined,
-  next: Reaction | undefined,
-): void {
-  const activeIdentity = actor.identity;
-
-  const feedKeys = [
-    feedQueryKeys.following(activeIdentity),
-    feedQueryKeys.recommended(activeIdentity),
-    feedQueryKeys.identity(post.identity),
-    feedQueryKeys.explore(activeIdentity),
-  ];
-
-  for (const key of feedKeys) {
-    injectReactionIntoFeedCache(key, post.id, prev, next, true);
-  }
-
-  const threadIds = new Set(
-    [post.id, post.reply?.parentId, post.reply?.rootId].filter(
-      (id): id is string => !!id,
-    ),
-  );
-
-  for (const id of threadIds) {
-    injectReactionIntoFeedCache(threadQueryKey(id), post.id, prev, next, true);
-  }
 }
 
 const useReactions = create<ReactionsState>((set, get) => {
@@ -166,8 +128,7 @@ const useReactions = create<ReactionsState>((set, get) => {
 
       set({ reactions });
 
-      // Optimistically overlay the change before the network sync.
-      injectReactionOverlays(actor, post, undefined, toReaction(dto));
+      injectReactionIntoFeedCache(post.id, undefined, toReaction(dto));
 
       try {
         await actor.sync();
@@ -190,7 +151,7 @@ const useReactions = create<ReactionsState>((set, get) => {
       reactions.delete(post.id);
       set({ reactions });
 
-      injectReactionOverlays(actor, post, toReaction(active), undefined);
+      injectReactionIntoFeedCache(post.id, toReaction(active), undefined);
 
       try {
         await actor.sync();
@@ -214,7 +175,7 @@ const useReactions = create<ReactionsState>((set, get) => {
 
       set({ reactions });
 
-      injectReactionOverlays(actor, post, toReaction(active), toReaction(dto));
+      injectReactionIntoFeedCache(post.id, toReaction(active), toReaction(dto));
 
       try {
         await actor.sync();

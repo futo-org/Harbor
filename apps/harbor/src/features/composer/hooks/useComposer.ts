@@ -24,11 +24,11 @@ import { useUsername } from '@/src/common/lib/polycentric-hooks/PolycentricProvi
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { truncateText as truncateName } from '@/src/common/util/truncateText';
 import {
-  alterPostQuoteCount,
-  alterPostReplyCount,
+  alterPostCount,
   feedQueryKeys,
   injectPostIntoFeedCache,
   injectReplyIntoThreadCache,
+  invalidatePostFeeds,
   threadQueryKey,
 } from '@/src/features/feed/hooks/feedCache';
 import { linkAttribution } from '@/src/features/feed/hooks/useAttributionFeed';
@@ -419,10 +419,6 @@ function useTakePendingShare({
   }, [pendingShare, hasDraft, resetAll, setText, ingestAssets]);
 }
 
-/**
- * Adjust some local feed/thread caches and counters to account for this new
- * post.
- */
 function injectLocally(
   identity: string,
   bundle: v2.EventBundle,
@@ -431,45 +427,22 @@ function injectLocally(
 ): void {
   if (replyTo) {
     injectReplyIntoThreadCache(bundle);
-    alterPostReplyCount(threadQueryKey(replyTo.id), replyTo.id, 1);
-    alterPostReplyCount(feedQueryKeys.following(identity), replyTo.id, 1);
-    alterPostReplyCount(feedQueryKeys.recommended(identity), replyTo.id, 1);
-    alterPostReplyCount(
-      feedQueryKeys.identity(replyTo.identity),
-      replyTo.id,
-      1,
-    );
-    alterPostReplyCount(feedQueryKeys.explore(identity), replyTo.id, 1);
+    alterPostCount(replyTo.id, 'replyCount', 1);
   }
 
-  if (quoted) {
-    const quotedId = eventKeyId(quoted);
-
-    alterPostQuoteCount(threadQueryKey(quotedId), quotedId, 1);
-    alterPostQuoteCount(feedQueryKeys.following(identity), quotedId, 1);
-    alterPostQuoteCount(feedQueryKeys.recommended(identity), quotedId, 1);
-    alterPostQuoteCount(feedQueryKeys.identity(quoted.identity), quotedId, 1);
-    alterPostQuoteCount(feedQueryKeys.explore(identity), quotedId, 1);
-  }
+  if (quoted) alterPostCount(eventKeyId(quoted), 'quoteCount', 1);
 
   injectPostIntoFeedCache(feedQueryKeys.following(identity), bundle);
   injectPostIntoFeedCache(feedQueryKeys.identity(identity), bundle);
   injectPostIntoFeedCache(feedQueryKeys.explore(identity), bundle);
 }
 
-/**
- * After the new post has been synced to servers, refresh queries
- * that could contain this post by fetching new server responses.
- */
 async function refreshAfterPosting(
   client: PolycentricClient,
   identity: string,
   post: v2.Post,
 ): Promise<void> {
-  // Feeds
-  invalidateQuery(client, feedQueryKeys.following(identity));
-  invalidateQuery(client, feedQueryKeys.identity(identity));
-  invalidateQuery(client, feedQueryKeys.explore(identity));
+  invalidatePostFeeds(client, identity);
 
   for (const { to } of post.attributedTo) {
     if (to.oneofKind === 'link') {
@@ -477,7 +450,6 @@ async function refreshAfterPosting(
     }
   }
 
-  // Threads
   const ancestors: Set<string> = new Set();
   const parent = post.reply?.parent;
   if (!parent) return;

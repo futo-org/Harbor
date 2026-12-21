@@ -175,6 +175,30 @@ beforeEach(() => {
   readCachedPosts();
 });
 
+it("increments only the target post from each feed's starting count", async () => {
+  const key = feedQueryKeys.following('me', 'top').join('\0');
+  const data = new ArrayBuffer(1);
+  const store = useFeedDataStore.getState();
+  const readTopPosts = () =>
+    store.getFeedEntry(key, data, () => [
+      [
+        { ...post, repostCount: 4 },
+        { ...post, id: 'other', repostCount: 2 },
+      ],
+      undefined,
+    ])?.output;
+
+  readTopPosts();
+  store.pullCachedFeed(key, data);
+  await useReposts.getState().addRepost(mockActor, post);
+
+  expect(postsAtSync[0].following.repostCount).toBe(1);
+  expect(readTopPosts()).toMatchObject([
+    { id: post.id, repostCount: 5 },
+    { id: 'other', repostCount: 2 },
+  ]);
+});
+
 describe.each(feeds)('$name', ({ name }) => {
   it('decrements a previously synced reaction when toggled off', async () => {
     const eventId = eventKeyId(

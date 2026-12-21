@@ -10,11 +10,9 @@ import {
   hexToBytes,
   type PostData,
 } from '@/src/common/lib/polycentric-hooks/helpers';
-import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import {
-  alterPostRepostCount,
-  feedQueryKeys,
-  threadQueryKey,
+  alterPostCount,
+  invalidatePostFeeds,
 } from '../../feed/hooks/feedCache';
 
 type RepostsState = {
@@ -59,21 +57,11 @@ function decodeRepost(
   };
 }
 
-function invalidateFeeds(client: PolycentricClient, identity: string) {
-  invalidateQuery(client, feedQueryKeys.following(identity));
-  invalidateQuery(client, feedQueryKeys.identity(identity));
-  invalidateQuery(client, feedQueryKeys.explore(identity));
-}
-
 const useReposts = create<RepostsState>((set, get) => ({
   reposts: new Map(),
   hasReposted(targetId) {
     return get().reposts.has(targetId);
   },
-  /**
-   * Create the Repost event for `post.id`, optimistically record the mapping,
-   * then sync. Reverts the mapping on error.
-   */
   async addRepost(actor, post) {
     const reposts = get().reposts;
     if (reposts.has(post.id)) return;
@@ -95,25 +83,15 @@ const useReposts = create<RepostsState>((set, get) => ({
 
     set({ reposts: new Map(reposts).set(post.id, repostIdHex) });
 
-    const self = actor.identity;
-
-    alterPostRepostCount(threadQueryKey(post.id), post.id, 1);
-    alterPostRepostCount(feedQueryKeys.following(self), post.id, 1);
-    alterPostRepostCount(feedQueryKeys.recommended(self), post.id, 1);
-    alterPostRepostCount(feedQueryKeys.identity(post.identity), post.id, 1);
-    alterPostRepostCount(feedQueryKeys.explore(self), post.id, 1);
+    alterPostCount(post.id, 'repostCount', 1);
 
     try {
       await actor.sync();
-      invalidateFeeds(actor.client, actor.identity);
+      invalidatePostFeeds(actor.client, actor.identity);
     } catch (err) {
       console.error(err);
     }
   },
-  /**
-   * Tombstone the repost event for `targetId`, optimistically removing the
-   * mapping. Reverts on error.
-   */
   async removeRepost(actor, targetId) {
     const self = actor.identity;
 
@@ -138,31 +116,7 @@ const useReposts = create<RepostsState>((set, get) => ({
     set({ reposts: next });
 
     // The server counts every repost event, so drop one per tombstoned event
-    const repostCountChange = -targets.length;
-
-    alterPostRepostCount(threadQueryKey(targetId), targetId, repostCountChange);
-    alterPostRepostCount(
-      feedQueryKeys.following(self),
-      targetId,
-      repostCountChange,
-    );
-    alterPostRepostCount(
-      feedQueryKeys.recommended(self),
-      targetId,
-      repostCountChange,
-    );
-    alterPostRepostCount(
-      feedQueryKeys.identity(
-        v2.EventKey.fromBinary(hexToBytes(targetId)).identity,
-      ),
-      targetId,
-      repostCountChange,
-    );
-    alterPostRepostCount(
-      feedQueryKeys.explore(self),
-      targetId,
-      repostCountChange,
-    );
+    alterPostCount(targetId, 'repostCount', -targets.length);
 
     try {
       for (const { event } of targets) {
@@ -187,7 +141,7 @@ const useReposts = create<RepostsState>((set, get) => ({
 
     if (targets.length > 0) {
       await actor.sync();
-      invalidateFeeds(actor.client, self);
+      invalidatePostFeeds(actor.client, self);
     }
   },
   /**
