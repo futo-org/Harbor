@@ -15,11 +15,6 @@ import {
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 import { feedQueryKeys } from '@/src/features/feed/hooks/feedCache';
 
-export interface Reposter {
-  identity: string;
-  repostId: string;
-}
-
 export function usePostReposters(post: PostData, enabled: boolean) {
   const query = useQuery(
     feedQueryKeys.postReposts(post.id),
@@ -32,13 +27,13 @@ export function usePostReposters(post: PostData, enabled: boolean) {
     enabled,
   );
 
-  const { reposters, hasNext } = useMemo(
+  const { reposterIdentities, hasNext } = useMemo(
     () => decodeReposters(query.data),
     [query.data],
   );
 
   return {
-    reposters,
+    reposterIdentities,
     isLoading: query.status === QueryStatus.Loading,
     isRefreshing: query.hasPendingRefresh,
     hasMore: hasNext,
@@ -50,28 +45,26 @@ export function usePostReposters(post: PostData, enabled: boolean) {
 }
 
 function decodeReposters(data: ArrayBuffer | undefined): {
-  reposters: Reposter[];
+  reposterIdentities: string[];
   hasNext: boolean;
 } {
-  if (!data || data.byteLength === 0) return { reposters: [], hasNext: false };
+  if (!data?.byteLength) return { reposterIdentities: [], hasNext: false };
 
   try {
     const response = v2.GetFeedResponse.fromBinary(new Uint8Array(data));
-    const reposters: Reposter[] = [];
+    const reposterIdentities = new Set<string>();
 
     for (const bundle of response.eventBundles) {
       const repost = decodeRepostBundle(bundle);
 
-      if (repost) {
-        reposters.push({
-          identity: repost.repostedBy,
-          repostId: repost.repostId,
-        });
-      }
+      if (repost) reposterIdentities.add(repost.repostedBy);
     }
 
-    return { reposters, hasNext: response.pageInfo?.hasNextPage ?? false };
+    return {
+      reposterIdentities: [...reposterIdentities],
+      hasNext: response.pageInfo?.hasNextPage ?? false,
+    };
   } catch {
-    return { reposters: [], hasNext: false };
+    return { reposterIdentities: [], hasNext: false };
   }
 }

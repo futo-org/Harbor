@@ -7,7 +7,7 @@ import { useTheme } from '@/src/common/theme/provider';
 import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import { FollowableProfileRow } from '@/src/features/profile/FollowableProfileRow';
-import { type Reposter, usePostReposters } from './usePostReposters';
+import { usePostReposters } from './usePostReposters';
 
 export function PostRepostersList({
   post,
@@ -21,17 +21,15 @@ export function PostRepostersList({
   const list = usePostReposters(post, active);
 
   return (
-    <List<Reposter>
-      data={list.reposters}
-      keyExtractor={(reposter) => reposter.repostId}
-      renderItem={({ item }) => (
-        <FollowableProfileRow identity={item.identity} />
-      )}
+    <List<string>
+      data={list.reposterIdentities}
+      keyExtractor={(identity) => identity}
+      renderItem={({ item }) => <FollowableProfileRow identity={item} />}
       ListEmptyComponent={
         list.isLoading || !active ? null : <ListEmpty>No reposts yet</ListEmpty>
       }
       ListFooterComponent={
-        list.hasMore && list.reposters.length > 0 ? (
+        list.hasMore && list.reposterIdentities.length > 0 ? (
           <View style={[Atoms.items_center, Atoms.p_lg]}>
             <ActivityIndicator
               size="small"
