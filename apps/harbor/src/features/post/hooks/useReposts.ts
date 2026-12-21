@@ -35,17 +35,23 @@ function decodeRepost(
   if (!bundle.signedEvent || !bundle.serializedContent?.contentBytes) {
     return null;
   }
+
   let content: v2.Content;
+
   try {
     content = v2.Content.fromBinary(bundle.serializedContent.contentBytes);
   } catch {
     return null;
   }
+
   if (content.contentBody.oneofKind !== 'repost') return null;
+
   const target = content.contentBody.repost.post;
   if (!target) return null;
+
   const event = v2.Event.fromBinary(bundle.signedEvent.eventBytes);
   if (!event.key) return null;
+
   return {
     event,
     targetIdHex: eventKeyId(target),
@@ -88,9 +94,12 @@ const useReposts = create<RepostsState>((set, get) => ({
     const repostIdHex = eventKeyId(eventKey);
 
     set({ reposts: new Map(reposts).set(post.id, repostIdHex) });
+
     const self = actor.identity;
+
     alterPostRepostCount(threadQueryKey(post.id), post.id, 1);
     alterPostRepostCount(feedQueryKeys.following(self), post.id, 1);
+    alterPostRepostCount(feedQueryKeys.recommended(self), post.id, 1);
     alterPostRepostCount(feedQueryKeys.identity(post.identity), post.id, 1);
     alterPostRepostCount(feedQueryKeys.explore(self), post.id, 1);
 
@@ -124,13 +133,21 @@ const useReposts = create<RepostsState>((set, get) => ({
     );
 
     const next = new Map(reposts);
+
     next.delete(targetId);
     set({ reposts: next });
+
     // The server counts every repost event, so drop one per tombstoned event
     const repostCountChange = -targets.length;
+
     alterPostRepostCount(threadQueryKey(targetId), targetId, repostCountChange);
     alterPostRepostCount(
       feedQueryKeys.following(self),
+      targetId,
+      repostCountChange,
+    );
+    alterPostRepostCount(
+      feedQueryKeys.recommended(self),
       targetId,
       repostCountChange,
     );
@@ -150,12 +167,14 @@ const useReposts = create<RepostsState>((set, get) => ({
     try {
       for (const { event } of targets) {
         if (!event.key) continue;
+
         const deleteContent = v2.Content.create({
           contentBody: {
             oneofKind: 'delete',
             delete: { eventKey: event.key },
           },
         });
+
         await actor.createEvent({
           collection: COLLECTION.FEED,
           content: deleteContent,
@@ -177,12 +196,15 @@ const useReposts = create<RepostsState>((set, get) => ({
   async refresh(client) {
     const identity = client.currentActor?.identity;
     if (!identity) return;
+
     const bundles = client.listValidEvents(identity, COLLECTION.FEED);
     const reposts = new Map<string, string>();
+
     for (const bundle of bundles) {
       const decoded = decodeRepost(bundle);
       if (decoded) reposts.set(decoded.targetIdHex, decoded.repostIdHex);
     }
+
     set({ reposts });
   },
 }));

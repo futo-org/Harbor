@@ -51,6 +51,7 @@ export default function usePostActions(post: PostData): PostActions {
         delete: { eventKey },
       },
     });
+
     await actor.createEvent({
       collection: COLLECTION.FEED,
       content: deleteContent,
@@ -71,6 +72,7 @@ export default function usePostActions(post: PostData): PostActions {
 
     if (replyParent) {
       alterPostReplyCount(feedQueryKeys.following(identity), replyParent, -1);
+      alterPostReplyCount(feedQueryKeys.recommended(identity), replyParent, -1);
       alterPostReplyCount(
         feedQueryKeys.identity(
           v2.EventKey.fromBinary(hexToBytes(replyParent)).identity,
@@ -83,6 +85,7 @@ export default function usePostActions(post: PostData): PostActions {
 
     if (quoted) {
       alterPostQuoteCount(feedQueryKeys.following(identity), quoted, -1);
+      alterPostQuoteCount(feedQueryKeys.recommended(identity), quoted, -1);
       alterPostQuoteCount(
         feedQueryKeys.identity(
           v2.EventKey.fromBinary(hexToBytes(quoted)).identity,
@@ -106,6 +109,7 @@ export default function usePostActions(post: PostData): PostActions {
 
     for (const parentId of new Set(parents)) {
       const key = threadQueryKey(parentId);
+
       invalidateQuery(client, key);
 
       if (reply.parentId && deletion) {
@@ -121,6 +125,7 @@ export default function usePostActions(post: PostData): PostActions {
     if (!quoteId) return;
 
     const key = threadQueryKey(quoteId);
+
     invalidateQuery(client, key);
 
     if (deletion) {
@@ -156,6 +161,7 @@ export default function usePostActions(post: PostData): PostActions {
         } else {
           router.replace('../../');
         }
+
         return;
       }
     },

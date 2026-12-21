@@ -76,6 +76,7 @@ function injectReactionOverlays(
 
   const feedKeys = [
     feedQueryKeys.following(activeIdentity),
+    feedQueryKeys.recommended(activeIdentity),
     feedQueryKeys.identity(post.identity),
     feedQueryKeys.explore(activeIdentity),
   ];
@@ -143,6 +144,7 @@ const useReactions = create<ReactionsState>((set, get) => {
         delete: { eventKey: reactionKey },
       },
     });
+
     await actor.createEvent({
       collection: COLLECTION.INTERACTIONS,
       content: deleteContent,
@@ -161,6 +163,7 @@ const useReactions = create<ReactionsState>((set, get) => {
       if (!dto) return;
 
       const reactions = new Map(get().reactions).set(post.id, dto);
+
       set({ reactions });
 
       // Optimistically overlay the change before the network sync.
@@ -183,6 +186,7 @@ const useReactions = create<ReactionsState>((set, get) => {
       await commitDeleteLocally(actor, active);
 
       const reactions = new Map(get().reactions);
+
       reactions.delete(post.id);
       set({ reactions });
 
@@ -200,12 +204,14 @@ const useReactions = create<ReactionsState>((set, get) => {
      */
     async changeReaction(actor, post, { emoji, positive }) {
       const active = get().reactions.get(post.id);
+
       if (active) await commitDeleteLocally(actor, active);
 
       const dto = await commitReactionLocally(actor, post.id, emoji, positive);
       if (!dto) return;
 
       const reactions = new Map(get().reactions).set(post.id, dto);
+
       set({ reactions });
 
       injectReactionOverlays(actor, post, toReaction(active), toReaction(dto));
@@ -219,6 +225,7 @@ const useReactions = create<ReactionsState>((set, get) => {
 
     async toggleReaction(actor, post, emoji) {
       const active = get().reactions.get(post.id);
+
       if (active?.emoji === emoji) {
         await get().removeReaction(actor, post);
       } else if (active) {
@@ -242,9 +249,11 @@ const useReactions = create<ReactionsState>((set, get) => {
         string,
         { dto: ReactionEventDto; sequence: number }
       >();
+
       for (const bundle of bundles) {
         const decoded = decodeBundle(bundle, 'reaction');
         if (!decoded) continue;
+
         const targetKey = decoded.content.eventKey;
         const emoji = decoded.content.emoji;
         const reactionKey = decoded.event.key;
@@ -256,6 +265,7 @@ const useReactions = create<ReactionsState>((set, get) => {
         const sequence = Number(decoded.event.key?.sequence ?? 0);
 
         const prev = latest.get(targetId);
+
         if (!prev || sequence > prev.sequence) {
           latest.set(targetId, {
             dto: {
@@ -271,6 +281,7 @@ const useReactions = create<ReactionsState>((set, get) => {
 
       // Hydrate the reactions map
       const reactions = new Map<string, ReactionEventDto>();
+
       for (const [targetId, { dto }] of latest) {
         reactions.set(targetId, dto);
       }

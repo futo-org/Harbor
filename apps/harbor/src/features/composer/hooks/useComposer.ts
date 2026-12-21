@@ -79,6 +79,7 @@ export function useComposer({
   const currentIdentityKey = actor?.identity ?? null;
 
   const onPostCreatedRef = useRef(onPostCreated);
+
   onPostCreatedRef.current = onPostCreated;
 
   const replyToEventKey = v2.EventKey.create({
@@ -152,6 +153,7 @@ export function useComposer({
     !linkPreviewLoading;
 
   const [posted, setPosted] = useState(false);
+
   useDiscardDraftConfirmation(hasDraft && !posted, isReply);
 
   // Reset composer state so nothing carries over to the next open.
@@ -187,6 +189,7 @@ export function useComposer({
   // Auto-open the image picker once when the caller requested it
   // (e.g. tapping the attach icon in the inline composer).
   const attachOnMountFiredRef = useRef(false);
+
   useEffect(() => {
     if (!attachOnMount || attachOnMountFiredRef.current) return;
     attachOnMountFiredRef.current = true;
@@ -195,11 +198,13 @@ export function useComposer({
 
   const handlePost = useCallback(async () => {
     if (submitting) return;
+
     if (text.trim().length === 0 && attachments.length === 0 && !textOptional)
       return;
 
     setError(null);
     setSubmitting(true);
+
     try {
       const actor = requireActor();
 
@@ -257,6 +262,7 @@ export function useComposer({
         replyTo ?? undefined,
         quotesPost ? quote : undefined,
       );
+
       if (attributedTo) {
         injectPostIntoFeedCache(
           feedQueryKeys.attribution(attributedTo.url),
@@ -427,6 +433,7 @@ function injectLocally(
     injectReplyIntoThreadCache(bundle);
     alterPostReplyCount(threadQueryKey(replyTo.id), replyTo.id, 1);
     alterPostReplyCount(feedQueryKeys.following(identity), replyTo.id, 1);
+    alterPostReplyCount(feedQueryKeys.recommended(identity), replyTo.id, 1);
     alterPostReplyCount(
       feedQueryKeys.identity(replyTo.identity),
       replyTo.id,
@@ -440,6 +447,7 @@ function injectLocally(
 
     alterPostQuoteCount(threadQueryKey(quotedId), quotedId, 1);
     alterPostQuoteCount(feedQueryKeys.following(identity), quotedId, 1);
+    alterPostQuoteCount(feedQueryKeys.recommended(identity), quotedId, 1);
     alterPostQuoteCount(feedQueryKeys.identity(quoted.identity), quotedId, 1);
     alterPostQuoteCount(feedQueryKeys.explore(identity), quotedId, 1);
   }
@@ -462,6 +470,7 @@ async function refreshAfterPosting(
   invalidateQuery(client, feedQueryKeys.following(identity));
   invalidateQuery(client, feedQueryKeys.identity(identity));
   invalidateQuery(client, feedQueryKeys.explore(identity));
+
   for (const { to } of post.attributedTo) {
     if (to.oneofKind === 'link') {
       invalidateQuery(client, feedQueryKeys.attribution(to.link.url));
