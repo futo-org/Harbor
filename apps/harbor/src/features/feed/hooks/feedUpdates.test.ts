@@ -98,7 +98,6 @@ const fetchQuery = jest.fn().mockReturnValue({
 const postsAtSync: Record<string, PostData>[] = [];
 const sync = jest.fn(async () => {
   postsAtSync.push(readCachedPosts());
-  invalidateQuery.mockClear();
 });
 const mockActor = {
   identity: 'me',
@@ -343,38 +342,43 @@ describe.each([
   );
 });
 
-describe.each(Object.entries(homeFeeds))('%s refresh', (_, key) => {
-  it('refreshes after publishing and deleting a post', async () => {
+describe('refreshes Following and preserves For You', () => {
+  it('after publishing and deleting a post', async () => {
     const deletePost = await publishPost({});
-    const afterPublish = isFeedInvalidated();
+
+    expectHomeFeedInvalidations();
 
     await deletePost();
-    expect([afterPublish, isFeedInvalidated()]).toEqual([true, true]);
+    expectHomeFeedInvalidations();
   });
 
-  it('refreshes after reposting and undoing a repost', async () => {
+  it('after reposting and undoing a repost', async () => {
     const { addRepost, removeRepost } = useReposts.getState();
 
     await addRepost(mockActor, post);
-
-    const afterRepost = isFeedInvalidated();
+    expectHomeFeedInvalidations();
 
     await removeRepost(mockActor, post.id);
-    expect([afterRepost, isFeedInvalidated()]).toEqual([true, true]);
+    expectHomeFeedInvalidations();
   });
 
-  it('refreshes after following and unfollowing', async () => {
+  it('after following and unfollowing', async () => {
     const { addFollow, removeFollow } = useFollows.getState();
 
     await addFollow(mockActor, post.identity);
-
-    const afterFollow = isFeedInvalidated();
+    expectHomeFeedInvalidations();
 
     await removeFollow(mockActor, post.identity);
-    expect([afterFollow, isFeedInvalidated()]).toEqual([true, true]);
+    expectHomeFeedInvalidations();
   });
 
-  function isFeedInvalidated() {
+  function expectHomeFeedInvalidations() {
+    expect(isFeedInvalidated(homeFeeds.following)).toBe(true);
+    expect(isFeedInvalidated(homeFeeds.recommended)).toBe(false);
+    invalidateQuery.mockClear();
+  }
+
+  function isFeedInvalidated(key: string[]) {
     return invalidateQuery.mock.calls.some(([prefix]) =>
       isUnderQueryKey(key.join('\0'), prefix.join('\0')),
     );

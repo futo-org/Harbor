@@ -717,15 +717,8 @@ export function invalidatePostFeeds(
   client: PolycentricClient,
   identity: string,
 ) {
-  invalidateHomeFeeds(client, identity);
+  // Skip For You - a refetch can reorder posts mid-scroll, so let the reader refresh it.
+  invalidateQuery(client, feedQueryKeys.following(identity));
   invalidateQuery(client, feedQueryKeys.identity(identity));
   invalidateQuery(client, feedQueryKeys.explore(identity));
-}
-
-export function invalidateHomeFeeds(
-  client: PolycentricClient,
-  identity: string,
-) {
-  invalidateQuery(client, feedQueryKeys.following(identity));
-  invalidateQuery(client, feedQueryKeys.recommended(identity));
 }

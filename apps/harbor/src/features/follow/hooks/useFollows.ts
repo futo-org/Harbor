@@ -10,7 +10,7 @@ import {
   decodeBundle,
 } from '@/src/common/lib/polycentric-hooks/helpers';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
-import { invalidateHomeFeeds } from '../../feed/hooks/feedCache';
+import { feedQueryKeys } from '../../feed/hooks/feedCache';
 import { profileQueryKey } from '../../profile/hooks/useProfile';
 
 type FollowsState = {
@@ -51,7 +51,7 @@ const useFollows = create<FollowsState>((set, get) => ({
 
     try {
       await actor.sync();
-      invalidateHomeFeeds(actor.client, self);
+      invalidateQuery(actor.client, feedQueryKeys.following(self));
       invalidateQuery(actor.client, profileQueryKey(self));
     } catch (err) {
       console.error(err);
@@ -106,7 +106,7 @@ const useFollows = create<FollowsState>((set, get) => ({
 
     try {
       await actor.sync();
-      invalidateHomeFeeds(actor.client, self);
+      invalidateQuery(actor.client, feedQueryKeys.following(self));
       invalidateQuery(actor.client, profileQueryKey(self));
     } catch (err) {
       console.error(err);
