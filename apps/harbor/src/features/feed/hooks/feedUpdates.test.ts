@@ -149,6 +149,7 @@ const feeds = Object.entries({
   explore: feedQueryKeys.explore('me', 'top'),
   author: feedQueryKeys.identity(post.identity),
   anywhere: feedQueryKeys.attribution('https://example.com'),
+  quotes: feedQueryKeys.postQuotes('quoted-post'),
   search: searchQueryKeys.posts('latest', 'hello'),
   thread: threadQueryKey(post.id),
   childThread: threadQueryKey('child'),
