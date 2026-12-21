@@ -37,6 +37,7 @@ jest.mock('@/src/common/lib/navigation/usePageTitle', () => ({
 jest.mock('@/src/common/components/List/List', () => {
   const react = require('react');
   const { View } = require('react-native');
+
   return {
     List: react.forwardRef(() => react.createElement(View, { testID: 'list' })),
   };
@@ -46,7 +47,9 @@ jest.mock('@/src/common/components/layout/Layout', () => {
   const { View } = require('react-native');
   const Screen = ({ children }: { children?: unknown }) =>
     react.createElement(View, null, children);
+
   Screen.PrimaryColumn = Screen;
+
   return {
     Screen,
   };
@@ -98,9 +101,11 @@ describe('NotificationsScreen acknowledging', () => {
 
   it('acknowledges again when a newer notification is shown', async () => {
     const { rerender } = await render(<NotificationsScreen />);
+
     expect(mockAcknowledge).toHaveBeenCalledTimes(1);
 
     const newer = { id: 'n2', triggerKey: { identity: 'carol' } };
+
     mockList = { ...mockList, items: [newer, newest] };
     await rerender(<NotificationsScreen />);
 
@@ -108,9 +113,23 @@ describe('NotificationsScreen acknowledging', () => {
     expect(mockAcknowledge).toHaveBeenLastCalledWith(newer.triggerKey);
   });
 
+  it('does not acknowledge again when the newest post gets a reaction', async () => {
+    const { rerender } = await render(<NotificationsScreen />);
+
+    mockList = {
+      ...mockList,
+      items: [{ ...newest, reply: { totalReactionCount: 1 } }],
+    };
+    await rerender(<NotificationsScreen />);
+
+    expect(mockAcknowledge).toHaveBeenCalledTimes(1);
+  });
+
   it('waits for the list to load', async () => {
     mockList = { ...mockList, isLoading: true };
+
     const { rerender } = await render(<NotificationsScreen />);
+
     expect(mockAcknowledge).not.toHaveBeenCalled();
 
     mockList = { ...mockList, isLoading: false };
@@ -120,6 +139,7 @@ describe('NotificationsScreen acknowledging', () => {
 
   it('acknowledges again once a refresh has finished', async () => {
     const { rerender } = await render(<NotificationsScreen />);
+
     expect(mockAcknowledge).toHaveBeenCalledTimes(1);
 
     mockList = { ...mockList, isRefreshing: true };
@@ -133,7 +153,9 @@ describe('NotificationsScreen acknowledging', () => {
 
   it('waits for focus', async () => {
     mockFocused = false;
+
     const { rerender } = await render(<NotificationsScreen />);
+
     expect(mockAcknowledge).not.toHaveBeenCalled();
 
     mockFocused = true;

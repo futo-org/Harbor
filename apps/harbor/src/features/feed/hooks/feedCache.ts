@@ -578,18 +578,10 @@ export function useFeedWithOverlays(
   queryKey: QueryKey,
   queryData: ArrayBuffer | undefined,
 ): PostData[] {
-  const key = queryKey.join('\0');
-  const output = useFeedDataStore(
-    (s) =>
-      s.getFeedEntry(key, queryData, decodeFeedResponse)?.output ?? EMPTY_FEED,
+  return (
+    useFeedEntryWithOverlays(queryKey, queryData, decodeFeedResponse)?.output ??
+    EMPTY_FEED
   );
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: output's value is a dependency within pullCachedFeed()
-  useEffect(() => {
-    if (queryData) useFeedDataStore.getState().pullCachedFeed(key, queryData);
-  }, [key, queryData, output]);
-
-  return output;
 }
 
 /**
@@ -603,19 +595,25 @@ export function useThreadWithOverlays(
   queryKey: QueryKey,
   queryData: ArrayBuffer | undefined,
 ): PostData[] {
-  const key = queryKey.join('\0');
-  const output = useFeedDataStore(
-    (s) =>
-      s.getFeedEntry(key, queryData, decodeThreadResponse)?.output ??
-      EMPTY_FEED,
+  return (
+    useFeedEntryWithOverlays(queryKey, queryData, decodeThreadResponse)
+      ?.output ?? EMPTY_FEED
   );
+}
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: output's value is a dependency within pullCachedFeed()
+export function useFeedEntryWithOverlays(
+  queryKey: QueryKey,
+  queryData: ArrayBuffer | undefined,
+  decode: DecodeFn,
+): FeedEntry | undefined {
+  const key = queryKey.join('\0');
+  const entry = useFeedDataStore((s) => s.getFeedEntry(key, queryData, decode));
+
   useEffect(() => {
-    if (queryData) useFeedDataStore.getState().pullCachedFeed(key, queryData);
-  }, [key, queryData, output]);
+    if (entry) useFeedDataStore.getState().pullCachedFeed(key, entry.queryData);
+  }, [key, entry]);
 
-  return output;
+  return entry;
 }
 
 /**

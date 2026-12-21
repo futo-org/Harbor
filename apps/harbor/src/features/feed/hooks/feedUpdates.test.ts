@@ -278,6 +278,23 @@ describe.each([
   ['quote', v2.NotificationKind.QUOTE],
   ['mention', v2.NotificationKind.MENTION],
 ] as const)('%s notification', (_, kind) => {
+  it('adds a reaction to the counts returned by the server', async () => {
+    const getPost = await renderNotification(kind, {
+      upvoteCount: 10,
+      reactionCount: 10,
+      emojiReactions: [laughs],
+    });
+    const added = await readBeforeSync(getPost, () =>
+      useReactions.getState().toggleReaction(mockActor, getPost(), '😂'),
+    );
+
+    expect(added).toMatchObject({
+      upvoteCount: 11,
+      totalReactionCount: 11,
+      reactionTallies: [{ ...laughs, count: 11 }],
+    });
+  });
+
   it('shows a local reaction, emoji change and removal without server counts', async () => {
     const getPost = await renderNotification(kind);
     const { toggleReaction } = useReactions.getState();
@@ -406,11 +423,15 @@ function readCachedPosts(): Record<string, PostData> {
   return posts;
 }
 
-async function renderNotification(kind: v2.NotificationKind) {
+async function renderNotification(
+  kind: v2.NotificationKind,
+  meta?: v2.EventMetadata,
+) {
   const content = v2.Content.create({
     contentBody: { oneofKind: 'post', post: v2.Post.create({ text: 'hello' }) },
   });
   const triggerEvent = v2.EventBundle.create({
+    meta,
     signedEvent: {
       eventBytes: v2.Event.toBinary(
         v2.Event.create({ key: notificationPostKey }),
