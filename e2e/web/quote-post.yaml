@@ -10,28 +10,16 @@ name: I can quote a post
 - tapOn:
     role: menuitem
     text: ${output.post.quote}
-# The composer previews the quoted post under "Quoting <author>", once the
-# author's profile has loaded (it shows "Quoting …" until then).
-- assertVisible: ${output.composer.quoting}
-- extendedWaitUntil:
-    notVisible: ${output.composer.quoting} …
-    timeout: 30000
+# Feed posts can also contain "Quoting …" while the preview loads.
 - evalBrowserScript:
     script: |
-      // The sheet overlays the feed, where a post's text may also start with
-      // "Quoting ", so search the nearest ancestor of the composer's submit
-      // button that holds the heading.
-      const submit = document.querySelector('[data-testid="composeSubmit"]');
-      let heading;
-      for (let scope = submit; scope && !heading; scope = scope.parentElement) {
-        heading = [...scope.querySelectorAll('div')].find(
-          (el) =>
-            el.childElementCount === 0 &&
-            el.textContent.startsWith('Quoting ') &&
-            !el.closest('[role="article"]'),
-        );
+      for (let i = 0; i < 300; i++) {
+        const heading = document.querySelector('[data-testid="composer-post-heading"]');
+        const author = heading?.textContent.match(/^Quoting (.+)$/)?.[1].replace(/…$/, '');
+        if (author) return author;
+        await new Promise((resolve) => setTimeout(resolve, 100));
       }
-      return heading.textContent.slice('Quoting '.length).replace(/…$/, '');
+      throw new Error('Missing quoted author');
     output: quotedAuthor
 - tapOn: ${output.composer.input}
 # Unique per run, so it can't be confused with an earlier run's quote (which

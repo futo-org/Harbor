@@ -10,8 +10,10 @@ import {
   hexToBytes,
   type PostData,
 } from '@/src/common/lib/polycentric-hooks/helpers';
+import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import {
   alterPostCount,
+  feedQueryKeys,
   invalidatePostFeeds,
 } from '../../feed/hooks/feedCache';
 
@@ -88,6 +90,7 @@ const useReposts = create<RepostsState>((set, get) => ({
     try {
       await actor.sync();
       invalidatePostFeeds(actor.client, actor.identity);
+      invalidateQuery(actor.client, feedQueryKeys.postReposts(post.id));
     } catch (err) {
       console.error(err);
     }
@@ -142,6 +145,7 @@ const useReposts = create<RepostsState>((set, get) => ({
     if (targets.length > 0) {
       await actor.sync();
       invalidatePostFeeds(actor.client, self);
+      invalidateQuery(actor.client, feedQueryKeys.postReposts(targetId));
     }
   },
   /**

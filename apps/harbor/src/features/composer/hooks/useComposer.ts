@@ -430,7 +430,12 @@ function injectLocally(
     alterPostCount(replyTo.id, 'replyCount', 1);
   }
 
-  if (quoted) alterPostCount(eventKeyId(quoted), 'quoteCount', 1);
+  if (quoted) {
+    const quotedId = eventKeyId(quoted);
+
+    alterPostCount(quotedId, 'quoteCount', 1);
+    injectPostIntoFeedCache(feedQueryKeys.postQuotes(quotedId), bundle);
+  }
 
   injectPostIntoFeedCache(feedQueryKeys.following(identity), bundle);
   injectPostIntoFeedCache(feedQueryKeys.identity(identity), bundle);
@@ -448,6 +453,10 @@ async function refreshAfterPosting(
     if (to.oneofKind === 'link') {
       invalidateQuery(client, feedQueryKeys.attribution(to.link.url));
     }
+  }
+
+  if (post.quote) {
+    invalidateQuery(client, feedQueryKeys.postQuotes(eventKeyId(post.quote)));
   }
 
   const ancestors: Set<string> = new Set();

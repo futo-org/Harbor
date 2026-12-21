@@ -9,6 +9,7 @@ import {
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import {
   alterPostCount,
+  feedQueryKeys,
   invalidatePostFeeds,
   threadQueryKey,
 } from '@/src/features/feed/hooks/feedCache';
@@ -75,6 +76,10 @@ export default function usePostActions(post: PostData): PostActions {
       if (post.quoteId) alterPostCount(post.quoteId, 'quoteCount', -1);
 
       invalidatePostFeeds(client, post.identity);
+
+      if (post.quoteId) {
+        invalidateQuery(client, feedQueryKeys.postQuotes(post.quoteId));
+      }
 
       for (const id of new Set([parentId, post.reply?.rootId, post.quoteId])) {
         if (id) invalidateQuery(client, threadQueryKey(id));

@@ -17,6 +17,7 @@ import { PostContent } from './content/PostContent';
 import { PostAuthor } from './PostAuthor';
 import { PostHeader } from './PostHeader';
 import PostMenu from './PostMenu';
+import { PostStatsRow } from './PostStatsRow';
 import { PostToolbar } from './toolbar/PostToolbar';
 
 interface PostProps {
@@ -142,6 +143,9 @@ export const Post = memo(function Post({
       ]}
       {...cardLinkProps}
       disabled={disablePress}
+      // Not one accessibility element when it can't be pressed, so screen
+      // readers and e2e tests reach the links and buttons inside.
+      accessible={!disablePress}
     >
       <PostHeader
         repostedBy={post.repostedBy}
@@ -160,6 +164,7 @@ export const Post = memo(function Post({
           </View>
           <View style={Atoms.gap_2xs}>{body}</View>
           {fullTimestamp ? <Text color="muted">{fullTimestamp}</Text> : null}
+          <PostStatsRow post={post} />
           <PostToolbar post={post} />
         </View>
       ) : (

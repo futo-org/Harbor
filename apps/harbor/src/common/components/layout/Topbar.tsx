@@ -31,6 +31,8 @@ type TopbarProps = {
    * post column the bar sits in.
    */
   spansExtensionPanel?: boolean;
+  /** Replaces the back button's `router.back()`. */
+  onBack?: () => void;
 };
 
 function Topbar({
@@ -39,6 +41,7 @@ function Topbar({
   center,
   right,
   spansExtensionPanel = false,
+  onBack = () => router.back(),
 }: TopbarProps) {
   const { identity: currentIdentity } = useCurrentIdentity();
   const { theme } = useTheme();
@@ -88,7 +91,7 @@ function Topbar({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Go back"
-              onPress={() => router.back()}
+              onPress={onBack}
               hitSlop={Spacing['lg']}
               style={({ pressed }) => [pressed && Atoms.faded]}
             >

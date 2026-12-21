@@ -2152,6 +2152,7 @@ async fn get_post_quotes_multiple_quotes() {
         });
         expected_hints.push(ExpectHint::Identity(identity));
     }
+    expected_events.reverse();
 
     post_quotes(
         post_key,
@@ -2456,21 +2457,22 @@ async fn get_post_quotes_quote_author_banned() {
 #[tokio::test]
 async fn get_post_quotes_pagination() {
     let mut client = TestClient::new().await;
-    client.post_text("Text", current_timestamp());
+    let now = current_timestamp();
+    client.post_text("Text", now - 3_000);
     let post_key = client.get_last_event_key();
-    client.quote(post_key.clone(), "Quote 1", current_timestamp());
-    let quote1_key = client.get_last_event_key();
-    client.quote(post_key.clone(), "Quote 2", current_timestamp());
+    client.quote(post_key.clone(), "Quote 2", now - 1_000);
     let quote2_key = client.get_last_event_key();
-    client.quote(post_key.clone(), "Quote 3", current_timestamp());
+    client.quote(post_key.clone(), "Quote 1", now - 2_000);
+    let quote1_key = client.get_last_event_key();
+    client.quote(post_key.clone(), "Quote 3", now);
     let quote3_key = client.get_last_event_key();
-    client.quote(post_key.clone(), "Quote 4", current_timestamp());
+    client.quote(post_key.clone(), "Quote 4", now);
     let quote4_key = client.get_last_event_key();
-    client.quote(post_key.clone(), "Quote 5", current_timestamp());
+    client.quote(post_key.clone(), "Quote 5", now);
     let quote5_key = client.get_last_event_key();
     client.submit_events().await;
 
-    let expected_events = vec![
+    let mut expected_events = vec![
         ExpectEvent {
             key: quote1_key.clone(),
             kind: ExpectEventKind::Post {
@@ -2512,6 +2514,7 @@ async fn get_post_quotes_pagination() {
             },
         },
     ];
+    expected_events.reverse();
 
     post_quotes(
         post_key.clone(),
@@ -2695,6 +2698,7 @@ async fn get_post_reposts_multiple_reposts() {
         });
         expected_hints.push(ExpectHint::Identity(identity));
     }
+    expected_events.reverse();
 
     post_reposts(post_key, &expected_events, expected_hints).await;
 }
@@ -2915,7 +2919,8 @@ async fn get_post_reposts_repost_author_banned() {
 #[tokio::test]
 async fn get_post_reposts_pagination() {
     let mut client = TestClient::new().await;
-    client.post_text("Text", current_timestamp());
+    let now = current_timestamp();
+    client.post_text("Text", now - 5_000);
     let post_key = client.get_last_event_key();
     client.submit_events().await;
 
@@ -2923,11 +2928,9 @@ async fn get_post_reposts_pagination() {
     let mut expected_hints = Vec::with_capacity(expected_events.len() + 2);
     expected_hints.push(ExpectHint::moderator_identity());
     expected_hints.push(ExpectHint::Identity(client.identity().to_owned()));
-    // Each repost by a different identity, as an identity can only have one
-    // active repost of a post.
-    for _ in 0..5 {
+    for age_seconds in 0..5 {
         let mut other_client = TestClient::new().await;
-        other_client.repost_key(post_key.clone(), current_timestamp());
+        other_client.repost_key(post_key.clone(), now - age_seconds * 1_000);
         let repost_key = other_client.get_last_event_key();
         other_client.submit_events().await;
         expected_events.push(ExpectEvent {
