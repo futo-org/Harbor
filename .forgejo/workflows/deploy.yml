@@ -1,0 +1,348 @@
+name: Deploy
+
+# Builds the services and web that changed since their last build here, then
+# commits their chart versions to harbor-infra, which rolls them out: develop
+# to dev, master to staging. A release branch builds release candidates and
+# deploys them nowhere.
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: What to build
+        type: choice
+        options: [ changes, everything ]
+        default: changes
+  push:
+    branches: [ develop, master, "release/v*" ]
+
+enable-openid-connect: true
+
+# The next run builds whatever a cancelled one did not finish.
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  # develop builds dev and master staging. A release branch builds its
+  # release candidate with staging's secrets.
+  CHANNEL: ${{ github.ref_name == 'develop' && 'dev' || 'staging' }}
+  INFISICAL_IDENTITY: ${{ github.ref_name == 'develop' && vars.INFISICAL_HARBOR_CI_PLAN_DEV_ID || vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID }}
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  SCCACHE_R2_BUCKET: ${{ vars.SCCACHE_R2_BUCKET }}
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
+    outputs:
+      registry: ${{ steps.plan.outputs.registry }}
+      images_tag: ${{ steps.plan.outputs.images_tag }}
+      images_missing: ${{ steps.plan.outputs.images_missing }}
+      have_wasm: ${{ steps.plan.outputs.have_wasm }}
+      rust: ${{ steps.services.outputs.rust }}
+      rust_packages: ${{ steps.services.outputs.rust_packages }}
+      rust_matrix: ${{ steps.services.outputs.rust_matrix }}
+      scraper: ${{ steps.services.outputs.scraper }}
+      verifier_bot: ${{ steps.services.outputs.verifier_bot }}
+      web: ${{ steps.services.outputs.web }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: ./.forgejo/actions/plan
+        id: plan
+      - name: Plan the services
+        id: services
+        env:
+          BUILD: ${{ inputs.build || 'changes' }}
+          REGISTRY: ${{ steps.plan.outputs.registry }}
+        run: node .forgejo/scripts/deploy/plan.mjs
+
+  # Rust services -------------------------------------------------------------
+
+  binaries:
+    name: Build binaries
+    needs: plan
+    if: needs.plan.outputs.rust == 'true'
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container: ${{ needs.plan.outputs.registry }}/ci/rust:latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.forgejo/actions/infisical-secrets
+        with:
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
+      - uses: ./.forgejo/actions/rust-binaries
+        with:
+          packages: ${{ needs.plan.outputs.rust_packages }}
+          release: true
+
+  rust:
+    name: Deploy ${{ matrix.service }}
+    needs: [ plan, binaries ]
+    if: needs.plan.outputs.rust == 'true'
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container: ${{ needs.plan.outputs.registry }}/ci/buildkit:latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.rust_matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.forgejo/actions/infisical-secrets
+        with:
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
+      - uses: ./.forgejo/actions/service-deploy
+        with:
+          image: ${{ matrix.image }}
+          dockerfile: ${{ matrix.dockerfile }}
+          chart: ${{ matrix.chart }}
+          stage-artifact: rust-service-binaries
+          channel: ${{ env.CHANNEL }}
+          registry: ${{ needs.plan.outputs.registry }}
+          registry-user: ${{ env.REGISTRY_USER }}
+          registry-token: ${{ env.REGISTRY_TOKEN }}
+          cosign-key: ${{ env.COSIGN_PRIVATE_KEY }}
+
+  # Scraper -------------------------------------------------------------------
+
+  scraper-build:
+    name: Build scraper
+    needs: plan
+    if: needs.plan.outputs.scraper == 'true'
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.forgejo/actions/js-build
+        with:
+          install-args: --filter @polycentric/scraper
+          build: pnpm --filter @polycentric/scraper --filter @polycentric/service-log build
+          package: "@polycentric/scraper"
+          deploy-args: --legacy --config.allowUnusedPatches=true
+          dist: services/scraper/dist
+          artifact: scraper-build
+
+  scraper:
+    name: Deploy scraper
+    needs: [ plan, scraper-build ]
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container: ${{ needs.plan.outputs.registry }}/ci/buildkit:latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.forgejo/actions/infisical-secrets
+        with:
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
+      - uses: ./.forgejo/actions/service-deploy
+        with:
+          image: scraper
+          dockerfile: services/scraper
+          chart: harbor-scraper
+          stage-artifact: scraper-build
+          stage: build
+          channel: ${{ env.CHANNEL }}
+          registry: ${{ needs.plan.outputs.registry }}
+          registry-user: ${{ env.REGISTRY_USER }}
+          registry-token: ${{ env.REGISTRY_TOKEN }}
+          cosign-key: ${{ env.COSIGN_PRIVATE_KEY }}
+
+  # Verifier bot and web, which import the SDKs ---------------------------------
+
+  setup-images:
+    name: Build CI images
+    needs: plan
+    if: needs.plan.outputs.verifier_bot == 'true' || needs.plan.outputs.web == 'true'
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container: ${{ vars.CI_TOOLS_IMAGE || 'node:26-alpine' }}
+    steps:
+      - name: Install git
+        run: apk add --no-cache git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.forgejo/actions/infisical-secrets
+        with:
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
+      - uses: ./.forgejo/actions/ci-images
+        if: needs.plan.outputs.images_missing == 'true'
+        with:
+          registry: ${{ needs.plan.outputs.registry }}
+          tag: ${{ needs.plan.outputs.images_tag }}
+          registry-user: ${{ env.REGISTRY_USER }}
+          registry-token: ${{ env.REGISTRY_TOKEN }}
+          cosign-key: ${{ env.COSIGN_PRIVATE_KEY }}
+
+  # wasm only when the registry has no copy for these sources.
+  wasm:
+    name: Build wasm
+    needs: [ plan, setup-images ]
+    if: ${{ !cancelled() && needs.setup-images.result == 'success' && needs.plan.outputs.have_wasm != 'true' }}
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container:
+      image: ${{ needs.plan.outputs.registry }}/ci/rust:${{ needs.plan.outputs.images_tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.forgejo/actions/infisical-secrets
+        with:
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
+      - uses: ./.forgejo/actions/wasm-build
+      - uses: ./.forgejo/actions/r2-cache
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        with:
+          mode: save
+          key: ${{ env.RUST_CACHE_KEY }}
+          path: ${{ env.RUST_CACHE_PATHS }}
+
+  sdks:
+    name: Build SDKs
+    needs: [ plan, setup-images, wasm ]
+    if: >-
+      ${{ !cancelled() && needs.setup-images.result == 'success' &&
+      (needs.wasm.result == 'success' || needs.plan.outputs.have_wasm == 'true') }}
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.forgejo/actions/infisical-secrets
+        with:
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
+      - uses: ./.forgejo/actions/sdk-build
+        with:
+          registry: ${{ needs.plan.outputs.registry }}
+          wasm-artifact: ${{ needs.wasm.result == 'success' }}
+          rn-sdk: ${{ needs.plan.outputs.web }}
+          registry-user: ${{ env.REGISTRY_USER }}
+          registry-token: ${{ env.REGISTRY_TOKEN }}
+
+  verifier-bot-build:
+    name: Build verifier bot
+    needs: [ plan, sdks ]
+    if: ${{ !cancelled() && needs.sdks.result == 'success' && needs.plan.outputs.verifier_bot == 'true' }}
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: "1"
+      HUSKY: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.forgejo/actions/sdk-artifacts
+      - uses: ./.forgejo/actions/js-build
+        with:
+          install-args: --filter @polycentric/verifier-bot
+          build: pnpm --filter @polycentric/verifier-bot --filter @polycentric/service-log build
+          package: "@polycentric/verifier-bot"
+          deploy-args: --config.inject-workspace-packages=true --config.allowUnusedPatches=true
+          dist: services/verifier-bot/dist
+          artifact: verifier-bot-build
+
+  verifier-bot:
+    name: Deploy verifier bot
+    needs: [ plan, verifier-bot-build ]
+    if: ${{ !cancelled() && needs.verifier-bot-build.result == 'success' }}
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container:
+      image: ${{ needs.plan.outputs.registry }}/ci/buildkit:${{ needs.plan.outputs.images_tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.forgejo/actions/infisical-secrets
+        with:
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
+      - uses: ./.forgejo/actions/service-deploy
+        with:
+          image: verifier-bot
+          dockerfile: services/verifier-bot
+          chart: harbor-verifier-bot
+          stage-artifact: verifier-bot-build
+          stage: build
+          channel: ${{ env.CHANNEL }}
+          registry: ${{ needs.plan.outputs.registry }}
+          registry-user: ${{ env.REGISTRY_USER }}
+          registry-token: ${{ env.REGISTRY_TOKEN }}
+          cosign-key: ${{ env.COSIGN_PRIVATE_KEY }}
+
+  web-build:
+    name: Build web
+    needs: [ plan, sdks ]
+    if: ${{ !cancelled() && needs.sdks.result == 'success' && needs.plan.outputs.web == 'true' }}
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
+    env:
+      EXPO_PUBLIC_HARBOR_SEED_SERVERS: ${{ vars.EXPO_PUBLIC_HARBOR_SEED_SERVERS }}
+      EXPO_PUBLIC_HARBOR_VERIFIER_SERVERS: ${{ vars.EXPO_PUBLIC_HARBOR_VERIFIER_SERVERS }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Resolve version
+        run: echo "APP_VERSION=$(node tools/expo/resolve-version.js)+$(echo "$GITHUB_SHA" | cut -c1-8)" >> "$GITHUB_ENV"
+      - uses: ./.forgejo/actions/sdk-artifacts
+        with:
+          rn-sdk: "true"
+      - uses: ./.forgejo/actions/js-build
+        with:
+          install-args: --filter polycentric-app...
+          package: polycentric-app
+          deploy-args: --legacy
+          after-deploy: npx expo export --platform web
+          artifact: web-build
+
+  web:
+    name: Deploy web
+    needs: [ plan, web-build ]
+    if: ${{ !cancelled() && needs.web-build.result == 'success' }}
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container:
+      image: ${{ needs.plan.outputs.registry }}/ci/buildkit:${{ needs.plan.outputs.images_tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.forgejo/actions/infisical-secrets
+        with:
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
+      - uses: ./.forgejo/actions/service-deploy
+        with:
+          image: web
+          dockerfile: apps/harbor
+          chart: harbor-web
+          stage-artifact: web-build
+          stage: build
+          channel: ${{ env.CHANNEL }}
+          registry: ${{ needs.plan.outputs.registry }}
+          registry-user: ${{ env.REGISTRY_USER }}
+          registry-token: ${{ env.REGISTRY_TOKEN }}
+          cosign-key: ${{ env.COSIGN_PRIVATE_KEY }}
+
+  # harbor-infra ---------------------------------------------------------------
+
+  # Pins whatever built, even when another service failed.
+  pin:
+    name: Pin the charts in harbor-infra
+    needs: [ rust, scraper, verifier-bot, web ]
+    if: ${{ !cancelled() && !startsWith(github.ref_name, 'release/') }}
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container: ${{ vars.CI_TOOLS_IMAGE || 'node:26-alpine' }}
+    env:
+      REGISTRY: ${{ vars.CI_REGISTRY || 'oci.futo.org/harbor' }}
+    steps:
+      - name: Install tools
+        run: apk add --no-cache bash git curl
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          # The script pushes as harbor-bot.
+          persist-credentials: false
+      - uses: ./.forgejo/actions/infisical-secrets
+        with:
+          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_PROD_ID }}
+          environment: prod
+      - name: Pin the charts
+        env:
+          BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
+        run: node .forgejo/scripts/deploy/pin-charts.mjs

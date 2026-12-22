@@ -11,10 +11,9 @@ and the CI toolchain images (`images/`) all live here.
 | `pr.yml` | pull requests | lint, package, image, browser extension and docs builds, unit, integration and e2e tests, docs preview |
 | `pr-app.yml` | `PR / Build App` label on a PR, or `PR / Build App / Android APK`, `PR / Build App / Android AAB`, `PR / Build App / iOS` for one target | staging EAS builds |
 | `pr-docs-cleanup.yml` | PR closed | remove the docs preview |
-| `deploy-<service>.yml` | push to `develop`, `master` or a `release/v*` branch touching the service, manual run | dev deploy from `develop`, staging deploy from `master`, a release candidate build from a release branch |
+| `deploy.yml` | push to `develop`, `master` or a `release/v*` branch, manual run (changes or everything) | builds the services and web that changed and pins their charts in harbor-infra: dev from `develop`, staging from `master`; release candidates from a release branch |
 | `deploy-app.yml`, `deploy-browser-extension.yml` | push to `develop` or a `release/v*` branch touching the app, manual run | the dev builds from `develop`, the staging builds from a release branch |
 | `e2e-staging.yml` | push to `master`, manual run | the web suite against staging |
-| `pin-charts.yml` | push to `master`, manual run | a commit to harbor-infra pinning the charts the push built |
 | `pick.yml` | push to `develop`, manual run | cherry-picks a labelled pull request onto `master` or the release branch |
 | `deploy-<app, browser-extension, docs>-production.yml` | manual | production build of the app, the extension or the docs |
 | `start-release.yml` | manual: a bump (minor, patch, major) or a version | pushes the `release/v<version>` branch, from `master` |
@@ -62,16 +61,19 @@ Components: `server`, `moderation`, `push-notifications`, `grayjay-migrator`,
 promoted from. The apps are released from a `release/v<version>` branch
 ([Branches](#branches)).
 
-`deploy-<service>.yml` runs on a push to `develop` (channel `dev`) or to
-`master` (channel `staging`) that touches the
-component's paths (or the workflow and the actions it uses), and manually. A
-service deploy builds the commit's image (the Rust services build their
-binaries in a job of their own first; `web` and `verifier-bot`
-first build the SDKs, and wasm when its copy is missing), packages and pushes
-the component's chart as
-`<next patch>-<ref>.g<sha>` with the commit as `appVersion`, then moves the
-image and chart channel tags (`dev` or `staging`). No cluster follows those
-tags: each runs the version harbor-infra pins (below).
+`deploy.yml` runs on every push to `develop` (channel `dev`) or `master`
+(channel `staging`), and manually. Its plan job (`scripts/deploy/plan.mjs`)
+picks the services to build: the ones whose paths
+(`scripts/deploy/lib/services.mjs`) changed since the commit their channel's
+chart was built from, so a cancelled or failed run's work is picked up by the
+next. A manual run takes `changes`, the same, or `everything`.
+
+A service deploy builds the commit's image (the Rust services build their
+binaries together in one job first; `web` and `verifier-bot` first build the
+SDKs, and wasm when its copy is missing), packages and pushes the component's
+chart as `<next patch>-<ref>.g<sha>` with the commit as `appVersion`, then
+moves the image and chart channel tags (`dev` or `staging`). No cluster
+follows those tags: each runs the version harbor-infra pins (below).
 
 On a release branch a service deploy builds a release candidate instead: the
 image and the chart as `<version>-rc.g<sha>`, tagged with that and nothing
@@ -108,8 +110,7 @@ Every cluster runs the chart versions harbor-infra pins, at the harbor-infra
 commit the cluster is on: dev its own (`kubernetes/apps/dev/<app>`), staging
 and production the base's (`kubernetes/apps/base/<app>/ocirepository.yaml`).
 
-`pin-charts.yml` runs on every push to `develop` and `master`. It waits for
-that push's deploys to finish building (`wait-deploys.mjs`), then runs
+The last job of `deploy.yml`, after every service of the run has built, runs
 `pin-charts.mjs`, which commits to harbor-infra's `master` every chart of the
 branch's channel that has a newer version, with the commits that brings
 grouped by their `Changelog:` line. harbor-infra's own CI takes it from
