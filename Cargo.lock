@@ -3004,7 +3004,7 @@ dependencies = [
  "opentelemetry",
  "opentelemetry-proto",
  "polycentric-common",
- "polycentric-core",
+ "polycentric-sdk",
  "prost",
  "reqwest",
  "serde",
@@ -3218,10 +3218,25 @@ name = "polycentric-identity"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "async-trait",
  "base64 0.23.1",
  "clap",
  "ed25519-dalek",
  "getrandom 0.4.4",
+ "hex",
+ "polycentric-common",
+ "polycentric-core",
+ "polycentric-sdk",
+ "prost",
+ "tokio",
+]
+
+[[package]]
+name = "polycentric-sdk"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "ed25519-dalek",
  "hex",
  "polycentric-common",
  "polycentric-core",
@@ -3444,7 +3459,7 @@ dependencies = [
  "mockito",
  "opentelemetry",
  "polycentric-common",
- "polycentric-core",
+ "polycentric-sdk",
  "prost",
  "push-notifications-entity",
  "push-notifications-migration",

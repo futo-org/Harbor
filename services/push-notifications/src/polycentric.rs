@@ -1,20 +1,17 @@
-//! Read-only client for fetching identity data from polycentric servers
-//! over gRPC. The notifications service only consumes events (it never
-//! publishes), so unlike the moderation service's client this holds no
-//! signing key or chain state — just the set of servers to query and the
-//! one-shot read methods built on `EventSyncService.ListEvents`.
+//! Read-only client for fetching identity data from polycentric servers,
+//! on the SDK. The notifications service only consumes events (it never
+//! publishes), so this holds no signing key or chain state, just the set of
+//! servers to query.
 
-use polycentric_common::models::collections;
-use polycentric_common::models::protos_v2::{
-    Content, ContentDigest, Event, GetServerInfoRequest, ImageSet, ListEventsFilters,
-    ListEventsRequest, PublicKey, content::ContentBody,
-    event_sync_service_client::EventSyncServiceClient, server_service_client::ServerServiceClient,
-};
-use polycentric_core::query::channel;
-use prost::Message;
+use std::sync::Arc;
+
+use polycentric_sdk::MemoryEventRepository;
+use polycentric_sdk::collections;
+use polycentric_sdk::proto::{ContentDigest, ImageSet, PublicKey, content::ContentBody};
 use tracing::warn;
 
 /// Summary of an identity's latest PROFILE event.
+#[derive(Default)]
 pub struct ProfileSummary {
     /// Non-empty display name, if set.
     pub name: Option<String>,
@@ -24,6 +21,7 @@ pub struct ProfileSummary {
 
 /// Client for querying polycentric servers for identity/profile data.
 pub struct PolycentricClient {
+    client: Arc<polycentric_sdk::PolycentricClient>,
     /// gRPC server URLs to query.
     servers: Vec<String>,
 }
@@ -31,35 +29,30 @@ pub struct PolycentricClient {
 impl PolycentricClient {
     /// Build a client that queries the given gRPC server URLs.
     pub fn new(servers: Vec<String>) -> Self {
-        Self { servers }
+        Self {
+            client: polycentric_sdk::PolycentricClient::new(MemoryEventRepository::default()),
+            servers,
+        }
     }
 
     /// Summarize `identity`'s latest PROFILE event into a display name and
     /// avatar reference (both live in the same `ProfileUpdate`, so one query
-    /// yields both). Queries each configured server in turn and returns the
-    /// first profile found; an empty summary when none is found.
+    /// yields both). An empty summary when no server has a profile.
     pub async fn profile(&self, identity: &str) -> ProfileSummary {
-        for server in &self.servers {
-            match self
-                .latest_content(server, collections::PROFILE, identity)
-                .await
-            {
-                Ok(Some(content)) => {
-                    if let Some(ContentBody::ProfileUpdate(profile)) = content.content_body {
-                        let name = profile.name.filter(|s| !s.is_empty());
-                        let avatar = profile.avatar.and_then(|set| largest_avatar_digest(&set));
-                        if name.is_some() || avatar.is_some() {
-                            return ProfileSummary { name, avatar };
-                        }
-                    }
-                }
-                Ok(None) => continue,
-                Err(e) => warn!("profile [{server}]: {e}"),
+        let latest = self
+            .client
+            .latest_content(identity, collections::PROFILE, &self.servers)
+            .await;
+        match latest.map(|content| content.and_then(|content| content.content_body)) {
+            Ok(Some(ContentBody::ProfileUpdate(profile))) => ProfileSummary {
+                name: profile.name.filter(|s| !s.is_empty()),
+                avatar: profile.avatar.and_then(|set| largest_avatar_digest(&set)),
+            },
+            Ok(_) => ProfileSummary::default(),
+            Err(e) => {
+                warn!("profile: {e}");
+                ProfileSummary::default()
             }
-        }
-        ProfileSummary {
-            name: None,
-            avatar: None,
         }
     }
 
@@ -68,102 +61,33 @@ impl PolycentricClient {
     /// returns the first non-empty `cdn_url`; `None` when none reports one.
     pub async fn cdn_url(&self) -> Option<String> {
         for server in &self.servers {
-            match self.fetch_cdn_url(server).await {
-                Ok(Some(url)) => return Some(url),
-                Ok(None) => continue,
+            match self.client.server_info(server).await {
+                Ok(Some(info)) if !info.cdn_url.is_empty() => return Some(info.cdn_url),
+                Ok(_) => continue,
                 Err(e) => warn!("cdn_url [{server}]: {e}"),
             }
         }
         None
     }
 
-    async fn fetch_cdn_url(&self, server: &str) -> Result<Option<String>, String> {
-        let mut client = ServerServiceClient::new(channel(server, None).await?);
-        let response = client
-            .get_info(GetServerInfoRequest {})
-            .await
-            .map_err(|e| format!("get_info: {e}"))?
-            .into_inner();
-        Ok(response
-            .server_info
-            .map(|info| info.cdn_url)
-            .filter(|url| !url.is_empty()))
-    }
-
     /// The authorized signing keys for `identity`, taken from the
-    /// `signing_keys` and `rotation_keys` of its latest IDENTITY event. Queries each server in
-    /// turn and returns the first non-empty set; an empty vec when none is
-    /// found (the caller then has no keys to resolve tokens for).
+    /// `signing_keys` and `rotation_keys` of its latest IDENTITY event. An
+    /// empty vec when none is found (the caller then has no keys to resolve
+    /// tokens for).
     pub async fn authorized_keys(&self, identity: &str) -> Vec<PublicKey> {
         // TODO filter out revoked keys
-
-        for server in &self.servers {
-            match self
-                .latest_content(server, collections::IDENTITY, identity)
-                .await
-            {
-                Ok(Some(content)) => {
-                    if let Some(ContentBody::Identity(id)) = content.content_body {
-                        let all_keys = [id.signing_keys, id.rotation_keys].concat();
-                        if !all_keys.is_empty() {
-                            return all_keys;
-                        }
-                    }
-                }
-                Ok(None) => continue,
-                Err(e) => warn!("authorized_keys [{server}]: {e}"),
+        let latest = self
+            .client
+            .latest_content(identity, collections::IDENTITY, &self.servers)
+            .await;
+        match latest.map(|content| content.and_then(|content| content.content_body)) {
+            Ok(Some(ContentBody::Identity(id))) => [id.signing_keys, id.rotation_keys].concat(),
+            Ok(_) => Vec::new(),
+            Err(e) => {
+                warn!("authorized_keys: {e}");
+                Vec::new()
             }
         }
-        Vec::new()
-    }
-
-    /// Fetch the content of the highest-sequence event in `collection` for
-    /// `identity` from a single server.
-    async fn latest_content(
-        &self,
-        server: &str,
-        collection: i32,
-        identity: &str,
-    ) -> Result<Option<Content>, String> {
-        let mut client = EventSyncServiceClient::new(channel(server, None).await?);
-        let response = client
-            .list_events(ListEventsRequest {
-                filters: Some(ListEventsFilters {
-                    collection: Some(collection),
-                    identity: identity.to_string(),
-                    ..Default::default()
-                }),
-                size: None,
-            })
-            .await
-            .map_err(|e| format!("list_events: {e}"))?
-            .into_inner();
-
-        // Of the returned events, the canonically-current one is the
-        // highest-sequence event; decode and keep its content.
-        let mut best: Option<(u64, Content)> = None;
-        for bundle in response.event_bundles {
-            let Some(signed) = bundle.signed_event.as_ref() else {
-                continue;
-            };
-            let Ok(event) = Event::decode(signed.event_bytes.as_slice()) else {
-                continue;
-            };
-            let sequence = event.key.as_ref().map_or(0, |k| k.sequence);
-
-            let Some(serialized) = bundle.serialized_content.as_ref() else {
-                continue;
-            };
-            let Ok(content) = Content::decode(serialized.content_bytes.as_slice()) else {
-                continue;
-            };
-
-            if best.as_ref().is_none_or(|(seq, _)| sequence >= *seq) {
-                best = Some((sequence, content));
-            }
-        }
-
-        Ok(best.map(|(_, content)| content))
     }
 }
 

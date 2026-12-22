@@ -117,10 +117,17 @@ const moderationIntegration = touches(
 const pushNotifications = touches(
   CARGO,
   'services/push-notifications/',
+  'packages/rust/rs-sdk/',
   'services/common/',
   CHARTS,
 );
-const otlp = touches(CARGO, 'services/otlp/', 'services/common/', CHARTS);
+const otlp = touches(
+  CARGO,
+  'services/otlp/',
+  'packages/rust/rs-sdk/',
+  'services/common/',
+  CHARTS,
+);
 const grayjayMigrator = touches(
   CARGO,
   'services/grayjay-migrator/',
