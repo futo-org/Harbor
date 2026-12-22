@@ -1,0 +1,47 @@
+name: Start release
+
+# The button for a release: pushes its release/v<version> branch, which
+# deploys it to staging and has release-branch.yml write its notes and draft
+# its release. The version is the last release's, bumped, unless one is
+# given.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: What to raise of the last release's version
+        type: choice
+        options: [ minor, patch, major ]
+        default: minor
+      version:
+        description: Or the exact version, such as 2.30.0 (leave empty to bump)
+        type: string
+        default: ""
+
+enable-openid-connect: true
+
+concurrency:
+  group: start-release
+  cancel-in-progress: false
+
+jobs:
+  start:
+    name: Push the release branch
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          # The script pushes as harbor-bot, so the branch starts workflows.
+          persist-credentials: false
+      - uses: ./.forgejo/actions/infisical-secrets
+        with:
+          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_PROD_ID }}
+          environment: prod
+      - name: Push the release branch
+        env:
+          BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
+          RELEASE_BUMP: ${{ inputs.bump }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: node .forgejo/scripts/release/start-release.mjs

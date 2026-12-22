@@ -28,9 +28,7 @@ import type {
 
 /** Notifications rendered as the actor's own post. */
 type PostNotification =
-  | ReplyNotification
-  | QuoteNotification
-  | MentionNotification;
+  ReplyNotification | QuoteNotification | MentionNotification;
 
 /** What the actor did, e.g. "reacted to your post". */
 function summary(

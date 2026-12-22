@@ -1,7 +1,7 @@
 name: Deploy app
 
-# A manual run on a release branch: the staging apps on EAS, submitted to the
-# stores, and the APK.
+# A release branch: the staging apps on EAS, submitted to the stores, and the
+# APK.
 # develop: the dev iOS app on EAS, submitted to TestFlight, and the APK.
 
 on:
@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [ develop ]
+    branches: [ develop, "release/v*" ]
     paths:
       - pnpm-lock.yaml
       - apps/**

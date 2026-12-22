@@ -169,10 +169,7 @@ export function HidingHeaderStack({
 }
 
 type ReactNodeOrComponent =
-  | React.ReactElement
-  | React.ComponentType
-  | null
-  | undefined;
+  React.ReactElement | React.ComponentType | null | undefined;
 
 /** Render a header given either an element or a component type. */
 export function renderNode(node: ReactNodeOrComponent) {

@@ -1,0 +1,36 @@
+name: Back merge
+
+# master: merges it back into develop when it has commits develop lacks, so
+# the two keep a shared history. A develop into master pull request can only
+# be squashed, and the squash is a commit develop does not have.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master ]
+
+enable-openid-connect: true
+
+concurrency:
+  group: back-merge
+  cancel-in-progress: false
+
+jobs:
+  back-merge:
+    name: Merge master back into develop
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          # The script pushes as harbor-bot.
+          persist-credentials: false
+      - uses: ./.forgejo/actions/infisical-secrets
+        with:
+          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_PROD_ID }}
+          environment: prod
+      - name: Merge master back into develop
+        env:
+          BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
+        run: node tools/git-tools/bin/back-merge.js

@@ -16,9 +16,7 @@ interface ProfileRef {
 }
 
 export type BannerDraft =
-  | { kind: 'unchanged' }
-  | { kind: 'picked'; uri: string }
-  | { kind: 'removed' };
+  { kind: 'unchanged' } | { kind: 'picked'; uri: string } | { kind: 'removed' };
 
 export type ProfileEditState = {
   editing: boolean;

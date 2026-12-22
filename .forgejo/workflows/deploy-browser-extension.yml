@@ -1,13 +1,13 @@
 name: Deploy browser extension
 
 # Builds the extension for every browser and uploads the builds to the static
-# bucket: dev on develop, and staging, also submitted to the stores, by a
-# manual run on a release branch.
+# bucket: dev on develop, and staging, also submitted to the stores, on a
+# release branch.
 
 on:
   workflow_dispatch:
   push:
-    branches: [ develop ]
+    branches: [ develop, "release/v*" ]
     paths:
       - pnpm-lock.yaml
       - apps/**

@@ -2,8 +2,7 @@ import type { v2 } from '@polycentric/react-native-sdk';
 import { pickImageVariant } from '@/src/common/lib/polycentric-hooks/helpers';
 
 export type ImageViewerInput =
-  | v2.ImageSet
-  | { uri: string; aspectRatio?: number };
+  v2.ImageSet | { uri: string; aspectRatio?: number };
 
 /** Pull the largest available variant for the viewer. */
 export const VIEWER_TARGET = 2048;

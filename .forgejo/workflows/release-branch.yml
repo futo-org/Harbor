@@ -1,0 +1,64 @@
+name: Release branch
+
+# A release/v<version> branch is the release of that version. Every push
+# drafts or updates its release, with the notes and the changelog, and
+# packages the crates as a release candidate. Publishing the draft tags the
+# branch, which is the release (release.yml).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "release/v*" ]
+
+enable-openid-connect: true
+
+concurrency:
+  group: release-branch-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Write the notes and draft the release
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          # The script pushes as harbor-bot.
+          persist-credentials: false
+      - uses: ./.forgejo/actions/infisical-secrets
+        with:
+          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_PROD_ID }}
+          environment: prod
+      - name: Draft release
+        env:
+          BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
+          OPEN_ROUTER_API_TOKEN: ${{ env.OPEN_ROUTER_API_TOKEN }}
+        run: node .forgejo/scripts/release/release-branch.mjs
+
+  # Packaged, not published: the release publishes them.
+  crates:
+    name: Package crates
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container: ${{ vars.CI_REGISTRY || 'oci.futo.org/harbor' }}/ci/rust:latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # As release.yml packages them, at the candidate's version.
+      - name: Package crates
+        run: |
+          VERSION="${GITHUB_REF_NAME#release/v}-rc.g$(echo "$GITHUB_SHA" | cut -c1-8)"
+          OWNER="${GITHUB_REPOSITORY%%/*}"
+          INDEX_URL="${GITHUB_SERVER_URL}/api/packages/${OWNER}/cargo/"
+          CARGO_CONFIG_DIR="${CARGO_HOME:-$HOME/.cargo}"
+          mkdir -p "$CARGO_CONFIG_DIR"
+          printf '[registries.harbor]\nindex = "sparse+%s"\n' "$INDEX_URL" > "$CARGO_CONFIG_DIR/config.toml"
+          sed -i "s/^version = \".*\"/version = \"${VERSION}\"/" packages/rust/rs-common/Cargo.toml packages/rust/rs-core/Cargo.toml
+          sed -i "s#^polycentric-common = .*#polycentric-common = { path = \"packages/rust/rs-common\", version = \"${VERSION}\", registry = \"harbor\" }#" Cargo.toml
+          mkdir -p target/package
+          cargo package --registry harbor -p polycentric-common -p polycentric-core --no-verify --allow-dirty
+      - uses: forgejo/upload-artifact@v4
+        with:
+          name: rs-core-crates
+          path: target/package/*.crate
+          retention-days: 7

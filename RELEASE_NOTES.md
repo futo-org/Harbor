@@ -1,7 +1,7 @@
 # Release notes
 
 What changed for the people using Harbor, newest first. A release adds its
-section (`.forgejo/scripts/prepare-release.mjs`). The pull requests behind each
+section (`.forgejo/scripts/release-branch.mjs`). The pull requests behind each
 release are in [CHANGELOG.md](CHANGELOG.md).
 
 ## 2.29.0 (2026-12-18)

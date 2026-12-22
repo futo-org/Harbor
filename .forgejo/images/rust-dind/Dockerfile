@@ -2,7 +2,7 @@ ARG RUST_IMAGE
 
 # Debian bookworm (the rust base) has no Compose v2 plugin in its repos, so
 # we copy the binaries from the official docker image, pinned by tag.
-FROM docker:29-cli@sha256:58be15472bcf1c174d3aac1364b098f164c27a27649ab8768cacc0193acae3af AS docker
+FROM docker:29-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439 AS docker
 FROM ${RUST_IMAGE}
 
 COPY --from=docker /usr/local/bin/docker /usr/local/bin/docker
