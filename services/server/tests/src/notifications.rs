@@ -3,6 +3,7 @@
 use std::time::{Duration, Instant};
 
 use crate::banning::set_ban_status;
+use crate::deleting::prune_identities;
 use crate::*;
 
 const NOTIFICATION_TIMEOUT: Duration = Duration::from_secs(5);
@@ -518,7 +519,9 @@ async fn test_notification_deletion_identity_self_deleted(
         )
         .await;
 
+    work_around_eventual_consistency().await;
     sender.delete_self().await;
+    prune_identities().await;
 
     assert_zero_notifications(&mut receiver, &mut notification_unread_counts)
         .await;

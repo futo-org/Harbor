@@ -657,7 +657,7 @@ async fn no_events(client: &mut TestClient) {
     assert!(response.event_hints.is_empty());
 }
 
-async fn prune_identities() {
+pub(crate) async fn prune_identities() {
     for _ in 0..=5 {
         let output =
             run_admin_cli(&["prune-identities", "--grace-period-secs", "0"])
