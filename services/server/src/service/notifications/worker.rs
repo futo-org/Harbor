@@ -390,7 +390,7 @@ impl MessageHandler for NotificationWorker {
             .iter()
             .map(|n| n.to_identity.as_str())
             .collect();
-        changes::notify_many(recipients.iter().map(|i| *i)).await;
+        changes::notify_many(recipients.iter().copied()).await;
 
         // Hydrate the target event (the post replied to / reposted / reacted
         // to, or the claim to verify) so the produced `Notification` carries
@@ -652,6 +652,16 @@ mod tests {
         mut notifications: Vec<PendingNotification>,
     ) -> Option<PendingNotification> {
         (notifications.len() == 1).then(|| notifications.remove(0))
+    }
+
+    fn build_notifications(
+        author: &str,
+        content: &Content,
+    ) -> Vec<PendingNotification> {
+        match build_actions(author, content) {
+            Either::Left(n) => n,
+            Either::Right(_) => panic!("unexpected delete"),
+        }
     }
 
     #[test]
