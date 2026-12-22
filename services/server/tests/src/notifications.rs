@@ -203,7 +203,7 @@ async fn unread_count_stream_rejects_unauthenticated() {
 }
 
 #[tokio::test]
-async fn follow_deletion_event_deletes_notification() {
+async fn follow_notifications_are_deleted() {
     let follow_key = std::cell::Cell::new(None);
     test_notification_deletion(
         async |sender, receiver| {
@@ -221,6 +221,195 @@ async fn follow_deletion_event_deletes_notification() {
         },
         async |sender, _receiver| {
             sender.delete_key(follow_key.take().unwrap(), current_timestamp());
+        },
+    )
+    .await
+}
+
+#[tokio::test]
+async fn post_with_mention_notifications_are_deleted() {
+    let post_key = std::cell::Cell::new(None);
+    test_notification_deletion(
+        async |sender, receiver| {
+            sender.post_text(
+                &format!("Hello @{{{}}}", receiver.identity(),),
+                current_timestamp(),
+            );
+            post_key.set(Some(sender.get_last_event_key()));
+        },
+        |sender, _receiver, notifications| {
+            assert!(notifications.len() == 1);
+            let (notification_kind, ref from) = notifications[0];
+            assert_eq!(notification_kind, NotificationKind::Mention);
+            assert_eq!(from, sender.identity());
+        },
+        async |sender, _receiver| {
+            sender.delete_key(post_key.take().unwrap(), current_timestamp());
+        },
+    )
+    .await
+}
+
+#[tokio::test]
+async fn reply_notifications_are_deleted() {
+    let reply_key = std::cell::Cell::new(None);
+    test_notification_deletion(
+        async |sender, receiver| {
+            receiver.post_text("Hello, World!", current_timestamp());
+            let post_key = receiver.get_last_event_key();
+            sender.reply(post_key, "Reply", current_timestamp());
+            reply_key.set(Some(sender.get_last_event_key()));
+        },
+        |sender, _receiver, notifications| {
+            assert!(notifications.len() == 1);
+            let (notification_kind, ref from) = notifications[0];
+            assert_eq!(notification_kind, NotificationKind::Reply);
+            assert_eq!(from, sender.identity());
+        },
+        async |sender, _receiver| {
+            sender.delete_key(reply_key.take().unwrap(), current_timestamp());
+        },
+    )
+    .await
+}
+
+#[tokio::test]
+async fn quote_notifications_are_deleted() {
+    let quote_key = std::cell::Cell::new(None);
+    test_notification_deletion(
+        async |sender, receiver| {
+            receiver.post_text("Hello, World!", current_timestamp());
+            let post_key = receiver.get_last_event_key();
+            sender.quote(post_key, "Quote", current_timestamp());
+            quote_key.set(Some(sender.get_last_event_key()));
+        },
+        |sender, _receiver, notifications| {
+            assert!(notifications.len() == 1);
+            let (notification_kind, ref from) = notifications[0];
+            assert_eq!(notification_kind, NotificationKind::Quote);
+            assert_eq!(from, sender.identity());
+        },
+        async |sender, _receiver| {
+            sender.delete_key(quote_key.take().unwrap(), current_timestamp());
+        },
+    )
+    .await
+}
+
+#[tokio::test]
+async fn repost_notifications_are_deleted() {
+    let repost_key = std::cell::Cell::new(None);
+    test_notification_deletion(
+        async |sender, receiver| {
+            receiver.post_text("Hello, World!", current_timestamp());
+            let post_key = receiver.get_last_event_key();
+            sender.repost_key(post_key, current_timestamp());
+            repost_key.set(Some(sender.get_last_event_key()));
+        },
+        |sender, _receiver, notifications| {
+            assert!(notifications.len() == 1);
+            let (notification_kind, ref from) = notifications[0];
+            assert_eq!(notification_kind, NotificationKind::Repost);
+            assert_eq!(from, sender.identity());
+        },
+        async |sender, _receiver| {
+            sender.delete_key(repost_key.take().unwrap(), current_timestamp());
+        },
+    )
+    .await
+}
+
+#[tokio::test]
+async fn reaction_notifications_are_deleted() {
+    let reaction_key = std::cell::Cell::new(None);
+    test_notification_deletion(
+        async |sender, receiver| {
+            receiver.post_text("Hello, World!", current_timestamp());
+            let post_key = receiver.get_last_event_key();
+            sender.thumbs_up(post_key, current_timestamp());
+            reaction_key.set(Some(sender.get_last_event_key()));
+        },
+        |sender, _receiver, notifications| {
+            assert!(notifications.len() == 1);
+            let (notification_kind, ref from) = notifications[0];
+            assert_eq!(notification_kind, NotificationKind::Reaction);
+            assert_eq!(from, sender.identity());
+        },
+        async |sender, _receiver| {
+            sender
+                .delete_key(reaction_key.take().unwrap(), current_timestamp());
+        },
+    )
+    .await
+}
+
+#[tokio::test]
+async fn verification_target_notifications_are_deleted() {
+    let verification_target_key = std::cell::Cell::new(None);
+    test_notification_deletion(
+        async |sender, receiver| {
+            sender.github_verification_claim("Bob", current_timestamp());
+            let verification_key = sender.get_last_event_key();
+            sender.verification_target(
+                VerificationTarget {
+                    claim_event_key: Some(verification_key),
+                    target_identities: vec![receiver.identity().to_owned()],
+                },
+                current_timestamp(),
+            );
+            verification_target_key.set(Some(sender.get_last_event_key()));
+        },
+        |sender, _receiver, notifications| {
+            assert!(notifications.len() == 1);
+            let (notification_kind, ref from) = notifications[0];
+            assert_eq!(
+                notification_kind,
+                NotificationKind::VerificationRequest
+            );
+            assert_eq!(from, sender.identity());
+        },
+        async |sender, _receiver| {
+            sender.delete_key(
+                verification_target_key.take().unwrap(),
+                current_timestamp(),
+            );
+        },
+    )
+    .await
+}
+
+#[tokio::test]
+async fn verification_verify_notifications_are_deleted() {
+    let verification_target_key = std::cell::Cell::new(None);
+    test_notification_deletion(
+        async |sender, receiver| {
+            receiver.github_verification_claim("Bob", current_timestamp());
+            let verification_key = receiver.get_last_event_key();
+            receiver.verification_target(
+                VerificationTarget {
+                    claim_event_key: Some(verification_key.clone()),
+                    target_identities: vec![sender.identity().to_owned()],
+                },
+                current_timestamp(),
+            );
+            sender
+                .verification_verify_key(verification_key, current_timestamp());
+            verification_target_key.set(Some(sender.get_last_event_key()));
+        },
+        |sender, _receiver, notifications| {
+            assert!(notifications.len() == 1);
+            let (notification_kind, ref from) = notifications[0];
+            assert_eq!(
+                notification_kind,
+                NotificationKind::VerificationComplete
+            );
+            assert_eq!(from, sender.identity());
+        },
+        async |sender, _receiver| {
+            sender.delete_key(
+                verification_target_key.take().unwrap(),
+                current_timestamp(),
+            );
         },
     )
     .await

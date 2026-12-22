@@ -604,6 +604,41 @@ impl TestClient {
         self.verification_claim(claim, created_at)
     }
 
+    pub fn verification_verify(
+        &mut self,
+        verify: VerificationVerify,
+        created_at: u64,
+    ) -> Vec<u8> {
+        self.push_event_bundle(
+            ContentBody::VerificationVerify(verify),
+            created_at,
+        )
+    }
+
+    pub fn verification_verify_key(
+        &mut self,
+        event_key: EventKey,
+        created_at: u64,
+    ) -> Vec<u8> {
+        self.verification_verify(
+            VerificationVerify {
+                claim_event_key: Some(event_key),
+            },
+            created_at,
+        )
+    }
+
+    pub fn verification_target(
+        &mut self,
+        target: VerificationTarget,
+        created_at: u64,
+    ) -> Vec<u8> {
+        self.push_event_bundle(
+            ContentBody::VerificationTarget(target),
+            created_at,
+        )
+    }
+
     pub fn calendar_event(
         &mut self,
         event: CalendarEvent,
