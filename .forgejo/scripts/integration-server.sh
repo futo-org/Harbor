@@ -278,6 +278,8 @@ if [ "$CI_MODE" = true ]; then
   export HARBOR_CONTENT_BLOB_OS_FORCE_PATH_STYLE="${HARBOR_CONTENT_BLOB_OS_FORCE_PATH_STYLE:-true}"
   export HARBOR_CONTENT_BLOB_OS_ACCESS_KEY="${HARBOR_CONTENT_BLOB_OS_ACCESS_KEY:-rustfsadmin}"
   export HARBOR_CONTENT_BLOB_OS_SECRET_KEY="${HARBOR_CONTENT_BLOB_OS_SECRET_KEY:-rustfsadmin}"
+  VALKEY_IP="$(docker inspect -f '{{(index .NetworkSettings.Networks "'harbor_default'").IPAddress}}' harbor-valkey 2>/dev/null)"
+  export HARBOR_VALKEY_URL="${HARBOR_VALKEY_URL:-redis://${VALKEY_IP}:6379}"
 
   cargo test -p integration-tests 2>&1
 
