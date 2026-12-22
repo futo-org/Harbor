@@ -16,6 +16,7 @@ and the CI toolchain images (`images/`) all live here.
 | `e2e-staging.yml` | push to `master`, manual run | the web suite against staging |
 | `pick.yml` | push to `develop`, manual run | cherry-picks a labelled pull request onto `master` or the release branch |
 | `deploy-<app, browser-extension, docs>-production.yml` | manual | production build of the app, the extension or the docs |
+| `back-merge.yml` | push to `master`, manual run | merges `master` back into `develop` when it has commits `develop` lacks |
 | `start-release.yml` | manual: a bump (minor, patch, major) or a version | pushes the `release/v<version>` branch, from `master` |
 | `release-branch.yml` | push to a `release/v*` branch | opens the release pull request into `develop` and keeps its notes and changelog up to the branch; packages the crates as a release candidate |
 | `release-tag.yml` | push to `develop` | when the push is a release pull request's merge: commits its notes and changelog and tags the version |
@@ -128,9 +129,13 @@ rolls back. No app is built or released by any of this.
 | `master` | what staging's services and web run, and production once harbor-infra promotes it | a `develop` into `master` pull request, or a pick |
 | `release/v<version>` | an app release in progress | being cut from `master`, then picks |
 
-Promote `develop` with a pull request into `master`, merged with a merge
-commit, not squashed: the two branches have to keep a shared history for the
-next promotion to apply.
+Send `develop` to staging with a pull request into `master`. It is squashed
+like any other, and the squash is a commit `develop` does not have, so
+`back-merge.yml` then merges `master` back into `develop` as the bot
+(`tools/git-tools/bin/back-merge.js`). That keeps a shared history: the next pull request holds
+only what is new and does not conflict. A fix made on `master` comes back the
+same way. If the merge conflicts the job fails: merge `master` into `develop`
+by hand.
 
 A fix goes into `develop` first, like anything else, and never makes it wait:
 label its pull request before merging and `pick.mjs` cherry-picks the merge
@@ -211,7 +216,7 @@ release branches and the release tags read. A job's own token would not do:
 it cannot reach harbor-infra, and nothing it pushes or tags starts a
 workflow. `harbor-bot` is an org Owner, so its token could push anywhere; the
 scripts push only the chart pins to harbor-infra's `master` and, here, a new
-release branch, a pick to `master` or a release branch, a release's tag and
+release branch, `develop` when merging `master` back into it, a pick to `master` or a release branch, a release's tag and
 its two files to `develop`.
 
 ## Runners

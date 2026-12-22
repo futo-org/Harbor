@@ -28,9 +28,10 @@ The variants and where each one is installed from are in
 [Apps and Variants](./apps-and-variants.md).
 
 `develop` never waits for a deploy or a release. To send what it has to
-staging, open a pull request from `develop` into `master` and merge it with a
-merge commit, not a squash. That pull request runs no checks: everything on
-it was checked on its way into `develop`.
+staging, open a pull request from `develop` into `master` and merge it. That
+pull request runs no checks: everything on it was checked on its way into
+`develop`. It is squashed like any other, so the bot then merges `master`
+back into `develop`, which keeps the next one down to what is new.
 
 ## Pull requests
 
