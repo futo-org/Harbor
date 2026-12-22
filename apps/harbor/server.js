@@ -116,7 +116,14 @@ function serveVersion(req, res, next) {
 function serveStatic(req, res, next) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
 
-  const urlPath = decodeURIComponent(req.url.split('?')[0]);
+  const urlPath = decodeStaticPath(req.url);
+
+  if (urlPath === null) {
+    res.statusCode = 400;
+    res.end('Bad Request');
+    return;
+  }
+
   const staticFilePath =
     ICON_FILE_BY_HOST_AND_URL_PATH[req.headers.host]?.[urlPath] ?? urlPath;
   const filePath = path.join(CLIENT_DIR, staticFilePath);
@@ -140,6 +147,15 @@ function serveStatic(req, res, next) {
     );
     fs.createReadStream(filePath).pipe(res);
   });
+}
+
+function decodeStaticPath(url) {
+  try {
+    const urlPath = decodeURIComponent(url.split('?')[0]);
+    return urlPath.includes('\0') ? null : urlPath;
+  } catch {
+    return null;
+  }
 }
 
 // Personal or account-only screens
