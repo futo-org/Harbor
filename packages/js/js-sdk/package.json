@@ -37,7 +37,7 @@
     "@bufbuild/buf": "^1.71.0",
     "@polycentric/tsconfig": "workspace:*",
     "@protobuf-ts/plugin": "^2.11.1",
-    "ts-loader": "^9.5.4",
+    "ts-loader": "^10.0.0",
     "typescript": "catalog:",
     "vitest": "^5.0.0",
     "webpack": "^5.100.1",
