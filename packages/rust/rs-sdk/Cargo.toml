@@ -1,0 +1,19 @@
+[package]
+name = "polycentric-sdk"
+version = "0.0.0"
+edition = "2024"
+description = "Rust client for the Polycentric protocol"
+license-file = "../../../LICENSE"
+repository = "https://github.com/futo-org/harbor"
+
+[dependencies]
+polycentric-common.workspace = true
+polycentric-core = { path = "../rs-core" }
+async-trait = { version = "0.1", default-features = false }
+ed25519-dalek.workspace = true
+hex.workspace = true
+prost.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt"] }
