@@ -110,10 +110,6 @@ class MemoryEventRepository implements IEventRepository {
     return [...rows].map(copyRow);
   }
 
-  async deleteAll(owner: string): Promise<void> {
-    this.owners.delete(owner);
-  }
-
   /** Delete every event and content not owned by one of `owners`. */
   deleteAllExcept(owners: Set<string>): void {
     for (const owner of this.owners.keys()) {

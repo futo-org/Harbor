@@ -71,12 +71,9 @@ export class FileStore {
   }
 
   /**
-   * Delete every file under the owner, and every legacy file.
+   * Delete every legacy blob.
    */
-  async deleteAll(owner: string): Promise<void> {
-    assertIdentity(owner, invalidOwner);
-    await this.driver.deleteSubpath(`${BLOBS_DIR}/${owner}`);
-
+  async deleteAllLegacy(): Promise<void> {
     for (const entry of (await this.driver.list('')) ?? []) {
       if (entry.kind !== 'file' || !LEGACY_BLOB_NAME.test(entry.name)) continue;
       await this.driver.delete(entry.name);
