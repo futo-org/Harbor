@@ -495,6 +495,7 @@ async fn test_notification_deletion_identity_banned(
         )
         .await;
 
+    work_around_eventual_consistency().await;
     set_ban_status(sender.identity(), true).await;
 
     assert_zero_notifications(&mut receiver, &mut notification_unread_counts)
@@ -606,4 +607,8 @@ async fn next_count(
         .expect("stream failed")
         .expect("stream ended")
         .count
+}
+
+async fn work_around_eventual_consistency() {
+    tokio::time::sleep(Duration::from_millis(200)).await;
 }
