@@ -1,0 +1,46 @@
+name: Pin charts
+
+# As soon as a push's deploys have built their charts, a commit to
+# harbor-infra pinning them. harbor-infra's CI deploys that commit: develop's
+# to dev, master's to staging, and to production when it is promoted there.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ develop, master ]
+
+enable-openid-connect: true
+
+# A newer push supersedes a run that's still waiting.
+concurrency:
+  group: pin-charts-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  pin-charts:
+    name: Pin the charts in harbor-infra
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    # Up to 45 minutes of deploys.
+    timeout-minutes: 60
+    container: ${{ vars.CI_TOOLS_IMAGE || 'node:26-alpine' }}
+    env:
+      REGISTRY: ${{ vars.CI_REGISTRY || 'oci.futo.org/harbor' }}
+      CHANNEL: ${{ github.ref_name == 'develop' && 'dev' || 'staging' }}
+    steps:
+      - name: Install tools
+        run: apk add --no-cache bash git curl
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          # The script pushes as harbor-bot.
+          persist-credentials: false
+      - uses: ./.forgejo/actions/infisical-secrets
+        with:
+          identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_PROD_ID }}
+          environment: prod
+      - name: Wait for the deploys
+        run: node .forgejo/scripts/deploy/wait-deploys.mjs
+      - name: Pin the charts
+        env:
+          BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
+        run: node .forgejo/scripts/deploy/pin-charts.mjs

@@ -1,4 +1,4 @@
-// Waits until no staging deploy of master is queued or running, so each chart's `staging` tag is where this push leaves it.
+// Waits until no deploy of this branch is queued or running, so each chart's channel tag is where this push leaves it.
 //
 // Env: GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_REF (set by Forgejo).
 
@@ -24,7 +24,7 @@ while (pending.length > 0) {
   pending = await pendingDeploys();
 }
 
-console.log('Staging deploys are done');
+console.log('Deploys are done');
 
 async function pendingDeploys() {
   const runs = await Promise.all(workflows.map(latestRun));

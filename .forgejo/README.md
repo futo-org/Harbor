@@ -14,7 +14,7 @@ and the CI toolchain images (`images/`) all live here.
 | `deploy-<service>.yml` | push to `develop`, `master` or a `release/v*` branch touching the service, manual run | dev deploy from `develop`, staging deploy from `master`, a release candidate build from a release branch |
 | `deploy-app.yml`, `deploy-browser-extension.yml` | push to `develop` or a `release/v*` branch touching the app, manual run | the dev builds from `develop`, the staging builds from a release branch |
 | `e2e-staging.yml` | push to `master`, manual run | the web suite against staging |
-| `deploy-pr.yml` | push to `master`, manual run | the production deploy pull request in harbor-infra |
+| `pin-charts.yml` | push to `master`, manual run | a commit to harbor-infra pinning the charts the push built |
 | `pick.yml` | push to `develop`, manual run | cherry-picks a labelled pull request onto `master` or the release branch |
 | `deploy-<app, browser-extension, docs>-production.yml` | manual | production build of the app, the extension or the docs |
 | `start-release.yml` | manual: a bump (minor, patch, major) or a version | pushes the `release/v<version>` branch, from `master` |
@@ -22,7 +22,7 @@ and the CI toolchain images (`images/`) all live here.
 | `release-tag.yml` | push to `develop` | when the push is a release pull request's merge: commits its notes and changelog and tags the version |
 | `release.yml` | `v*` and `app-*` tags, made by `release-tag.yml` | packages, images, production apps, the release |
 
-The release and deploy pull request scripts are in `scripts/release` and
+The release and deploy scripts are in `scripts/release` and
 `scripts/deploy`. What they share (git as the bot, the Forgejo API, versions,
 the release files, the commit log) is the `tools/git-tools` package, with its
 tests (`node --test`).
@@ -70,12 +70,8 @@ binaries in a job of their own first; `web` and `verifier-bot`
 first build the SDKs, and wasm when its copy is missing), packages and pushes
 the component's chart as
 `<next patch>-<ref>.g<sha>` with the commit as `appVersion`, then moves the
-image and chart channel tags (`dev` or `staging`). On dev, helm-controller
-watches the chart tag. Staging is pinned in harbor-infra
-(`kubernetes/apps/staging`): once a push to `master` has built,
-`deploy-pr.yml` runs `pin-staging.mjs`, which commits the new chart versions
-to harbor-infra's `master`, and Flux rolls staging out from that commit.
-`web` also uploads its bundle to the static bucket.
+image and chart channel tags (`dev` or `staging`). No cluster follows those
+tags: each runs the version harbor-infra pins (below).
 
 On a release branch a service deploy builds a release candidate instead: the
 image and the chart as `<version>-rc.g<sha>`, tagged with that and nothing
@@ -106,35 +102,29 @@ uploads it the same way (`browser-extension/production`, Firefox as listed).
 `node .forgejo/scripts/deployed.mjs` prints the commit each chart's `dev` and
 `staging` tag pins, no login needed.
 
-## Production
+## Deploying
 
-Production follows no tag. harbor-infra pins each service's and web's chart
-version (`kubernetes/apps/prod`), and a change to that is a pull request
-there.
+Every cluster runs the chart versions harbor-infra pins, at the harbor-infra
+commit the cluster is on: dev its own (`kubernetes/apps/dev/<app>`), staging
+and production the base's (`kubernetes/apps/base/<app>/ocirepository.yaml`).
 
-`deploy-pr.yml` runs on every push to `master`. It waits for that
-push's staging deploys to finish building (`wait-staging-deploys.mjs`), not
-for staging to roll out or for `e2e-staging.yml`, pins staging, then runs `deploy-pr.mjs`,
-which opens or rewrites the `deploy/production` pull request in harbor-infra:
-every chart whose staging version differs, pinned to it, with the commits
-that brings grouped by their `Changelog:` line. An app that has followed its
-base's tag until then gets the patch that pins it. Merging it deploys;
-reverting the merge rolls back. Whether staging is good is for whoever merges to judge:
-the pull request is there before e2e has run. No app is built or released by
-any of this.
-
-The web pods' HTML names its scripts, styles and images in the static bucket
-under the environment's own path (`HARBOR_STATIC_ASSETS_URL`), so the job
-first uploads the bundle staging runs to `web/production`. Nothing here runs
-when the pull request merges, so the files have to be there already; they are
-content-hashed, so the pods running now are unaffected.
+`pin-charts.yml` runs on every push to `develop` and `master`. It waits for
+that push's deploys to finish building (`wait-deploys.mjs`), then runs
+`pin-charts.mjs`, which commits to harbor-infra's `master` every chart of the
+branch's channel that has a newer version, with the commits that brings
+grouped by their `Changelog:` line. harbor-infra's own CI takes it from
+there: it rolls the commit out to dev and staging, and its `apply` workflow,
+run by hand, promotes the commit staging runs to production once staging is
+healthy at it. Before each rollout it puts the web bundle in the static
+bucket for that environment; nothing here writes it. Reverting the pin commit
+rolls back. No app is built or released by any of this.
 
 ## Branches
 
 | Branch | Holds | Gets changes by |
 |---|---|---|
 | `develop` | all work; never waits for a deploy or a release | pull requests |
-| `master` | what staging's services and web run, and production after its deploy pull request | a `develop` into `master` pull request, or a pick |
+| `master` | what staging's services and web run, and production once harbor-infra promotes it | a `develop` into `master` pull request, or a pick |
 | `release/v<version>` | an app release in progress | being cut from `master`, then picks |
 
 Promote `develop` with a pull request into `master`, merged with a merge
@@ -146,7 +136,7 @@ label its pull request before merging and `pick.mjs` cherry-picks the merge
 commit, then comments the outcome on the pull request.
 
 - `pick into master`: onto `master`, for a service or web fix. It deploys to
-  staging and joins the production deploy pull request, without the rest of
+  staging, and to production at the next promotion, without the rest of
   `develop`.
 - `pick into release`: onto the newest release branch, for a fix to an app
   release in progress.
@@ -212,15 +202,14 @@ A release does not deploy services, and a deploy does not release.
 
 ## The bot
 
-The deploy and release pull requests, the picks, the release tag and the
+The chart pins in harbor-infra, the release pull request, the picks, the release tag and the
 notes commits at a release are made as `harbor-bot`, the account Renovate runs as, with its
 `HARBOR_CI_TOKEN`: harbor-infra mints it (`futo-git/secrets`) and publishes
 it to Infisical `staging` and `prod` `/ci/harbor`, which only `develop`, `master`, the
 release branches and the release tags read. A job's own token would not do:
 it cannot reach harbor-infra, and nothing it pushes or tags starts a
 workflow. `harbor-bot` is an org Owner, so its token could push anywhere; the
-scripts push only the staging pins (to `master`) and `deploy/production` in
-harbor-infra and, here, a new
+scripts push only the chart pins to harbor-infra's `master` and, here, a new
 release branch, a pick to `master` or a release branch, a release's tag and
 its two files to `develop`.
 

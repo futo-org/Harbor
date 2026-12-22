@@ -38,7 +38,7 @@ Branch from `develop` and open the pull request against it. `PR / Complete`
 is the required check.
 
 A pull request is squashed into one commit, titled with the pull request's
-title and number. That title is what the deploy pull request and the release
+title and number. That title is what the deploy commit and the release
 list, so write it for someone deciding whether to deploy.
 
 The description ends with a `Changelog:` line. It sorts the commit in those
@@ -69,17 +69,16 @@ If a pick does not apply, open the pull request against that branch instead.
 
 ## Services and web
 
-A push to `master`, a pick included, builds the services and web it touched.
-As soon as it has built, the bot commits their versions to
-[harbor-infra](https://code.futo.org/harbor/harbor-infra), which deploys them
-to staging, and the web end-to-end suite runs there. No app is built.
+A push to `develop` or `master`, a pick included, builds the services and web
+it touched. As soon as it has built, the bot commits their versions to
+[harbor-infra](https://code.futo.org/harbor/harbor-infra), which deploys
+them: `develop`'s to dev, `master`'s to staging, where the web end-to-end
+suite then runs. No app is built from `master`.
 
-In the same step the bot opens the `deploy/production` pull
-request in harbor-infra, or
-updates the one already open. It pins every production service and web to the
-version staging runs and lists the commits that brings. It does not wait for
-the end-to-end suite: check staging before merging. Merging it deploys;
-reverting the merge rolls back. Nothing else changes what production runs.
+Production runs what harbor-infra promotes: its `apply` workflow, run by
+hand, moves production to the commit staging runs, once staging is healthy at
+it. Check staging before running it. Reverting the bot's commit in
+harbor-infra rolls back. Nothing else changes what production runs.
 
 ## Apps and packages
 

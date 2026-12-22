@@ -151,8 +151,6 @@ jobs:
       image: ${{ needs.changes.outputs.registry }}/ci/buildkit:${{ needs.changes.outputs.images_tag }}
     env:
       REGISTRY: ${{ needs.changes.outputs.registry }}
-      STATIC_S3_BUCKET: ${{ vars.STATIC_S3_BUCKET }}
-      STATIC_PUBLIC_BASE_URL: ${{ vars.STATIC_PUBLIC_BASE_URL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
@@ -185,6 +183,5 @@ jobs:
           chart-version: ${{ steps.chart.outputs.version }}
           # A release candidate takes its version as its tag: nothing follows it.
           environment: ${{ startsWith(github.ref_name, 'release/') && steps.chart.outputs.version || env.CHANNEL }}
-          web-assets: ${{ !startsWith(github.ref_name, 'release/') }}
           registry-user: ${{ env.REGISTRY_USER }}
           registry-token: ${{ env.REGISTRY_TOKEN }}
