@@ -7,6 +7,9 @@ import {
   type TextVerifierVerificationTestData,
 } from '../verifier.js';
 
+const WEBSITE_TIMEOUT_MS = 10_000;
+const MAX_WEBSITE_BYTES = 5_000_000;
+
 class WebsiteTextVerifier extends TextVerifier {
   protected testDataVerification: TextVerifierVerificationTestData[] = [
     // Any page will do; this one is ours and the title is stable.
@@ -50,7 +53,11 @@ class WebsiteTextVerifier extends TextVerifier {
         return Result.ok(combinedRecords);*/
 
     const client = createCookieEnabledAxios();
-    const response = await client.get(claimField.value);
+    const response = await client.get(claimField.value, {
+      signal: AbortSignal.timeout(WEBSITE_TIMEOUT_MS),
+      maxContentLength: MAX_WEBSITE_BYTES,
+    });
+
     if (response.status !== 200) {
       return Result.err({
         message: `Failed to retrieve website from URL ${claimField.value}`,
