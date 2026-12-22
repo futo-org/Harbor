@@ -18,6 +18,7 @@ import {
   authoredBy,
   git,
   gitIn,
+  hasCommit,
   headCommit,
   remoteOf,
 } from '../../../tools/git-tools/git.js';
@@ -102,14 +103,20 @@ ${developerChangelog(incoming()) || 'No commits found.'}
 }
 
 // What staging's charts have that the oldest of production's does not.
+// A chart built from a commit that is gone counts as built from here.
 function incoming() {
-  const running = changes.map((change) => change.from?.commit).filter(Boolean);
+  const running = changes
+    .map((change) => change.from?.commit)
+    .filter((commit) => commit && hasCommit(commit));
 
   if (running.length === 0) return [];
 
   const oldest = git('merge-base', '--octopus', ...running).trim();
+  const staged = changes.map(({ to }) =>
+    hasCommit(to.commit) ? to.commit : headCommit(),
+  );
 
-  return commitsIn(...changes.map((change) => change.to.commit), `^${oldest}`);
+  return commitsIn(...new Set(staged), `^${oldest}`);
 }
 
 async function push() {

@@ -35,5 +35,19 @@ export const authoredBy = (user) => [
 
 export const headCommit = (cwd = '.') => gitIn(cwd, 'rev-parse', 'HEAD').trim();
 
+// False for a commit a rewritten branch left behind.
+export function hasCommit(commit, cwd = '.') {
+  try {
+    execFileSync('git', ['cat-file', '-e', `${commit}^{commit}`], {
+      cwd,
+      stdio: 'ignore',
+    });
+
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const hasBranch = (remote, branch) =>
   git(...asBot, 'ls-remote', '--heads', remote, branch) !== '';
