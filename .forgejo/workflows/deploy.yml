@@ -18,10 +18,10 @@ on:
 
 enable-openid-connect: true
 
-# The next run builds whatever a cancelled one did not finish.
+# Queue, don't cancel: a busy branch would never deploy.
 concurrency:
   group: deploy-${{ github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   # develop builds dev and master staging. A release branch builds its
