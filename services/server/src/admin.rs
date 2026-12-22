@@ -196,9 +196,29 @@ pub async fn identities_prune(args: Vec<String>) {
         }
     }
 
-    let cron = Cron::new();
     let pool = db_pool().await;
     let filestore = filestore().await;
+
+    match crate::valkey_client().await {
+        Ok(Some(valkey)) => {
+            crate::service::notifications::changes::init(
+                valkey.clone(),
+                &config::get().server_name,
+            );
+            crate::service::events::heads_pubsub::init(
+                valkey,
+                &config::get().server_name,
+                pool.clone(),
+            );
+        }
+        Ok(None) => {}
+        Err(error) => {
+            tracing::error!(error, "failed to connect to Valkey");
+            return;
+        }
+    };
+
+    let cron = Cron::new();
     identity_prune::run(
         &cron,
         pool,
