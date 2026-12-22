@@ -362,15 +362,12 @@ async fn setup_notification_deletion_test(
     receiver.submit_events().await;
 
     // Should have at least one notification now.
+    let notifications_count = next_count(&mut notification_unread_counts).await;
+    assert!(notifications_count >= 1);
     let notifications = wait_for_notifications(receiver.identity(), 1).await;
     println!("Got notifications after triggering: {notifications:?}");
-    let notifications_len = notifications.len();
+    assert_eq!(notifications.len(), notifications_count as usize);
     assert_notifications(&sender, &receiver, notifications);
-    assert!(notifications_len >= 1);
-    assert!(
-        next_count(&mut notification_unread_counts).await as usize
-            == notifications_len
-    );
 
     (sender, receiver, notification_unread_counts)
 }
@@ -381,12 +378,12 @@ async fn assert_zero_notifications(
         SubscribeUnreadNotificationCountResponse,
     >,
 ) {
+    assert!(next_count(notification_unread_counts).await == 0);
     let notifications = wait_for_notifications(receiver.identity(), 0).await;
     assert!(
-        notifications.len() == 0,
+        notifications.is_empty(),
         "got unexpected notifications: {notifications:?}"
     );
-    assert!(next_count(notification_unread_counts).await as usize == 0);
 }
 
 async fn unread_notification_counts(
@@ -416,7 +413,7 @@ async fn next_count(
 ) -> u32 {
     tokio::time::timeout(NOTIFICATION_TIMEOUT, stream.message())
         .await
-        .expect("no count update within the timeout")
+        .unwrap_or_else(|_| panic!("no count update within the timeout"))
         .expect("stream failed")
         .expect("stream ended")
         .count
