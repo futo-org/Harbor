@@ -1,5 +1,8 @@
 use ::entity::{notification, notification_read_marker};
-use sea_orm::sea_query::{Alias, Expr, Func, OnConflict};
+use sea_orm::sea_query::{
+    Alias, Asterisk, CommonTableExpression, DeleteStatement, Expr, Func,
+    OnConflict, PgFunc, ReturningClause, SelectStatement, WithClause,
+};
 use sea_orm::*;
 
 use crate::db::Connection;
@@ -154,6 +157,129 @@ impl Mutation {
         .await?;
 
         Ok(())
+    }
+
+    /// Delete notifications triggered by an event.
+    ///
+    /// Returns the identities for which the notifications have changed and the
+    /// number of notifications deleted.
+    pub(crate) async fn delete_for_event<C: Connection>(
+        db: &mut C,
+        event: &TargetEventKey,
+    ) -> Result<(Vec<String>, u64), DbErr> {
+        let mut with = WithClause::new();
+
+        let mut deleted_event_key = SelectStatement::new();
+        deleted_event_key
+            .expr(Expr::Value(event.collection.into()))
+            .expr(Expr::Value(event.identity.clone().into()))
+            .expr(Expr::Value(event.public_key_type.into()))
+            .expr(Expr::Value(event.public_key.clone().into()))
+            .expr(Expr::Value(event.sequence.into()));
+
+        let mut cte = CommonTableExpression::new();
+        const DELETED_EVENT_KEY: &str = "deleted_event_key";
+        cte.table_name(DELETED_EVENT_KEY).query(deleted_event_key);
+        with.cte(cte);
+
+        let mut deleted_notifications = DeleteStatement::new();
+        deleted_notifications
+            .from_table(notification::Entity)
+            .cond_where({
+                Condition::any()
+                .add(
+                    Expr::tuple([
+                        Expr::col(
+                            notification::Column::TriggerEventKeyCollection
+                                .as_column_ref(),
+                        ),
+                        Expr::col(
+                            notification::Column::TriggerEventKeyIdentity
+                                .as_column_ref(),
+                        ),
+                        Expr::col(
+                            notification::Column::TriggerEventKeyPublicKeyType
+                                .as_column_ref(),
+                        ),
+                        Expr::col(
+                            notification::Column::TriggerEventKeyPublicKey
+                                .as_column_ref(),
+                        ),
+                        Expr::col(
+                            notification::Column::TriggerEventKeySequence
+                                .as_column_ref(),
+                        ),
+                    ])
+                    .in_subquery({
+                        let mut q = SelectStatement::new();
+                        q
+                            .column(Asterisk)
+                            .from(DELETED_EVENT_KEY);
+                        q
+                    }),
+                )
+                .add(
+                    Expr::tuple([
+                        Expr::col(
+                            notification::Column::TargetEventKeyCollection
+                                .as_column_ref(),
+                        ),
+                        Expr::col(
+                            notification::Column::TargetEventKeyIdentity
+                                .as_column_ref(),
+                        ),
+                        Expr::col(
+                            notification::Column::TargetEventKeyPublicKeyType
+                                .as_column_ref(),
+                        ),
+                        Expr::col(
+                            notification::Column::TargetEventKeyPublicKey
+                                .as_column_ref(),
+                        ),
+                        Expr::col(
+                            notification::Column::TargetEventKeySequence
+                                .as_column_ref(),
+                        ),
+                    ])
+                    .in_subquery({
+                        let mut q = SelectStatement::new();
+                        q
+                            .column(Asterisk)
+                            .from(DELETED_EVENT_KEY);
+                        q
+                    }),
+                )
+            })
+            .returning(ReturningClause::Exprs(vec![Expr::col(
+                notification::Column::ToIdentity.as_column_ref(),
+            )]));
+
+        let mut cte = CommonTableExpression::new();
+        const DELETED_NOTIFICATIONS: &str = "deleted_notifications";
+        cte.table_name(DELETED_NOTIFICATIONS)
+            .query(deleted_notifications);
+        with.cte(cte);
+
+        let mut results = SelectStatement::new();
+        results
+            .expr(PgFunc::array_agg_distinct(Expr::col(
+                notification::Column::ToIdentity,
+            )))
+            .expr(Func::count(Expr::col(Asterisk)))
+            .from(DELETED_NOTIFICATIONS);
+
+        let query = with.query(results);
+
+        match db.query_one(&query).await? {
+            Some(row) => {
+                let identities =
+                    row.try_get_by::<Option<_>, _>(0)?.unwrap_or(Vec::new());
+                let deleted =
+                    row.try_get_by::<Option<i64>, _>(1)?.unwrap_or(0) as u64;
+                Ok((identities, deleted))
+            }
+            None => Ok((Vec::new(), 0)),
+        }
     }
 }
 

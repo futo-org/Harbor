@@ -12,12 +12,13 @@ use common_kafka::{BorrowedMessage, FutureRecord, Message};
 use entity::notification;
 use polycentric_common::mentions::extract_mentioned_identities;
 use polycentric_common::models::protos_v2::{
-    Content, Event, EventBundle, EventKey, Notification, NotificationKind,
-    content::ContentBody,
+    Content, Delete, Event, EventBundle, EventKey, Notification,
+    NotificationKind, content::ContentBody,
 };
 use prost::Message as _;
 use rdkafka::message::{Header, OwnedHeaders};
 use sea_orm::{EntityTrait, NotSet, Set};
+use tokio_util::either::Either;
 use tracing::Instrument;
 
 use crate::data::row_into_bundle;
@@ -26,6 +27,7 @@ use crate::service::events::TargetEventKey;
 use crate::service::feeds::repository::Query as FeedsRepository;
 use crate::service::graph::repository::Query as GraphRepository;
 use crate::service::notifications::changes;
+use crate::service::notifications::repository::Mutation;
 use crate::service::proofs::service::attach_proofs;
 use crate::service::verifications::repository::Query as VerificationsRepository;
 use crate::workers::{MessageHandler, Outcome, WorkerError, run_consumer};
@@ -229,7 +231,7 @@ impl MessageHandler for NotificationWorker {
         // Not every event produces notifications (and self-actions never
         // do).
         let author = &trigger_key.identity;
-        let event_notifications = build_notifications(author, &content);
+        let actions = build_actions(author, &content);
 
         let mut ctx = match self.ctx.worker_rw().await {
             Ok(ctx) => ctx,
@@ -240,6 +242,30 @@ impl MessageHandler for NotificationWorker {
                     "failed create worker context"
                 );
                 return Outcome::Retry;
+            }
+        };
+
+        let event_notifications = match actions {
+            Either::Left(event_notifications) => event_notifications,
+            Either::Right(event_key) => {
+                match Mutation::delete_for_event(&mut ctx.db, &event_key).await
+                {
+                    Ok((identities, deleted)) => {
+                        tracing::info!(
+                            worker = Self::NAME,
+                            ?event_key,
+                            deleted,
+                            "deleted notifications about deleted event"
+                        );
+                        changes::notify_many(identities.iter().map(|i| &**i))
+                            .await;
+                        return Outcome::Commit;
+                    }
+                    Err(error) => {
+                        tracing::error!(worker = Self::NAME, ?event_key, %error, "failed to delete notifications");
+                        return Outcome::Retry;
+                    }
+                };
             }
         };
 
@@ -364,9 +390,7 @@ impl MessageHandler for NotificationWorker {
             .iter()
             .map(|n| n.to_identity.as_str())
             .collect();
-        for identity in recipients {
-            changes::notify(identity).await;
-        }
+        changes::notify_many(recipients.iter().map(|i| *i)).await;
 
         // Hydrate the target event (the post replied to / reposted / reacted
         // to, or the claim to verify) so the produced `Notification` carries
@@ -433,10 +457,10 @@ struct PendingNotification {
 /// identity of the triggering event; self-actions (replying to your own
 /// post, following yourself, …) produce nothing. Every notification here
 /// shares its kind and target — only the recipient varies.
-fn build_notifications(
+fn build_actions(
     author: &str,
     content: &Content,
-) -> Vec<PendingNotification> {
+) -> Either<Vec<PendingNotification>, TargetEventKey> {
     let mut notifications = Vec::new();
     let mut notify = |kind, to_identity: &str, target: Option<EventKey>| {
         if to_identity != author {
@@ -516,10 +540,22 @@ fn build_notifications(
                 );
             }
         }
+        Some(ContentBody::Delete(Delete {
+            event_key: Some(delete_key),
+        })) => {
+            // NOTE: keep any validation in sync with the validate_content
+            // function in the put_event gRPC method.
+            if delete_key.identity == author
+                && let Ok(delete_key) =
+                    TargetEventKey::from_proto(delete_key.clone(), "delete")
+            {
+                return Either::Right(delete_key);
+            }
+        }
         _ => {}
     }
 
-    notifications
+    Either::Left(notifications)
 }
 
 /// A Mention notification for each identity `text` mentions, in order of

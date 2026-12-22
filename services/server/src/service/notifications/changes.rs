@@ -110,7 +110,10 @@ pub async fn notify(identity: &str) {
 }
 
 /// Announces that `identities`'s notifications changed.
-pub async fn notify_many(identities: impl IntoIterator<Item = &str>) {
+pub async fn notify_many(identities: impl ExactSizeIterator<Item = &str>) {
+    if identities.len() == 0 {
+        return;
+    }
     match FEED.get() {
         Some(feed) => {
             if let Err(error) = feed
