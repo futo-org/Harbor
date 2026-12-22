@@ -40,7 +40,7 @@ type PersistedEvent = {
 export class IndexedDBEventRepository implements IEventRepository {
   private readonly database: IndexedDBDatabase;
 
-  private static readonly STORE_NAME = 'events';
+  static readonly STORE_NAME = 'events';
   private static readonly COLLECTION_INDEX = 'idx_events_collection';
 
   constructor(database: IndexedDBDatabase) {

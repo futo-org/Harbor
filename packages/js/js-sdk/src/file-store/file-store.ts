@@ -10,6 +10,9 @@ import { toDigestKey } from '../utils/hex';
 // File names written by the legacy store at the root: `{type}_{hex}`.
 const LEGACY_BLOB_NAME = /^\d+_(?:[0-9a-f]{2})+$/;
 
+// Path prefix where each owner's blob directory is placed under.
+const BLOBS_DIR = 'blobs';
+
 /**
  * Manage blobs that have been persisted locally by the client.
  */
@@ -18,7 +21,7 @@ export class FileStore {
 
   private pathFor(owner: string, digest: Proto.ContentDigest) {
     assertIdentity(owner, invalidOwner);
-    return `blobs/${owner}/${toDigestKey(digest)}`;
+    return `${BLOBS_DIR}/${owner}/${toDigestKey(digest)}`;
   }
 
   /**
@@ -72,11 +75,27 @@ export class FileStore {
    */
   async deleteAll(owner: string): Promise<void> {
     assertIdentity(owner, invalidOwner);
-    await this.driver.deleteSubpath(`blobs/${owner}`);
+    await this.driver.deleteSubpath(`${BLOBS_DIR}/${owner}`);
 
     for (const entry of (await this.driver.list('')) ?? []) {
       if (entry.kind !== 'file' || !LEGACY_BLOB_NAME.test(entry.name)) continue;
       await this.driver.delete(entry.name);
+    }
+  }
+
+  /**
+   * Delete the blobs of every owner that is not live.
+   * `getLiveOwners()` will be called to determine which owners' blobs to keep.
+   */
+  async sweep(getLiveOwners: () => Promise<Set<string>>): Promise<void> {
+    const entries = await this.driver.list(BLOBS_DIR);
+    if (!entries) return;
+
+    const liveOwners = await getLiveOwners();
+
+    for (const entry of entries) {
+      if (entry.kind !== 'dir' || liveOwners.has(entry.name)) continue;
+      await this.driver.deleteSubpath(`${BLOBS_DIR}/${entry.name}`);
     }
   }
 
@@ -131,7 +150,7 @@ export class FileStore {
       const bytes = await this.driver.get(name);
       if (!bytes) continue;
 
-      await this.driver.put(`blobs/${identity}/${name}`, bytes);
+      await this.driver.put(`${BLOBS_DIR}/${identity}/${name}`, bytes);
     }
 
     // Write completion marker

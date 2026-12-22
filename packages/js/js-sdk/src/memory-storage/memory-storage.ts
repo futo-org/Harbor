@@ -1,4 +1,5 @@
 import { COLLECTION } from '../constants';
+import type { FileStore } from '../file-store/file-store';
 import type {
   EventKey,
   EventRow,
@@ -111,6 +112,13 @@ class MemoryEventRepository implements IEventRepository {
 
   async deleteAll(owner: string): Promise<void> {
     this.owners.delete(owner);
+  }
+
+  /** Delete every event and content not owned by one of `owners`. */
+  deleteAllExcept(owners: Set<string>): void {
+    for (const owner of this.owners.keys()) {
+      if (!owners.has(owner)) this.owners.delete(owner);
+    }
   }
 
   async getHeads(owner: string): Promise<EventKey[]> {
@@ -274,6 +282,15 @@ class MemoryLoginRepository implements ILoginRepository {
     this.map.delete(loginString(identity, keyType, publicKey));
   }
 
+  /* Get all identities that we have a login for. **/
+  liveOwners(): Set<string> {
+    const identities = new Set<string>();
+    for (const entry of this.map.values()) {
+      if (entry.status !== 'pendingDeletion') identities.add(entry.identity);
+    }
+    return identities;
+  }
+
   /** Delete logins that are pending deletion. */
   async sweep(): Promise<void> {
     for (const [key, entry] of this.map) {
@@ -307,6 +324,11 @@ export class MemoryStorageDriver implements IStorageDriver {
 
   async getActiveLogin(): Promise<LoginId | null> {
     return this.activeLogin ? copyLoginId(this.activeLogin) : null;
+  }
+
+  async sweep(fileStore: FileStore): Promise<void> {
+    this.events.deleteAllExcept(this.logins.liveOwners());
+    await fileStore.sweep(async () => this.logins.liveOwners());
   }
 }
 
