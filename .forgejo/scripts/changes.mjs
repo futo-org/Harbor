@@ -15,15 +15,20 @@ const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 
 const event = env.GITHUB_EVENT_NAME;
 const pr = event === 'pull_request';
-// A release branch coming back to develop: built and tested on staging.
-const releasePr = pr && /^release\/v/.test(env.GITHUB_HEAD_REF ?? '');
+// Already built and tested where it comes from: a release branch coming back
+// to develop, and develop being promoted to master.
+const head = env.GITHUB_HEAD_REF ?? '';
+const shipped =
+  pr &&
+  (/^release\/v/.test(head) ||
+    (head === 'develop' && env.GITHUB_BASE_REF === 'master'));
 const isTag = env.GITHUB_REF.startsWith('refs/tags/');
 
 // Changed files -------------------------------------------------------------
 // null = every path matches (manual runs, GitLab web pipelines); [] = none.
 
 const changedFiles = () => {
-  if (isTag || releasePr) return [];
+  if (isTag || shipped) return [];
   if (pr) {
     const base = git('merge-base', `origin/${env.GITHUB_BASE_REF}`, 'HEAD');
     return git('diff', '--name-only', base, 'HEAD').split('\n');
@@ -207,7 +212,7 @@ const withCi = (flags) =>
 const flags = {
   ...withCi({
     workflows: touches('.forgejo/'),
-    scan: pr && !releasePr,
+    scan: pr && !shipped,
     rs_core_lint: rsCore,
     rust_services_lint:
       server || moderation || pushNotifications || otlp || grayjayMigrator,
@@ -241,9 +246,9 @@ const flags = {
     moderation_integration: moderationIntegration,
     scraper_integration: scraper,
     verifier_bot_tests: verifierBot,
-    // Every PR but a release's, on dev's web and server images where it
+    // Every PR that brings new code, on dev's web and server images where it
     // builds none.
-    web_e2e: pr && !releasePr,
+    web_e2e: pr && !shipped,
     docs,
     docs_examples: docs || jsSdk || rnSdk || rsCore,
     docs_preview: docs && pr,

@@ -11,24 +11,26 @@ How a change gets from a pull request to production. The CI itself is
 described in
 [`.forgejo/README.md`](https://code.futo.org/harbor/harbor/src/branch/develop/.forgejo/README.md).
 
-Services (and web) and the apps ship differently. A service can deploy at any
+Services (and web) and the apps ship separately. A service can deploy at any
 time and be rolled back; an app release goes through store review and cannot
-be taken back. So services deploy from a release branch whenever it changes,
-and the apps are released from it only when it is tagged.
+be taken back. So services deploy from `master` whenever it changes, and the
+apps are released from a release branch of their own.
 
 ## Branches
 
-| Branch               | What it is                      | Runs as   |
-| -------------------- | ------------------------------- | --------- |
-| `develop`            | Where every pull request merges | `dev`     |
-| `release/v<version>` | A release, cut from `develop`   | `staging` |
+| Branch               | What it is                                    | Runs as          |
+| -------------------- | --------------------------------------------- | ---------------- |
+| `develop`            | Where every pull request merges               | `dev`            |
+| `master`             | What staging's services and web run           | `staging`        |
+| `release/v<version>` | An app release in progress, cut from `master` | The staging apps |
 
 The variants and where each one is installed from are in
 [Apps and Variants](./apps-and-variants.md).
 
-`develop` never waits for a release. A release is a branch cut from it and
-named for its version, such as `release/v2.30.0`. It comes back to `develop`
-once, when its release pull request merges.
+`develop` never waits for a deploy or a release. To send what it has to
+staging, open a pull request from `develop` into `master` and merge it with a
+merge commit, not a squash. That pull request runs no checks: everything on
+it was checked on its way into `develop`.
 
 ## Pull requests
 
@@ -52,20 +54,22 @@ lists and hints the release notes at what matters to users:
 | `documentation`   | Documentation    |
 | anything else     | Other            |
 
-## Fixing a release
+## Fixes
 
-A fix goes into `develop` first, like any other change. Put the
-`pick into release` label on its pull request before merging: the bot
-(`harbor-bot`, the account Renovate also runs as) cherry-picks it onto the
-newest release branch and comments on the pull request with the outcome.
+A fix goes into `develop` first, like any other change, and does not have to
+wait for the rest of `develop` to ship. Label its pull request before
+merging, and the bot (`harbor-bot`, the account Renovate also runs as)
+cherry-picks it and comments on the pull request with the outcome:
 
-If the pick does not apply, or the fix cannot go through `develop` first,
-open the pull request against the release branch instead. It reaches
-`develop` with the release.
+- `pick into master`, for a service or web fix: it goes to staging, and from
+  there to production, without anything else on `develop`.
+- `pick into release`, for a fix to an app release in progress.
+
+If a pick does not apply, open the pull request against that branch instead.
 
 ## Services and web
 
-A push to a release branch, a pick included, deploys the services it touched
+A push to `master`, a pick included, deploys the services and web it touched
 to staging and runs the web end-to-end suite there. No app is built.
 
 As soon as that push has built, the bot opens the `deploy/production` pull
@@ -77,40 +81,42 @@ reverting the merge rolls back. Nothing else changes what production runs.
 
 ## Apps and packages
 
-A release is a branch named for its version, such as `release/v2.30.0`. To
-make one, run the `Start release` workflow and choose what to raise of the
+An app release is a branch named for its version, such as `release/v2.30.0`.
+To make one, run the `Start release` workflow and choose what to raise of the
 last release's version: `minor` (the default), `patch` or `major`. You can
-give the exact version instead. Pushing such a branch from `develop` by hand
-does the same.
+give the exact version instead. The branch is cut from `master`, so the apps
+never get ahead of the services they talk to.
 
-The new branch deploys to staging and opens the production deploy pull
-request. The bot also:
+The new branch builds the staging apps, and the services and crates as
+release candidates (`2.30.0-rc.g<commit>`), which are deployed nowhere. The
+bot also opens the release pull request: the release branch into `develop`. It is the only pull request of the release, and its
+description holds:
 
-- commits the version's section to two files on the branch:
-  - `RELEASE_NOTES.md`, for the people using Harbor: what is new, in plain
-    language. It is what the stores, the app's update sheet and the release
-    will show.
-  - `CHANGELOG.md`, for the people working on Harbor: the pull requests of
-    the release, grouped by their `Changelog:` line.
-- opens the release pull request: the release branch into `develop`. It is
-  the only pull request of the release.
+- the release notes, for the people using Harbor: what is new, in plain
+  language. They are what the stores, the app's update sheet and the release
+  will show.
+- the changelog, for the people working on Harbor: the pull requests of the
+  release, grouped by their `Changelog:` line.
 
-Both files follow the branch. As fixes are picked into it, the bot rewrites
-the changelog, and the notes too, until someone edits the notes. From your
-first edit of `RELEASE_NOTES.md` on the branch the notes are yours: the bot
-leaves them alone and comments on the pull request with each change that
-arrives afterwards, so you can add what users should know of it.
+Both follow the branch. As fixes are picked into it, the bot rewrites the
+changelog, and the notes too, until someone edits the notes. Edit them in
+the pull request's description, between the `notes` markers. From your first
+edit they are yours: the bot leaves them alone and comments on the pull
+request with each change that arrives afterwards, so you can add what users
+should know of it.
 
-The pull request stays open while the release is tested on staging and its
-services go to production. The staging apps are built from the release
-branch by running the `Deploy app` workflow on it by hand; they carry the
-branch's version.
+The bot commits nothing to the release branch, so the pull request's checks
+are those of your last push: its staging app builds.
 
-Merging the pull request is the release. The bot tags `v<version>` on the
+The pull request stays open while the staging apps are tested. They carry
+the branch's version.
+
+Merging the pull request is the release. The bot commits the notes and the
+changelog to `RELEASE_NOTES.md` and `CHANGELOG.md`, tags `v<version>` on the
 release branch, and the tag builds the production apps and submits them to
 the stores, publishes the production APK and its update manifest, the npm
-packages, crates and Kotlin SDK, and makes the release with those notes. The
-merge is also what brings the branch's fixes, the notes and the changelog
+packages, crates, Kotlin SDK and the service charts at that version, and
+makes the release with those notes. The merge is also what brings the branch's fixes, the notes and the changelog
 back to `develop`.
 
 A patch release is a branch of its own, cut from the release it fixes: run

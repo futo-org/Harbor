@@ -11,15 +11,15 @@ and the CI toolchain images (`images/`) all live here.
 | `pr.yml` | pull requests | lint, package, image, browser extension and docs builds, unit, integration and e2e tests, docs preview |
 | `pr-app.yml` | `PR / Build App` label on a PR, or `PR / Build App / Android APK`, `PR / Build App / Android AAB`, `PR / Build App / iOS` for one target | staging EAS builds |
 | `pr-docs-cleanup.yml` | PR closed | remove the docs preview |
-| `deploy-<service>.yml` | push to `develop` or a `release/v*` branch touching the service, manual run | dev deploy from `develop`, staging deploy from a release branch |
-| `deploy-app.yml`, `deploy-browser-extension.yml` | push to `develop`, manual run on a release branch | the dev builds, the staging builds |
-| `e2e-staging.yml` | push to a `release/v*` branch, manual run | the web suite against staging |
-| `deploy-pr.yml` | push to a `release/v*` branch, manual run | the production deploy pull request in harbor-infra |
-| `pick-into-release.yml` | push to `develop`, manual run | cherry-picks a labelled pull request onto the release branch |
+| `deploy-<service>.yml` | push to `develop`, `master` or a `release/v*` branch touching the service, manual run | dev deploy from `develop`, staging deploy from `master`, a release candidate build from a release branch |
+| `deploy-app.yml`, `deploy-browser-extension.yml` | push to `develop` or a `release/v*` branch touching the app, manual run | the dev builds from `develop`, the staging builds from a release branch |
+| `e2e-staging.yml` | push to `master`, manual run | the web suite against staging |
+| `deploy-pr.yml` | push to `master`, manual run | the production deploy pull request in harbor-infra |
+| `pick.yml` | push to `develop`, manual run | cherry-picks a labelled pull request onto `master` or the release branch |
 | `deploy-<app, browser-extension, docs>-production.yml` | manual | production build of the app, the extension or the docs |
-| `start-release.yml` | manual: a bump (minor, patch, major) or a version | pushes the `release/v<version>` branch |
-| `release-branch.yml` | push to a `release/v*` branch | commits the release's notes and changelog to the branch and opens the release pull request into `develop`; keeps both up to the branch |
-| `release-tag.yml` | push to `develop` touching `RELEASE_NOTES.md` | the release pull request merged: tags its version on the release branch |
+| `start-release.yml` | manual: a bump (minor, patch, major) or a version | pushes the `release/v<version>` branch, from `master` |
+| `release-branch.yml` | push to a `release/v*` branch | opens the release pull request into `develop` and keeps its notes and changelog up to the branch; packages the crates as a release candidate |
+| `release-tag.yml` | push to `develop` | when the push is a release pull request's merge: commits its notes and changelog and tags the version |
 | `release.yml` | `v*` and `app-*` tags, made by `release-tag.yml` | packages, images, production apps, the release |
 
 The release and deploy pull request scripts are in `scripts/release` and
@@ -36,8 +36,8 @@ Rules:
 - A `pr.yml` job runs when its paths changed, or an action or script it uses
   changed. A change to the workflow, or to what plans it, runs every job.
   Tags build everything.
-- A release pull request (a `release/v*` branch into `develop`) runs no job:
-  the branch was built, deployed and tested on staging.
+- A pull request of what was built and tested already runs no job: `develop`
+  into `master`, and a `release/v*` branch into `develop`.
 - Web e2e runs on every other PR. It uses the run's web and server images where
   the PR changed their sources, and the `dev` tag of each otherwise.
 - Images are pushed as `<image>:<sha>`; every run builds the ones it needs
@@ -57,12 +57,13 @@ Rules:
 Components: `server`, `moderation`, `push-notifications`, `grayjay-migrator`,
 `scraper`, `verifier-bot`, `web`, `app`, `browser-extension`, `docs`.
 
-`develop` is where pull requests merge and what the `dev` channel runs. A
-`release/v<version>` branch, cut from `develop`, is what staging runs
-and what production and the apps are released from ([Branches](#branches)).
+`develop` is where pull requests merge and what the `dev` channel runs.
+`master` is what staging's services and web run and what production is
+promoted from. The apps are released from a `release/v<version>` branch
+([Branches](#branches)).
 
-`deploy-<service>.yml` runs on a push to `develop` (channel `dev`) or to a
-release branch (channel `staging`) that touches the
+`deploy-<service>.yml` runs on a push to `develop` (channel `dev`) or to
+`master` (channel `staging`) that touches the
 component's paths (or the workflow and the actions it uses), and manually. A
 service deploy builds the commit's image (the Rust services build their
 binaries in a job of their own first; `web` and `verifier-bot`
@@ -72,11 +73,16 @@ the component's chart as
 image and chart channel tags (`dev` or `staging`). helm-controller watches the
 chart tag. `web` also uploads its bundle to the static bucket.
 
-The apps do not build on a push to a release branch: a server fix should
-reach staging without an EAS build. `app` on a push to `develop` builds the
-dev APK only (`dev-apk` profile); run by hand on a release branch it builds
-the staging apps on EAS and submits them, and `ios_e2e` runs the iOS suite on
-the store build. `browser-extension` is triggered the same way and builds the channel's extension for Chrome, Edge, Firefox
+On a release branch a service deploy builds a release candidate instead: the
+image and the chart as `<version>-rc.g<sha>`, tagged with that and nothing
+else, so no cluster picks them up. `release-branch.yml` packages the crates at
+the same version, as an artifact. The release itself publishes every chart
+and the crates at its version and tags the images with it.
+
+The apps never build from `master`, so services and web ship without them.
+`app` on `develop` builds the dev APK only (`dev-apk` profile); on a release
+branch it builds the staging apps on EAS and submits them, and `ios_e2e` runs the iOS suite on the store
+build. `browser-extension` builds the channel's extension for Chrome, Edge, Firefox
 and Safari with the channel's services packaged in, and keeps the store zips
 as the `browser-extension-<channel>` artifact; the mac runner wraps the Safari
 build in an unsigned macOS app (`browser-extension-safari-<channel>`). Every
@@ -84,7 +90,7 @@ build is uploaded to the static bucket under `browser-extension/<channel>`, as
 the APK is. The staging Chrome, Firefox and Edge zips are also submitted to
 the stores that have a listing set up (Firefox as unlisted); dev and Safari
 are not submitted. `e2e-staging.yml` runs the web suite against staging after
-a push to a release branch. The store listing deploys from a release branch;
+a push to `master`. The store listing deploys from a release branch;
 `docs` deploys to Cloudflare Pages from `develop`.
 
 `deploy-app-production.yml`, run on a release branch, builds the production
@@ -102,7 +108,7 @@ Production follows no tag. harbor-infra pins each service's and web's chart
 version (`kubernetes/apps/prod`), and a change to that is a pull request
 there.
 
-`deploy-pr.yml` runs on every push to a release branch. It waits for that
+`deploy-pr.yml` runs on every push to `master`. It waits for that
 push's staging deploys to finish building (`wait-staging-deploys.mjs`), not
 for staging to roll out or for `e2e-staging.yml`, then runs `deploy-pr.mjs`,
 which opens or rewrites the `deploy/production` pull request in harbor-infra:
@@ -121,87 +127,97 @@ content-hashed, so the pods running now are unaffected.
 
 ## Branches
 
-`develop` takes every pull request and never waits for a release. A release
-is a `release/v<version>` branch cut from it, named for the version it
-releases ([Releases](#releases)).
+| Branch | Holds | Gets changes by |
+|---|---|---|
+| `develop` | all work; never waits for a deploy or a release | pull requests |
+| `master` | what staging's services and web run, and production after its deploy pull request | a `develop` into `master` pull request, or a pick |
+| `release/v<version>` | an app release in progress | being cut from `master`, then picks |
 
-A fix goes into `develop` first, like anything else. With the `pick into
-release` label on its pull request when it merges, `pick-into-release.mjs`
-cherry-picks the merge commit onto the newest release branch and comments the
-outcome on the pull request. Labelled too late, run `pick-into-release.yml` by
-hand with the pull request's number. When the pick does not apply, or the fix
-cannot go through `develop` first, open the pull request against the release
-branch.
+Promote `develop` with a pull request into `master`, merged with a merge
+commit, not squashed: the two branches have to keep a shared history for the
+next promotion to apply.
 
-The release branch comes back to `develop` once, as the release pull
-request: its notes and changelog, and whatever was fixed on it directly. What
-was picked from `develop` is in both already.
+A fix goes into `develop` first, like anything else, and never makes it wait:
+label its pull request before merging and `pick.mjs` cherry-picks the merge
+commit, then comments the outcome on the pull request.
+
+- `pick into master`: onto `master`, for a service or web fix. It deploys to
+  staging and joins the production deploy pull request, without the rest of
+  `develop`.
+- `pick into release`: onto the newest release branch, for a fix to an app
+  release in progress.
+
+Labelled too late, run `pick.yml` by hand with the pull request's number.
+When a pick does not apply, open the pull request against the branch itself.
+
+A release branch comes back to `develop` once, as the release pull request,
+with whatever was fixed on it directly.
 
 ## Releases
 
-A release is a `release/v<version>` branch. Run `start-release.yml` to make
-it: choose what to raise of the last release's version (`minor` by default,
-`patch` or `major`), or give the version outright. `start-release.mjs` pushes
-the branch, from `develop`, or for a patch from the release it fixes. Pushing
-such a branch by hand does the same:
+A release of the apps is a `release/v<version>` branch. Run
+`start-release.yml` to make it: choose what to raise of the last release's
+version (`minor` by default, `patch` or `major`), or give the version
+outright. `start-release.mjs` pushes the branch, from `master`, so the apps
+never get ahead of the services, or for a patch from the release it fixes.
 
-```sh
-git switch -c release/v2.30.0 origin/develop && git push -u origin release/v2.30.0
-```
+That push builds the staging apps and the release candidates of the services
+and crates. `release-branch.mjs` also opens the release
+pull request, the release branch into `develop`. It is the only pull request
+of a release, and its description holds:
 
-That push deploys every service and web to staging, runs e2e there and opens
-the production deploy pull request. `release-branch.mjs` also:
-
-- commits the version's section to two files on the branch:
-  `RELEASE_NOTES.md`, for the people using Harbor (`release-notes.mjs`), and
-  `CHANGELOG.md`, for the people working on it: the pull requests since the
+- the notes, for the people using Harbor (`release-notes.mjs`);
+- the changelog, for the people working on it: the pull requests since the
   previous release, grouped by their `Changelog:` line.
-- opens the release pull request, the release branch into `develop`. It is
-  the only pull request of a release.
 
-Every push to the branch, a pick included, runs the script again:
+The bot commits nothing to the branch, so the pull request shows the checks
+of the last real commit: its staging app builds. Every push to the branch, a
+pick included, runs the script again:
 
 - The changelog is rewritten from the branch's commits.
-- The notes are written again when the branch has gained a change, for as
-  long as the bot was the last to touch `RELEASE_NOTES.md`. Edit them on the
-  branch and they are yours: they are not rewritten after that, and each
-  change the branch gains later is listed in a comment on the pull request,
-  for you to add what users should know of it. Delete the version's section
-  to have them written afresh.
+- The notes are written again when the branch has gained a change, until
+  someone edits them in the description. From then on they are left alone,
+  and each change the branch gains later is listed in a comment on the pull
+  request, for you to add what users should know of it.
 
-A push of only those two files deploys and tests nothing. The staging apps
-built on the branch carry its version (`tools/expo/resolve-version.js`).
+The staging apps built on the branch carry its version
+(`tools/expo/resolve-version.js`).
 
-Once production runs the release branch's services, merge the release pull
-request. `release-tag.yml` sees a version on top of `develop`'s
-`RELEASE_NOTES.md` that has no tag and tags it (`release-tag.mjs`), on the
-head of the merged branch and not on `develop`'s merge commit: the tag is
-what was built and tested.
+Once the staging apps are good, merge the release pull request. `release-tag.yml` runs on every push to `develop` and acts when the
+push is that merge (`release-tag.mjs`). It commits the notes and the
+changelog from the description to `RELEASE_NOTES.md` and `CHANGELOG.md` on
+top of the release branch's head and tags that commit, not `develop`'s merge
+commit: the tag is what was built and tested. It then commits the same two
+sections to `develop`.
 
 The tag starts `release.yml`: it builds the production apps and submits them
 to the stores, publishes the APK with its update manifest, the npm packages,
-crates and Kotlin SDK, tags the images and makes the Forgejo release. The
+crates and Kotlin SDK, publishes the charts and makes the Forgejo release.
+Each chart is published as `<version>` and its image tagged `v<version>`. The
+chart runs the image the release built (server and web), else the newest one
+its release branch built for that service (`released-image.mjs`). The
 notes it uses everywhere (the release, the Zulip announcement, the APK's
-`latest.json`) are the version's section of `RELEASE_NOTES.md` on the branch;
-the release's description also lists the section of `CHANGELOG.md`. A `v*`
+`latest.json`) are the version's section of `RELEASE_NOTES.md` in the tagged
+commit; the release's description also lists the section of `CHANGELOG.md`. A `v*`
 tag pushed by hand, with no section, has both written at that moment instead.
 
 A patch release is a branch of its own, cut from the release it fixes:
-`start-release.yml` with `patch`, or `git switch -c release/v2.30.1 v2.30.0`.
+`start-release.yml` with `patch`.
 
 A release does not deploy services, and a deploy does not release.
 
 ## The bot
 
-The deploy and release pull requests, the picks, the notes commits and the
-release tag are made as `harbor-bot`, the account Renovate runs as, with its
+The deploy and release pull requests, the picks, the release tag and the
+notes commits at a release are made as `harbor-bot`, the account Renovate runs as, with its
 `HARBOR_CI_TOKEN`: harbor-infra mints it (`futo-git/secrets`) and publishes
-it to Infisical `staging` and `prod` `/ci/harbor`, which only `develop`, the
+it to Infisical `staging` and `prod` `/ci/harbor`, which only `develop`, `master`, the
 release branches and the release tags read. A job's own token would not do:
 it cannot reach harbor-infra, and nothing it pushes or tags starts a
 workflow. `harbor-bot` is an org Owner, so its token could push anywhere; the
-scripts push only `deploy/production` in harbor-infra and the release
-branches here.
+scripts push only `deploy/production` in harbor-infra and, here, a new
+release branch, a pick to `master` or a release branch, a release's tag and
+its two files to `develop`.
 
 ## Runners
 
@@ -229,7 +245,8 @@ Provisioned by harbor-infra (`futo-git/ci_values`, `ci_variables`).
   `STATIC_S3_SECRET_ACCESS_KEY`; variables `STATIC_S3_BUCKET`,
   `STATIC_PUBLIC_BASE_URL`.
 - Infisical environments (`/ci/harbor`): `global` for pull requests, `dev`
-  for `develop`, `staging` and `prod` for the release branches and tags.
+  for `develop`, `staging` and `prod` for `master`, the release branches and
+  tags.
 - Browser extension stores, read from Infisical (`staging` and `prod`
   `/ci/harbor`, entered in its UI) under the names `wxt submit` reads, each
   store skipped until its listing is set. Chrome: `CHROME_EXTENSION_ID`,

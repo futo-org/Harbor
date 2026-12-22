@@ -1,13 +1,12 @@
 name: Tag release
 
-# The release pull request merged into develop: tag its version on the
-# release branch, which starts release.yml.
+# develop: when the push is the merge of a release pull request, tag its
+# version on the release branch, which starts release.yml, and commit its
+# notes and changelog.
 
 on:
   push:
     branches: [ develop ]
-    paths:
-      - RELEASE_NOTES.md
 
 enable-openid-connect: true
 
@@ -22,11 +21,20 @@ jobs:
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The script pushes as harbor-bot.
+          persist-credentials: false
+      # Most pushes release nothing: those stop here, without secrets.
+      - name: Check for a merged release
+        id: check
+        run: echo "release=$(node .forgejo/scripts/release/release-tag.mjs --check)" >> "$GITHUB_OUTPUT"
       - uses: ./.forgejo/actions/infisical-secrets
+        if: steps.check.outputs.release == 'true'
         with:
           identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_PROD_ID }}
           environment: prod
       - name: Tag the release
+        if: steps.check.outputs.release == 'true'
         env:
           BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
         run: node .forgejo/scripts/release/release-tag.mjs

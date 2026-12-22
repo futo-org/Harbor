@@ -20,7 +20,7 @@ import {
   sameMinor,
 } from '../../../tools/git-tools/versions.js';
 
-const DEVELOP = 'develop';
+const MASTER = 'master';
 
 const env = process.env;
 const remote = remoteOf(env.GITHUB_REPOSITORY);
@@ -44,9 +44,10 @@ if (!process.argv.includes('--dry-run')) {
   git(...asBot, 'push', remote, `FETCH_HEAD:refs/heads/${branch}`);
 }
 
-// A patch starts from the release it fixes, anything else from develop.
+// A patch starts from the release it fixes, anything else from master, so
+// the apps never get ahead of the services.
 function startingPoint() {
-  if (!isPatch(version)) return DEVELOP;
+  if (!isPatch(version)) return MASTER;
 
   const fixed = releases().find((release) => sameMinor(release, version));
 

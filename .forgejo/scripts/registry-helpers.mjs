@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 const env = process.env;
 export const registry = env.REGISTRY || 'oci.futo.org/harbor';
 const [host, ...path] = registry.split('/');
@@ -64,4 +66,14 @@ export const chartAt = async (name, tag) => {
     commit: config.appVersion,
     built: manifest.annotations?.['org.opencontainers.image.created'] ?? '',
   };
+};
+
+// The image a chart of ours deploys, null when it is someone else's.
+export const imageOf = (chart) => {
+  const values = readFileSync(`deploy/charts/${chart}/values.yaml`, 'utf8');
+  const repository = values.match(/^\s*repository:\s*(\S+)/m)?.[1] ?? '';
+
+  return repository.startsWith(`${registry}/`)
+    ? repository.slice(registry.length + 1)
+    : null;
 };

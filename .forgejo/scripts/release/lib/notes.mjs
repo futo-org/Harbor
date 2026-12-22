@@ -5,8 +5,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { commitsIn } from '../../../../tools/git-tools/commit-log.js';
-import { git } from '../../../../tools/git-tools/git.js';
-import { NOTES, sectionOf } from '../../../../tools/git-tools/release-files.js';
+import { headCommit } from '../../../../tools/git-tools/git.js';
 
 function generated(version) {
   const file = path.join(
@@ -22,21 +21,33 @@ function generated(version) {
   return readFileSync(file, 'utf8').trim();
 }
 
-// The notes to commit, and the changes hand-edited notes don't cover yet.
-export function currentNotes(version, bot) {
-  const written = sectionOf(NOTES, version);
+function commitsSince(commit) {
+  try {
+    return commitsIn(`${commit}..HEAD`);
+  } catch {
+    // The branch was rewritten and the commit is gone.
+    return null;
+  }
+}
 
-  if (!written) return { text: generated(version), uncovered: [] };
+// `previous` is the open pull request's parsed description, if it has one.
+// Returns the notes, and the changes that edited notes don't cover yet.
+export function currentNotes(version, previous) {
+  const fresh = () => ({
+    notes: generated(version),
+    writtenAt: headCommit(),
+    edited: false,
+    uncovered: [],
+  });
 
-  const [commit, author] = git('log', '-1', '--format=%H %ae', '--', NOTES)
-    .trim()
-    .split(' ');
-  const since = commitsIn(`${commit}..HEAD`);
+  if (!previous) return fresh();
+
+  const since = commitsSince(previous.writtenAt);
 
   // Someone edited them: they are theirs now.
-  if (author !== bot.email) return { text: written, uncovered: since };
+  if (previous.edited) return { ...previous, uncovered: since ?? [] };
 
-  if (since.length === 0) return { text: written, uncovered: [] };
+  if (since?.length === 0) return { ...previous, uncovered: [] };
 
-  return { text: generated(version), uncovered: [] };
+  return fresh();
 }

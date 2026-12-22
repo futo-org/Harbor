@@ -1,9 +1,9 @@
 name: Release branch
 
-# A release/v<version> branch is the release of that version. Pushing one
-# starts it: this commits its notes and changelog to the branch and opens the
-# release pull request, the branch into develop. Merging that is the release
-# (release-tag.yml). Every later push rewrites the changelog.
+# A release/v<version> branch is the release of that version. Every push
+# opens or updates its pull request into develop, with the notes and the
+# changelog, and packages the crates as a release candidate. Merging the pull
+# request is the release (release-tag.yml).
 
 on:
   workflow_dispatch:
@@ -36,3 +36,29 @@ jobs:
           BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
           OPEN_ROUTER_API_TOKEN: ${{ env.OPEN_ROUTER_API_TOKEN }}
         run: node .forgejo/scripts/release/release-branch.mjs
+
+  # Packaged, not published: the release publishes them.
+  crates:
+    name: Package crates
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container: ${{ vars.CI_REGISTRY || 'oci.futo.org/harbor' }}/ci/rust:latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # As release.yml packages them, at the candidate's version.
+      - name: Package crates
+        run: |
+          VERSION="${GITHUB_REF_NAME#release/v}-rc.g$(echo "$GITHUB_SHA" | cut -c1-8)"
+          OWNER="${GITHUB_REPOSITORY%%/*}"
+          INDEX_URL="${GITHUB_SERVER_URL}/api/packages/${OWNER}/cargo/"
+          CARGO_CONFIG_DIR="${CARGO_HOME:-$HOME/.cargo}"
+          mkdir -p "$CARGO_CONFIG_DIR"
+          printf '[registries.harbor]\nindex = "sparse+%s"\n' "$INDEX_URL" > "$CARGO_CONFIG_DIR/config.toml"
+          sed -i "s/^version = \".*\"/version = \"${VERSION}\"/" packages/rust/rs-common/Cargo.toml packages/rust/rs-core/Cargo.toml
+          sed -i "s#^polycentric-common = .*#polycentric-common = { path = \"packages/rust/rs-common\", version = \"${VERSION}\", registry = \"harbor\" }#" Cargo.toml
+          mkdir -p target/package
+          cargo package --registry harbor -p polycentric-common -p polycentric-core --no-verify --allow-dirty
+      - uses: forgejo/upload-artifact@v4
+        with:
+          name: rs-core-crates
+          path: target/package/*.crate
+          retention-days: 7

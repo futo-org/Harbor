@@ -3,7 +3,7 @@ name: Deploy moderation
 on:
   workflow_dispatch:
   push:
-    branches: [ develop, "release/v*" ]
+    branches: [ develop, master, "release/v*" ]
     paths:
       - Cargo.toml
       - Cargo.lock
@@ -26,9 +26,10 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # develop builds dev, a release branch staging.
-  CHANNEL: ${{ startsWith(github.ref_name, 'release/') && 'staging' || 'dev' }}
-  INFISICAL_IDENTITY: ${{ startsWith(github.ref_name, 'release/') && vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID || vars.INFISICAL_HARBOR_CI_PLAN_DEV_ID }}
+  # develop builds dev and master staging. A release branch builds its
+  # release candidate with staging's secrets and deploys it nowhere.
+  CHANNEL: ${{ github.ref_name == 'develop' && 'dev' || 'staging' }}
+  INFISICAL_IDENTITY: ${{ github.ref_name == 'develop' && vars.INFISICAL_HARBOR_CI_PLAN_DEV_ID || vars.INFISICAL_HARBOR_CI_PLAN_STAGING_ID }}
   CARGO_INCREMENTAL: "0"
   SCCACHE_R2_BUCKET: ${{ vars.SCCACHE_R2_BUCKET }}
 
@@ -84,6 +85,7 @@ jobs:
           image: moderation-service
           chart: harbor-moderation
           chart-version: ${{ steps.chart.outputs.version }}
-          environment: ${{ env.CHANNEL }}
+          # A release candidate takes its version as its tag: nothing follows it.
+          environment: ${{ startsWith(github.ref_name, 'release/') && steps.chart.outputs.version || env.CHANNEL }}
           registry-user: ${{ env.REGISTRY_USER }}
           registry-token: ${{ env.REGISTRY_TOKEN }}

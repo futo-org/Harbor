@@ -1,5 +1,4 @@
-// Waits until no staging deploy of the pushed release branch is queued or
-// running, so each chart's `staging` tag is where this push leaves it.
+// Waits until no staging deploy of master is queued or running, so each chart's `staging` tag is where this push leaves it.
 //
 // Env: GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_REF (set by Forgejo).
 

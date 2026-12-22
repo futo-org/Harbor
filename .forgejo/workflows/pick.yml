@@ -1,8 +1,8 @@
-name: Pick into release
+name: Pick
 
-# develop: a merged pull request labelled `pick into release` is cherry-picked
-# onto the newest release branch. Label it before merging, or run this by hand
-# with its number afterwards.
+# develop: a merged pull request labelled `pick into master` or `pick into
+# release` is cherry-picked onto master or the newest release branch. Label it
+# before merging, or run this by hand with its number afterwards.
 
 on:
   workflow_dispatch:
@@ -17,12 +17,12 @@ on:
 enable-openid-connect: true
 
 concurrency:
-  group: pick-into-release
+  group: pick
   cancel-in-progress: false
 
 jobs:
   pick:
-    name: Pick into the release branch
+    name: Pick into master or the release branch
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     env:
@@ -34,9 +34,9 @@ jobs:
           # The script pushes as harbor-bot.
           persist-credentials: false
       # Most pushes have nothing to pick: those stop here, without secrets.
-      - name: Check the label
+      - name: Check the labels
         id: check
-        run: echo "pick=$(node .forgejo/scripts/release/pick-into-release.mjs --check)" >> "$GITHUB_OUTPUT"
+        run: echo "pick=$(node .forgejo/scripts/release/pick.mjs --check)" >> "$GITHUB_OUTPUT"
       - uses: ./.forgejo/actions/infisical-secrets
         if: steps.check.outputs.pick == 'true'
         with:
@@ -46,4 +46,4 @@ jobs:
         if: steps.check.outputs.pick == 'true'
         env:
           BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
-        run: node .forgejo/scripts/release/pick-into-release.mjs
+        run: node .forgejo/scripts/release/pick.mjs

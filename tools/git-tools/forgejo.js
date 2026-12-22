@@ -23,7 +23,7 @@ export async function api(path, { method = 'GET', body } = {}) {
 
 export const botUser = () => api('/user');
 
-async function openPullRequest(repo, head, base) {
+export async function openPullRequest(repo, head, base) {
   for (let page = 1; ; page++) {
     const pulls = await api(
       `/repos/${repo}/pulls?state=open&limit=50&page=${page}`,

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Waits until staging runs the pushed release branch: first the latest server and web staging
+// Waits until staging runs master: first the latest server and web staging
 // deploys, then the Flux rollout, until server and web serve on /version the
 // commit their chart's `staging` tag pins.
 // Env: GITHUB_SERVER_URL, GITHUB_REPOSITORY (set by Forgejo), and what

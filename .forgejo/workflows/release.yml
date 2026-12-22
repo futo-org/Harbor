@@ -507,34 +507,62 @@ jobs:
             cargo publish --registry harbor -p "${crate}" --no-verify --allow-dirty
           done
 
-  tag-images:
-    name: Tag images
+  # Each chart at the release's version, and its image tagged with it. The
+  # image is the release's own build (server, web), else the newest the
+  # release branch built.
+  charts:
+    name: Publish ${{ matrix.chart }} chart
     needs: [ changes, server-image, web-image ]
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
-    container: ${{ vars.CI_TOOLS_IMAGE || 'node:26-alpine' }}
+    container:
+      image: ${{ needs.changes.outputs.registry }}/ci/buildkit:${{ needs.changes.outputs.images_tag }}
+    strategy:
+      fail-fast: false
+      matrix:
+        chart:
+          - harbor-grayjay-migrator
+          - harbor-moderation
+          - harbor-otlp
+          - harbor-push-notifications
+          - harbor-scraper
+          - harbor-server
+          - harbor-verifier-bot
+          - harbor-web
+    env:
+      REGISTRY: ${{ needs.changes.outputs.registry }}
     steps:
-      - name: Install tools
-        run: apk add --no-cache bash git crane
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: ./.forgejo/actions/infisical-secrets
         with:
           identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_PROD_ID }}
           environment: prod
-      - uses: ./.forgejo/actions/registry-login
+      - name: Find the image
+        id: image
+        env:
+          CHART: ${{ matrix.chart }}
+        run: |
+          node .forgejo/scripts/release/released-image.mjs "$CHART" >> "$GITHUB_OUTPUT"
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      - uses: ./.forgejo/actions/chart-publish
         with:
-          registry: ${{ needs.changes.outputs.registry }}
+          registry: ${{ env.REGISTRY }}
+          chart: ${{ matrix.chart }}
+          version: ${{ steps.image.outputs.version }}
+          app-version: ${{ steps.image.outputs.commit }}
           registry-user: ${{ env.REGISTRY_USER }}
           registry-token: ${{ env.REGISTRY_TOKEN }}
-      - name: Tag the release images
+          cosign-key: ${{ env.COSIGN_PRIVATE_KEY }}
+      - name: Tag the image
         env:
-          REGISTRY: ${{ needs.changes.outputs.registry }}
-        run: |
-          crane tag "$REGISTRY/web:$GITHUB_SHA" "$GITHUB_REF_NAME"
-          crane tag "$REGISTRY/server:$GITHUB_SHA" "$GITHUB_REF_NAME"
+          IMAGE: ${{ steps.image.outputs.image }}
+          COMMIT: ${{ steps.image.outputs.commit }}
+        run: crane tag "$REGISTRY/$IMAGE:$COMMIT" "$GITHUB_REF_NAME"
 
   release:
     name: Create release
-    needs: [ notes, npm, crates, tag-images, apk, kotlin-sdk ]
+    needs: [ notes, npm, crates, charts, apk, kotlin-sdk ]
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     steps:

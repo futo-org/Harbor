@@ -13,11 +13,6 @@ const isOf = (version) => (section) => section.startsWith(`## ${version} `);
 export const sectionOf = (file, version) =>
   sectionsOf(file).find(isOf(version))?.trim();
 
-export const topVersion = (file) =>
-  sectionsOf(file)[1]?.match(/^## (\S+)/)?.[1];
-
-export const headingOf = (section) => section.match(/^## .*$/m)[0];
-
 export const bodyOf = (section) => section.replace(/^## .*\n/, '').trim();
 
 // Puts the section on top, replacing the version's own if it has one.

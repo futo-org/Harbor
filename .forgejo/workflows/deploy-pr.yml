@@ -1,17 +1,13 @@
 name: Deploy pull request
 
-# A release branch: the production deploy pull request in harbor-infra, as soon as the
+# master: the production deploy pull request in harbor-infra, as soon as the
 # push's staging deploys have built their charts. It does not wait for staging
 # to roll out or for e2e-staging.yml.
 
 on:
   workflow_dispatch:
   push:
-    branches: [ "release/v*" ]
-    # The release's notes and changelog change nothing staging runs.
-    paths-ignore:
-      - RELEASE_NOTES.md
-      - CHANGELOG.md
+    branches: [ master ]
 
 enable-openid-connect: true
 
