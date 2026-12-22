@@ -1,11 +1,11 @@
 name: Tag release
 
-# The release pull request merged into its release branch: tag its version,
-# which starts release.yml, and commit its notes and changelog to develop.
+# The release pull request merged into develop: tag its version on the
+# release branch, which starts release.yml.
 
 on:
   push:
-    branches: [ "release/v*" ]
+    branches: [ develop ]
     paths:
       - RELEASE_NOTES.md
 
@@ -22,9 +22,6 @@ jobs:
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # The script pushes to develop as harbor-bot.
-          persist-credentials: false
       - uses: ./.forgejo/actions/infisical-secrets
         with:
           identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_PROD_ID }}
@@ -32,4 +29,4 @@ jobs:
       - name: Tag the release
         env:
           BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
-        run: node .forgejo/scripts/release-tag.mjs
+        run: node .forgejo/scripts/release/release-tag.mjs

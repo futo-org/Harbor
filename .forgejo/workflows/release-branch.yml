@@ -1,27 +1,24 @@
-name: Prepare release
+name: Release branch
 
-# Run on a release branch with the version to release: opens the release pull
-# request into the branch, with the notes to edit. Merging it is the release
-# (release-tag.yml).
+# A release/v<version> branch is the release of that version. Pushing one
+# starts it: this commits its notes and changelog to the branch and opens the
+# release pull request, the branch into develop. Merging that is the release
+# (release-tag.yml). Every later push rewrites the changelog.
 
 on:
   workflow_dispatch:
-    inputs:
-      version:
-        description: Version to release, such as 2.30.0
-        type: string
-        required: true
+  push:
+    branches: [ "release/v*" ]
 
 enable-openid-connect: true
 
 concurrency:
-  group: prepare-release-${{ github.ref_name }}
+  group: release-branch-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
-  prepare:
-    name: Open the release pull request
-    if: startsWith(github.ref_name, 'release/')
+  release:
+    name: Write the notes and open the release pull request
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     steps:
@@ -38,5 +35,4 @@ jobs:
         env:
           BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
           OPEN_ROUTER_API_TOKEN: ${{ env.OPEN_ROUTER_API_TOKEN }}
-          RELEASE_VERSION: ${{ inputs.version }}
-        run: node .forgejo/scripts/prepare-release.mjs
+        run: node .forgejo/scripts/release/release-branch.mjs

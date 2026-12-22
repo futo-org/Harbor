@@ -8,6 +8,10 @@ on:
   workflow_dispatch:
   push:
     branches: [ "release/v*" ]
+    # The release's notes and changelog change nothing staging runs.
+    paths-ignore:
+      - RELEASE_NOTES.md
+      - CHANGELOG.md
 
 enable-openid-connect: true
 
@@ -45,7 +49,7 @@ jobs:
           registry-user: ${{ env.REGISTRY_USER }}
           registry-token: ${{ env.REGISTRY_TOKEN }}
       - name: Wait for the staging deploys
-        run: node .forgejo/scripts/wait-staging-deploys.mjs
+        run: node .forgejo/scripts/deploy/wait-staging-deploys.mjs
       # The web pods' HTML names its scripts, styles and images in the static
       # bucket, under the environment's own path (HARBOR_STATIC_ASSETS_URL).
       # Production's copy has to be there before the pull request can merge,
@@ -61,4 +65,4 @@ jobs:
       - name: Deploy pull request
         env:
           BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
-        run: node .forgejo/scripts/deploy-pr.mjs
+        run: node .forgejo/scripts/deploy/deploy-pr.mjs

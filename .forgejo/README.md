@@ -16,11 +16,16 @@ and the CI toolchain images (`images/`) all live here.
 | `e2e-staging.yml` | push to a `release/v*` branch, manual run | the web suite against staging |
 | `deploy-pr.yml` | push to a `release/v*` branch, manual run | the production deploy pull request in harbor-infra |
 | `pick-into-release.yml` | push to `develop`, manual run | cherry-picks a labelled pull request onto the release branch |
-| `forward-to-develop.yml` | push to a `release/v*` branch | pull requests into `develop` for fixes made on the release branch |
 | `deploy-<app, browser-extension, docs>-production.yml` | manual | production build of the app, the extension or the docs |
-| `prepare-release.yml` | manual, on a release branch | the release pull request: notes to edit, and the changelog |
-| `release-tag.yml` | push to a `release/v*` branch touching `RELEASE_NOTES.md` | tags the merged release's version and commits its notes and changelog to `develop` |
+| `start-release.yml` | manual: a bump (minor, patch, major) or a version | pushes the `release/v<version>` branch |
+| `release-branch.yml` | push to a `release/v*` branch | commits the release's notes and changelog to the branch and opens the release pull request into `develop`; keeps both up to the branch |
+| `release-tag.yml` | push to `develop` touching `RELEASE_NOTES.md` | the release pull request merged: tags its version on the release branch |
 | `release.yml` | `v*` and `app-*` tags, made by `release-tag.yml` | packages, images, production apps, the release |
+
+The release and deploy pull request scripts are in `scripts/release` and
+`scripts/deploy`. What they share (git as the bot, the Forgejo API, versions,
+the release files, the commit log) is the `tools/git-tools` package, with its
+tests (`node --test`).
 
 Shared steps are composite actions in `.forgejo/actions`; a job is a
 container, a checkout and an action. `pr.yml` starts with `changes.mjs` (the
@@ -31,7 +36,9 @@ Rules:
 - A `pr.yml` job runs when its paths changed, or an action or script it uses
   changed. A change to the workflow, or to what plans it, runs every job.
   Tags build everything.
-- Web e2e runs on every PR. It uses the run's web and server images where
+- A release pull request (a `release/v*` branch into `develop`) runs no job:
+  the branch was built, deployed and tested on staging.
+- Web e2e runs on every other PR. It uses the run's web and server images where
   the PR changed their sources, and the `dev` tag of each otherwise.
 - Images are pushed as `<image>:<sha>`; every run builds the ones it needs
   and BuildKit's registry cache decides what that costs.
@@ -51,7 +58,7 @@ Components: `server`, `moderation`, `push-notifications`, `grayjay-migrator`,
 `scraper`, `verifier-bot`, `web`, `app`, `browser-extension`, `docs`.
 
 `develop` is where pull requests merge and what the `dev` channel runs. A
-`release/v<major>.<minor>` branch, cut from `develop`, is what staging runs
+`release/v<version>` branch, cut from `develop`, is what staging runs
 and what production and the apps are released from ([Branches](#branches)).
 
 `deploy-<service>.yml` runs on a push to `develop` (channel `dev`) or to a
@@ -100,8 +107,9 @@ push's staging deploys to finish building (`wait-staging-deploys.mjs`), not
 for staging to roll out or for `e2e-staging.yml`, then runs `deploy-pr.mjs`,
 which opens or rewrites the `deploy/production` pull request in harbor-infra:
 every chart whose staging version differs, pinned to it, with the commits
-that brings grouped by their `Changelog:` line. Merging it deploys; reverting
-the merge rolls back. Whether staging is good is for whoever merges to judge:
+that brings grouped by their `Changelog:` line. An app that has followed its
+base's tag until then gets the patch that pins it. Merging it deploys;
+reverting the merge rolls back. Whether staging is good is for whoever merges to judge:
 the pull request is there before e2e has run. No app is built or released by
 any of this.
 
@@ -114,71 +122,86 @@ content-hashed, so the pods running now are unaffected.
 ## Branches
 
 `develop` takes every pull request and never waits for a release. A release
-line is a branch cut from it:
+is a `release/v<version>` branch cut from it, named for the version it
+releases ([Releases](#releases)).
 
-```sh
-git switch -c release/v2.30 origin/develop && git push -u origin release/v2.30
-```
+A fix goes into `develop` first, like anything else. With the `pick into
+release` label on its pull request when it merges, `pick-into-release.mjs`
+cherry-picks the merge commit onto the newest release branch and comments the
+outcome on the pull request. Labelled too late, run `pick-into-release.yml` by
+hand with the pull request's number. When the pick does not apply, or the fix
+cannot go through `develop` first, open the pull request against the release
+branch.
 
-Changes reach a release branch from `develop`, never the other way round:
-
-- A fix merges into `develop` like anything else. With the `pick into
-  release` label on its pull request when it merges, `pick-into-release.mjs`
-  cherry-picks the merge commit onto the newest release branch and comments
-  the outcome on the pull request. Labelled too late, run
-  `pick-into-release.yml` by hand with the pull request's number.
-- When the pick does not apply, or the fix cannot go through `develop` first,
-  open the pull request against the release branch. `forward-to-develop.mjs`
-  then opens a `forward/<commit>` pull request that brings the commit to
-  `develop`, so the next release has it. One that does not apply there fails
-  the job on every push until someone carries it over on that branch name.
-
-The next release line is a new branch from `develop`; the old one is left as
-it is. Nothing merges back.
+The release branch comes back to `develop` once, as the release pull
+request: its notes and changelog, and whatever was fixed on it directly. What
+was picked from `develop` is in both already.
 
 ## Releases
 
-A release starts as a pull request, so its notes can be read and changed
-before anything goes out. Once production runs the release branch's services,
-run `prepare-release.yml` on the branch with the version:
+A release is a `release/v<version>` branch. Run `start-release.yml` to make
+it: choose what to raise of the last release's version (`minor` by default,
+`patch` or `major`), or give the version outright. `start-release.mjs` pushes
+the branch, from `develop`, or for a patch from the release it fixes. Pushing
+such a branch by hand does the same:
 
-- `prepare-release.mjs` opens the `release-notes/v<version>` pull request into
-  the release branch. It adds the version's section to two files:
+```sh
+git switch -c release/v2.30.0 origin/develop && git push -u origin release/v2.30.0
+```
+
+That push deploys every service and web to staging, runs e2e there and opens
+the production deploy pull request. `release-branch.mjs` also:
+
+- commits the version's section to two files on the branch:
   `RELEASE_NOTES.md`, for the people using Harbor (`release-notes.mjs`), and
   `CHANGELOG.md`, for the people working on it: the pull requests since the
   previous release, grouped by their `Changelog:` line.
-- Edit the notes on that branch. Running the workflow again leaves an open
-  pull request alone; close it and delete its branch to start over.
-- Merging it makes `release-tag.yml` tag `v<version>` at the merge commit
-  (`release-tag.mjs`: the version on top of `RELEASE_NOTES.md`, when it has no
-  tag), then commit the version's section of both files straight to
-  `develop`, which the release branch never merges into.
+- opens the release pull request, the release branch into `develop`. It is
+  the only pull request of a release.
+
+Every push to the branch, a pick included, runs the script again:
+
+- The changelog is rewritten from the branch's commits.
+- The notes are written again when the branch has gained a change, for as
+  long as the bot was the last to touch `RELEASE_NOTES.md`. Edit them on the
+  branch and they are yours: they are not rewritten after that, and each
+  change the branch gains later is listed in a comment on the pull request,
+  for you to add what users should know of it. Delete the version's section
+  to have them written afresh.
+
+A push of only those two files deploys and tests nothing. The staging apps
+built on the branch carry its version (`tools/expo/resolve-version.js`).
+
+Once production runs the release branch's services, merge the release pull
+request. `release-tag.yml` sees a version on top of `develop`'s
+`RELEASE_NOTES.md` that has no tag and tags it (`release-tag.mjs`), on the
+head of the merged branch and not on `develop`'s merge commit: the tag is
+what was built and tested.
 
 The tag starts `release.yml`: it builds the production apps and submits them
 to the stores, publishes the APK with its update manifest, the npm packages,
 crates and Kotlin SDK, tags the images and makes the Forgejo release. The
 notes it uses everywhere (the release, the Zulip announcement, the APK's
-`latest.json`) are the version's section of `RELEASE_NOTES.md` as merged; the
-release's description also lists the section of `CHANGELOG.md`. A `v*` tag
-pushed by hand, with no section, has both written at that moment instead.
+`latest.json`) are the version's section of `RELEASE_NOTES.md` on the branch;
+the release's description also lists the section of `CHANGELOG.md`. A `v*`
+tag pushed by hand, with no section, has both written at that moment instead.
 
-A patch release is the same again on the same branch.
+A patch release is a branch of its own, cut from the release it fixes:
+`start-release.yml` with `patch`, or `git switch -c release/v2.30.1 v2.30.0`.
 
 A release does not deploy services, and a deploy does not release.
 
 ## The bot
 
-The deploy and release pull requests, the picks, the release tag, the
-commit of a release's notes to `develop` and the forward pull requests are
-made as
-`harbor-bot`, the account Renovate runs as, with its `HARBOR_CI_TOKEN`:
-harbor-infra mints it (`futo-git/secrets`) and publishes it to Infisical
-`staging` and `prod` `/ci/harbor`, which only `develop`, the release branches
-and the release tags read. A job's own token would not do: it cannot reach
-harbor-infra, and nothing it pushes or tags starts a workflow. `harbor-bot` is an org
-Owner, so its token could push anywhere; the scripts push only
-`deploy/production`, the release branch a pick goes to, `release-notes/*`,
-`forward/*` and, for a release's two files only, `develop`.
+The deploy and release pull requests, the picks, the notes commits and the
+release tag are made as `harbor-bot`, the account Renovate runs as, with its
+`HARBOR_CI_TOKEN`: harbor-infra mints it (`futo-git/secrets`) and publishes
+it to Infisical `staging` and `prod` `/ci/harbor`, which only `develop`, the
+release branches and the release tags read. A job's own token would not do:
+it cannot reach harbor-infra, and nothing it pushes or tags starts a
+workflow. `harbor-bot` is an org Owner, so its token could push anywhere; the
+scripts push only `deploy/production` in harbor-infra and the release
+branches here.
 
 ## Runners
 

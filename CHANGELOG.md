@@ -3,7 +3,7 @@
 What changed, for the people working on Harbor: the pull requests of each
 release, newest first. What changed for the people using it is in
 [RELEASE_NOTES.md](RELEASE_NOTES.md). A release pull request adds its section
-(`.forgejo/scripts/prepare-release.mjs`).
+(`.forgejo/scripts/release-branch.mjs`).
 
 ## 2.29.0 (2026-12-18)
 

@@ -566,7 +566,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # The notes are for users; the release also lists its pull requests.
-          node .forgejo/scripts/developer-changelog.mjs > changelog.md
+          node .forgejo/scripts/release/developer-changelog.mjs > changelog.md
           {
             cat release_notes.md
             printf '\n<details>\n<summary>Changelog</summary>\n\n'

@@ -1,0 +1,11 @@
+{
+  "name": "@polycentric/git-tools",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./*.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

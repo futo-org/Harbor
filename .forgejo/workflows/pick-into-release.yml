@@ -36,7 +36,7 @@ jobs:
       # Most pushes have nothing to pick: those stop here, without secrets.
       - name: Check the label
         id: check
-        run: echo "pick=$(node .forgejo/scripts/pick-into-release.mjs --check)" >> "$GITHUB_OUTPUT"
+        run: echo "pick=$(node .forgejo/scripts/release/pick-into-release.mjs --check)" >> "$GITHUB_OUTPUT"
       - uses: ./.forgejo/actions/infisical-secrets
         if: steps.check.outputs.pick == 'true'
         with:
@@ -46,4 +46,4 @@ jobs:
         if: steps.check.outputs.pick == 'true'
         env:
           BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
-        run: node .forgejo/scripts/pick-into-release.mjs
+        run: node .forgejo/scripts/release/pick-into-release.mjs

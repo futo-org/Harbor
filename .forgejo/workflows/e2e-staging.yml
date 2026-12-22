@@ -9,6 +9,10 @@ on:
   workflow_dispatch:
   push:
     branches: [ "release/v*" ]
+    # The release's notes and changelog change nothing staging runs.
+    paths-ignore:
+      - RELEASE_NOTES.md
+      - CHANGELOG.md
 
 # A newer commit supersedes a run that's still waiting.
 

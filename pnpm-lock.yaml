@@ -1286,6 +1286,8 @@ importers:
         specifier: 'catalog:'
         version: 26.6.12
 
+  tools/git-tools: {}
+
   tools/icons:
     dependencies:
       ico-endec:

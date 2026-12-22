@@ -9,8 +9,7 @@
 // builds between releases: everything since the last `v*` tag, so a build's
 // notes grow through the cycle and restart at each release.
 //
-// A release tag whose version has a section in RELEASE_NOTES.md, written by
-// prepare-release.mjs and maybe edited since, gets that section instead.
+// A release tag whose version has a section in RELEASE_NOTES.md gets that.
 //
 // Env: GITHUB_SHA, GITHUB_REF_NAME, OPEN_ROUTER_API_TOKEN (required unless
 // RELEASE_NOTES.md has the notes), OPEN_ROUTER_MODEL (optional override). The
@@ -19,24 +18,17 @@
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { NOTES, sectionOf } from '../../tools/git-tools/release-files.js';
 
 const head = process.env.GITHUB_SHA || 'HEAD';
 const tag = process.env.GITHUB_REF_NAME?.match(/^v(\d.*)$/)?.[1];
 const openRouterToken = process.env.OPEN_ROUTER_API_TOKEN;
 const model = process.env.OPEN_ROUTER_MODEL || 'anthropic/claude-sonnet-5.5';
 
-const written =
-  tag &&
-  existsSync('RELEASE_NOTES.md') &&
-  readFileSync('RELEASE_NOTES.md', 'utf8')
-    .split(/^(?=## )/m)
-    .find((section) => section.startsWith(`## ${tag} `));
+const written = tag && existsSync(NOTES) && sectionOf(NOTES, tag);
 if (written) {
-  writeFileSync(
-    process.argv[2] ?? 'release_notes.md',
-    written.trimEnd() + '\n',
-  );
-  process.stdout.write(written);
+  writeFileSync(process.argv[2] ?? 'release_notes.md', `${written}\n`);
+  process.stdout.write(`${written}\n`);
   process.exit(0);
 }
 
