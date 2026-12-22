@@ -70,8 +70,12 @@ binaries in a job of their own first; `web` and `verifier-bot`
 first build the SDKs, and wasm when its copy is missing), packages and pushes
 the component's chart as
 `<next patch>-<ref>.g<sha>` with the commit as `appVersion`, then moves the
-image and chart channel tags (`dev` or `staging`). helm-controller watches the
-chart tag. `web` also uploads its bundle to the static bucket.
+image and chart channel tags (`dev` or `staging`). On dev, helm-controller
+watches the chart tag. Staging is pinned in harbor-infra
+(`kubernetes/apps/staging`): once a push to `master` has built,
+`deploy-pr.yml` runs `pin-staging.mjs`, which commits the new chart versions
+to harbor-infra's `master`, and Flux rolls staging out from that commit.
+`web` also uploads its bundle to the static bucket.
 
 On a release branch a service deploy builds a release candidate instead: the
 image and the chart as `<version>-rc.g<sha>`, tagged with that and nothing
@@ -110,7 +114,7 @@ there.
 
 `deploy-pr.yml` runs on every push to `master`. It waits for that
 push's staging deploys to finish building (`wait-staging-deploys.mjs`), not
-for staging to roll out or for `e2e-staging.yml`, then runs `deploy-pr.mjs`,
+for staging to roll out or for `e2e-staging.yml`, pins staging, then runs `deploy-pr.mjs`,
 which opens or rewrites the `deploy/production` pull request in harbor-infra:
 every chart whose staging version differs, pinned to it, with the commits
 that brings grouped by their `Changelog:` line. An app that has followed its
@@ -215,7 +219,8 @@ it to Infisical `staging` and `prod` `/ci/harbor`, which only `develop`, `master
 release branches and the release tags read. A job's own token would not do:
 it cannot reach harbor-infra, and nothing it pushes or tags starts a
 workflow. `harbor-bot` is an org Owner, so its token could push anywhere; the
-scripts push only `deploy/production` in harbor-infra and, here, a new
+scripts push only the staging pins (to `master`) and `deploy/production` in
+harbor-infra and, here, a new
 release branch, a pick to `master` or a release branch, a release's tag and
 its two files to `develop`.
 

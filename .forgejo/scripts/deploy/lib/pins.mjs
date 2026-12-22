@@ -1,23 +1,24 @@
-// The chart versions production is pinned to in a harbor-infra checkout.
-// A production app is a Flux Kustomization that patches the chart tag of the
+// The chart versions an environment is pinned to in a harbor-infra checkout.
+// An app is a Flux Kustomization that patches the chart tag of the
 // OCIRepository in its base.
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-const PROD_APPS = 'kubernetes/apps/prod';
+const APPS = 'kubernetes/apps';
 const TAG = /(\n +ref:\n +tag: )(\S+)/;
 
-// Every production app of one of `charts`: its file, chart and pinned tag.
-export function productionPins(infra, charts) {
-  return readdirSync(path.join(infra, PROD_APPS))
-    .map((app) => pinOf(infra, app))
+// Every app of `environment` (staging, prod) that runs one of `charts`: its
+// file, chart and pinned tag.
+export function pinsIn(infra, environment, charts) {
+  const apps = `${APPS}/${environment}`;
+
+  return readdirSync(path.join(infra, apps))
+    .map((app) => pinOf(infra, `${apps}/${app}/${app}.yaml`, app))
     .filter((pin) => pin && charts.includes(pin.chart));
 }
 
-function pinOf(infra, app) {
-  const file = `${PROD_APPS}/${app}/${app}.yaml`;
-
+function pinOf(infra, file, app) {
   if (!existsSync(path.join(infra, file))) return null;
 
   const manifest = readFileSync(path.join(infra, file), 'utf8');
@@ -52,8 +53,7 @@ function withPatch(file, manifest, name, version) {
 
   return `${manifest.trimEnd()}
   patches:
-    - # The chart version production runs, set by the harbor/harbor deploy
-      # pull request (deploy/production).
+    - # The chart version this runs, set by harbor/harbor's deploy job.
       patch: |-
         apiVersion: source.toolkit.fluxcd.io/v1
         kind: OCIRepository

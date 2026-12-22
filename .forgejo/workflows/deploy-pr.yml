@@ -1,8 +1,9 @@
 name: Deploy pull request
 
-# master: the production deploy pull request in harbor-infra, as soon as the
-# push's staging deploys have built their charts. It does not wait for staging
-# to roll out or for e2e-staging.yml.
+# master: as soon as the push's staging deploys have built their charts, a
+# commit to harbor-infra pinning staging to them, then the production deploy
+# pull request there. It does not wait for staging to roll out or for
+# e2e-staging.yml.
 
 on:
   workflow_dispatch:
@@ -46,6 +47,10 @@ jobs:
           registry-token: ${{ env.REGISTRY_TOKEN }}
       - name: Wait for the staging deploys
         run: node .forgejo/scripts/deploy/wait-staging-deploys.mjs
+      - name: Pin staging
+        env:
+          BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
+        run: node .forgejo/scripts/deploy/pin-staging.mjs
       # The web pods' HTML names its scripts, styles and images in the static
       # bucket, under the environment's own path (HARBOR_STATIC_ASSETS_URL).
       # Production's copy has to be there before the pull request can merge,

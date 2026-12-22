@@ -69,11 +69,13 @@ If a pick does not apply, open the pull request against that branch instead.
 
 ## Services and web
 
-A push to `master`, a pick included, deploys the services and web it touched
-to staging and runs the web end-to-end suite there. No app is built.
+A push to `master`, a pick included, builds the services and web it touched.
+As soon as it has built, the bot commits their versions to
+[harbor-infra](https://code.futo.org/harbor/harbor-infra), which deploys them
+to staging, and the web end-to-end suite runs there. No app is built.
 
-As soon as that push has built, the bot opens the `deploy/production` pull
-request in [harbor-infra](https://code.futo.org/harbor/harbor-infra), or
+In the same step the bot opens the `deploy/production` pull
+request in harbor-infra, or
 updates the one already open. It pins every production service and web to the
 version staging runs and lists the commits that brings. It does not wait for
 the end-to-end suite: check staging before merging. Merging it deploys;
