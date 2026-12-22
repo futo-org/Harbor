@@ -1,9 +1,9 @@
 name: Deploy
 
-# Builds the services and web that changed since their last build here, then
-# commits their chart versions to harbor-infra, which rolls them out: develop
-# to dev, master to staging. A release branch builds release candidates and
-# deploys them nowhere.
+# Builds and publishes the image and chart of each service and web that
+# changed since its last build here. Then the deploy: a commit of the chart
+# versions to harbor-infra, which rolls them out, develop to dev and master to
+# staging. A release branch only publishes, as release candidates.
 
 on:
   workflow_dispatch:
@@ -81,7 +81,7 @@ jobs:
           release: true
 
   rust:
-    name: Deploy ${{ matrix.service }}
+    name: Publish ${{ matrix.service }}
     needs: [ plan, binaries ]
     if: needs.plan.outputs.rust == 'true'
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
@@ -95,7 +95,7 @@ jobs:
         with:
           identity: ${{ env.INFISICAL_IDENTITY }}
           environment: ${{ env.CHANNEL }}
-      - uses: ./.forgejo/actions/service-deploy
+      - uses: ./.forgejo/actions/service-publish
         with:
           image: ${{ matrix.image }}
           dockerfile: ${{ matrix.dockerfile }}
@@ -129,7 +129,7 @@ jobs:
           artifact: scraper-build
 
   scraper:
-    name: Deploy scraper
+    name: Publish scraper
     needs: [ plan, scraper-build ]
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     container: ${{ needs.plan.outputs.registry }}/ci/buildkit:latest
@@ -139,7 +139,7 @@ jobs:
         with:
           identity: ${{ env.INFISICAL_IDENTITY }}
           environment: ${{ env.CHANNEL }}
-      - uses: ./.forgejo/actions/service-deploy
+      - uses: ./.forgejo/actions/service-publish
         with:
           image: scraper
           dockerfile: services/scraper
@@ -244,7 +244,7 @@ jobs:
           artifact: verifier-bot-build
 
   verifier-bot:
-    name: Deploy verifier bot
+    name: Publish verifier bot
     needs: [ plan, verifier-bot-build ]
     if: ${{ !cancelled() && needs.verifier-bot-build.result == 'success' }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
@@ -256,7 +256,7 @@ jobs:
         with:
           identity: ${{ env.INFISICAL_IDENTITY }}
           environment: ${{ env.CHANNEL }}
-      - uses: ./.forgejo/actions/service-deploy
+      - uses: ./.forgejo/actions/service-publish
         with:
           image: verifier-bot
           dockerfile: services/verifier-bot
@@ -294,7 +294,7 @@ jobs:
           artifact: web-build
 
   web:
-    name: Deploy web
+    name: Publish web
     needs: [ plan, web-build ]
     if: ${{ !cancelled() && needs.web-build.result == 'success' }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
@@ -306,7 +306,7 @@ jobs:
         with:
           identity: ${{ env.INFISICAL_IDENTITY }}
           environment: ${{ env.CHANNEL }}
-      - uses: ./.forgejo/actions/service-deploy
+      - uses: ./.forgejo/actions/service-publish
         with:
           image: web
           dockerfile: apps/harbor
@@ -321,9 +321,10 @@ jobs:
 
   # harbor-infra ---------------------------------------------------------------
 
-  # Pins whatever built, even when another service failed.
+  # The deploy. Pins whatever was published, even when another service failed.
+  # Not on a release branch, which deploys nowhere.
   pin:
-    name: Pin the charts in harbor-infra
+    name: Deploy (pin the charts in harbor-infra)
     needs: [ rust, scraper, verifier-bot, web ]
     if: ${{ !cancelled() && !startsWith(github.ref_name, 'release/') }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}

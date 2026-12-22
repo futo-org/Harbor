@@ -69,14 +69,15 @@ picks the services to build: the ones whose paths
 chart was built from, so a cancelled or failed run's work is picked up by the
 next. A manual run takes `changes`, the same, or `everything`.
 
-A service deploy builds the commit's image (the Rust services build their
+A service's publish job builds the commit's image (the Rust services build their
 binaries together in one job first; `web` and `verifier-bot` first build the
 SDKs, and wasm when its copy is missing), packages and pushes the component's
 chart as `<next patch>-<ref>.g<sha>` with the commit as `appVersion`, then
 moves the image and chart channel tags (`dev` or `staging`). No cluster
 follows those tags: each runs the version harbor-infra pins (below).
 
-On a release branch a service deploy builds a release candidate instead: the
+On a release branch a service is published as a release candidate and not
+deployed: the
 image and the chart as `<version>-rc.g<sha>`, tagged with that and nothing
 else, so no cluster picks them up. `release-branch.yml` packages the crates at
 the same version, as an artifact. The release itself publishes every chart
