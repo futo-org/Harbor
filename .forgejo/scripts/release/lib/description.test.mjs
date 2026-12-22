@@ -27,6 +27,14 @@ test('notices an edit, and keeps noticing it', () => {
   assert.equal(parse(describe({ ...written, ...edited })).edited, true);
 });
 
+test('lists what edited notes do not cover', () => {
+  const body = describe({ ...written, uncovered: '- Late fix (#2)' });
+
+  assert.match(body, /Not in the notes yet[\s\S]*- Late fix \(#2\)/);
+  assert.equal(parse(body).notes, written.notes);
+  assert.doesNotMatch(describe(written), /Not in the notes yet/);
+});
+
 test('ignores a description it did not write', () => {
   assert.equal(parse('Just some text.'), null);
 });

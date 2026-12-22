@@ -1,7 +1,8 @@
-// On a release/v<version> branch: opens the release pull request into develop
-// and keeps its description up to the branch: the notes and the changelog.
-// It commits nothing, so the branch's head keeps its own checks. The notes
-// are rewritten as the branch changes until someone edits them.
+// On a release/v<version> branch: drafts the version's release and keeps its
+// description up to the branch: the notes and the changelog. Publishing the
+// draft tags the branch's head, which is the release (release.yml).
+// It commits nothing. The notes are rewritten as the branch changes until
+// someone edits them.
 // Needs the full history and the tags.
 //
 // Env: GITHUB_REPOSITORY, GITHUB_REF_NAME, and what git-tools and
@@ -9,18 +10,13 @@
 
 import { developerChangelog } from '../../../tools/git-tools/commit-log.js';
 import {
-  comment,
-  commentsOn,
-  openPullRequest,
-  putPullRequest,
+  draftRelease,
+  putDraftRelease,
 } from '../../../tools/git-tools/forgejo.js';
 import { isReleased, versionOf } from '../../../tools/git-tools/versions.js';
 import { releaseChangelog } from './lib/changelog.mjs';
 import { describe, parse } from './lib/description.mjs';
 import { currentNotes } from './lib/notes.mjs';
-
-const DEVELOP = 'develop';
-const REMINDER = '<!-- changes since the notes were edited -->';
 
 const repo = process.env.GITHUB_REPOSITORY;
 const branch = process.env.GITHUB_REF_NAME;
@@ -35,33 +31,20 @@ if (isReleased(version)) {
   process.exit(0);
 }
 
-const open = await openPullRequest(repo, branch, DEVELOP);
+const tag = `v${version}`;
+const open = await draftRelease(repo, tag);
 const current = currentNotes(version, open && parse(open.body));
-const pull = await putPullRequest({
+
+await putDraftRelease({
   repo,
-  head: branch,
-  base: DEVELOP,
-  title: `Release v${version}`,
+  tag,
+  target: branch,
   body: describe({
     ...current,
     version,
     branch,
     changelog: releaseChangelog(version, 'HEAD'),
+    uncovered:
+      current.uncovered.length > 0 && developerChangelog(current.uncovered),
   }),
 });
-
-if (current.uncovered.length > 0) await remind();
-
-// Says which changes the edited notes don't cover, once for each list.
-async function remind() {
-  const body = `${REMINDER}
-The release notes were edited by hand, so they were not rewritten. Since then the branch has gained:
-
-${developerChangelog(current.uncovered)}
-
-Add what users should know of it to the notes in the description.`;
-  const comments = await commentsOn(repo, pull.number);
-  const last = comments.findLast((c) => c.body.startsWith(REMINDER));
-
-  if (last?.body !== body) await comment(repo, pull.number, body);
-}

@@ -9,23 +9,24 @@
 // builds between releases: everything since the last `v*` tag, so a build's
 // notes grow through the cycle and restart at each release.
 //
-// A release tag whose version has a section in RELEASE_NOTES.md gets that.
+// A release tag published from its draft release gets the draft's notes.
 //
-// Env: GITHUB_SHA, GITHUB_REF_NAME, OPEN_ROUTER_API_TOKEN (required unless
-// RELEASE_NOTES.md has the notes), OPEN_ROUTER_MODEL (optional override). The
+// Env: GITHUB_SHA, GITHUB_REF_NAME, GITHUB_API_URL and GITHUB_REPOSITORY for a
+// tag, OPEN_ROUTER_API_TOKEN (required unless the release has the notes),
+// OPEN_ROUTER_MODEL (optional override). The
 // version is RELEASE_VERSION, else the tag's, else from
 // apps/harbor/eas-build.json when present.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { NOTES, sectionOf } from '../../tools/git-tools/release-files.js';
+import { notesOf } from './release/lib/description.mjs';
 
 const head = process.env.GITHUB_SHA || 'HEAD';
 const tag = process.env.GITHUB_REF_NAME?.match(/^v(\d.*)$/)?.[1];
 const openRouterToken = process.env.OPEN_ROUTER_API_TOKEN;
 const model = process.env.OPEN_ROUTER_MODEL || 'anthropic/claude-sonnet-5.5';
 
-const written = tag && existsSync(NOTES) && sectionOf(NOTES, tag);
+const written = tag && (await draftedNotes());
 if (written) {
   writeFileSync(process.argv[2] ?? 'release_notes.md', `${written}\n`);
   process.stdout.write(`${written}\n`);
@@ -35,6 +36,19 @@ if (written) {
 if (!openRouterToken) {
   console.error('OPEN_ROUTER_API_TOKEN is not set; cannot write release notes');
   process.exit(1);
+}
+
+// The notes of the tag's release, under the day it was published.
+async function draftedNotes() {
+  const { GITHUB_API_URL: api, GITHUB_REPOSITORY: repo } = process.env;
+  const res = await fetch(`${api}/repos/${repo}/releases/tags/v${tag}`);
+  const notes = res.ok && notesOf((await res.json()).body ?? '');
+
+  if (!notes) return null;
+
+  const today = new Date().toISOString().slice(0, 10);
+
+  return `## ${tag} (${today})\n\n${notes.replace(/^## .*\n+/, '')}`;
 }
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });

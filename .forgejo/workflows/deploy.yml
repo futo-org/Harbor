@@ -48,6 +48,8 @@ jobs:
       scraper: ${{ steps.services.outputs.scraper }}
       verifier_bot: ${{ steps.services.outputs.verifier_bot }}
       web: ${{ steps.services.outputs.web }}
+      renumber: ${{ steps.services.outputs.renumber }}
+      renumber_matrix: ${{ steps.services.outputs.renumber_matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -319,13 +321,52 @@ jobs:
           registry-token: ${{ env.REGISTRY_TOKEN }}
           cosign-key: ${{ env.COSIGN_PRIVATE_KEY }}
 
+  # After a release ------------------------------------------------------------
+
+  # The charts that did not change take the release's number too, with the
+  # image they have.
+  renumber:
+    name: Renumber ${{ matrix.chart }}
+    needs: plan
+    if: needs.plan.outputs.renumber == 'true'
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container: ${{ needs.plan.outputs.registry }}/ci/buildkit:latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.renumber_matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.forgejo/actions/infisical-secrets
+        with:
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
+      - uses: ./.forgejo/actions/chart-publish
+        with:
+          registry: ${{ needs.plan.outputs.registry }}
+          chart: ${{ matrix.chart }}
+          version: ${{ matrix.version }}
+          app-version: ${{ matrix.commit }}
+          registry-user: ${{ env.REGISTRY_USER }}
+          registry-token: ${{ env.REGISTRY_TOKEN }}
+          cosign-key: ${{ env.COSIGN_PRIVATE_KEY }}
+      - uses: ./.forgejo/actions/deploy-tag
+        with:
+          registry: ${{ needs.plan.outputs.registry }}
+          image: ${{ matrix.image }}
+          tag: ${{ matrix.commit }}
+          chart: ${{ matrix.chart }}
+          chart-version: ${{ matrix.version }}
+          environment: ${{ env.CHANNEL }}
+          registry-user: ${{ env.REGISTRY_USER }}
+          registry-token: ${{ env.REGISTRY_TOKEN }}
+
   # harbor-infra ---------------------------------------------------------------
 
   # The deploy. Pins whatever was published, even when another service failed.
   # Not on a release branch, which deploys nowhere.
   pin:
     name: Deploy (pin the charts in harbor-infra)
-    needs: [ rust, scraper, verifier-bot, web ]
+    needs: [ rust, scraper, verifier-bot, web, renumber ]
     if: ${{ !cancelled() && !startsWith(github.ref_name, 'release/') }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     container: ${{ vars.CI_TOOLS_IMAGE || 'node:26-alpine' }}

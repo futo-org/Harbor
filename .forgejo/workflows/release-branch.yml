@@ -1,9 +1,9 @@
 name: Release branch
 
 # A release/v<version> branch is the release of that version. Every push
-# opens or updates its pull request into develop, with the notes and the
-# changelog, and packages the crates as a release candidate. Merging the pull
-# request is the release (release-tag.yml).
+# drafts or updates its release, with the notes and the changelog, and
+# packages the crates as a release candidate. Publishing the draft tags the
+# branch, which is the release (release.yml).
 
 on:
   workflow_dispatch:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   release:
-    name: Write the notes and open the release pull request
+    name: Write the notes and draft the release
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     steps:
@@ -31,7 +31,7 @@ jobs:
         with:
           identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_PROD_ID }}
           environment: prod
-      - name: Release pull request
+      - name: Draft release
         env:
           BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
           OPEN_ROUTER_API_TOKEN: ${{ env.OPEN_ROUTER_API_TOKEN }}

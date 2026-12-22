@@ -38,7 +38,8 @@ runs:
         RELEASE_VERSION: ${{ inputs.version }}
         APP_VERSION: ${{ inputs.app-version }}
       run: |
-        latest=$(curl --max-time 10 -fsS "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases?limit=1" | jq -r '.[0].tag_name // "0.0.0"') || latest=""
+        # The highest release, which a patch of an older one is not. plan.mjs reads it the same way.
+        latest=$(curl --max-time 10 -fsS "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases?limit=50" | jq -r '[.[].tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))] | max_by(ltrimstr("v") | split(".") | map(tonumber)) // "0.0.0"') || latest=""
         [ -n "$latest" ] || latest="0.0.0"
         core=${latest#v}; core=${core%%-*}
         oldIFS=$IFS; IFS=.; set -- $core; IFS=$oldIFS
