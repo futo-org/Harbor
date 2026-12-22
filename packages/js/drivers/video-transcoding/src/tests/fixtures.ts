@@ -1,7 +1,5 @@
 export type FixtureName =
-  | 'four-colors'
-  | 'muybridge-race-horse'
-  | 'transparent';
+  'four-colors' | 'muybridge-race-horse' | 'transparent';
 
 export type FixtureManifest = {
   file: string;
