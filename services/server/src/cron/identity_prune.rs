@@ -80,7 +80,7 @@ pub(crate) async fn prune_identity(
     filestore: ContentFilestore,
     identity: String,
     dry_run: bool,
-) -> Result<(), ()> {
+) -> Result<(), String> {
     let start = Instant::now();
     // Get a permit before we start to limit the amount of database connections
     // used.
@@ -91,7 +91,9 @@ pub(crate) async fn prune_identity(
         Ok(db) => db,
         Err(error) => {
             tracing::warn!(%error, %identity, "failed acquire database connection for pruning identity");
-            return Err(());
+            return Err(format!(
+                "failed to acquire database connection for pruning identity {identity}: {error}"
+            ));
         }
     };
 
@@ -106,7 +108,7 @@ pub(crate) async fn prune_identity(
     .await;
     if let Err(error) = result {
         tracing::warn!(%error, %identity, "failed to prune identity");
-        return Err(());
+        return Err(format!("failed to prune identity {identity}: {error}"));
     }
     Ok(())
 }

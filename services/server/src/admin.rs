@@ -275,14 +275,16 @@ pub async fn identities_prune(args: Vec<String>) -> ExitCode {
     }
     let mut failed = 0;
     while let Some(result) = tasks.join_next().await {
-        if !matches!(result, Ok(Ok(()))) {
-            failed += 1;
-        }
+        let error = match result {
+            Ok(Ok(())) => continue,
+            Ok(Err(error)) => error,
+            Err(error) => format!("failed to prune identity: {error}"),
+        };
+        eprintln!("{error}");
+        failed += 1;
     }
     if failed > 0 {
-        eprintln!(
-            "failed to prune {failed} of {total} identities (see error logs above)"
-        );
+        eprintln!("failed to prune {failed} of {total} identities");
         return ExitCode::from(FAILURE_EXIT_CODE);
     }
     if !yes {
