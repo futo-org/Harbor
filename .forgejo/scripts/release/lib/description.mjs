@@ -49,7 +49,7 @@ ${changelog}
 
 ---
 ${reminder}
-Publishing this releases \`v${version}\`: it tags the head of \`${branch}\`, which builds the production apps, submits them to the stores and publishes the packages.
+To release \`v${version}\`, run the \`Publish release\` workflow on \`${branch}\`: it tags the branch's head, which builds the production apps, submits them to the stores and publishes the packages. This draft is published once all of that is done.
 
 To change the notes, edit them here, between the \`notes\` markers. Once edited they are no longer rewritten.
 <!-- written ${hash} at ${writtenAt} -->

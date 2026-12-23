@@ -9,16 +9,17 @@
 // builds between releases: everything since the last `v*` tag, so a build's
 // notes grow through the cycle and restart at each release.
 //
-// A release tag published from its draft release gets the draft's notes.
+// A release tag with a draft release gets the draft's notes.
 //
-// Env: GITHUB_SHA, GITHUB_REF_NAME, GITHUB_API_URL and GITHUB_REPOSITORY for a
-// tag, OPEN_ROUTER_API_TOKEN (required unless the release has the notes),
+// Env: GITHUB_SHA, GITHUB_REF_NAME, for a tag's draft GITHUB_REPOSITORY and
+// what git-tools' forgejo.js needs, OPEN_ROUTER_API_TOKEN (required unless the release has the notes),
 // OPEN_ROUTER_MODEL (optional override). The
 // version is RELEASE_VERSION, else the tag's, else from
 // apps/harbor/eas-build.json when present.
 
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { releaseOf } from '../../tools/git-tools/forgejo.js';
+import { git } from '../../tools/git-tools/git.js';
 import { notesOf } from './release/lib/description.mjs';
 
 const head = process.env.GITHUB_SHA || 'HEAD';
@@ -38,11 +39,13 @@ if (!openRouterToken) {
   process.exit(1);
 }
 
-// The notes of the tag's release, under the day it was published.
+// The notes of the tag's release, under today's date. It is a draft until
+// the release is out, which only the bot can read.
 async function draftedNotes() {
-  const { GITHUB_API_URL: api, GITHUB_REPOSITORY: repo } = process.env;
-  const res = await fetch(`${api}/repos/${repo}/releases/tags/v${tag}`);
-  const notes = res.ok && notesOf((await res.json()).body ?? '');
+  if (!process.env.BOT_TOKEN) return null;
+
+  const release = await releaseOf(process.env.GITHUB_REPOSITORY, `v${tag}`);
+  const notes = notesOf(release?.body ?? '');
 
   if (!notes) return null;
 
@@ -50,8 +53,6 @@ async function draftedNotes() {
 
   return `## ${tag} (${today})\n\n${notes.replace(/^## .*\n+/, '')}`;
 }
-
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
 
 // The next version down, as a release may be tagged off develop.
 const tags = git('tag', '-l', 'v[0-9]*', '--sort=-v:refname')

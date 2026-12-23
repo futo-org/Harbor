@@ -6,9 +6,10 @@
 // here that are still numbered after the release before.
 //
 // Env: BUILD (changes, everything), CHANNEL (dev, staging), REGISTRY,
-// GITHUB_REF_NAME, GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_OUTPUT.
+// GITHUB_REF_NAME, GITHUB_REPOSITORY, GITHUB_OUTPUT, and forgejo.js's.
 
 import { appendFileSync } from 'node:fs';
+import { api } from '../../../tools/git-tools/forgejo.js';
 import { git, hasCommit } from '../../../tools/git-tools/git.js';
 import {
   bump,
@@ -83,13 +84,13 @@ async function stale(services) {
 // The patch after the highest release, as chart-publish numbers a chart.
 // Null when the releases can't be read: nothing is renumbered then.
 async function chartBase() {
-  const res = await fetch(
-    `${env.GITHUB_API_URL}/repos/${env.GITHUB_REPOSITORY}/releases?limit=50`,
+  const releases = await api(
+    `/repos/${env.GITHUB_REPOSITORY}/releases?limit=50`,
   ).catch(() => null);
 
-  if (!res?.ok) return null;
+  if (!releases) return null;
 
-  const versions = (await res.json())
+  const versions = releases
     .map((release) => release.tag_name.replace(/^v/, ''))
     .filter(isVersion)
     .sort(compare);

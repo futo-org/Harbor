@@ -1,24 +1,27 @@
 // The Forgejo API as harbor-bot. The job's own token can't reach other
 // repositories, and what it pushes or tags starts no workflow.
-// Env: GITHUB_API_URL, BOT_TOKEN.
+// Env: GITHUB_API_URL, BOT_TOKEN (not to read what is public).
 
 const env = process.env;
 
+// Without BOT_TOKEN it reads what anyone can. `body` is JSON, or a form to
+// upload.
 export async function api(path, { method = 'GET', body } = {}) {
+  const form = body instanceof FormData;
   const res = await fetch(`${env.GITHUB_API_URL}${path}`, {
     method,
     headers: {
-      Authorization: `token ${env.BOT_TOKEN}`,
-      'Content-Type': 'application/json',
+      ...(env.BOT_TOKEN && { Authorization: `token ${env.BOT_TOKEN}` }),
+      ...(!form && { 'Content-Type': 'application/json' }),
     },
-    body: body && JSON.stringify(body),
+    body: form ? body : body && JSON.stringify(body),
   });
 
   if (!res.ok) {
     throw new Error(`${method} ${path}: ${res.status} ${await res.text()}`);
   }
 
-  return res.json();
+  return res.status === 204 ? null : res.json();
 }
 
 export const botUser = () => api('/user');
@@ -28,6 +31,16 @@ export async function draftRelease(repo, tag) {
   const drafts = await api(`/repos/${repo}/releases?draft=true&limit=50`);
 
   return drafts.find((release) => release.draft && release.tag_name === tag);
+}
+
+// The tag's release, still a draft or published. Null when it has none.
+export async function releaseOf(repo, tag) {
+  const draft = await draftRelease(repo, tag);
+
+  return (
+    draft ??
+    (await api(`/repos/${repo}/releases/tags/${tag}`).catch(() => null))
+  );
 }
 
 // Creates the draft, or sets the open one's description. Publishing it tags

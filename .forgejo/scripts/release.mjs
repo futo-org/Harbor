@@ -1,69 +1,44 @@
-// Creates (or updates) the Forgejo release for the tag and attaches assets.
+// Publishes the tag's draft release (or creates or updates its release) and
+// attaches assets.
 //
 //   node release.mjs <notes-file> [name=path ...]
 //
-// Env: GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_REF_NAME, GITHUB_SHA, GITHUB_TOKEN.
+// Env: GITHUB_REPOSITORY, GITHUB_REF_NAME, GITHUB_SHA, and what git-tools'
+// forgejo.js needs.
 
 import { readFileSync } from 'node:fs';
+import { api, releaseOf } from '../../tools/git-tools/forgejo.js';
 
 const [notesFile, ...assets] = process.argv.slice(2);
 const tag = process.env.GITHUB_REF_NAME;
-const base = `${process.env.GITHUB_API_URL}/repos/${process.env.GITHUB_REPOSITORY}/releases`;
-const headers = { Authorization: `token ${process.env.GITHUB_TOKEN}` };
+const releases = `/repos/${process.env.GITHUB_REPOSITORY}/releases`;
 
-async function api(path, init = {}) {
-  const res = await fetch(`${base}${path}`, {
-    ...init,
-    headers: { ...headers, ...init.headers },
-  });
-  if (!res.ok && res.status !== 404) {
-    throw new Error(
-      `${init.method ?? 'GET'} ${path}: ${res.status} ${await res.text()}`,
-    );
-  }
-  return res;
-}
-
-const body = readFileSync(notesFile, 'utf8');
-const release = {
+const fields = {
   tag_name: tag,
   target_commitish: process.env.GITHUB_SHA,
   name: tag,
-  body,
+  body: readFileSync(notesFile, 'utf8'),
   prerelease: tag.includes('-'),
+  draft: false,
 };
 
-const existing = await api(`/tags/${encodeURIComponent(tag)}`);
-let id;
-if (existing.status === 200) {
-  id = (await existing.json()).id;
-  await api(`/${id}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(release),
-  });
-  console.log(`Updated release ${tag} (#${id})`);
-} else {
-  const res = await api('', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(release),
-  });
-  id = (await res.json()).id;
-  console.log(`Created release ${tag} (#${id})`);
-}
+const existing = await releaseOf(process.env.GITHUB_REPOSITORY, tag);
+const { id } = existing
+  ? await api(`${releases}/${existing.id}`, { method: 'PATCH', body: fields })
+  : await api(releases, { method: 'POST', body: fields });
+console.log(`${existing ? 'Updated' : 'Created'} release ${tag} (#${id})`);
 
-const current = await (await api(`/${id}/assets`)).json();
+const current = await api(`${releases}/${id}/assets`);
 for (const asset of assets) {
   const eq = asset.indexOf('=');
   const name = eq > 0 ? asset.slice(0, eq) : asset.split('/').pop();
   const file = eq > 0 ? asset.slice(eq + 1) : asset;
   for (const old of current.filter((a) => a.name === name)) {
-    await api(`/${id}/assets/${old.id}`, { method: 'DELETE' });
+    await api(`${releases}/${id}/assets/${old.id}`, { method: 'DELETE' });
   }
   const form = new FormData();
   form.append('attachment', new Blob([readFileSync(file)]), name);
-  await api(`/${id}/assets?name=${encodeURIComponent(name)}`, {
+  await api(`${releases}/${id}/assets?name=${encodeURIComponent(name)}`, {
     method: 'POST',
     body: form,
   });
