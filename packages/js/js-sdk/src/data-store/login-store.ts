@@ -181,6 +181,15 @@ export class LoginStore {
   }
 
   /**
+   * Finish deleting every login that is pending deletion.
+   */
+  async sweepLogins(): Promise<void> {
+    await this.repository.sweepLogins((record) =>
+      this.deletePrivateKey(record),
+    );
+  }
+
+  /**
    * Migrate inline private keys to use secure storage, if it's available.
    * The inline private keys are kept for now just in case.
    */

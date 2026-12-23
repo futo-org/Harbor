@@ -1,4 +1,4 @@
-import type { FileStore, IStorageDriver, LoginId } from '@polycentric/js-sdk';
+import type { IStorageDriver, LoginId } from '@polycentric/js-sdk';
 import { DatabaseError, v2 as Proto } from '@polycentric/js-sdk';
 import { IndexedDBDatabase } from './database';
 import { IndexedDBEventRepository } from './event-repository';
@@ -80,7 +80,7 @@ export class IndexedDBStorageDriver implements IStorageDriver {
     }
   }
 
-  async sweep(fileStore: FileStore): Promise<void> {
+  async sweepEvents(): Promise<void> {
     const eventStore = IndexedDBEventRepository.STORE_NAME;
     const loginStore = IndexedDBLoginRepository.STORE_NAME;
 
@@ -125,20 +125,6 @@ export class IndexedDBStorageDriver implements IStorageDriver {
     } catch (error) {
       throw new DatabaseError(`sweep events: ${error}`, error);
     }
-
-    // Delete blobs from stale owners.
-    await fileStore.sweep(async () => {
-      try {
-        const transaction = this.database.createTransaction(
-          loginStore,
-          'readonly',
-        );
-
-        return await this.liveOwnersFrom(transaction.objectStore(loginStore));
-      } catch (error) {
-        throw new DatabaseError(`list live owners: ${error}`, error);
-      }
-    });
   }
 
   /* Get all identities that we have a login for. **/

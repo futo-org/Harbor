@@ -212,21 +212,49 @@ export class LoginRepository implements ILoginRepository {
         return;
       }
 
-      // Delete the private key from secure storage if needed.
-      if (row.private_key_location !== 'inline' && deletePrivateKey) {
-        await deletePrivateKey(toLoginRecord(row));
-      }
-
-      // Remove the row from the database.
-      await this.db.execute(sql`
-        DELETE FROM logins
-        WHERE identity = ${identity}
-          AND key_type = ${keyType}
-          AND public_key = ${bytes(publicKey)}
-      `);
+      await this.finishDeletion(row, deletePrivateKey);
     } catch (error) {
       throw toLoginRepositoryError('delete login', error);
     }
+  }
+
+  async sweepLogins(
+    deletePrivateKey: ((record: LoginRecord) => Promise<void>) | undefined,
+  ): Promise<void> {
+    try {
+      const rows = await all<LoginRow>(
+        this.db,
+        sql`SELECT * FROM logins WHERE status = 'pendingDeletion'`,
+      );
+
+      for (const row of rows) {
+        await this.finishDeletion(row, deletePrivateKey);
+      }
+    } catch (error) {
+      throw toLoginRepositoryError('sweep logins', error);
+    }
+  }
+
+  /**
+   * Ensure that any external private key data is deleted and then delete the
+   * login's row from the database.
+   */
+  private async finishDeletion(
+    row: LoginRow,
+    deletePrivateKey: ((record: LoginRecord) => Promise<void>) | undefined,
+  ): Promise<void> {
+    // Delete the private key from secure storage if needed.
+    if (row.private_key_location !== 'inline' && deletePrivateKey) {
+      await deletePrivateKey(toLoginRecord(row));
+    }
+
+    // Remove the row from the database.
+    await this.db.execute(sql`
+      DELETE FROM logins
+      WHERE identity = ${row.identity}
+        AND key_type = ${row.key_type}
+        AND public_key = ${bytes(row.public_key)}
+    `);
   }
 }
 

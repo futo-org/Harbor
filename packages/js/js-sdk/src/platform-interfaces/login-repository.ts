@@ -172,6 +172,15 @@ export interface ILoginRepository {
     publicKey: Uint8Array,
     deletePrivateKey: ((record: LoginRecord) => Promise<void>) | undefined,
   ): Promise<void>;
+
+  /**
+   * Finish the deletion of any logins that have a pending deletion status.
+   * A `deletePrivateKey()` callback should be provided if the private key may
+   * not be stored inline.
+   */
+  sweepLogins(
+    deletePrivateKey: ((record: LoginRecord) => Promise<void>) | undefined,
+  ): Promise<void>;
 }
 
 /**

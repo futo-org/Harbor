@@ -1,5 +1,4 @@
 import { COLLECTION } from '../constants';
-import type { FileStore } from '../file-store/file-store';
 import type {
   EventKey,
   EventRow,
@@ -322,7 +321,30 @@ class MemoryLoginRepository implements ILoginRepository {
     }
 
     entry.status = 'pendingDeletion';
+    await this.finishDeletion(key, entry, deletePrivateKey);
+  }
 
+  async sweepLogins(
+    deletePrivateKey: ((record: LoginRecord) => Promise<void>) | undefined,
+  ): Promise<void> {
+    const pending = [...this.map].filter(
+      ([, entry]) => entry.status === 'pendingDeletion',
+    );
+
+    for (const [key, entry] of pending) {
+      await this.finishDeletion(key, entry, deletePrivateKey);
+    }
+  }
+
+  /**
+   * Ensure that any external private key data is deleted and then delete the
+   * login's entry.
+   */
+  private async finishDeletion(
+    key: string,
+    entry: StoredLogin,
+    deletePrivateKey: ((record: LoginRecord) => Promise<void>) | undefined,
+  ): Promise<void> {
     if (entry.privateKeyLocation !== 'inline' && deletePrivateKey) {
       await deletePrivateKey(toLoginRecord(entry));
     }
@@ -365,9 +387,8 @@ export class MemoryStorageDriver implements IStorageDriver {
     return this.activeLogin ? copyLoginId(this.activeLogin) : null;
   }
 
-  async sweep(fileStore: FileStore): Promise<void> {
+  async sweepEvents(): Promise<void> {
     this.events.deleteAllExcept(this.logins.liveOwners());
-    await fileStore.sweep(async () => this.logins.liveOwners());
   }
 }
 

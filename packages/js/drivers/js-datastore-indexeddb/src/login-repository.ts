@@ -213,18 +213,56 @@ export class IndexedDBLoginRepository implements ILoginRepository {
       await IndexedDBDatabase.requestAsPromise(store.put(pendingEntry));
       store.transaction.commit();
 
-      // Delete the private key between transactions.
-      if (pendingEntry.privateKeyLocation !== 'inline' && deletePrivateKey) {
-        await deletePrivateKey(toLoginRecord(pendingEntry));
-      }
-
-      // Delete the login's entry in another transaction.
-      const deleteStore = this.store('readwrite');
-      await IndexedDBDatabase.requestAsPromise(deleteStore.delete(key));
-      deleteStore.transaction.commit();
+      await this.finishDeletion(pendingEntry, deletePrivateKey);
     } catch (error) {
       throw toLoginRepositoryError('delete login', error);
     }
+  }
+
+  async sweepLogins(
+    deletePrivateKey: ((record: LoginRecord) => Promise<void>) | undefined,
+  ): Promise<void> {
+    try {
+      // Find all logins that are pending deletion.
+      const index = this.store('readonly').index(
+        IndexedDBLoginRepository.STATUS_INDEX,
+      );
+
+      const entries = await IndexedDBDatabase.requestAsPromise<LoginEntry[]>(
+        index.getAll('pendingDeletion'),
+      );
+
+      // Try deleting each one.
+      for (const entry of entries) {
+        await this.finishDeletion(entry, deletePrivateKey);
+      }
+    } catch (error) {
+      throw toLoginRepositoryError('sweep logins', error);
+    }
+  }
+
+  /**
+   * Ensure that any external private key data is deleted and then delete the
+   * login's row from the database.
+   * This method does its work in a new transaction.
+   */
+  private async finishDeletion(
+    entry: LoginEntry,
+    deletePrivateKey: ((record: LoginRecord) => Promise<void>) | undefined,
+  ): Promise<void> {
+    // Delete the private key outside of any transaction.
+    if (entry.privateKeyLocation !== 'inline' && deletePrivateKey) {
+      await deletePrivateKey(toLoginRecord(entry));
+    }
+
+    // Delete the login's entry in a new transaction.
+    const store = this.store('readwrite');
+
+    await IndexedDBDatabase.requestAsPromise(
+      store.delete([entry.identity, entry.keyType, entry.publicKeyHex]),
+    );
+
+    store.transaction.commit();
   }
 
   private store(mode: IDBTransactionMode): IDBObjectStore {

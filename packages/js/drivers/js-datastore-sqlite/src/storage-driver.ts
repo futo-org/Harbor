@@ -1,4 +1,4 @@
-import type { FileStore, IStorageDriver, LoginId } from '@polycentric/js-sdk';
+import type { IStorageDriver, LoginId } from '@polycentric/js-sdk';
 import { DatabaseError, v2 as Proto } from '@polycentric/js-sdk';
 import { sql } from 'drizzle-orm';
 import type { SqliteDb } from './database.js';
@@ -65,7 +65,7 @@ export class DrizzleStorageDriver implements IStorageDriver {
     }
   }
 
-  async sweep(fileStore: FileStore): Promise<void> {
+  async sweepEvents(): Promise<void> {
     // Delete any events/content from stale owners.
     try {
       await this.db.run(sql`
@@ -77,23 +77,6 @@ export class DrizzleStorageDriver implements IStorageDriver {
       `);
     } catch (error) {
       throw new DatabaseError(`sweep events: ${error}`, error);
-    }
-
-    // Delete blobs from stale owners
-    await fileStore.sweep(() => this.liveOwners());
-  }
-
-  /* Get all identities that we have a login for. **/
-  private async liveOwners(): Promise<Set<string>> {
-    try {
-      const rows = await this.db.all<{ identity: string }>(sql`
-        SELECT DISTINCT identity FROM logins
-        WHERE status <> 'pendingDeletion'
-      `);
-
-      return new Set(rows.map((row) => row.identity));
-    } catch (error) {
-      throw new DatabaseError(`list live owners: ${error}`, error);
     }
   }
 }

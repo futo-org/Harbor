@@ -6,6 +6,7 @@ import {
   MemoryStorageDriver,
 } from '../memory-storage/memory-storage';
 import type { EventRow } from '../platform-interfaces/event-repository';
+import type { ISecureStorage } from '../platform-interfaces/secure-storage';
 import * as Proto from '../proto/v2';
 import { PolycentricClient } from './polycentric-client';
 
@@ -35,7 +36,10 @@ function makeRow(owner: string): EventRow {
   };
 }
 
-async function makeClient(opts?: { pendingSignup?: boolean }) {
+async function makeClient(opts?: {
+  pendingSignup?: boolean;
+  secureStorage?: ISecureStorage;
+}) {
   const storageDriver = new MemoryStorageDriver();
   const filestoreDriver = new MemoryFileStoreDriver();
   const eventRepository = storageDriver.createEventRepository();
@@ -89,6 +93,7 @@ async function makeClient(opts?: { pendingSignup?: boolean }) {
   (client as any).storageHandle = new StorageHandle({
     eventRepository,
     loginRepository,
+    secureStorage: opts?.secureStorage,
   });
   await client.loginAs({ identity: IDENTITY, publicKey });
   const actor = client.currentActor;
@@ -145,6 +150,69 @@ describe('deleteLocalIdentity', () => {
 
     await client.deleteLocalIdentity(IDENTITY);
     await expect(client.deleteLocalIdentity(IDENTITY)).resolves.toBeUndefined();
+  });
+});
+
+describe('sweep', () => {
+  const TOKEN = 'secure-token';
+
+  function makeSecureStorage(): ISecureStorage {
+    return {
+      provider: 'expo-secure-storage',
+      get: vi.fn(async () => null),
+      set: vi.fn(async () => {}),
+      delete: vi.fn(async () => {}),
+    };
+  }
+
+  /**
+   * Leave `OTHER` with a login that uses secure storage and is pending
+   * deletion.
+   */
+  async function makePendingDeletionClient(secureStorage: ISecureStorage) {
+    const made = await makeClient({ secureStorage });
+    await made.loginRepository.deleteLogin(
+      OTHER,
+      Proto.KeyType.ED25519,
+      publicKey.key,
+      undefined,
+    );
+    await made.loginRepository.putLogin(
+      OTHER,
+      Proto.KeyType.ED25519,
+      publicKey.key,
+      { location: 'expo-secure-storage', token: TOKEN },
+      'pendingDeletion',
+    );
+    return made;
+  }
+
+  it('deletes the private keys, events and blobs of logins pending deletion', async () => {
+    const secureStorage = makeSecureStorage();
+    const { client, loginRepository, filestoreDriver } =
+      await makePendingDeletionClient(secureStorage);
+
+    await client.sweep();
+
+    expect(secureStorage.delete).toHaveBeenCalledWith(TOKEN);
+    expect(await client.storage.events.getAll(OTHER)).toEqual([]);
+    expect(await filestoreDriver.list(`blobs/${OTHER}`)).toBeNull();
+
+    // The login row should be gone now, so we should be able to add this login
+    // back without failure.
+    await expect(
+      loginRepository.putLogin(
+        OTHER,
+        Proto.KeyType.ED25519,
+        publicKey.key,
+        { location: 'inline', key: privateKey },
+        'liveRotationKey',
+      ),
+    ).resolves.toBeUndefined();
+
+    // Live identities are untouched.
+    expect(await client.storage.events.getAll(IDENTITY)).toHaveLength(1);
+    expect(await filestoreDriver.has(`blobs/${IDENTITY}/1_aa`)).toBe(true);
   });
 });
 

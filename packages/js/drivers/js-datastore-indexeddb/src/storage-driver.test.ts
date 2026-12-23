@@ -1,10 +1,9 @@
 import {
   type EventRow,
-  FileStore,
-  MemoryFileStoreDriver,
+  type LoginRecord,
   v2 as Proto,
 } from '@polycentric/js-sdk';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { IndexedDBDatabase } from './database';
 import { DATABASE_VERSION } from './migrations';
 import { IndexedDBStorageDriver } from './storage-driver';
@@ -64,7 +63,7 @@ describe('IndexedDBStorageDriver', () => {
     });
   });
 
-  describe('sweep', () => {
+  describe('sweepEvents', () => {
     it('deletes only the events of owners that are not live', async () => {
       const driver = await IndexedDBStorageDriver.create(DB_NAME);
       const events = driver.createEventRepository();
@@ -91,11 +90,97 @@ describe('IndexedDBStorageDriver', () => {
       }
 
       // Test sweeping
-      await driver.sweep(new FileStore(new MemoryFileStoreDriver()));
+      await driver.sweepEvents();
 
       expect(await events.getAll(IDENTITY)).toHaveLength(2);
       expect(await events.getAll(OTHER)).toEqual([]);
       expect(await events.getAll(PENDING)).toEqual([]);
+    });
+  });
+
+  describe('sweepLogins', () => {
+    const TOKEN = 'secure-token';
+
+    /**
+     * Adds:
+     * - a live login
+     * - a login with an inline private key pending deletion
+     * - a login with a delegated private key pending deletion
+     */
+    async function setup() {
+      const driver = await IndexedDBStorageDriver.create(DB_NAME);
+      const logins = driver.createLoginRepository();
+
+      await logins.putLogin(
+        IDENTITY,
+        publicKey.keyType,
+        publicKey.key,
+        { location: 'inline', key: privateKey },
+        'liveRotationKey',
+      );
+
+      await logins.putLogin(
+        PENDING,
+        publicKey.keyType,
+        publicKey.key,
+        { location: 'inline', key: privateKey },
+        'pendingDeletion',
+      );
+
+      await logins.putLogin(
+        OTHER,
+        publicKey.keyType,
+        publicKey.key,
+        { location: 'expo-secure-storage', token: TOKEN },
+        'pendingDeletion',
+      );
+
+      return logins;
+    }
+
+    it('deletes logins pending deletion and their delegated private keys', async () => {
+      const logins = await setup();
+      const deletePrivateKey = vi.fn(async (_: LoginRecord) => {});
+
+      await logins.sweepLogins(deletePrivateKey);
+
+      // Only the delegated private key is handed to the callback.
+      expect(deletePrivateKey).toHaveBeenCalledTimes(1);
+      expect(deletePrivateKey.mock.calls[0][0]).toMatchObject({
+        identity: OTHER,
+        privateKeyLocation: 'expo-secure-storage',
+        privateKeyToken: TOKEN,
+      });
+
+      // The rows that were pending deletion are gone and the live login is
+      // untouched.
+      for (const identity of [PENDING, OTHER]) {
+        await expect(
+          logins.putLogin(
+            identity,
+            publicKey.keyType,
+            publicKey.key,
+            { location: 'inline', key: privateKey },
+            'liveRotationKey',
+          ),
+        ).resolves.toBeUndefined();
+      }
+      expect(await logins.listLogins(IDENTITY)).toHaveLength(1);
+    });
+
+    it('keeps a login pending deletion when its private key fails to delete', async () => {
+      const logins = await setup();
+
+      await expect(
+        logins.sweepLogins(async () => {
+          throw new Error('secure storage unavailable');
+        }),
+      ).rejects.toMatchObject({ code: 'db' });
+
+      // The next sweep picks the login up again.
+      const deletePrivateKey = vi.fn(async (_: LoginRecord) => {});
+      await logins.sweepLogins(deletePrivateKey);
+      expect(deletePrivateKey).toHaveBeenCalledTimes(1);
     });
   });
 });

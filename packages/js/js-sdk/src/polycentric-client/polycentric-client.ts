@@ -105,9 +105,7 @@ export class PolycentricClient {
     });
 
     // Start background task to clean up any leftover data from past logins.
-    this.storageDriver.sweep(this.fileStore).catch((e) => {
-      console.error('sweeping storage failed:', e);
-    });
+    void this.sweep();
   }
 
   /**
@@ -171,7 +169,34 @@ export class PolycentricClient {
     // Delete legacy blobs and run a sweep to clean up the local data we have
     // for this identity.
     await this.fileStore.deleteAllLegacy();
-    await this.storageDriver.sweep(this.fileStore);
+    await this.sweep();
+  }
+
+  /**
+   * Clean up any local client data that belongs to an owner that we no longer
+   * intend to persist on this device.
+   */
+  async sweep(): Promise<void> {
+    try {
+      await this.storage.logins.sweepLogins();
+    } catch (error) {
+      console.error('sweeping logins failed:', error);
+    }
+
+    try {
+      await this.storageDriver.sweepEvents();
+    } catch (error) {
+      console.error('sweeping events failed:', error);
+    }
+
+    try {
+      await this.fileStore.sweep(async () => {
+        const logins = await this.storage.logins.listLogins();
+        return new Set(logins.map((login) => login.identity));
+      });
+    } catch (error) {
+      console.error('sweeping blobs failed:', error);
+    }
   }
 
   /**
