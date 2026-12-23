@@ -24,9 +24,11 @@ pub const USAGE: &str = "usage: server delete-events (--identity <hex> | --publi
        server prune-blobs [--yes] [--grace-period-secs <secs>]
        server prune-identities [--yes] [--grace-period-secs <secs>]";
 
-/// Exit code for a successful dry run, to differentiate it from a run that
-/// actually made changes.
-const DRY_RUN_EXIT_CODE: u8 = 3;
+const SUCCESS_EXIT_CODE: u8 = 0;
+const FAILURE_EXIT_CODE: u8 = 1;
+const DRY_RUN_EXIT_CODE: u8 = 10;
+pub const USAGE_EXIT_CODE: u8 = 11;
+const ENVIRONMENT_EXIT_CODE: u8 = 12;
 
 pub async fn delete_events(args: Vec<String>) -> ExitCode {
     let mut identity = None;
@@ -98,7 +100,7 @@ pub async fn delete_events(args: Vec<String>) -> ExitCode {
         total.blobs,
         identities.len()
     );
-    ExitCode::SUCCESS
+    ExitCode::from(SUCCESS_EXIT_CODE)
 }
 
 pub async fn prune_content(args: Vec<String>) -> ExitCode {
@@ -127,7 +129,7 @@ pub async fn prune_content(args: Vec<String>) -> ExitCode {
         "deleted {} orphaned content rows and {} blobs",
         pruned.content, pruned.blobs
     );
-    ExitCode::SUCCESS
+    ExitCode::from(SUCCESS_EXIT_CODE)
 }
 
 pub async fn sync_blob_index(args: Vec<String>) -> ExitCode {
@@ -152,13 +154,13 @@ pub async fn sync_blob_index(args: Vec<String>) -> ExitCode {
     };
     if let Err(err) = result {
         eprintln!("failed to sync blob index: {err}");
-        return ExitCode::FAILURE;
+        return ExitCode::from(FAILURE_EXIT_CODE);
     }
     if !yes {
         println!("dry run, no blobs were added; add --yes to add them");
         return ExitCode::from(DRY_RUN_EXIT_CODE);
     }
-    ExitCode::SUCCESS
+    ExitCode::from(SUCCESS_EXIT_CODE)
 }
 
 pub async fn blob_prune(args: Vec<String>) -> ExitCode {
@@ -190,13 +192,13 @@ pub async fn blob_prune(args: Vec<String>) -> ExitCode {
         blob_prune::run(&mut db, &filestore, grace_period, !yes).await
     {
         eprintln!("failed to prune blobs (see error logs above)");
-        return ExitCode::FAILURE;
+        return ExitCode::from(FAILURE_EXIT_CODE);
     }
     if !yes {
         println!("dry run, no blobs were pruned; add --yes to prune them");
         return ExitCode::from(DRY_RUN_EXIT_CODE);
     }
-    ExitCode::SUCCESS
+    ExitCode::from(SUCCESS_EXIT_CODE)
 }
 
 pub async fn identities_prune(args: Vec<String>) -> ExitCode {
@@ -253,13 +255,13 @@ pub async fn identities_prune(args: Vec<String>) -> ExitCode {
         eprintln!(
             "failed to prune {failed} of {total} identities (see error logs above)"
         );
-        return ExitCode::FAILURE;
+        return ExitCode::from(FAILURE_EXIT_CODE);
     }
     if !yes {
         println!("dry run, no identities were pruned; add --yes to prune them");
         return ExitCode::from(DRY_RUN_EXIT_CODE);
     }
-    ExitCode::SUCCESS
+    ExitCode::from(SUCCESS_EXIT_CODE)
 }
 
 async fn db_pool() -> sea_orm::DatabaseConnection {
@@ -282,12 +284,12 @@ async fn filestore() -> ContentFilestore {
         Ok(cfg) => ContentFilestore::new(cfg).await,
         Err(error) => {
             eprintln!("object store not (correctly) configured: {error}");
-            std::process::exit(1);
+            std::process::exit(ENVIRONMENT_EXIT_CODE.into());
         }
     }
 }
 
 fn usage_error(message: &str) -> ! {
     eprintln!("{message}\n{USAGE}");
-    std::process::exit(2);
+    std::process::exit(USAGE_EXIT_CODE.into());
 }

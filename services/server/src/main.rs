@@ -95,7 +95,7 @@ async fn main() -> ExitCode {
                 "unknown subcommand: {other}\nusage: server [serve|workers [name…]]\n{}",
                 admin::USAGE
             );
-            ExitCode::from(2)
+            ExitCode::from(admin::USAGE_EXIT_CODE)
         }
     }
 }

@@ -392,13 +392,14 @@ without making any changes. Pass the `--yes` flag to actually make the changes.
 
 The CLI uses the following exit codes:
 
-| Exit code | Meaning                                                       |
-| --------- | ------------------------------------------------------------- |
-| `0`       | The command ran successfully.                                 |
-| `1`       | The command failed, e.g. the object store isn't configured.   |
-| `2`       | Incorrect usage, e.g. an unknown command or argument.         |
-| `3`       | The dry run was successful, no changes were made.             |
-| `101`     | The command panicked, e.g. it can't connect to the database.  |
+| Exit code | Meaning                                                              |
+| --------- | -------------------------------------------------------------------- |
+| `0`       | The command ran successfully.                                        |
+| `1`       | The command failed.                                                  |
+| `10`      | The dry run was successful, no changes were made.                    |
+| `11`      | Incorrect usage, e.g. an unknown command or argument.                |
+| `12`      | Incorrect environment setup, e.g. the object store isn't configured. |
+| `101`     | The command panicked, e.g. it can't connect to the database.         |
 
 ### Deleting events
 
