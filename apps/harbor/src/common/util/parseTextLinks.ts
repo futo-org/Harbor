@@ -205,26 +205,38 @@ function parseSegment(raw: string, isCurly: boolean): SegmentBody | null {
  * text is cut mid-way; a mention, link, or hashtag that doesn't fit is dropped
  * whole along with everything after it, so a curly mention never renders half
  * parsed. Counts rendered `value`s, not raw text — slice segments, not the
- * raw string, when capping post text. `truncated` says whether anything was
- * cut.
+ * raw string, when capping post text. With `maxLines`, the text also ends
+ * before the line break that would start one line too many. `truncated` says
+ * whether anything was cut.
  */
 export function truncateSegments(
   segments: TextSegment[],
   limit: number,
+  maxLines = Number.POSITIVE_INFINITY,
 ): { segments: TextSegment[]; truncated: boolean } {
   const kept: TextSegment[] = [];
   let remaining = limit;
+  let breaksLeft = maxLines - 1;
   for (const segment of segments) {
-    if (segment.value.length <= remaining) {
+    let fits = Math.min(segment.value.length, remaining);
+    for (let i = 0; i < fits; i++) {
+      if (segment.value[i] !== '\n') continue;
+      if (breaksLeft === 0) {
+        fits = i;
+        break;
+      }
+      breaksLeft--;
+    }
+    if (fits === segment.value.length) {
       kept.push(segment);
-      remaining -= segment.value.length;
+      remaining -= fits;
       continue;
     }
-    if (segment.type === 'text' && remaining > 0) {
+    if (segment.type === 'text' && fits > 0) {
       kept.push({
         ...segment,
-        value: segment.value.slice(0, remaining),
-        end: segment.start + remaining,
+        value: segment.value.slice(0, fits),
+        end: segment.start + fits,
       });
     }
     return { segments: kept, truncated: true };
