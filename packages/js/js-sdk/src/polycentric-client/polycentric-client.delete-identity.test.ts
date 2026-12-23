@@ -192,7 +192,9 @@ describe('sweep', () => {
     const { client, loginRepository, filestoreDriver } =
       await makePendingDeletionClient(secureStorage);
 
-    await client.sweep();
+    await client.sweep((e) => {
+      throw e;
+    });
 
     expect(secureStorage.delete).toHaveBeenCalledWith(TOKEN);
     expect(await client.storage.events.getAll(OTHER)).toEqual([]);
