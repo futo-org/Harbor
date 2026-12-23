@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 
 use sea_orm::DatabaseConnection;
 use tokio::sync::Semaphore;
+use tokio::task::JoinHandle;
 
 use crate::ContentFilestore;
 use crate::config;
@@ -45,6 +46,9 @@ pub(crate) fn start(
     });
 }
 
+/// Prune identities.
+///
+/// Returns the handles to the spawned tasks, one per identity.
 pub(crate) async fn run(
     cron: &Cron,
     mut db: DatabaseConnection,
@@ -52,22 +56,25 @@ pub(crate) async fn run(
     grace_period: Duration,
     max_concurrency: usize,
     dry_run: bool,
-) {
+) -> Vec<JoinHandle<Option<Result<(), ()>>>> {
     let identities =
         repository::Query::identities_to_be_pruned(&mut db, grace_period)
             .await
             .unwrap();
 
     let concurrency = Arc::new(Semaphore::new(max_concurrency));
-    for identity in identities {
-        cron.spawn(prune_identity(
-            concurrency.clone(),
-            db.clone(),
-            filestore.clone(),
-            identity,
-            dry_run,
-        ));
-    }
+    identities
+        .into_iter()
+        .map(|identity| {
+            cron.spawn(prune_identity(
+                concurrency.clone(),
+                db.clone(),
+                filestore.clone(),
+                identity,
+                dry_run,
+            ))
+        })
+        .collect()
 }
 
 async fn prune_identity(
@@ -76,7 +83,7 @@ async fn prune_identity(
     filestore: ContentFilestore,
     identity: String,
     dry_run: bool,
-) {
+) -> Result<(), ()> {
     let start = Instant::now();
     // Get a permit before we start to limit the amount of database connections
     // used.
@@ -87,7 +94,7 @@ async fn prune_identity(
         Ok(db) => db,
         Err(error) => {
             tracing::warn!(%error, %identity, "failed acquire database connection for pruning identity");
-            return;
+            return Err(());
         }
     };
 
@@ -102,5 +109,7 @@ async fn prune_identity(
     .await;
     if let Err(error) = result {
         tracing::warn!(%error, %identity, "failed to prune identity");
+        return Err(());
     }
+    Ok(())
 }

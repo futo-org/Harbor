@@ -199,7 +199,7 @@ pub async fn identities_prune(args: Vec<String>) -> ExitCode {
     let cron = Cron::new();
     let pool = db_pool().await;
     let filestore = filestore().await;
-    identity_prune::run(
+    let tasks = identity_prune::run(
         &cron,
         pool,
         filestore,
@@ -208,7 +208,20 @@ pub async fn identities_prune(args: Vec<String>) -> ExitCode {
         dry_run,
     )
     .await;
+    let total = tasks.len();
+    let mut failed = 0;
+    for task in tasks {
+        if !matches!(task.await, Ok(Some(Ok(())))) {
+            failed += 1;
+        }
+    }
     cron.close_and_wait().await;
+    if failed > 0 {
+        eprintln!(
+            "failed to prune {failed} of {total} identities (see error logs above)"
+        );
+        return ExitCode::FAILURE;
+    }
     if dry_run {
         return ExitCode::from(DRY_RUN_EXIT_CODE);
     }
