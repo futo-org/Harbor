@@ -247,7 +247,8 @@ async fn filestore() -> ContentFilestore {
     match ContentFilestoreConfig::from_env() {
         Ok(cfg) => ContentFilestore::new(cfg).await,
         Err(error) => {
-            panic!("object store not (correctly) configured: {error}")
+            eprintln!("object store not (correctly) configured: {error}");
+            std::process::exit(1);
         }
     }
 }
