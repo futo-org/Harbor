@@ -41,6 +41,8 @@ impl MigrationTrait for Migration {
             tx.execute_unprepared("COMMIT AND CHAIN").await?;
         }
 
+        tx.execute_unprepared("ALTER TABLE content_delete RESET (autovacuum_analyze_scale_factor, autovacuum_analyze_threshold)").await?;
+
         Ok(())
     }
 
