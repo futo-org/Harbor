@@ -153,7 +153,7 @@ impl Query {
                 Cursor::Start => { /* No filtering. */ }
                 Cursor::Mid(marker) => {
                     if !marker.sorted_by.matches(sort_by) {
-                        return Err(Status::internal(
+                        return Err(Status::invalid_argument(
                             "wrong combination of sort_by and pagination parameters",
                         ));
                     }
@@ -180,7 +180,7 @@ impl Query {
                 Cursor::Start => return Ok(Vec::new()),
                 Cursor::Mid(marker) => {
                     if !marker.sorted_by.matches(sort_by) {
-                        return Err(Status::internal(
+                        return Err(Status::invalid_argument(
                             "wrong combination of sort_by and pagination parameters",
                         ));
                     }
@@ -274,7 +274,7 @@ impl Query {
                 Cursor::Start => { /* No filtering. */ }
                 Cursor::Mid(marker) => {
                     if !marker.sorted_by.matches(sort_by) {
-                        return Err(Status::internal(
+                        return Err(Status::invalid_argument(
                             "wrong combination of sort_by and pagination parameters",
                         ));
                     }
@@ -301,7 +301,7 @@ impl Query {
                 Cursor::Start => return Ok(Vec::new()),
                 Cursor::Mid(marker) => {
                     if !marker.sorted_by.matches(sort_by) {
-                        return Err(Status::internal(
+                        return Err(Status::invalid_argument(
                             "wrong combination of sort_by and pagination parameters",
                         ));
                     }

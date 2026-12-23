@@ -76,8 +76,7 @@ async fn fetch(
         u64::from(params.limit) + 1, // For pagination.
         &params.cursor_filter,
     )
-    .await
-    .map_err(map_db_err)?;
+    .await?;
     let page_info = pipeline::finalize_fetch(
         &mut rows,
         &params.cursor_filter,

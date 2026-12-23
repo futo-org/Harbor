@@ -421,7 +421,7 @@ impl Query {
                     Cursor::Start => { /* No filtering. */ }
                     Cursor::Mid(marker) => {
                         if !marker.sorted_by.matches(sort_by) {
-                            return Err(Status::internal(
+                            return Err(Status::invalid_argument(
                                 "wrong combination of sort_by and pagination parameters",
                             ));
                         }
@@ -445,7 +445,7 @@ impl Query {
                     Cursor::Start => return Ok(Vec::new()),
                     Cursor::Mid(marker) => {
                         if !marker.sorted_by.matches(sort_by) {
-                            return Err(Status::internal(
+                            return Err(Status::invalid_argument(
                                 "wrong combination of sort_by and pagination parameters",
                             ));
                         }
@@ -605,7 +605,7 @@ impl Query {
         sort_by: SortAttributedToBy,
         limit: u64,
         cursor_filter: &CursorFilter<AttributedUrlSortKey>,
-    ) -> Result<Vec<AttributedUrl>, DbErr> {
+    ) -> Result<Vec<AttributedUrl>, Status> {
         let AttributedUrlsFilter {
             within_days,
             only_applications,
@@ -759,9 +759,8 @@ impl Query {
             if count_at.is_some() != decayed_commenter_count.is_some()
                 || votes_at.is_some() != decayed_vote_count.is_some()
             {
-                return Err(DbErr::Custom(
-                    "wrong combination of sort_by and pagination parameters"
-                        .to_owned(),
+                return Err(Status::invalid_argument(
+                    "wrong combination of sort_by and pagination parameters",
                 ));
             }
             let count_at = count_at
@@ -782,7 +781,13 @@ impl Query {
         query.limit(limit);
 
         let stmt = db.get_database_backend().build(&query);
-        let mut rows = AttributedUrl::find_by_statement(stmt).all(db).await?;
+        let mut rows = AttributedUrl::find_by_statement(stmt)
+            .all(db)
+            .await
+            .map_err(|err| {
+                tracing::error!(error = %err, "failed to list attributed urls");
+                Status::internal("internal server error")
+            })?;
         if !forward {
             rows.reverse();
         }
