@@ -1143,7 +1143,7 @@ importers:
         version: 17.1.9(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)
       html-get:
         specifier: ^2.24.6
-        version: 2.31.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
+        version: 2.31.6(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
       metascraper:
         specifier: ^6.0.0
         version: 6.0.9(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
@@ -3908,8 +3908,8 @@ packages:
     resolution: {integrity: sha512-4gyk7pj6gcF97AOqX7rcdtbbPncceTCwIRCwZhqpHN31C8W6zh4esckLI6qD4MjP4BYkXEnXKVwjrP0bmSuBLQ==}
     engines: {node: '>= 20'}
 
-  '@kikobeats/got@11.8.9':
-    resolution: {integrity: sha512-prp4bep3y3RBFwpkOg4x8BJLCMPtQG8v4XK/ngXsqPDcbY5W0m/8D1w4nd9i/cuizo6Tmd7XyIRRdPIHjx/vyA==}
+  '@kikobeats/got@11.8.15':
+    resolution: {integrity: sha512-djA9GmrRmd1gjtW0LqwFaH0ym2oZGiAs0tFqaqhW5PUvInjMJrYV3HnoozwfYZ/Z6wSdk/ye85VowLekVX0+xQ==}
     engines: {node: '>=10.19.0'}
 
   '@kikobeats/time-span@1.0.13':
@@ -7280,8 +7280,8 @@ packages:
     resolution: {integrity: sha512-LMDU/U2yA4IPIY8KT0NsNPWEYZvAMkbgyspxJ6btJaYV+WMDOHAZCmB0lsTObiHaRS1V/ztKAl7+TSkTqXyeoA==}
     engines: {node: '>=20.19.0'}
 
-  cacheable-lookup@5.0.4:
-    resolution: {integrity: sha512-2/kNscPhpcxrOigMZzbiWF7dz8ilhb/nIHU3EyZiXWXpeq/au8qJ8VhdftMkty3n7Gj6HIGalQG8oiBNB3AJgA==}
+  cacheable-lookup@6.1.0:
+    resolution: {integrity: sha512-KJ/Dmo1lDDhmW2XDPMo+9oiy/CeqosPguPCrgcVzKyZrL6pM1gU2GmPY/xo6OQPTUaA/c0kwHuywB4E6nmT9ww==}
     engines: {node: '>=10.6.0'}
 
   cacheable-lookup@7.0.0:
@@ -9451,8 +9451,8 @@ packages:
   html-escaper@3.0.3:
     resolution: {integrity: sha512-RuMffC89BOWQoY0WKGpIhn5gX3iI54O6nRA0yC124NYVtzjmFWBIiFd8M0x+ZdX0P9R4lADg1mgP8C7PxGOWuQ==}
 
-  html-get@2.31.4:
-    resolution: {integrity: sha512-kayJfQapsJsD9LCT54slJTNnK8aQbpZOmrjhQC03f1t85y02iaw27oy7YaZUeR/ys9LF6ZB//hN2pwNQ+RaweQ==}
+  html-get@2.31.6:
+    resolution: {integrity: sha512-ZaFI3g445W6TEk9Ve/8YW6sl6uvuovxSU+jMXH1wijm2sIhTFGvRyyeuSvbB54jIKZIg0g84urDVpD7LN7Xjug==}
     engines: {node: '>= 24'}
     hasBin: true
 
@@ -15464,7 +15464,7 @@ snapshots:
       '@browserless/errors': 17.1.9(debug@4.4.3(supports-color@8.1.1))
       '@duckduckgo/autoconsent': 18.18.0
       '@ghostery/adblocker-puppeteer': 2.20.1(puppeteer@26.3.0)
-      '@kikobeats/got': 11.8.9
+      '@kikobeats/got': 11.8.15
       debug-logfmt: 1.4.15(debug@4.4.3(supports-color@8.1.1))
       is-url-http: 2.3.13
       p-reflect: 3.1.0
@@ -15494,7 +15494,7 @@ snapshots:
       '@browserless/errors': 17.1.9(debug@4.4.3(supports-color@8.1.1))
       '@browserless/goto': 17.1.9(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)
       '@kikobeats/content-type': 1.0.4
-      '@kikobeats/got': 11.8.9
+      '@kikobeats/got': 11.8.15
       '@kikobeats/time-span': 1.0.13
       automad-prism-themes: 0.3.8
       debug-logfmt: 1.4.15(debug@4.4.3(supports-color@8.1.1))
@@ -18557,13 +18557,13 @@ snapshots:
 
   '@kikobeats/content-type@1.0.4': {}
 
-  '@kikobeats/got@11.8.9':
+  '@kikobeats/got@11.8.15':
     dependencies:
       '@sindresorhus/is': 4.6.0
       '@szmarczak/http-timer': 4.0.6
       '@types/cacheable-request': 6.0.3
       '@types/responselike': 1.0.3
-      cacheable-lookup: 5.0.4
+      cacheable-lookup: 6.1.0
       cacheable-request: '@kikobeats/cacheable-request@7.0.7'
       decompress-response: 6.0.0
       http2-wrapper: 1.0.3
@@ -22098,7 +22098,7 @@ snapshots:
 
   cac@7.1.0: {}
 
-  cacheable-lookup@5.0.4: {}
+  cacheable-lookup@6.1.0: {}
 
   cacheable-lookup@7.0.0: {}
 
@@ -24931,9 +24931,9 @@ snapshots:
 
   html-escaper@3.0.3: {}
 
-  html-get@2.31.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1)):
+  html-get@2.31.6(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1)):
     dependencies:
-      '@kikobeats/got': 11.8.9
+      '@kikobeats/got': 11.8.15
       '@kikobeats/time-span': 1.0.13
       '@metascraper/helpers': 6.0.9(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
       cheerio: 1.2.0
