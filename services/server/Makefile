@@ -74,6 +74,12 @@ db_dump:
 		--dbname "$$DB_NAME" --host "$$DB_HOST" --port "$$DB_PORT" --username "$$DB_USER" \
 		> db_dump.sql
 
+db_restore: production_server_db.sql.zstd
+	. $(ENV_FILE) && \
+	zstd --stdout --decompress production_server_db.sql.zstd | \
+	PGPASSWORD="$$DB_PASSWORD" psql \
+		--dbname "$$DB_NAME" --host "$$DB_HOST" --port "$$DB_PORT" --username "$$DB_USER"
+
 # Clean build artifects.
 clean:
 	cargo clean
@@ -81,4 +87,4 @@ clean:
 # Command to run before commiting.
 pre_commit: fmt lint test db_migrations db_schema
 
-.PHONY: check clean clippy db_dump db_migrations db_schema dev doc fmt lint pre_commit psql run start_dependencies test
+.PHONY: check clean clippy db_dump db_migrations db_restore db_schema dev doc fmt lint pre_commit psql run start_dependencies test
