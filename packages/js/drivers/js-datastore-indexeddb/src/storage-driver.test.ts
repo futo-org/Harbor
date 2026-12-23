@@ -79,7 +79,7 @@ describe('IndexedDBStorageDriver', () => {
           identity,
           publicKey.keyType,
           publicKey.key,
-          privateKey,
+          { location: 'inline', key: privateKey },
           status,
         );
       }
