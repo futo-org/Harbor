@@ -20,6 +20,10 @@ pub const USAGE: &str = "usage: server delete-events (--identity <hex> | --publi
        server prune-blobs [--dry-run] [--grace-period-secs <secs>]
        server prune-identities [--dry-run] [--grace-period-secs <secs>]";
 
+/// Exit code for a successful dry run, to differentiate it from a run that
+/// actually made changes.
+const DRY_RUN_EXIT_CODE: u8 = 3;
+
 pub async fn delete_events(args: Vec<String>) -> ExitCode {
     let mut identity = None;
     let mut public_key = None;
@@ -58,7 +62,7 @@ pub async fn delete_events(args: Vec<String>) -> ExitCode {
             "{count} events across {} identities would be deleted; add --yes to delete them",
             identities.len()
         );
-        return ExitCode::SUCCESS;
+        return ExitCode::from(DRY_RUN_EXIT_CODE);
     }
 
     let filestore = filestore().await;
@@ -108,7 +112,7 @@ pub async fn prune_content(args: Vec<String>) -> ExitCode {
         println!(
             "{count} content rows would be deleted; add --yes to delete them"
         );
-        return ExitCode::SUCCESS;
+        return ExitCode::from(DRY_RUN_EXIT_CODE);
     }
 
     let filestore = filestore().await;
@@ -161,6 +165,9 @@ pub async fn blob_prune(args: Vec<String>) -> ExitCode {
     {
         eprintln!("failed to sync blob index (see error logs above)");
     }
+    if dry_run {
+        return ExitCode::from(DRY_RUN_EXIT_CODE);
+    }
     ExitCode::SUCCESS
 }
 
@@ -200,6 +207,9 @@ pub async fn identities_prune(args: Vec<String>) -> ExitCode {
     )
     .await;
     cron.close_and_wait().await;
+    if dry_run {
+        return ExitCode::from(DRY_RUN_EXIT_CODE);
+    }
     ExitCode::SUCCESS
 }
 
