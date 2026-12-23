@@ -131,6 +131,7 @@ pub async fn sync_blob_index(_: Vec<String>) -> ExitCode {
     let filestore = filestore().await;
     if let Err(err) = blob_index::sync(&mut db, &filestore).await {
         eprintln!("failed to sync blob index: {err}");
+        return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS
 }
