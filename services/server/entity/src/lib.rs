@@ -55,6 +55,7 @@
 //!  * [`repost`] contains the reposts of posts made.
 //!  * [`quote`] contains the posts that are quoted by another post.
 //!  * [`reply`] contains the posts that are replied by another post.
+//!  * [`post`] contains the search data of posts.
 //!  * [`profile`] contains the latest profile information for an identity.
 //!  * [`calendar_event_rsvp`] contains the current RSVPs to calendar events.
 //!  * [`attributed_to_post`] contains the posts attributed to URLs.
@@ -109,6 +110,7 @@ pub mod notification;
 pub mod notification_read_marker;
 pub mod pairing_session;
 pub mod pairing_session_claimer;
+pub mod post;
 pub mod profile;
 pub mod quote;
 pub mod reaction;
