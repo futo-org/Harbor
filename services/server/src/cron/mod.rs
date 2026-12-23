@@ -5,7 +5,6 @@ use std::ops::ControlFlow;
 use std::time::Duration;
 
 use sea_orm::DatabaseConnection;
-use tokio::task::JoinHandle;
 use tokio::time::{MissedTickBehavior, interval, sleep};
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
@@ -93,13 +92,12 @@ impl Cron {
 
     /// Spawn a future.
     ///
-    /// Uses the task tracer and supports cancelation. The returned handle
-    /// resolves to `None` if the future was cancelled.
-    fn spawn<Fut>(&self, fut: Fut) -> JoinHandle<Option<Fut::Output>>
+    /// Uses the task tracer and supports cancelation.
+    fn spawn<Fut>(&self, fut: Fut)
     where
-        Fut: Future<Output: Send + 'static> + Send + 'static,
+        Fut: Future<Output = ()> + Send + 'static,
     {
         let cancel = self.cancel.clone();
-        self.tasks.spawn(cancel.run_until_cancelled_owned(fut))
+        self.tasks.spawn(cancel.run_until_cancelled_owned(fut));
     }
 }

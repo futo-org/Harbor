@@ -2,10 +2,14 @@
 
 use std::cmp::min;
 use std::process::ExitCode;
+use std::sync::Arc;
 use std::time::Duration;
 
+use tokio::sync::Semaphore;
+use tokio::task::JoinSet;
+
 use crate::config;
-use crate::cron::{Cron, blob_index, blob_prune, identity_prune};
+use crate::cron::{blob_index, blob_prune, identity_prune};
 use crate::db::DbConn;
 use crate::db::client::build_db_clients;
 use crate::service::content::content_filestore::{
@@ -207,26 +211,33 @@ pub async fn identities_prune(args: Vec<String>) -> ExitCode {
         }
     }
 
-    let cron = Cron::new();
-    let pool = db_pool().await;
+    let mut pool = db_pool().await;
     let filestore = filestore().await;
-    let tasks = identity_prune::run(
-        &cron,
-        pool,
-        filestore,
-        grace_period,
-        min(config::get().database_max_connections as usize, 50),
-        !yes, /* Dry run. */
-    )
-    .await;
-    let total = tasks.len();
+    let identities = Query::identities_to_be_pruned(&mut pool, grace_period)
+        .await
+        .expect("failed to find identities to prune");
+    let total = identities.len();
+
+    let concurrency = Arc::new(Semaphore::new(min(
+        config::get().database_max_connections as usize,
+        50,
+    )));
+    let mut tasks = JoinSet::new();
+    for identity in identities {
+        tasks.spawn(identity_prune::prune_identity(
+            concurrency.clone(),
+            pool.clone(),
+            filestore.clone(),
+            identity,
+            !yes, /* Dry run. */
+        ));
+    }
     let mut failed = 0;
-    for task in tasks {
-        if !matches!(task.await, Ok(Some(Ok(())))) {
+    while let Some(result) = tasks.join_next().await {
+        if !matches!(result, Ok(Ok(()))) {
             failed += 1;
         }
     }
-    cron.close_and_wait().await;
     if failed > 0 {
         eprintln!(
             "failed to prune {failed} of {total} identities (see error logs above)"

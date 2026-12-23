@@ -6,7 +6,6 @@ use std::time::{Duration, Instant};
 
 use sea_orm::DatabaseConnection;
 use tokio::sync::Semaphore;
-use tokio::task::JoinHandle;
 
 use crate::ContentFilestore;
 use crate::config;
@@ -46,38 +45,36 @@ pub(crate) fn start(
     });
 }
 
-/// Prune identities.
-///
-/// Returns the handles to the spawned tasks, one per identity.
-pub(crate) async fn run(
+async fn run(
     cron: &Cron,
     mut db: DatabaseConnection,
     filestore: ContentFilestore,
     grace_period: Duration,
     max_concurrency: usize,
     dry_run: bool,
-) -> Vec<JoinHandle<Option<Result<(), ()>>>> {
+) {
     let identities =
         repository::Query::identities_to_be_pruned(&mut db, grace_period)
             .await
             .unwrap();
 
     let concurrency = Arc::new(Semaphore::new(max_concurrency));
-    identities
-        .into_iter()
-        .map(|identity| {
-            cron.spawn(prune_identity(
-                concurrency.clone(),
-                db.clone(),
-                filestore.clone(),
-                identity,
-                dry_run,
-            ))
-        })
-        .collect()
+    for identity in identities {
+        let prune = prune_identity(
+            concurrency.clone(),
+            db.clone(),
+            filestore.clone(),
+            identity,
+            dry_run,
+        );
+        cron.spawn(async move {
+            // Errors are already logged.
+            let _ = prune.await;
+        });
+    }
 }
 
-async fn prune_identity(
+pub(crate) async fn prune_identity(
     concurrency: Arc<Semaphore>,
     db: DatabaseConnection,
     filestore: ContentFilestore,
