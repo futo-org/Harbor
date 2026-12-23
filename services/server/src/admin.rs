@@ -40,7 +40,7 @@ pub async fn delete_events(args: Vec<String>) -> ExitCode {
             "--identity" => identity = args.next(),
             "--public-key" => public_key = args.next(),
             "--yes" => yes = true,
-            _ => usage_error(&format!("unexpected argument: {arg}")),
+            _ => return usage_error(&format!("unexpected argument: {arg}")),
         }
     }
     let mut db = connect().await;
@@ -52,8 +52,9 @@ pub async fn delete_events(args: Vec<String>) -> ExitCode {
             (vec![identity], count, None)
         }
         (None, Some(key)) => {
-            let key = hex::decode(key)
-                .unwrap_or_else(|_| usage_error("--public-key must be hex"));
+            let Ok(key) = hex::decode(key) else {
+                return usage_error("--public-key must be hex");
+            };
             let counts = Query::identities_signed_by(&mut db, &key)
                 .await
                 .expect("failed to find identities");
@@ -61,7 +62,11 @@ pub async fn delete_events(args: Vec<String>) -> ExitCode {
             let identities = counts.into_iter().map(|(i, _)| i).collect();
             (identities, count, Some(key))
         }
-        _ => usage_error("pass exactly one of --identity or --public-key"),
+        _ => {
+            return usage_error(
+                "pass exactly one of --identity or --public-key",
+            );
+        }
     };
     if !yes {
         println!(
@@ -107,7 +112,7 @@ pub async fn prune_content(args: Vec<String>) -> ExitCode {
     let yes = match args.as_slice() {
         [] => false,
         [flag] if flag == "--yes" => true,
-        _ => usage_error("unexpected arguments"),
+        _ => return usage_error("unexpected arguments"),
     };
 
     let mut db = connect().await;
@@ -136,7 +141,7 @@ pub async fn sync_blob_index(args: Vec<String>) -> ExitCode {
     let yes = match args.as_slice() {
         [] => false,
         [flag] if flag == "--yes" => true,
-        _ => usage_error("unexpected arguments"),
+        _ => return usage_error("unexpected arguments"),
     };
 
     let mut db = connect().await;
@@ -174,15 +179,19 @@ pub async fn blob_prune(args: Vec<String>) -> ExitCode {
                 if let Some(arg) = args.next() {
                     match arg.parse() {
                         Ok(value) => grace_period = Duration::from_secs(value),
-                        Err(err) => usage_error(&format!(
-                            "failed to parse argument to --grace-period-secs: {err}"
-                        )),
+                        Err(err) => {
+                            return usage_error(&format!(
+                                "failed to parse argument to --grace-period-secs: {err}"
+                            ));
+                        }
                     }
                 } else {
-                    usage_error("missing argument to --grace-period-secs");
+                    return usage_error(
+                        "missing argument to --grace-period-secs",
+                    );
                 }
             }
-            arg => usage_error(&format!("unexpected argument: {arg}")),
+            arg => return usage_error(&format!("unexpected argument: {arg}")),
         }
     }
 
@@ -212,15 +221,19 @@ pub async fn identities_prune(args: Vec<String>) -> ExitCode {
                 if let Some(arg) = args.next() {
                     match arg.parse() {
                         Ok(value) => grace_period = Duration::from_secs(value),
-                        Err(err) => usage_error(&format!(
-                            "failed to parse argument to --grace-period-secs: {err}"
-                        )),
+                        Err(err) => {
+                            return usage_error(&format!(
+                                "failed to parse argument to --grace-period-secs: {err}"
+                            ));
+                        }
                     }
                 } else {
-                    usage_error("missing argument to --grace-period-secs");
+                    return usage_error(
+                        "missing argument to --grace-period-secs",
+                    );
                 }
             }
-            arg => usage_error(&format!("unexpected argument: {arg}")),
+            arg => return usage_error(&format!("unexpected argument: {arg}")),
         }
     }
 
@@ -289,7 +302,7 @@ async fn filestore() -> ContentFilestore {
     }
 }
 
-fn usage_error(message: &str) -> ! {
+fn usage_error(message: &str) -> ExitCode {
     eprintln!("{message}\n{USAGE}");
-    std::process::exit(USAGE_EXIT_CODE.into());
+    ExitCode::from(USAGE_EXIT_CODE)
 }
