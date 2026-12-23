@@ -65,6 +65,7 @@ class VideoTranscodingInstrumentedTest {
       assertEquals(MediaFormat.MIMETYPE_VIDEO_AVC, format.getString(MediaFormat.KEY_MIME))
       assertEquals(64, format.getInteger(MediaFormat.KEY_WIDTH))
       assertEquals(48, format.getInteger(MediaFormat.KEY_HEIGHT))
+      assertEquals(500_000L, format.getLong(MediaFormat.KEY_DURATION))
 
       extractor.selectTrack(0)
       assertEquals(
@@ -89,6 +90,19 @@ class VideoTranscodingInstrumentedTest {
       assertTrue(Color.blue(pixel) < 25)
     } finally {
       thumbnail.recycle()
+    }
+  }
+
+  @Test
+  fun givesASingleFrameItsDuration() {
+    val result = encodeFixture("four-colors.gif", listOf(ScheduledFrame(0, 0L, 100_000L)))
+
+    val extractor = MediaExtractor()
+    try {
+      extractor.setDataSource(result.file.absolutePath)
+      assertEquals(100_000L, extractor.getTrackFormat(0).getLong(MediaFormat.KEY_DURATION))
+    } finally {
+      extractor.release()
     }
   }
 
