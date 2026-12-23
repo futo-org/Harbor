@@ -23,6 +23,8 @@ mod service;
 mod util;
 mod workers;
 
+const USAGE_EXIT_CODE: u8 = 11;
+
 /// Connect to the database, retrying with backoff.
 async fn connect_db_with_retry(
     durable_commits: bool,
@@ -95,7 +97,7 @@ async fn main() -> ExitCode {
                 "unknown subcommand: {other}\nusage: server [serve|workers [name…]]\n{}",
                 admin::USAGE
             );
-            ExitCode::from(admin::USAGE_EXIT_CODE)
+            ExitCode::from(USAGE_EXIT_CODE)
         }
     }
 }

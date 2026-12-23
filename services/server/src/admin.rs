@@ -8,6 +8,7 @@ use std::time::Duration;
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 
+use crate::USAGE_EXIT_CODE;
 use crate::config;
 use crate::cron::{blob_index, blob_prune, identity_prune};
 use crate::db::DbConn;
@@ -27,8 +28,7 @@ pub const USAGE: &str = "usage: server delete-events (--identity <hex> | --publi
 const SUCCESS_EXIT_CODE: u8 = 0;
 const FAILURE_EXIT_CODE: u8 = 1;
 const DRY_RUN_EXIT_CODE: u8 = 10;
-pub const USAGE_EXIT_CODE: u8 = 11;
-const ENVIRONMENT_EXIT_CODE: u8 = 12;
+const BAD_CONFIG: u8 = 12;
 
 pub async fn delete_events(args: Vec<String>) -> ExitCode {
     let mut identity = None;
@@ -312,7 +312,7 @@ async fn filestore() -> Result<ContentFilestore, ExitCode> {
         Ok(cfg) => Ok(ContentFilestore::new(cfg).await),
         Err(error) => {
             eprintln!("object store not (correctly) configured: {error}");
-            Err(ExitCode::from(ENVIRONMENT_EXIT_CODE))
+            Err(ExitCode::from(BAD_CONFIG))
         }
     }
 }
