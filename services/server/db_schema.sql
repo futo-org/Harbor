@@ -1800,6 +1800,38 @@ ALTER TABLE ONLY public.content_attributed_to_reaction
 
 
 --
+-- Name: content_blob fk-content_blob-content_id; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_blob
+    ADD CONSTRAINT "fk-content_blob-content_id" FOREIGN KEY (content_id) REFERENCES public.content(id);
+
+
+--
+-- Name: content_block fk-content_block-content_id; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_block
+    ADD CONSTRAINT "fk-content_block-content_id" FOREIGN KEY (content_id) REFERENCES public.content(id);
+
+
+--
+-- Name: content_delete fk-content_delete-content_id; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_delete
+    ADD CONSTRAINT "fk-content_delete-content_id" FOREIGN KEY (content_id) REFERENCES public.content(id);
+
+
+--
+-- Name: content_follow fk-content_follow-content_id; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_follow
+    ADD CONSTRAINT "fk-content_follow-content_id" FOREIGN KEY (content_id) REFERENCES public.content(id);
+
+
+--
 -- Name: content_label fk-content_label-content_id; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1832,11 +1864,35 @@ ALTER TABLE ONLY public.content_media_video
 
 
 --
+-- Name: content_post fk-content_post-content_id; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_post
+    ADD CONSTRAINT "fk-content_post-content_id" FOREIGN KEY (content_id) REFERENCES public.content(id);
+
+
+--
 -- Name: content_post_attributed_url fk-content_post_attributed_url-content_id; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.content_post_attributed_url
     ADD CONSTRAINT "fk-content_post_attributed_url-content_id" FOREIGN KEY (content_id) REFERENCES public.content(id);
+
+
+--
+-- Name: content_profile_update fk-content_profile_update-content_id; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_profile_update
+    ADD CONSTRAINT "fk-content_profile_update-content_id" FOREIGN KEY (content_id) REFERENCES public.content(id);
+
+
+--
+-- Name: content_reaction fk-content_reaction-content_id; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_reaction
+    ADD CONSTRAINT "fk-content_reaction-content_id" FOREIGN KEY (content_id) REFERENCES public.content(id);
 
 
 --
