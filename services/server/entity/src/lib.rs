@@ -53,6 +53,7 @@
 //!  * [`interaction_tally`] contains counters for interactions on posts, such
 //!    as reactions, reposts and quotes.
 //!  * [`repost`] contains the reposts of posts made.
+//!  * [`post`] contains the posts.
 //!  * [`quote`] contains the posts that are quoted by another post.
 //!  * [`reply`] contains the posts that are replied by another post.
 //!  * [`profile`] contains the latest profile information for an identity.
@@ -109,6 +110,7 @@ pub mod notification;
 pub mod notification_read_marker;
 pub mod pairing_session;
 pub mod pairing_session_claimer;
+pub mod post;
 pub mod profile;
 pub mod quote;
 pub mod reaction;
