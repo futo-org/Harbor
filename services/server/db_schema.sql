@@ -1621,6 +1621,13 @@ CREATE INDEX events_feed_posts_idx ON public.events USING btree (created_at DESC
 
 
 --
+-- Name: events_identity_collection_sequence_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX events_identity_collection_sequence_idx ON public.events USING btree (identity, collection, sequence DESC);
+
+
+--
 -- Name: events_identity_heads_idx; Type: INDEX; Schema: public; Owner: -
 --
 

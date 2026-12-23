@@ -105,6 +105,7 @@ mod m20261211_000001_backfill_attributed_to_reaction_table;
 mod m20261211_000002_attribute_to_post_table;
 mod m20261211_000003_backfill_attributed_to_post_table;
 mod m20261223_000002_post_cache_table;
+mod m20261223_000005_events_identity_collection_sequence_index;
 
 mod old_entity;
 
@@ -219,6 +220,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261211_000002_attribute_to_post_table::Migration),
             Box::new(m20261211_000003_backfill_attributed_to_post_table::Migration),
             Box::new(m20261223_000002_post_cache_table::Migration),
+            Box::new(m20261223_000005_events_identity_collection_sequence_index::Migration),
         ]
     }
 }
