@@ -64,6 +64,27 @@ impl Query {
 
         Ok(present)
     }
+
+    /// Returns the amount of `blobs` that are not in the local blob index.
+    #[tracing::instrument(skip_all)]
+    pub(crate) async fn count_missing_blob_index<C: Connection>(
+        db: &mut C,
+        blobs: Vec<blob_index::ActiveModel>,
+    ) -> Result<u64, DbErr> {
+        let mut missing: HashSet<String> =
+            blobs.into_iter().map(|blob| blob.key.unwrap()).collect();
+        let present: Vec<String> = blob_index::Entity::find()
+            .select_only()
+            .column(blob_index::Column::Key)
+            .filter(blob_index::Column::Key.is_in(missing.iter().cloned()))
+            .into_tuple()
+            .all(db)
+            .await?;
+        for key in &present {
+            missing.remove(key);
+        }
+        Ok(missing.len() as u64)
+    }
 }
 
 pub struct Mutation;

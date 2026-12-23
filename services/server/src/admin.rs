@@ -16,7 +16,7 @@ use crate::service::identity::service as identity_service;
 
 pub const USAGE: &str = "usage: server delete-events (--identity <hex> | --public-key <hex>) [--yes]
        server prune-content [--yes]
-       server sync-blob-index
+       server sync-blob-index [--yes]
        server prune-blobs [--yes] [--grace-period-secs <secs>]
        server prune-identities [--yes] [--grace-period-secs <secs>]";
 
@@ -126,12 +126,22 @@ pub async fn prune_content(args: Vec<String>) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-pub async fn sync_blob_index(_: Vec<String>) -> ExitCode {
+pub async fn sync_blob_index(args: Vec<String>) -> ExitCode {
+    let yes = match args.as_slice() {
+        [] => false,
+        [flag] if flag == "--yes" => true,
+        _ => usage_error("unexpected arguments"),
+    };
+
     let mut db = connect().await;
     let filestore = filestore().await;
-    if let Err(err) = blob_index::sync(&mut db, &filestore).await {
+    if let Err(err) = blob_index::sync(&mut db, &filestore, !yes).await {
         eprintln!("failed to sync blob index: {err}");
         return ExitCode::FAILURE;
+    }
+    if !yes {
+        println!("dry run, no blobs were added; add --yes to add them");
+        return ExitCode::from(DRY_RUN_EXIT_CODE);
     }
     ExitCode::SUCCESS
 }
