@@ -17,8 +17,8 @@ use crate::service::identity::service as identity_service;
 pub const USAGE: &str = "usage: server delete-events (--identity <hex> | --public-key <hex>) [--yes]
        server prune-content [--yes]
        server sync-blob-index
-       server prune-blobs [--dry-run] [--grace-period-secs <secs>]
-       server prune-identities [--dry-run] [--grace-period-secs <secs>]";
+       server prune-blobs [--yes] [--grace-period-secs <secs>]
+       server prune-identities [--yes] [--grace-period-secs <secs>]";
 
 /// Exit code for a successful dry run, to differentiate it from a run that
 /// actually made changes.
@@ -138,11 +138,11 @@ pub async fn sync_blob_index(_: Vec<String>) -> ExitCode {
 
 pub async fn blob_prune(args: Vec<String>) -> ExitCode {
     let mut grace_period = config::get().blob_prune_grace;
-    let mut dry_run = false;
+    let mut yes = false;
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
         match &*arg {
-            "--dry-run" => dry_run = true,
+            "--yes" => yes = true,
             "--grace-period-secs" => {
                 if let Some(arg) = args.next() {
                     match arg.parse() {
@@ -162,12 +162,13 @@ pub async fn blob_prune(args: Vec<String>) -> ExitCode {
     let mut db = connect().await;
     let filestore = filestore().await;
     if let Err(()) =
-        blob_prune::run(&mut db, &filestore, grace_period, dry_run).await
+        blob_prune::run(&mut db, &filestore, grace_period, !yes).await
     {
         eprintln!("failed to prune blobs (see error logs above)");
         return ExitCode::FAILURE;
     }
-    if dry_run {
+    if !yes {
+        println!("dry run, no blobs were pruned; add --yes to prune them");
         return ExitCode::from(DRY_RUN_EXIT_CODE);
     }
     ExitCode::SUCCESS
@@ -175,11 +176,11 @@ pub async fn blob_prune(args: Vec<String>) -> ExitCode {
 
 pub async fn identities_prune(args: Vec<String>) -> ExitCode {
     let mut grace_period = config::get().blob_prune_grace;
-    let mut dry_run = false;
+    let mut yes = false;
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
         match &*arg {
-            "--dry-run" => dry_run = true,
+            "--yes" => yes = true,
             "--grace-period-secs" => {
                 if let Some(arg) = args.next() {
                     match arg.parse() {
@@ -205,7 +206,7 @@ pub async fn identities_prune(args: Vec<String>) -> ExitCode {
         filestore,
         grace_period,
         min(config::get().database_max_connections as usize, 50),
-        dry_run,
+        !yes, /* Dry run. */
     )
     .await;
     let total = tasks.len();
@@ -222,7 +223,8 @@ pub async fn identities_prune(args: Vec<String>) -> ExitCode {
         );
         return ExitCode::FAILURE;
     }
-    if dry_run {
+    if !yes {
+        println!("dry run, no identities were pruned; add --yes to prune them");
         return ExitCode::from(DRY_RUN_EXIT_CODE);
     }
     ExitCode::SUCCESS

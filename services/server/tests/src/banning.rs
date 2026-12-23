@@ -477,8 +477,13 @@ pub(crate) async fn prune_blob(mut blobs: Vec<Blob>) {
             return;
         }
 
-        let output =
-            run_admin_cli(&["prune-blobs", "--grace-period-secs", "0"]).await;
+        let output = run_admin_cli(&[
+            "prune-blobs",
+            "--yes",
+            "--grace-period-secs",
+            "0",
+        ])
+        .await;
 
         let stdout = String::from_utf8_lossy(&output.stdout);
         if stdout.contains("skip") {
