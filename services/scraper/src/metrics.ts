@@ -69,12 +69,6 @@ export const metadataFields = new Counter({
   labelNames: ['field'],
 });
 
-export const throttleWait = new Histogram({
-  name: 'scraper_throttle_wait_seconds',
-  help: 'Time spent waiting on the per-host throttle.',
-  buckets: [0.01, 0.1, 0.5, 1, 2, 5, 10],
-});
-
 export const browserContexts = new Gauge({
   name: 'scraper_browser_contexts_active',
   help: 'Open headless-browser contexts.',

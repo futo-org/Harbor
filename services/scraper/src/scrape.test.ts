@@ -143,6 +143,7 @@ test('releases the HTTP slot before rendering a missing title or challenge', asy
   const url = await serve(t, (req, res) => {
     if (req.url === '/blocked')
       res.writeHead(403, { 'cf-mitigated': 'challenge' });
+
     res.end(
       req.url === '/interstitial'
         ? '<title>Just a moment...</title>'
@@ -168,6 +169,24 @@ test('releases the HTTP slot before rendering a missing title or challenge', asy
       async () => ({
         statusCode: 200,
         metadata: { title: 'Access Denied' },
+      }),
+      t.signal,
+    ),
+    /challenge/,
+  );
+});
+
+test('retries challenge titles in Chromium and rejects a second challenge', async (t) => {
+  const url = await serve(t, (_, res) => {
+    res.end('<title>Client Challenge</title>');
+  });
+
+  await assert.rejects(
+    scrape(
+      url,
+      async () => ({
+        statusCode: 200,
+        metadata: { title: 'Making sure you’re not a bot!' },
       }),
       t.signal,
     ),

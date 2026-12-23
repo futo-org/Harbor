@@ -51,7 +51,7 @@ const defaultBackoff = (attempt: number): number =>
   Math.min(8_000, 500 * 2 ** (attempt - 1)) + Math.floor(Math.random() * 250);
 
 const CHALLENGE_TITLES =
-  /^(just a moment|attention required! \| cloudflare|verify you are human|checking your browser|access denied)(?:\.{3}|…)?$/i;
+  /^(just a moment|attention required! \| cloudflare|verify you are human|checking your browser|access denied|client challenge|making sure you['’]re not a bot!)(?:\.{3}|…)?$/i;
 
 type Outcome = 'ok' | 'upstream_status' | 'error';
 

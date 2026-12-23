@@ -21,7 +21,6 @@
   },
   "dependencies": {
     "@polycentric/service-log": "workspace:*",
-    "browserless": "^17.0.0",
     "cheerio": "1.2.0",
     "html-get": "^2.24.6",
     "metascraper": "^6.0.0",

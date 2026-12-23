@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
-import { createBrowserlessFetcher } from './fetch.js';
+import { createRenderer } from './createRenderer.js';
 import { type PageFetcher, scrape } from './scrape.js';
 
 type ProviderCase = { name: string; url: string; image?: boolean };
@@ -48,8 +48,8 @@ describe('LOCAL: provider unfurl smoke', {
   let render: PageFetcher;
   let close: () => Promise<void>;
 
-  before(async () => {
-    ({ render, close } = await createBrowserlessFetcher());
+  before(() => {
+    ({ render, close } = createRenderer());
   });
   after(() => close());
 

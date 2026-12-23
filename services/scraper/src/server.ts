@@ -18,7 +18,7 @@ import { type LinkMetadata, UpstreamStatusError } from './scrape.js';
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 // Match the Rust HTTP client's timeout across all attempts.
-const REQUEST_TIMEOUT_MS = 5_000;
+export const REQUEST_TIMEOUT_MS = 5_000;
 
 type ScrapeUrl = (url: string, signal: AbortSignal) => Promise<LinkMetadata>;
 
