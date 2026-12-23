@@ -23,7 +23,11 @@ mod service;
 mod util;
 mod workers;
 
+const SUCCESS_EXIT_CODE: u8 = 0;
+const FAILURE_EXIT_CODE: u8 = 1;
+const DRY_RUN_EXIT_CODE: u8 = 10;
 const USAGE_EXIT_CODE: u8 = 11;
+const BAD_CONFIG: u8 = 12;
 
 /// Connect to the database, retrying with backoff.
 async fn connect_db_with_retry(

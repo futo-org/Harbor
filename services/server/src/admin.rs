@@ -8,7 +8,6 @@ use std::time::Duration;
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 
-use crate::USAGE_EXIT_CODE;
 use crate::config;
 use crate::cron::{blob_index, blob_prune, identity_prune};
 use crate::db::DbConn;
@@ -18,17 +17,16 @@ use crate::service::content::content_filestore::{
 };
 use crate::service::identity::repository::Query;
 use crate::service::identity::service as identity_service;
+use crate::{
+    BAD_CONFIG, DRY_RUN_EXIT_CODE, FAILURE_EXIT_CODE, SUCCESS_EXIT_CODE,
+    USAGE_EXIT_CODE,
+};
 
 pub const USAGE: &str = "usage: server delete-events (--identity <hex> | --public-key <hex>) [--yes]
        server prune-content [--yes]
        server sync-blob-index [--yes]
        server prune-blobs [--yes] [--grace-period-secs <secs>]
        server prune-identities [--yes] [--grace-period-secs <secs>]";
-
-const SUCCESS_EXIT_CODE: u8 = 0;
-const FAILURE_EXIT_CODE: u8 = 1;
-const DRY_RUN_EXIT_CODE: u8 = 10;
-const BAD_CONFIG: u8 = 12;
 
 pub async fn delete_events(args: Vec<String>) -> ExitCode {
     let mut identity = None;
