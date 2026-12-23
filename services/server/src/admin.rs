@@ -185,7 +185,7 @@ pub async fn blob_prune(args: Vec<String>) -> ExitCode {
 }
 
 pub async fn identities_prune(args: Vec<String>) -> ExitCode {
-    let mut grace_period = config::get().blob_prune_grace;
+    let mut grace_period = config::get().identity_prune_grace;
     let mut yes = false;
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
