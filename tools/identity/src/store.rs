@@ -536,7 +536,7 @@ fn runtime() -> Result<tokio::runtime::Runtime> {
 /// The identity's events as the SDK keeps them: the files of this store.
 #[async_trait::async_trait]
 impl EventRepository for IdentityStore {
-    async fn insert(&self, _owner: &str, row: EventRow) -> Result<(), String> {
+    async fn insert(&self, row: EventRow) -> Result<(), String> {
         let key = Event::decode(row.signed_event.event_bytes.as_slice())
             .ok()
             .and_then(|event| event.key)
