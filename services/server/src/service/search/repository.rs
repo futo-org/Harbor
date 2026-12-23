@@ -1,4 +1,4 @@
-use entity::{content, event, follow, interaction_tally, profile};
+use entity::{content, event, follow, interaction_tally, post, profile};
 use sea_orm::sea_query::{Expr, Func, Order, Value};
 use sea_orm::{
     ColumnTrait, EntityTrait, ExprTrait, FromQueryResult, Iterable, JoinType,
@@ -240,7 +240,7 @@ impl Query {
                 SEARCH_RANK_COLUMN,
             )
             .join(JoinType::InnerJoin, content_join())
-            .join(JoinType::InnerJoin, content::Relation::ContentPost.def())
+            .join(JoinType::InnerJoin, post::Relation::Event.def().rev())
             .filter(Expr::cust_with_values(
                 "search_data @@ create_tsquery($1)",
                 [search_query],
