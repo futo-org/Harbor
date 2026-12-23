@@ -5,7 +5,6 @@ import {
 
 const MAX_HTTP_FETCHES = 4;
 const MAX_CHROMIUM_RENDERS = 1;
-const MAX_IMAGE_DOWNLOADS = 4;
 
 const scheduler = new PromisePoolExecutor();
 
@@ -14,9 +13,6 @@ export const httpFetchGroup = scheduler.addGroup({
 });
 export const chromiumRenderGroup = scheduler.addGroup({
   concurrencyLimit: MAX_CHROMIUM_RENDERS,
-});
-export const imageDownloadGroup = scheduler.addGroup({
-  concurrencyLimit: MAX_IMAGE_DOWNLOADS,
 });
 
 export const runScheduledTask = async <T>(

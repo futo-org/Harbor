@@ -1,9 +1,11 @@
+import { once } from 'node:events';
 import {
   createServer,
   type IncomingMessage,
   type Server,
   type ServerResponse,
 } from 'node:http';
+import { finished } from 'node:stream/promises';
 import { type Fields, log } from '@polycentric/service-log';
 import {
   httpDuration,
@@ -26,6 +28,13 @@ const KNOWN_PATHS = ['/health', '/scrape', '/image', '/metrics'];
 
 const sendJson = (res: ServerResponse, status: number, body: unknown): void => {
   if (res.writableEnded || res.destroyed) return;
+
+  if (res.headersSent) {
+    res.destroy();
+    return;
+  }
+
+  res.removeHeader('cache-control');
   res.writeHead(status, { 'content-type': 'application/json' });
   res.end(JSON.stringify(body));
 };
@@ -98,86 +107,86 @@ const handleImage = async (
   }
 
   const started = performance.now();
-  const finish = (outcome: string): void => {
-    ctx.outcome = outcome;
-    imageFetches.inc({ outcome });
-    imageDuration.observe({ outcome }, (performance.now() - started) / 1000);
-  };
 
   try {
-    const upstream = await fetch(target, { signal });
-
-    ctx.upstream_status = upstream.status;
-
-    if (!upstream.ok) {
-      await upstream.body?.cancel();
-      finish('upstream_status');
-      sendJson(res, 502, { error: `upstream returned ${upstream.status}` });
-
-      return;
-    }
-
-    const contentType = upstream.headers.get('content-type') ?? '';
-
-    ctx.content_type = contentType;
-
-    if (!contentType.startsWith('image/')) {
-      await upstream.body?.cancel();
-      finish('not_image');
-      sendJson(res, 415, { error: 'not an image' });
-
-      return;
-    }
-
-    if (Number(upstream.headers.get('content-length') ?? 0) > MAX_IMAGE_BYTES) {
-      await upstream.body?.cancel();
-      finish('too_large');
-      sendJson(res, 413, { error: 'image too large' });
-
-      return;
-    }
-
-    // Read with a running total so a missing/lying content-length can't make us
-    // buffer past the cap.
-    const chunks: Buffer[] = [];
-    let total = 0;
-    const reader = upstream.body?.getReader();
-
-    if (reader) {
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        total += value.byteLength;
-
-        if (total > MAX_IMAGE_BYTES) {
-          await reader.cancel();
-          finish('too_large');
-          sendJson(res, 413, { error: 'image too large' });
-
-          return;
-        }
-
-        chunks.push(Buffer.from(value));
-      }
-    }
-
-    ctx.bytes = total;
-    imageBytes.observe(total);
-    finish('ok');
-    res.writeHead(200, {
-      'content-type': contentType,
-      'cache-control': 'public, max-age=86400',
-    });
-    res.end(Buffer.concat(chunks));
+    await streamImage(target, res, ctx, signal);
   } catch (error) {
-    finish('error');
-
-    if (signal.aborted) return;
-
-    ctx.error = error;
-    sendJson(res, 502, { error: 'failed to fetch image' });
+    if (signal.aborted) {
+      ctx.outcome ??= 'cancelled';
+    } else {
+      ctx.outcome = 'error';
+      ctx.error = error;
+      sendJson(res, 502, { error: 'failed to fetch image' });
+    }
+  } finally {
+    const outcome = String(ctx.outcome);
+    imageFetches.inc({ outcome });
+    imageDuration.observe({ outcome }, (performance.now() - started) / 1000);
   }
+};
+
+const streamImage = async (
+  target: string,
+  res: ServerResponse,
+  ctx: RequestContext,
+  signal: AbortSignal,
+) => {
+  const upstream = await fetch(target, { signal });
+
+  ctx.upstream_status = upstream.status;
+
+  if (!upstream.ok) {
+    await upstream.body?.cancel();
+    ctx.outcome = 'upstream_status';
+    sendJson(res, 502, { error: `upstream returned ${upstream.status}` });
+
+    return;
+  }
+
+  const contentType = upstream.headers.get('content-type') ?? '';
+
+  ctx.content_type = contentType;
+
+  if (!contentType.startsWith('image/')) {
+    await upstream.body?.cancel();
+    ctx.outcome = 'not_image';
+    sendJson(res, 415, { error: 'not an image' });
+
+    return;
+  }
+
+  if (Number(upstream.headers.get('content-length') ?? 0) > MAX_IMAGE_BYTES) {
+    await upstream.body?.cancel();
+    ctx.outcome = 'too_large';
+    sendJson(res, 413, { error: 'image too large' });
+
+    return;
+  }
+
+  res.setHeader('content-type', contentType);
+  res.setHeader('cache-control', 'public, max-age=86400');
+
+  let total = 0;
+
+  if (upstream.body) {
+    for await (const chunk of upstream.body) {
+      total += chunk.byteLength;
+
+      if (total > MAX_IMAGE_BYTES) {
+        ctx.outcome = 'too_large';
+        sendJson(res, 413, { error: 'image too large' });
+        return;
+      }
+
+      if (!res.write(chunk)) await once(res, 'drain', { signal });
+    }
+  }
+
+  ctx.bytes = total;
+  ctx.outcome = 'ok';
+  res.end();
+  await finished(res, { cleanup: true });
+  imageBytes.observe(total);
 };
 
 // Internal-only HTTP API the polycentric server calls. `scrapeUrl` is injected

@@ -74,7 +74,6 @@ export const browserContexts = new Gauge({
   help: 'Open headless-browser contexts.',
 });
 
-// outcome: ok | upstream_status | not_image | too_large | error
 export const imageFetches = new Counter({
   name: 'scraper_image_fetches_total',
   help: 'Image proxy fetches by outcome.',
