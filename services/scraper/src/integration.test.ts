@@ -1,12 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
-import { createBrowserlessFetcher, type HtmlFetcher } from './fetch.js';
-import { scrape } from './scrape.js';
+import { createBrowserlessFetcher } from './fetch.js';
+import { type PageFetcher, scrape } from './scrape.js';
 
-// Live smoke test for every referenced platform, through a real headless
-// Chromium. `LOCAL:`-prefixed, so `pnpm test:ci` skips them; run with
-// `pnpm test` (or `pnpm test:integration`). Public content moves; refresh a
-// case if it 404s.
 type ProviderCase = { name: string; url: string; image?: boolean };
 
 const PROVIDERS: ProviderCase[] = [
@@ -45,22 +41,21 @@ const PROVIDERS: ProviderCase[] = [
   // },
 ];
 
-// Gated on an env flag (set by `test:integration`) so the Chromium-spawning
-// `before` never runs in the default/CI suites.
+// Only test:integration should launch Chromium and contact live sites.
 describe('LOCAL: provider unfurl smoke', {
   skip: process.env.SCRAPER_INTEGRATION !== '1',
 }, () => {
-  let fetchHtml: HtmlFetcher;
+  let render: PageFetcher;
   let close: () => Promise<void>;
 
   before(async () => {
-    ({ fetchHtml, close } = await createBrowserlessFetcher());
+    ({ render, close } = await createBrowserlessFetcher());
   });
   after(() => close());
 
   for (const c of PROVIDERS) {
     test(`LOCAL: unfurls ${c.name}`, async ({ signal }) => {
-      const meta = await scrape(c.url, fetchHtml, signal);
+      const meta = await scrape(c.url, render, signal);
 
       assert.ok(meta.title, `${c.name}: expected a title (${c.url})`);
 

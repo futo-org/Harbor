@@ -2,33 +2,22 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { log } from '@polycentric/service-log';
 import createBrowserless from 'browserless';
 import getHTML from 'html-get';
+import { extractMetadata } from './extractMetadata.js';
+import { CRAWLER_USER_AGENT } from './fetchHttp.js';
 import { browserContexts, throttleWait } from './metrics.js';
-import { fetchMode } from './mode.js';
+import type { PageFetcher } from './scrape.js';
 import { hostOf } from './server.js';
-
-export { type FetchMode, fetchMode } from './mode.js';
 
 // Browser identity for the prerender path (JS-rendered pages). Chromium's
 // default HeadlessChrome UA trips some "unsupported browser" gates.
 const BROWSER_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
-// Many sites serve Open Graph tags to link-preview crawlers but gate normal
-// browsers behind a consent / unsupported-browser page. We fetch as a crawler.
-export const CRAWLER_USER_AGENT =
-  'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)';
-
 // Minimum spacing between requests to the same host; 0 disables it. Set it for
 // bulk runs so a single platform is not burst into rate-limiting us.
 const HOST_MIN_INTERVAL_MS = Number(
   process.env.SCRAPER_HOST_MIN_INTERVAL_MS ?? 0,
 );
-
-export type FetchedPage = { html: string; url: string; statusCode: number };
-export type HtmlFetcher = (
-  targetUrl: string,
-  signal: AbortSignal,
-) => Promise<FetchedPage>;
 
 // Guarantees at least `intervalMs` between requests to the same host while
 // letting different hosts run concurrently. Slots are reserved synchronously,
@@ -52,10 +41,8 @@ export const createHostThrottle = (intervalMs: number) => {
   };
 };
 
-// The production fetcher: a long-lived Chromium process that plain-fetches as a
-// crawler or prerenders per `fetchMode`. Returns the fetcher and a `close`.
 export const createBrowserlessFetcher = async (): Promise<{
-  fetchHtml: HtmlFetcher;
+  render: PageFetcher;
   close: () => Promise<void>;
 }> => {
   // Passing `args` replaces browserless's defaults, so re-add the sandbox flags
@@ -78,7 +65,7 @@ export const createBrowserlessFetcher = async (): Promise<{
 
   const throttle = createHostThrottle(HOST_MIN_INTERVAL_MS);
 
-  const fetchHtml: HtmlFetcher = async (targetUrl, signal) => {
+  const render: PageFetcher = async (targetUrl, signal) => {
     await throttle(hostOf(targetUrl), signal);
     signal.throwIfAborted();
 
@@ -90,7 +77,7 @@ export const createBrowserlessFetcher = async (): Promise<{
       const request = getHTML(targetUrl, {
         getBrowserless: () => context,
         headers: { 'user-agent': CRAWLER_USER_AGENT },
-        getMode: () => fetchMode(targetUrl),
+        getMode: () => 'prerender',
         // YouTube sends ~18 KB of headers, above Node's 16 KB default.
         gotOpts: { maxHeaderSize: 64 * 1024 },
       });
@@ -102,11 +89,13 @@ export const createBrowserlessFetcher = async (): Promise<{
         signal.removeEventListener('abort', cancel),
       );
 
-      return {
-        html: html ?? '',
-        url: url ?? targetUrl,
-        statusCode: statusCode ?? 0,
-      };
+      if (!statusCode || statusCode < 200 || statusCode >= 300) {
+        return { statusCode: statusCode ?? 0 };
+      }
+
+      const metadata = await extractMetadata({ html, url: url ?? targetUrl });
+
+      return { metadata, statusCode, bytes: html.length };
     } finally {
       await context
         .then((browser) => browser.destroyContext())
@@ -119,5 +108,5 @@ export const createBrowserlessFetcher = async (): Promise<{
     await factory.close();
   };
 
-  return { fetchHtml, close };
+  return { render, close };
 };

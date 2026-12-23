@@ -22,6 +22,7 @@
   "dependencies": {
     "@polycentric/service-log": "workspace:*",
     "browserless": "^17.0.0",
+    "cheerio": "1.2.0",
     "html-get": "^2.24.6",
     "metascraper": "^6.0.0",
     "metascraper-description": "^6.0.0",
@@ -30,6 +31,7 @@
     "metascraper-url": "^6.0.0",
     "prom-client": "catalog:",
     "promise-pool-executor": "2.0.0",
-    "puppeteer": "catalog:"
+    "puppeteer": "catalog:",
+    "undici": "8.14.1"
   }
 }

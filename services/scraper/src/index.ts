@@ -7,8 +7,8 @@ import { buildServer } from './server.js';
 const PORT = Number(process.env.PORT ?? 8855);
 
 const main = async (): Promise<void> => {
-  const { fetchHtml, close } = await createBrowserlessFetcher();
-  const server = buildServer((url, signal) => scrape(url, fetchHtml, signal));
+  const { render, close } = await createBrowserlessFetcher();
+  const server = buildServer((url, signal) => scrape(url, render, signal));
 
   server.listen(PORT, () => {
     log.info('server', 'listening', { port: PORT, node: process.version });
