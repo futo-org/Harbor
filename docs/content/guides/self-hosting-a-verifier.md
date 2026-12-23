@@ -45,7 +45,7 @@ fill it in.
 | `HARBOR_VERIFIER_BOT_SERVERS`                       | Harbor server(s) to sync with. Comma-delimited for multiple.                                                     |
 | `HARBOR_VERIFIER_BOT_DATABASE_URL`                  | Postgres connection string (`?schema=<name>` scopes the tables). Unset uses a local sqlite file under `./state`. |
 | `HARBOR_VERIFIER_BOT_ALLOWED_ORIGINS`               | Comma-delimited CORS allow-list.                                                                                 |
-| `HARBOR_VERIFIER_BOT_ALLOWED_CALLBACKS`             | Comma-delimited callback URL prefixes the OAuth callback may redirect to (native app deep links).                |
+| `HARBOR_VERIFIER_BOT_ALLOWED_CALLBACKS`             | Comma-delimited list of exact web and native return URLs. Required for OAuth on custom bot domains.              |
 | `HARBOR_VERIFIER_BOT_OAUTH_CALLBACK_DOMAIN`         | Public base domain of this bot, used to build OAuth callback URLs.                                               |
 | `HARBOR_VERIFIER_BOT_PUPPETEER_EXECUTABLE_PATH`     | Path to a Chrome/Chromium binary for the headless-browser verifiers (e.g. Kick).                                 |
 | `HARBOR_VERIFIER_BOT_PROFILE_NAME`                  | Display name published for the bot's identity (default `Harbor Verifier Bot`).                                   |

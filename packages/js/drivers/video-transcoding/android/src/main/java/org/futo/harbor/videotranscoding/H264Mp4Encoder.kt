@@ -473,6 +473,7 @@ object H264Mp4Encoder {
       closed = true
       try {
         if (started) {
+          writeEndOfStream()
           muxer.stop()
           started = false
         }
@@ -495,6 +496,17 @@ object H264Mp4Encoder {
       } finally {
         muxer.release()
       }
+    }
+
+    /**
+     * Ends the track where the last scheduled frame ends. Without it `MediaMuxer` gives the last
+     * frame the duration of the one before it, and a single frame none at all.
+     */
+    private fun writeEndOfStream() {
+      val last = scheduled.last()
+      val info = MediaCodec.BufferInfo()
+      info.set(0, 0, last.timestampUs + last.durationUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+      muxer.writeSampleData(trackIndex, ByteBuffer.allocate(0), info)
     }
   }
 }

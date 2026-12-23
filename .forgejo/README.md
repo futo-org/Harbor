@@ -19,7 +19,8 @@ and the CI toolchain images (`images/`) all live here.
 | `back-merge.yml` | push to `master`, manual run | merges `master` back into `develop` when it has commits `develop` lacks |
 | `start-release.yml` | manual: a bump (minor, patch, major) or a version | pushes the `release/v<version>` branch, from `master` |
 | `release-branch.yml` | push to a `release/v*` branch | drafts the version's release and keeps its notes and changelog up to the branch; packages the crates as a release candidate |
-| `release.yml` | `v*` and `app-*` tags; publishing the draft release makes the `v*` one | packages, images, production apps, the release |
+| `publish-release.yml` | manual, on a `release/v*` branch | tags the branch's head `v<version>` |
+| `release.yml` | `v*` and `app-*` tags; `publish-release.yml` makes the `v*` one | packages, images, production apps, then publishes the draft release |
 
 The release and deploy scripts are in `scripts/release` and
 `scripts/deploy`. What they share (git as the bot, the Forgejo API, versions,
@@ -181,20 +182,25 @@ included, runs the script again:
 The staging apps built on the branch carry its version
 (`tools/expo/resolve-version.js`).
 
-Once the staging apps are good, publish the draft. That tags the branch's
-head as `v<version>`: what was built and tested. The branch is not merged
-anywhere; a fix made on it and wanted elsewhere is a pull request of its own.
+Once the staging apps are good, run `publish-release.yml` on the branch. It
+tags the branch's head as `v<version>`: what was built and tested. The branch
+is not merged anywhere; a fix made on it and wanted elsewhere is a pull
+request of its own.
 
 The tag starts `release.yml`: it builds the production apps and submits them
 to the stores, publishes the APK with its update manifest, the npm packages,
-crates and Kotlin SDK, publishes the charts and completes the Forgejo
-release. Each chart is published as `<version>` and its image tagged
-`v<version>`. The chart runs the image the release built (server and web),
-else the newest one its release branch built for that service
-(`released-image.mjs`). The notes it uses everywhere (the release, the Zulip
-announcement, the APK's `latest.json`) are the published release's; the
-release's description also lists the changelog. A `v*` tag pushed by hand,
-with no release, has its notes written at that moment instead.
+crates and Kotlin SDK and publishes the charts. Each chart is published as
+`<version>` and its image tagged `v<version>`. The chart runs the image the
+release built (server and web), else the newest one its release branch built
+for that service (`released-image.mjs`). The notes it uses everywhere (the
+release, the Zulip announcement, the APK's `latest.json`) are the draft's;
+the release's description also lists the changelog.
+
+Its last job publishes the draft, with the APK, the Kotlin SDK and the crates
+attached. So the release stays a draft until everything is out and the apps
+are submitted, and a run that failed leaves it one: run its failed jobs
+again. A `v*` tag pushed by hand, with no draft, has its notes written and
+its release created at that moment instead.
 `RELEASE_NOTES.md` and `CHANGELOG.md` hold the releases up to v2.29.0 and are
 no longer written.
 

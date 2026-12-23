@@ -1,8 +1,8 @@
 name: Release
 
-# v* and app-* tags, a v* one made by publishing its draft release: the
-# packages, images and production apps of the tagged commit, then the release
-# (GitLab release.yml).
+# v* and app-* tags, a v* one made by publish-release.yml: the packages, images
+# and production apps of the tagged commit, then its draft release is
+# published (GitLab release.yml).
 
 on:
   push:
@@ -389,6 +389,7 @@ jobs:
       - name: Release notes
         continue-on-error: true
         env:
+          BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
           OPEN_ROUTER_API_TOKEN: ${{ env.OPEN_ROUTER_API_TOKEN }}
         run: node .forgejo/scripts/release-notes.mjs release_notes.md
       - name: Publish the APK
@@ -413,7 +414,8 @@ jobs:
           environment: prod
       - name: Release notes
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The draft release's, which only the bot can read.
+          BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
           OPEN_ROUTER_API_TOKEN: ${{ env.OPEN_ROUTER_API_TOKEN }}
         run: node .forgejo/scripts/release-notes.mjs release_notes.md
       - uses: forgejo/upload-artifact@v4
@@ -547,9 +549,12 @@ jobs:
           COMMIT: ${{ steps.image.outputs.commit }}
         run: crane tag "$REGISTRY/$IMAGE:$COMMIT" "$GITHUB_REF_NAME"
 
+  # Last, so the draft release stays a draft until everything is out and the
+  # apps are submitted.
   release:
-    name: Create release
-    needs: [ notes, npm, crates, charts, apk, kotlin-sdk ]
+    name: Publish the draft release
+    needs:
+      [ notes, npm, crates, charts, apk, kotlin-sdk, store-deploy, apk-deploy ]
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     steps:
@@ -576,9 +581,9 @@ jobs:
         with:
           name: rs-core-crates
           path: crates
-      - name: Create the release
+      - name: Publish the release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
         run: |
           # The notes are for users; the release also lists its pull requests.
           node .forgejo/scripts/release/developer-changelog.mjs > changelog.md
