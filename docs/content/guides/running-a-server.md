@@ -387,20 +387,31 @@ cargo build -p server
 It uses the same configuration and environment variables as the server, as
 described above.
 
+Commands that change data only do a dry run by default, which prints information
+without making any changes. Pass the `--yes` flag to actually make the changes.
+
+The CLI uses the following exit codes:
+
+| Exit code | Meaning                                                       |
+| --------- | ------------------------------------------------------------- |
+| `0`       | The command ran successfully.                                 |
+| `1`       | The command failed, e.g. the object store isn't configured.   |
+| `2`       | Incorrect usage, e.g. an unknown command or argument.         |
+| `3`       | The dry run was successful, no changes were made.             |
+| `101`     | The command panicked, e.g. it can't connect to the database.  |
+
 ### Deleting events
 
 ```
 delete-events (--identity <hex> | --public-key <hex>) [--yes]
 ```
 
-Delete all events of a specific identity or public key. By default the command
-only prints information (dry run), if the `--yes` flag is passed the events are
-actually deleted.
+Delete all events of a specific identity or public key.
 
 ### Sync Blob Index
 
 ```
-sync-blob-index
+sync-blob-index [--yes]
 ```
 
 Synchronise the blob index, which is the local index of all the blobs stored in
@@ -422,27 +433,21 @@ event.
 ### Prune Blobs
 
 ```
-prune-blobs [--dry-run] [--grace-period-secs <secs>]
+prune-blobs [--yes] [--grace-period-secs <secs>]
 ```
 
 Deletes all blobs from the object store that are not referenced by any event.
-
-If `--dry-run` is passed the blobs are not deleted, but information is printed
-as if the blobs were deleted.
 
 Any blobs that are uploaded in the last `grace-period-secs` seconds are ignored.
 
 ### Prune Identities
 
 ```
-prune-identities [--dry-run] [--grace-period-secs <secs>]
+prune-identities [--yes] [--grace-period-secs <secs>]
 ```
 
 Deletes all data (events, contents, blobs) from identities that have deleted
 themselves.
-
-If `--dry-run` is passed the identities's data is not deleted, but information
-is printed as if the data were deleted.
 
 Any identities that were deleted in the last `grace-period-secs` seconds are
 ignored.
