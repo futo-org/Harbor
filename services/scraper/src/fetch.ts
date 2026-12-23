@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { log } from '@polycentric/service-log';
 import createBrowserless from 'browserless';
 import getHTML from 'html-get';
@@ -24,23 +25,29 @@ const HOST_MIN_INTERVAL_MS = Number(
 );
 
 export type FetchedPage = { html: string; url: string; statusCode: number };
-export type HtmlFetcher = (targetUrl: string) => Promise<FetchedPage>;
+export type HtmlFetcher = (
+  targetUrl: string,
+  signal: AbortSignal,
+) => Promise<FetchedPage>;
 
 // Guarantees at least `intervalMs` between requests to the same host while
 // letting different hosts run concurrently. Slots are reserved synchronously,
 // so it paces correctly under many concurrent callers.
 export const createHostThrottle = (intervalMs: number) => {
   const nextFreeAt = new Map<string, number>();
-  return async (host: string): Promise<void> => {
+  return async (host: string, signal?: AbortSignal): Promise<void> => {
     if (intervalMs <= 0) {
       return;
     }
+
     const now = Date.now();
     const start = Math.max(now, nextFreeAt.get(host) ?? 0);
+
     nextFreeAt.set(host, start + intervalMs);
     throttleWait.observe((start - now) / 1000);
+
     if (start > now) {
-      await new Promise((resolve) => setTimeout(resolve, start - now));
+      await sleep(start - now, undefined, { signal });
     }
   };
 };
@@ -63,33 +70,47 @@ export const createBrowserlessFetcher = async (): Promise<{
       ],
     },
   });
+
   log.info('browser', 'chromium launched', {
     executable: process.env.PUPPETEER_EXECUTABLE_PATH ?? 'bundled',
     host_min_interval_ms: HOST_MIN_INTERVAL_MS,
   });
+
   const throttle = createHostThrottle(HOST_MIN_INTERVAL_MS);
 
-  const fetchHtml: HtmlFetcher = async (targetUrl) => {
-    await throttle(hostOf(targetUrl));
+  const fetchHtml: HtmlFetcher = async (targetUrl, signal) => {
+    await throttle(hostOf(targetUrl), signal);
+    signal.throwIfAborted();
+
     const context = factory.createContext();
+
     browserContexts.inc();
+
     try {
-      const { html, url, statusCode } = await getHTML(targetUrl, {
+      const request = getHTML(targetUrl, {
         getBrowserless: () => context,
         headers: { 'user-agent': CRAWLER_USER_AGENT },
         getMode: () => fetchMode(targetUrl),
-        // YouTube (and likely others) send ~18 KB of response headers, which exceeds Node's 16 KB
-        // limit.
+        // YouTube sends ~18 KB of headers, above Node's 16 KB default.
         gotOpts: { maxHeaderSize: 64 * 1024 },
       });
+      const cancel = () => request.cancel();
+
+      signal.addEventListener('abort', cancel);
+
+      const { html, url, statusCode } = await request.finally(() =>
+        signal.removeEventListener('abort', cancel),
+      );
+
       return {
         html: html ?? '',
         url: url ?? targetUrl,
         statusCode: statusCode ?? 0,
       };
     } finally {
-      browserContexts.dec();
-      await (await context).destroyContext();
+      await context
+        .then((browser) => browser.destroyContext())
+        .finally(() => browserContexts.dec());
     }
   };
 

@@ -16,15 +16,16 @@ import {
 } from './metrics.js';
 import { type LinkMetadata, UpstreamStatusError } from './scrape.js';
 
-// Bounds the memory a proxied image can use.
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-// Caps the scraper's outbound hop to an arbitrary image host; the Rust caller's
-// timeout only covers the server->scraper hop.
-const IMAGE_FETCH_TIMEOUT_MS = 10_000;
+// Match the Rust HTTP client's timeout across all attempts.
+const REQUEST_TIMEOUT_MS = 5_000;
+
+type ScrapeUrl = (url: string, signal: AbortSignal) => Promise<LinkMetadata>;
 
 const KNOWN_PATHS = ['/health', '/scrape', '/image', '/metrics'];
 
 const sendJson = (res: ServerResponse, status: number, body: unknown): void => {
+  if (res.writableEnded || res.destroyed) return;
   res.writeHead(status, { 'content-type': 'application/json' });
   res.end(JSON.stringify(body));
 };
@@ -45,20 +46,25 @@ const handleScrape = async (
   target: string,
   res: ServerResponse,
   ctx: RequestContext,
-  scrapeUrl: (url: string) => Promise<LinkMetadata>,
+  signal: AbortSignal,
+  scrapeUrl: ScrapeUrl,
 ): Promise<void> => {
   if (!isValidHttpUrl(target)) {
     ctx.outcome = 'invalid_url';
     sendJson(res, 400, { error: 'url must be http or https' });
     return;
   }
+
   try {
-    const meta = await scrapeUrl(target);
+    const meta = await scrapeUrl(target, signal);
+
+    if (signal.aborted) return;
+
     ctx.outcome = 'ok';
     sendJson(res, 200, meta);
   } catch (error) {
-    // Report a target-side failure with the target's own status; reserve 502
-    // for the scraper itself failing to fetch.
+    if (signal.aborted) return;
+
     if (
       error instanceof UpstreamStatusError &&
       error.status >= 400 &&
@@ -69,8 +75,10 @@ const handleScrape = async (
       sendJson(res, error.status, {
         error: `target responded with status ${error.status}`,
       });
+
       return;
     }
+
     ctx.outcome = 'error';
     ctx.error = error;
     sendJson(res, 502, { error: 'failed to scrape url' });
@@ -81,59 +89,79 @@ const handleImage = async (
   target: string,
   res: ServerResponse,
   ctx: RequestContext,
+  signal: AbortSignal,
 ): Promise<void> => {
   if (!isValidHttpUrl(target)) {
     ctx.outcome = 'invalid_url';
     sendJson(res, 400, { error: 'url must be http or https' });
     return;
   }
+
   const started = performance.now();
   const finish = (outcome: string): void => {
     ctx.outcome = outcome;
     imageFetches.inc({ outcome });
     imageDuration.observe({ outcome }, (performance.now() - started) / 1000);
   };
+
   try {
-    const upstream = await fetch(target, {
-      signal: AbortSignal.timeout(IMAGE_FETCH_TIMEOUT_MS),
-    });
+    const upstream = await fetch(target, { signal });
+
     ctx.upstream_status = upstream.status;
+
     if (!upstream.ok) {
+      await upstream.body?.cancel();
       finish('upstream_status');
       sendJson(res, 502, { error: `upstream returned ${upstream.status}` });
+
       return;
     }
+
     const contentType = upstream.headers.get('content-type') ?? '';
+
     ctx.content_type = contentType;
+
     if (!contentType.startsWith('image/')) {
+      await upstream.body?.cancel();
       finish('not_image');
       sendJson(res, 415, { error: 'not an image' });
+
       return;
     }
+
     if (Number(upstream.headers.get('content-length') ?? 0) > MAX_IMAGE_BYTES) {
+      await upstream.body?.cancel();
       finish('too_large');
       sendJson(res, 413, { error: 'image too large' });
+
       return;
     }
+
     // Read with a running total so a missing/lying content-length can't make us
     // buffer past the cap.
     const chunks: Buffer[] = [];
     let total = 0;
     const reader = upstream.body?.getReader();
+
     if (reader) {
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
+
         total += value.byteLength;
+
         if (total > MAX_IMAGE_BYTES) {
           await reader.cancel();
           finish('too_large');
           sendJson(res, 413, { error: 'image too large' });
+
           return;
         }
+
         chunks.push(Buffer.from(value));
       }
     }
+
     ctx.bytes = total;
     imageBytes.observe(total);
     finish('ok');
@@ -143,8 +171,11 @@ const handleImage = async (
     });
     res.end(Buffer.concat(chunks));
   } catch (error) {
-    ctx.error = error;
     finish('error');
+
+    if (signal.aborted) return;
+
+    ctx.error = error;
     sendJson(res, 502, { error: 'failed to fetch image' });
   }
 };
@@ -152,9 +183,7 @@ const handleImage = async (
 // Internal-only HTTP API the polycentric server calls. `scrapeUrl` is injected
 // so it can be driven without a real browser. Must not be exposed publicly (it
 // fetches arbitrary URLs; SSRF is bounded at the network egress layer).
-export const buildServer = (
-  scrapeUrl: (url: string) => Promise<LinkMetadata>,
-): Server =>
+export const buildServer = (scrapeUrl: ScrapeUrl): Server =>
   createServer((req: IncomingMessage, res: ServerResponse) => {
     const started = performance.now();
     const { pathname, searchParams } = new URL(
@@ -164,20 +193,24 @@ export const buildServer = (
     const path = KNOWN_PATHS.includes(pathname) ? pathname : 'other';
     const target = searchParams.get('url');
     const ctx: RequestContext = { method: req.method, path: pathname };
+
     if (target) ctx.host = hostOf(target);
 
     httpInFlight.inc({ path });
-    res.on('finish', () => {
+    res.once('close', () => {
       const latencyMs = Math.round(performance.now() - started);
+      const status = res.writableFinished ? res.statusCode : 499;
+
       httpInFlight.dec({ path });
-      httpRequests.inc({ path, status: res.statusCode });
+      httpRequests.inc({ path, status });
       httpDuration.observe({ path }, latencyMs / 1000);
+
       // Probes and scrapes are noisy at INFO; failures always surface.
       const quiet = pathname === '/health' || pathname === '/metrics';
-      const fields = { ...ctx, status: res.statusCode, latency_ms: latencyMs };
-      if (res.statusCode >= 500) log.error('access', 'request failed', fields);
-      else if (res.statusCode >= 400)
-        log.warn('access', 'request rejected', fields);
+      const fields = { ...ctx, status, latency_ms: latencyMs };
+
+      if (status >= 500) log.error('access', 'request failed', fields);
+      else if (status >= 400) log.warn('access', 'request rejected', fields);
       else if (!quiet) log.info('access', 'request', fields);
       else log.debug('access', 'request', fields);
     });
@@ -212,9 +245,30 @@ export const buildServer = (
         sendJson(res, 400, { error: 'missing url parameter' });
         return;
       }
-      void (pathname === '/scrape'
-        ? handleScrape(target, res, ctx, scrapeUrl)
-        : handleImage(target, res, ctx));
+
+      const controller = new AbortController();
+      const timeout = setTimeout(() => {
+        if (res.writableEnded) {
+          res.destroy();
+          return;
+        }
+
+        ctx.outcome = 'timeout';
+        controller.abort();
+        sendJson(res, 504, { error: 'request timed out' });
+      }, REQUEST_TIMEOUT_MS);
+
+      res.once('close', () => {
+        clearTimeout(timeout);
+        if (!res.writableFinished) controller.abort();
+      });
+
+      if (pathname === '/scrape') {
+        void handleScrape(target, res, ctx, controller.signal, scrapeUrl);
+      } else {
+        void handleImage(target, res, ctx, controller.signal);
+      }
+
       return;
     }
 

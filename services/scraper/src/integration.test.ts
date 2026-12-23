@@ -59,11 +59,13 @@ describe('LOCAL: provider unfurl smoke', {
   after(() => close());
 
   for (const c of PROVIDERS) {
-    test(`LOCAL: unfurls ${c.name}`, async () => {
-      const meta = await scrape(c.url, fetchHtml);
-      assert.ok(meta!.title, `${c.name}: expected a title (${c.url})`);
+    test(`LOCAL: unfurls ${c.name}`, async ({ signal }) => {
+      const meta = await scrape(c.url, fetchHtml, signal);
+
+      assert.ok(meta.title, `${c.name}: expected a title (${c.url})`);
+
       if (c.image) {
-        assert.ok(meta!.image, `${c.name}: expected an image (${c.url})`);
+        assert.ok(meta.image, `${c.name}: expected an image (${c.url})`);
       }
     });
   }

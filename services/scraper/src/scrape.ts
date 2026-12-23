@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { log } from '@polycentric/service-log';
 import metascraper from 'metascraper';
 import metascraperDescription from 'metascraper-description';
@@ -44,9 +45,6 @@ export type ScrapeOptions = {
 const defaultBackoff = (attempt: number): number =>
   Math.min(8_000, 500 * 2 ** (attempt - 1)) + Math.floor(Math.random() * 250);
 
-const sleep = (ms: number): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, ms));
-
 const extract = metascraper([
   metascraperTitle(),
   metascraperDescription(),
@@ -63,6 +61,7 @@ type Outcome = 'ok' | 'upstream_status' | 'error';
 export const scrape = async (
   targetUrl: string,
   fetchHtml: HtmlFetcher,
+  signal: AbortSignal,
   { retries = 3, backoffMs = defaultBackoff }: ScrapeOptions = {},
 ): Promise<LinkMetadata> => {
   const started = performance.now();
@@ -73,8 +72,10 @@ export const scrape = async (
 
   const finish = (outcome: Outcome, extra: Record<string, unknown> = {}) => {
     const latencyMs = Math.round(performance.now() - started);
+
     scrapes.inc({ mode, outcome });
     scrapeDuration.observe({ mode, outcome }, latencyMs / 1000);
+
     const fields = {
       host,
       mode,
@@ -84,6 +85,7 @@ export const scrape = async (
       latency_ms: latencyMs,
       ...extra,
     };
+
     if (outcome === 'ok') log.info('scrape', 'scraped', fields);
     else if (outcome === 'upstream_status')
       log.warn('scrape', 'target did not return 2xx', fields);
@@ -92,12 +94,20 @@ export const scrape = async (
 
   try {
     for (let attempt = 0; ; attempt++) {
+      signal.throwIfAborted();
       attempts++;
-      const { html, url, statusCode } = await fetchHtml(targetUrl);
+
+      const { html, url, statusCode } = await fetchHtml(targetUrl, signal);
+
+      signal.throwIfAborted();
       lastStatus = statusCode;
       fetchAttempts.inc({ mode, status_class: statusClass(statusCode) });
+
       if (statusCode >= 200 && statusCode < 300) {
         const meta = await extract({ html, url });
+
+        signal.throwIfAborted();
+
         const result = {
           title: meta.title,
           description: meta.description,
@@ -107,16 +117,22 @@ export const scrape = async (
         const present = (Object.keys(result) as (keyof LinkMetadata)[]).filter(
           (field) => result[field] !== undefined,
         );
+
         for (const field of present) metadataFields.inc({ field });
+
         finish('ok', { fields: present, html_bytes: html.length });
+
         return result;
       }
+
       if (RETRYABLE_STATUSES.has(statusCode) && attempt < retries) {
+        await sleep(backoffMs(attempt + 1), undefined, { signal });
         fetchRetries.inc({ status: String(statusCode) });
-        await sleep(backoffMs(attempt + 1));
         continue;
       }
+
       finish('upstream_status');
+
       throw new UpstreamStatusError(statusCode);
     }
   } catch (error) {

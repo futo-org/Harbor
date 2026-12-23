@@ -8,7 +8,7 @@ const PORT = Number(process.env.PORT ?? 8855);
 
 const main = async (): Promise<void> => {
   const { fetchHtml, close } = await createBrowserlessFetcher();
-  const server = buildServer((url) => scrape(url, fetchHtml));
+  const server = buildServer((url, signal) => scrape(url, fetchHtml, signal));
 
   server.listen(PORT, () => {
     log.info('server', 'listening', { port: PORT, node: process.version });
@@ -20,6 +20,7 @@ const main = async (): Promise<void> => {
       void close().finally(() => process.exit(0));
     });
   };
+
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   process.on('SIGINT', () => shutdown('SIGINT'));
   process.on('exit', () => {
