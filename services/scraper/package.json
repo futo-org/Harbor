@@ -29,6 +29,7 @@
     "metascraper-title": "^6.0.0",
     "metascraper-url": "^6.0.0",
     "prom-client": "catalog:",
+    "promise-pool-executor": "2.0.0",
     "puppeteer": "catalog:"
   }
 }
