@@ -106,6 +106,7 @@ mod m20261211_000002_attribute_to_post_table;
 mod m20261211_000003_backfill_attributed_to_post_table;
 mod m20261223_000002_post_cache_table;
 mod m20261223_000003_backfill_post_table;
+mod m20261223_000004_drop_content_post_search_data;
 
 mod old_entity;
 
@@ -221,6 +222,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261211_000003_backfill_attributed_to_post_table::Migration),
             Box::new(m20261223_000002_post_cache_table::Migration),
             Box::new(m20261223_000003_backfill_post_table::Migration),
+            Box::new(m20261223_000004_drop_content_post_search_data::Migration),
         ]
     }
 }
