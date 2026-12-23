@@ -2,7 +2,7 @@ use ::entity::{
     application, attributed_to_post, attributed_to_reaction,
     attributed_to_reaction_summary, block, calendar_event_rsvp, content,
     content_calendar_event, content_calendar_event_host, content_delete, event,
-    follow, interaction_tally, profile, quote, reaction, reply, repost,
+    follow, interaction_tally, post, profile, quote, reaction, reply, repost,
 };
 use polycentric_common::models::protos_v2::attributed_to::To;
 use polycentric_common::models::protos_v2::content::ContentBody;
@@ -1398,6 +1398,19 @@ impl Mutation {
                 let mut cte = CommonTableExpression::new();
                 const DELETED_REPOSTS: &str = "deleted_reposts";
                 cte.table_name(DELETED_REPOSTS).query(delete_repost);
+                with.cte(cte);
+
+                // Delete the post.
+                let mut delete_post = DeleteStatement::new();
+                delete_post.from_table(post::Entity).cond_where(
+                    Expr::col(post::Column::EventId).in_subquery({
+                        let mut q = SelectStatement::new();
+                        q.column("id").from(DELETED_EVENT);
+                        q
+                    }),
+                );
+                let mut cte = CommonTableExpression::new();
+                cte.table_name("deleted_post").query(delete_post);
                 with.cte(cte);
 
                 // Delete the attributed to URL.
