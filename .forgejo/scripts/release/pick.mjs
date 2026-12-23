@@ -8,7 +8,7 @@
 // Env: GITHUB_REPOSITORY, GITHUB_API_URL, PULL_REQUEST, and what git-tools
 // needs (not for --check).
 
-import { botUser, comment } from '../../../tools/git-tools/forgejo.js';
+import { api, botUser, comment } from '../../../tools/git-tools/forgejo.js';
 import {
   asBot,
   authoredBy,
@@ -55,10 +55,7 @@ if (outcomes.some(({ picked }) => !picked)) process.exit(1);
 async function mergedPullRequest() {
   if (!number) return null;
 
-  const res = await fetch(
-    `${env.GITHUB_API_URL}/repos/${repo}/pulls/${number}`,
-  );
-  const found = res.ok && (await res.json());
+  const found = await api(`/repos/${repo}/pulls/${number}`).catch(() => null);
 
   return found?.merged ? found : null;
 }

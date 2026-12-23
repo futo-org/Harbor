@@ -2,8 +2,7 @@ name: Release branch
 
 # A release/v<version> branch is the release of that version. Every push
 # drafts or updates its release, with the notes and the changelog, and
-# packages the crates as a release candidate. Publishing the draft tags the
-# branch, which is the release (release.yml).
+# packages the crates as a release candidate. publish-release.yml releases it.
 
 on:
   workflow_dispatch:

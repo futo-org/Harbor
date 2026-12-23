@@ -1,6 +1,6 @@
 import { useEvent, useEventListener } from 'expo';
 import { useVideoPlayer, type VideoContentFit, VideoView } from 'expo-video';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -28,7 +28,8 @@ const PLAY_ICON_NUDGE = PLAY_ICON_SIZE / 12;
 
 /**
  * Muted, looping video without controls, like an animated image. Pressing it
- * pauses or plays it. Falls through to the next URL when one fails to load.
+ * pauses or plays it. Falls through to the next URL when one fails to load,
+ * and shows the still image when the video has no duration.
  */
 export function LoopingVideo({
   uris,
@@ -47,19 +48,22 @@ export function LoopingVideo({
 }) {
   const styles = useStyles();
   const { insideScreenshot } = useInsideScreenshot();
+  const [hasNoDuration, setHasNoDuration] = useState(false);
 
   // No playing video in screenshots: Android renders it into a SurfaceView,
   // which can't be captured, so they show its still image
-  if (insideScreenshot) {
+  if (insideScreenshot || hasNoDuration) {
     return (
       // Disabled Pressable: `style` may be a function of the press state
       <Pressable disabled style={style}>
         <View style={videoStyle}>
           <Image uris={stillUris} contentFit={contentFit} style={styles.fill} />
-          <View pointerEvents="none" style={styles.centered}>
-            <PlayButton />
-          </View>
-          <GifBadge isPlaying={false} />
+          {!hasNoDuration && (
+            <View pointerEvents="none" style={styles.centered}>
+              <PlayButton />
+            </View>
+          )}
+          <GifBadge isPlaying={hasNoDuration ? undefined : false} />
         </View>
       </Pressable>
     );
@@ -72,6 +76,7 @@ export function LoopingVideo({
       style={style}
       videoStyle={videoStyle}
       onLongPress={onLongPress}
+      onNoDuration={() => setHasNoDuration(true)}
     />
   );
 }
@@ -82,24 +87,33 @@ function LiveVideo({
   style,
   videoStyle,
   onLongPress,
+  onNoDuration,
 }: {
   uris: string[];
   contentFit: VideoContentFit;
   style: PressableProps['style'];
   videoStyle: StyleProp<ViewStyle>;
   onLongPress: (() => void) | undefined;
+  onNoDuration: () => void;
 }) {
   const { theme } = useTheme();
   const ref = useRef<ViewInstance>(null);
   const { uri, onError } = useFallbackUri(uris);
   const player = useVideoPlayer(uri ?? null, (player) => {
-    player.loop = true;
     player.muted = true;
   });
   const toggle = useAutoplay(player, ref);
 
   useEventListener(player, 'statusChange', ({ status }) => {
     if (uri && status === 'error') onError(uri);
+    if (status !== 'readyToPlay') return;
+
+    // Looped without a duration, a video restarts endlessly and freezes the browser
+    if (Number.isFinite(player.duration) && player.duration > 0) {
+      player.loop = true;
+    } else {
+      onNoDuration();
+    }
   });
 
   // Android's player retries for seconds before it reports a missing file.

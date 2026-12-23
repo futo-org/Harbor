@@ -1,6 +1,6 @@
 // On a release/v<version> branch: drafts the version's release and keeps its
-// description up to the branch: the notes and the changelog. Publishing the
-// draft tags the branch's head, which is the release (release.yml).
+// description up to the branch: the notes and the changelog. The release
+// takes its notes from the draft and publishes it at the end (release.yml).
 // It commits nothing. The notes are rewritten as the branch changes until
 // someone edits them.
 // Needs the full history and the tags.
