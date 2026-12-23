@@ -1,3 +1,5 @@
+use std::process::ExitCode;
+
 use common_kafka::build_producer;
 use sea_orm::DatabaseConnection;
 
@@ -63,7 +65,7 @@ fn server_config() -> ServerConfig {
 }
 
 #[tokio::main]
-async fn main() {
+async fn main() -> ExitCode {
     common_dotenv::load(".env");
     config::init();
     common_telemetry::init();
@@ -74,8 +76,14 @@ async fn main() {
     // `server delete-events|prune-content …` -> operator commands, see `admin::USAGE`
     let rest: Vec<String> = std::env::args().skip(2).collect();
     match std::env::args().nth(1).as_deref() {
-        None | Some("serve") => run_server().await,
-        Some("workers") => run_workers(rest).await,
+        None | Some("serve") => {
+            run_server().await;
+            ExitCode::SUCCESS
+        }
+        Some("workers") => {
+            run_workers(rest).await;
+            ExitCode::SUCCESS
+        }
         Some("delete-events") => admin::delete_events(rest).await,
         Some("prune-content") => admin::prune_content(rest).await,
         Some("sync-blob-index") => admin::sync_blob_index(rest).await,
@@ -87,7 +95,7 @@ async fn main() {
                 "unknown subcommand: {other}\nusage: server [serve|workers [name…]]\n{}",
                 admin::USAGE
             );
-            std::process::exit(2);
+            ExitCode::from(2)
         }
     }
 }

@@ -1,6 +1,7 @@
 //! Operator commands.
 
 use std::cmp::min;
+use std::process::ExitCode;
 use std::time::Duration;
 
 use crate::config;
@@ -19,7 +20,7 @@ pub const USAGE: &str = "usage: server delete-events (--identity <hex> | --publi
        server prune-blobs [--dry-run] [--grace-period-secs <secs>]
        server prune-identities [--dry-run] [--grace-period-secs <secs>]";
 
-pub async fn delete_events(args: Vec<String>) {
+pub async fn delete_events(args: Vec<String>) -> ExitCode {
     let mut identity = None;
     let mut public_key = None;
     let mut yes = false;
@@ -57,7 +58,7 @@ pub async fn delete_events(args: Vec<String>) {
             "{count} events across {} identities would be deleted; add --yes to delete them",
             identities.len()
         );
-        return;
+        return ExitCode::SUCCESS;
     }
 
     let filestore = filestore().await;
@@ -89,9 +90,10 @@ pub async fn delete_events(args: Vec<String>) {
         total.blobs,
         identities.len()
     );
+    ExitCode::SUCCESS
 }
 
-pub async fn prune_content(args: Vec<String>) {
+pub async fn prune_content(args: Vec<String>) -> ExitCode {
     let yes = match args.as_slice() {
         [] => false,
         [flag] if flag == "--yes" => true,
@@ -106,7 +108,7 @@ pub async fn prune_content(args: Vec<String>) {
         println!(
             "{count} content rows would be deleted; add --yes to delete them"
         );
-        return;
+        return ExitCode::SUCCESS;
     }
 
     let filestore = filestore().await;
@@ -117,17 +119,19 @@ pub async fn prune_content(args: Vec<String>) {
         "deleted {} orphaned content rows and {} blobs",
         pruned.content, pruned.blobs
     );
+    ExitCode::SUCCESS
 }
 
-pub async fn sync_blob_index(_: Vec<String>) {
+pub async fn sync_blob_index(_: Vec<String>) -> ExitCode {
     let mut db = connect().await;
     let filestore = filestore().await;
     if let Err(err) = blob_index::sync(&mut db, &filestore).await {
         eprintln!("failed to sync blob index: {err}");
     }
+    ExitCode::SUCCESS
 }
 
-pub async fn blob_prune(args: Vec<String>) {
+pub async fn blob_prune(args: Vec<String>) -> ExitCode {
     let mut grace_period = config::get().blob_prune_grace;
     let mut dry_run = false;
     let mut args = args.into_iter();
@@ -138,22 +142,15 @@ pub async fn blob_prune(args: Vec<String>) {
                 if let Some(arg) = args.next() {
                     match arg.parse() {
                         Ok(value) => grace_period = Duration::from_secs(value),
-                        Err(err) => {
-                            eprintln!(
-                                "failed to parse argument to --grace-period: {err}"
-                            );
-                            return;
-                        }
+                        Err(err) => usage_error(&format!(
+                            "failed to parse argument to --grace-period-secs: {err}"
+                        )),
                     }
                 } else {
-                    eprintln!("missing argument to --grace-period");
-                    return;
+                    usage_error("missing argument to --grace-period-secs");
                 }
             }
-            arg => {
-                eprintln!("unexpected argument '{arg}'");
-                return;
-            }
+            arg => usage_error(&format!("unexpected argument: {arg}")),
         }
     }
 
@@ -164,9 +161,10 @@ pub async fn blob_prune(args: Vec<String>) {
     {
         eprintln!("failed to sync blob index (see error logs above)");
     }
+    ExitCode::SUCCESS
 }
 
-pub async fn identities_prune(args: Vec<String>) {
+pub async fn identities_prune(args: Vec<String>) -> ExitCode {
     let mut grace_period = config::get().blob_prune_grace;
     let mut dry_run = false;
     let mut args = args.into_iter();
@@ -177,22 +175,15 @@ pub async fn identities_prune(args: Vec<String>) {
                 if let Some(arg) = args.next() {
                     match arg.parse() {
                         Ok(value) => grace_period = Duration::from_secs(value),
-                        Err(err) => {
-                            eprintln!(
-                                "failed to parse argument to --grace-period: {err}"
-                            );
-                            return;
-                        }
+                        Err(err) => usage_error(&format!(
+                            "failed to parse argument to --grace-period-secs: {err}"
+                        )),
                     }
                 } else {
-                    eprintln!("missing argument to --grace-period");
-                    return;
+                    usage_error("missing argument to --grace-period-secs");
                 }
             }
-            arg => {
-                eprintln!("unexpected argument '{arg}'");
-                return;
-            }
+            arg => usage_error(&format!("unexpected argument: {arg}")),
         }
     }
 
@@ -209,6 +200,7 @@ pub async fn identities_prune(args: Vec<String>) {
     )
     .await;
     cron.close_and_wait().await;
+    ExitCode::SUCCESS
 }
 
 async fn db_pool() -> sea_orm::DatabaseConnection {
