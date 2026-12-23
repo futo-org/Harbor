@@ -1600,13 +1600,6 @@ CREATE INDEX event_proof_signature_idx ON public.event_proof USING btree (signat
 
 
 --
--- Name: events_collection_created_at_id_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX events_collection_created_at_id_idx ON public.events USING btree (collection, created_at, id);
-
-
---
 -- Name: events_content_digest_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1618,20 +1611,6 @@ CREATE INDEX events_content_digest_idx ON public.events USING btree (content_dig
 --
 
 CREATE INDEX events_feed_posts_idx ON public.events USING btree (created_at DESC, id DESC) WHERE ((collection = 2) AND (content_type = 2));
-
-
---
--- Name: events_identity_heads_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX events_identity_heads_idx ON public.events USING btree (identity, public_key_type, public_key, collection, sequence);
-
-
---
--- Name: events_identity_sequence; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX events_identity_sequence ON public.events USING btree (identity, sequence DESC);
 
 
 --
