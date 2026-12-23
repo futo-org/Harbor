@@ -92,7 +92,7 @@ pub(crate) async fn prune_identity(
         Err(error) => {
             tracing::warn!(%error, %identity, "failed acquire database connection for pruning identity");
             return Err(format!(
-                "failed to acquire database connection for pruning identity {identity}: {error}"
+                "failed to acquire database connection to prune identity '{identity}': {error}"
             ));
         }
     };
@@ -108,7 +108,7 @@ pub(crate) async fn prune_identity(
     .await;
     if let Err(error) = result {
         tracing::warn!(%error, %identity, "failed to prune identity");
-        return Err(format!("failed to prune identity {identity}: {error}"));
+        return Err(format!("failed to erase identity '{identity}': {error}"));
     }
     Ok(())
 }
