@@ -103,6 +103,11 @@ export class PolycentricClient {
     this.fileStore.migrate({ storage: this.storageDriver }).catch((e) => {
       console.error('migrating blobs failed:', e);
     });
+
+    // Start background task to clean up any leftover data from past logins.
+    this.storageDriver.sweep(this.fileStore).catch((e) => {
+      console.error('sweeping storage failed:', e);
+    });
   }
 
   /**
@@ -136,6 +141,7 @@ export class PolycentricClient {
 
   /**
    * Delete all of an identities key pairs, events, and blobs from this device.
+   * Legacy blobs are deleted as well.
    * Sets the persisted login to something other than `identity` if needed.
    */
   async deleteLocalIdentity(identity: string): Promise<void> {
@@ -149,9 +155,6 @@ export class PolycentricClient {
       await this.storage.logins.deleteLogin(identity, login.publicKey);
     }
 
-    await this.storage.events.deleteAll(identity);
-    await this.fileStore.deleteAll(identity);
-
     // Fall back to an existing local login if we can.
     const remainingLogins = await this.storage.logins.listLogins();
     const liveLogins = remainingLogins.filter(
@@ -164,6 +167,11 @@ export class PolycentricClient {
       const { identity, publicKey } = liveLogins[0];
       await this.storageDriver.setActiveLogin({ identity, publicKey });
     }
+
+    // Delete legacy blobs and run a sweep to clean up the local data we have
+    // for this identity.
+    await this.fileStore.deleteAllLegacy();
+    await this.storageDriver.sweep(this.fileStore);
   }
 
   /**

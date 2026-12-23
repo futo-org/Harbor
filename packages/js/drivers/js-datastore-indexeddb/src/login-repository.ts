@@ -36,7 +36,7 @@ interface LoginEntry {
 export class IndexedDBLoginRepository implements ILoginRepository {
   private readonly database: IndexedDBDatabase;
 
-  private static readonly STORE_NAME = 'logins';
+  static readonly STORE_NAME = 'logins';
   static readonly STATUS_INDEX = 'idx_logins_status';
 
   constructor(database: IndexedDBDatabase) {
