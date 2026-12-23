@@ -139,7 +139,18 @@ pub async fn sync_blob_index(args: Vec<String>) -> ExitCode {
 
     let mut db = connect().await;
     let filestore = filestore().await;
-    if let Err(err) = blob_index::sync(&mut db, &filestore, !yes).await {
+    let result = if yes {
+        blob_index::sync(&mut db, &filestore).await
+    } else {
+        // Dry run, roll back the changes.
+        let mut tx = db.begin().await.expect("failed to start transaction");
+        let result = blob_index::sync(&mut tx, &filestore).await;
+        tx.rollback()
+            .await
+            .expect("failed to roll back transaction");
+        result
+    };
+    if let Err(err) = result {
         eprintln!("failed to sync blob index: {err}");
         return ExitCode::FAILURE;
     }
