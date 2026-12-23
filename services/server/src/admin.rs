@@ -76,7 +76,10 @@ pub async fn delete_events(args: Vec<String>) -> ExitCode {
         return ExitCode::from(DRY_RUN_EXIT_CODE);
     }
 
-    let filestore = filestore().await;
+    let filestore = match filestore().await {
+        Ok(filestore) => filestore,
+        Err(exit_code) => return exit_code,
+    };
     let total = match public_key {
         Some(key) => identity_service::erase_signed_by(
             &mut db,
@@ -126,7 +129,10 @@ pub async fn prune_content(args: Vec<String>) -> ExitCode {
         return ExitCode::from(DRY_RUN_EXIT_CODE);
     }
 
-    let filestore = filestore().await;
+    let filestore = match filestore().await {
+        Ok(filestore) => filestore,
+        Err(exit_code) => return exit_code,
+    };
     let pruned = identity_service::prune_content(&mut db, &filestore)
         .await
         .expect("failed to prune content");
@@ -145,7 +151,10 @@ pub async fn sync_blob_index(args: Vec<String>) -> ExitCode {
     };
 
     let mut db = connect().await;
-    let filestore = filestore().await;
+    let filestore = match filestore().await {
+        Ok(filestore) => filestore,
+        Err(exit_code) => return exit_code,
+    };
     let result = if yes {
         blob_index::sync(&mut db, &filestore).await
     } else {
@@ -196,7 +205,10 @@ pub async fn blob_prune(args: Vec<String>) -> ExitCode {
     }
 
     let mut db = connect().await;
-    let filestore = filestore().await;
+    let filestore = match filestore().await {
+        Ok(filestore) => filestore,
+        Err(exit_code) => return exit_code,
+    };
     if let Err(()) =
         blob_prune::run(&mut db, &filestore, grace_period, !yes).await
     {
@@ -238,7 +250,10 @@ pub async fn identities_prune(args: Vec<String>) -> ExitCode {
     }
 
     let mut pool = db_pool().await;
-    let filestore = filestore().await;
+    let filestore = match filestore().await {
+        Ok(filestore) => filestore,
+        Err(exit_code) => return exit_code,
+    };
     let identities = Query::identities_to_be_pruned(&mut pool, grace_period)
         .await
         .expect("failed to find identities to prune");
@@ -292,12 +307,12 @@ async fn connect() -> DbConn {
         .expect("failed to connect to database")
 }
 
-async fn filestore() -> ContentFilestore {
+async fn filestore() -> Result<ContentFilestore, ExitCode> {
     match ContentFilestoreConfig::from_env() {
-        Ok(cfg) => ContentFilestore::new(cfg).await,
+        Ok(cfg) => Ok(ContentFilestore::new(cfg).await),
         Err(error) => {
             eprintln!("object store not (correctly) configured: {error}");
-            std::process::exit(ENVIRONMENT_EXIT_CODE.into());
+            Err(ExitCode::from(ENVIRONMENT_EXIT_CODE))
         }
     }
 }
