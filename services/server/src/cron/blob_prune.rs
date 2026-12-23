@@ -47,6 +47,8 @@ pub(crate) fn start(
 }
 
 /// Prune blobs.
+///
+/// Returns an error if any of the blobs failed to be deleted.
 #[allow(clippy::collapsible_if)]
 pub(crate) async fn run(
     db: &mut DbConn,
@@ -151,6 +153,9 @@ pub(crate) async fn run(
         ?next_run,
         "pruned blobs"
     );
+    if failed > 0 {
+        return Err(());
+    }
     Ok(next_run)
 }
 

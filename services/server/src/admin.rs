@@ -164,7 +164,8 @@ pub async fn blob_prune(args: Vec<String>) -> ExitCode {
     if let Err(()) =
         blob_prune::run(&mut db, &filestore, grace_period, dry_run).await
     {
-        eprintln!("failed to sync blob index (see error logs above)");
+        eprintln!("failed to prune blobs (see error logs above)");
+        return ExitCode::FAILURE;
     }
     if dry_run {
         return ExitCode::from(DRY_RUN_EXIT_CODE);
