@@ -897,8 +897,8 @@ const CACHE_EVENT_IDENTITY_COLUMNS: &[(&str, &str)] = &[
     ("pairing_session", "issuer_identity"),
     ("pairing_session_claimer", "issuer_identity"),
     ("follow", "followee"),
-    // NOTE: not including the ban or identity_audit_log tables here, we want to
-    // keep that.
+    // NOTE: not including the ban, block or identity_audit_log tables here, we
+    // want to keep that.
     // NOTE: for the post, profile, quote, reaction, reply and repost table the
     // rows are deleted using the event id. This also true for identities in the
     // follower column of the follow table, but not for the followee column
