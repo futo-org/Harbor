@@ -30,7 +30,7 @@ function commitsSince(commit) {
   }
 }
 
-// `previous` is the open pull request's parsed description, if it has one.
+// `previous` is the draft release's parsed description, if it has one.
 // Returns the notes, and the changes that edited notes don't cover yet.
 export function currentNotes(version, previous) {
   const fresh = () => ({

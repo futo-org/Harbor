@@ -18,9 +18,9 @@ and the CI toolchain images (`images/`) all live here.
 | `deploy-<app, browser-extension, docs>-production.yml` | manual | production build of the app, the extension or the docs |
 | `back-merge.yml` | push to `master`, manual run | merges `master` back into `develop` when it has commits `develop` lacks |
 | `start-release.yml` | manual: a bump (minor, patch, major) or a version | pushes the `release/v<version>` branch, from `master` |
-| `release-branch.yml` | push to a `release/v*` branch | opens the release pull request into `develop` and keeps its notes and changelog up to the branch; packages the crates as a release candidate |
-| `release-tag.yml` | push to `develop` | when the push is a release pull request's merge: commits its notes and changelog and tags the version |
-| `release.yml` | `v*` and `app-*` tags, made by `release-tag.yml` | packages, images, production apps, the release |
+| `release-branch.yml` | push to a `release/v*` branch | drafts the version's release and keeps its notes and changelog up to the branch; packages the crates as a release candidate |
+| `publish-release.yml` | manual, on a `release/v*` branch | tags the branch's head `v<version>` |
+| `release.yml` | `v*` and `app-*` tags; `publish-release.yml` makes the `v*` one | packages, images, production apps, then publishes the draft release |
 
 The release and deploy scripts are in `scripts/release` and
 `scripts/deploy`. What they share (git as the bot, the Forgejo API, versions,
@@ -69,14 +69,15 @@ picks the services to build: the ones whose paths
 chart was built from, so a cancelled or failed run's work is picked up by the
 next. A manual run takes `changes`, the same, or `everything`.
 
-A service deploy builds the commit's image (the Rust services build their
+A service's publish job builds the commit's image (the Rust services build their
 binaries together in one job first; `web` and `verifier-bot` first build the
 SDKs, and wasm when its copy is missing), packages and pushes the component's
 chart as `<next patch>-<ref>.g<sha>` with the commit as `appVersion`, then
 moves the image and chart channel tags (`dev` or `staging`). No cluster
 follows those tags: each runs the version harbor-infra pins (below).
 
-On a release branch a service deploy builds a release candidate instead: the
+On a release branch a service is published as a release candidate and not
+deployed: the
 image and the chart as `<version>-rc.g<sha>`, tagged with that and nothing
 else, so no cluster picks them up. `release-branch.yml` packages the crates at
 the same version, as an artifact. The release itself publishes every chart
@@ -150,8 +151,8 @@ commit, then comments the outcome on the pull request.
 Labelled too late, run `pick.yml` by hand with the pull request's number.
 When a pick does not apply, open the pull request against the branch itself.
 
-A release branch comes back to `develop` once, as the release pull request,
-with whatever was fixed on it directly.
+A release branch is not merged back. What was fixed on it directly goes to
+`develop` as a pull request of its own.
 
 ## Releases
 
@@ -162,54 +163,61 @@ outright. `start-release.mjs` pushes the branch, from `master`, so the apps
 never get ahead of the services, or for a patch from the release it fixes.
 
 That push builds the staging apps and the release candidates of the services
-and crates. `release-branch.mjs` also opens the release
-pull request, the release branch into `develop`. It is the only pull request
-of a release, and its description holds:
+and crates. `release-branch.mjs` also drafts the version's release in
+Forgejo, set to tag the branch. Its description holds:
 
 - the notes, for the people using Harbor (`release-notes.mjs`);
 - the changelog, for the people working on it: the pull requests since the
   previous release, grouped by their `Changelog:` line.
 
-The bot commits nothing to the branch, so the pull request shows the checks
-of the last real commit: its staging app builds. Every push to the branch, a
-pick included, runs the script again:
+The bot commits nothing to the branch. Every push to the branch, a pick
+included, runs the script again:
 
 - The changelog is rewritten from the branch's commits.
 - The notes are written again when the branch has gained a change, until
-  someone edits them in the description. From then on they are left alone,
-  and each change the branch gains later is listed in a comment on the pull
-  request, for you to add what users should know of it.
+  someone edits them in the draft. From then on they are left alone, and the
+  changes the branch gains later are listed under them, for you to add what
+  users should know of them.
 
 The staging apps built on the branch carry its version
 (`tools/expo/resolve-version.js`).
 
-Once the staging apps are good, merge the release pull request. `release-tag.yml` runs on every push to `develop` and acts when the
-push is that merge (`release-tag.mjs`). It commits the notes and the
-changelog from the description to `RELEASE_NOTES.md` and `CHANGELOG.md` on
-top of the release branch's head and tags that commit, not `develop`'s merge
-commit: the tag is what was built and tested. It then commits the same two
-sections to `develop`.
+Once the staging apps are good, run `publish-release.yml` on the branch. It
+tags the branch's head as `v<version>`: what was built and tested. The branch
+is not merged anywhere; a fix made on it and wanted elsewhere is a pull
+request of its own.
 
 The tag starts `release.yml`: it builds the production apps and submits them
 to the stores, publishes the APK with its update manifest, the npm packages,
-crates and Kotlin SDK, publishes the charts and makes the Forgejo release.
-Each chart is published as `<version>` and its image tagged `v<version>`. The
-chart runs the image the release built (server and web), else the newest one
-its release branch built for that service (`released-image.mjs`). The
-notes it uses everywhere (the release, the Zulip announcement, the APK's
-`latest.json`) are the version's section of `RELEASE_NOTES.md` in the tagged
-commit; the release's description also lists the section of `CHANGELOG.md`. A `v*`
-tag pushed by hand, with no section, has both written at that moment instead.
+crates and Kotlin SDK and publishes the charts. Each chart is published as
+`<version>` and its image tagged `v<version>`. The chart runs the image the
+release built (server and web), else the newest one its release branch built
+for that service (`released-image.mjs`). The notes it uses everywhere (the
+release, the Zulip announcement, the APK's `latest.json`) are the draft's;
+the release's description also lists the changelog.
+
+Its last job publishes the draft, with the APK, the Kotlin SDK and the crates
+attached. So the release stays a draft until everything is out and the apps
+are submitted, and a run that failed leaves it one: run its failed jobs
+again. A `v*` tag pushed by hand, with no draft, has its notes written and
+its release created at that moment instead.
+`RELEASE_NOTES.md` and `CHANGELOG.md` hold the releases up to v2.29.0 and are
+no longer written.
 
 A patch release is a branch of its own, cut from the release it fixes:
 `start-release.yml` with `patch`.
 
-A release does not deploy services, and a deploy does not release.
+A release does not deploy services, and a deploy does not release. It does
+renumber them: a chart is numbered after the highest release, so `release.yml`
+ends by running `deploy.yml` on `develop` and `master`, whose plan lists the
+charts still numbered after the release before. The `renumber` job publishes
+each again as `<next patch>-<ref>.g<sha>` of the commit it was built from,
+with the image it has, and the pin follows. Dev and staging then show the
+release's number, and production at its next promotion, with nothing rebuilt.
 
 ## The bot
 
-The chart pins in harbor-infra, the release pull request, the picks, the release tag and the
-notes commits at a release are made as `harbor-bot`, the account Renovate runs as, with its
+The chart pins in harbor-infra, the draft release and the picks are made as `harbor-bot`, the account Renovate runs as, with its
 `HARBOR_CI_TOKEN`: harbor-infra mints it (`futo-git/secrets`) and publishes
 it to Infisical `staging` and `prod` `/ci/harbor`, which only `develop`, `master`, the
 release branches and the release tags read. A job's own token would not do:
@@ -289,7 +297,7 @@ the subjects of the commits since the previous `v*` tag (by version, as
 releases are tagged on their own branches), dropping purely
 technical changes. A `Changelog: <category>` line in the squash commit (from
 the PR template, carried over by `default_merge_message/SQUASH_TEMPLATE.md`)
-is passed along as a hint. They are the notes a release pull request starts
+is passed along as a hint. They are the notes a draft release starts
 from, and those of every dev, staging and production app build between
 releases (`apk-deploy` jobs, into the `latest.json` the
 app shows in its update sheet), so a build's notes grow through the cycle

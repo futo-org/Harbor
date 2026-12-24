@@ -242,8 +242,8 @@ importers:
   .:
     devDependencies:
       '@biomejs/biome':
-        specifier: 2.6.10
-        version: 2.6.10
+        specifier: 2.6.11
+        version: 2.6.11
       '@types/react':
         specifier: ~19.3.0
         version: 19.3.4
@@ -252,7 +252,7 @@ importers:
         version: 9.1.7
       lint-staged:
         specifier: ^17.0.7
-        version: 17.7.0
+        version: 17.7.1
       sharp:
         specifier: 0.35.6
         version: 0.35.6(@types/node@26.6.12)
@@ -468,10 +468,10 @@ importers:
         version: 5.0.3
       fuzzysort:
         specifier: ^4.0.2
-        version: 4.0.2
+        version: 4.1.0
       js-base64:
         specifier: ^3.7.8
-        version: 3.9.10
+        version: 3.9.11
       modern-screenshot:
         specifier: ^4.7.0
         version: 4.7.0
@@ -733,7 +733,7 @@ importers:
         version: 3.49.1-build4
       js-base64:
         specifier: ^3.7.8
-        version: 3.9.10
+        version: 3.9.11
     devDependencies:
       '@polycentric/tsconfig':
         specifier: workspace:*
@@ -950,7 +950,7 @@ importers:
         version: 5.0.4
       js-base64:
         specifier: ^3.7.8
-        version: 3.9.10
+        version: 3.9.11
     devDependencies:
       '@bufbuild/buf':
         specifier: ^1.71.0
@@ -1143,7 +1143,7 @@ importers:
         version: 1.2.0
       html-get:
         specifier: ^2.24.6
-        version: 2.31.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
+        version: 2.31.6(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
       metascraper:
         specifier: ^6.0.0
         version: 6.0.9(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
@@ -2181,71 +2181,71 @@ packages:
   '@bcoe/v8-coverage@0.2.3':
     resolution: {integrity: sha512-0hYQ8SB4Db5zvZB4axdMHGwEaQjkZzFjQiN9LVYvIFB2nSUHW9tYpxWriPrWDASIxiaXax83REcLxuSdnGPZtw==}
 
-  '@biomejs/biome@2.6.10':
-    resolution: {integrity: sha512-cpdkEmVimYKUOu9GtaDQs7HEPLknqyfBzlBONfkI05VGR7WkL0kTdQ9Fy/dl7S7Do8KDE3dxO7BJx4teWQRwoQ==}
+  '@biomejs/biome@2.6.11':
+    resolution: {integrity: sha512-wq+B0OXvf8+cCQZmkkxA86PGQnzoDnfi5H3fKGMxVSR01eM9ujMHddkTbxGjt1uiUey/H7R6+7NJo7Z6HMY3uA==}
     engines: {node: '>=14.21.3'}
     hasBin: true
 
-  '@biomejs/cli-android-arm64@2.6.10':
-    resolution: {integrity: sha512-VSeOiWI6nIKfqUnwTE9PIA5pzzVt/HGeYR+XR/sKZS2IK6Ow8XrHnYr21/G8gv49qKyJMIVGBg7LSQ+haYTLEQ==}
+  '@biomejs/cli-android-arm64@2.6.11':
+    resolution: {integrity: sha512-Mp37LwQa5Hsx3IllHPxMyLniQVJPeFHkQwdBcALlVdZwvuyCNEnHp/fo+Lr1rngQX61FAvnOPUilGdVvYiOWRg==}
     engines: {node: '>=14.21.3'}
     cpu: [arm64]
     os: [android]
 
-  '@biomejs/cli-android-x64@2.6.10':
-    resolution: {integrity: sha512-2fDzSCkXkD3QdLP3KXVrZd9ZYzCf3RF4c1fJ8enTdBqo8osd4pxEgBOVdema45OXUqd2ETI9xMCAj4/jdv05Pw==}
+  '@biomejs/cli-android-x64@2.6.11':
+    resolution: {integrity: sha512-pNHE2s9meCYIwWKnr0fHFk8ulX9VnViLSaU9xNORk/X9v1ix5EUm70OVok835gUpHQzsWpitRaq5+mul4J1Yew==}
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [android]
 
-  '@biomejs/cli-darwin-arm64@2.6.10':
-    resolution: {integrity: sha512-BHQz2DiXPM8V5B+Mj2cp9+Jva1iMXARf3now7eCy78gtKweKWThvoBxGwWnRRaGtChVasZiKbOwKKfsie8tlBA==}
+  '@biomejs/cli-darwin-arm64@2.6.11':
+    resolution: {integrity: sha512-KV5LzZDTg3ti8L8nWimjpZpPqBLAnJAH5bRJoBJV7NxIsXWqO1c9/eyI69xNwykuyquo1s/7I/6AY1FjY/BiuQ==}
     engines: {node: '>=14.21.3'}
     cpu: [arm64]
     os: [darwin]
 
-  '@biomejs/cli-darwin-x64@2.6.10':
-    resolution: {integrity: sha512-CbTvsWg1vO4d1Kqtik17RuRdkOkgcqfKvPfdfZa0LzSjexNNr4Jxlqu0T82htFhWwfApNKCmM3BzhJBThY+j5Q==}
+  '@biomejs/cli-darwin-x64@2.6.11':
+    resolution: {integrity: sha512-Q0WT/oGzn8DOHqdR+mVwkoiFUSHJRYdArczwmJI8Jlegb3wKXGUBUyhggCsIrAaTEGwCd58K5lKiuWJPicyHEw==}
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [darwin]
 
-  '@biomejs/cli-linux-arm64-musl@2.6.10':
-    resolution: {integrity: sha512-7FQYizRztwR3EKHB5KvT5EsFaql3QRjebOzI7yM896Kt5dVa+bYNqK8wEXWD/sSaQr0p9Acj60w10Dw47OSb/g==}
+  '@biomejs/cli-linux-arm64-musl@2.6.11':
+    resolution: {integrity: sha512-baKZkRaI7Rpg/5MD4lUtN9hHWA7Zyt76c87Tz8MdYzf4xCmfKMXMD6N0yeMUIbbP90CuRArveB9FhfUFJMV5Ag==}
     engines: {node: '>=14.21.3'}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@biomejs/cli-linux-arm64@2.6.10':
-    resolution: {integrity: sha512-mgdDObU9esnB4LHDTeHW5rNY97L0cnSBhgz3aVn3xN452kOUJ8aDfEDVdYxzrEL43ifkPFG8IYXvrJS93z9VlQ==}
+  '@biomejs/cli-linux-arm64@2.6.11':
+    resolution: {integrity: sha512-0h0khHq1AE5tKHYcDxAE215LAv81pb6ZIvvep6/lzt8oQQIW7VBJ0zdE+JtWUCvEQat+KlOewpdZ+zOgtGMojg==}
     engines: {node: '>=14.21.3'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@biomejs/cli-linux-x64-musl@2.6.10':
-    resolution: {integrity: sha512-stw0eamOkE2DJc3WwuC1KEBo9PGPmE6TJf/1ZHNXfR7JWYgspfRA9WimmFG1Nua2QWQP9+t2znkJfRFKamDLGw==}
+  '@biomejs/cli-linux-x64-musl@2.6.11':
+    resolution: {integrity: sha512-bSmJtJWHhdKKpw8sxhPZgHLOeLlcAtC6uXsfUQ+8qLxHwE3zTHYBG766JAvMMkc+MxEa6I5wt9tT2oCWmHUbtA==}
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@biomejs/cli-linux-x64@2.6.10':
-    resolution: {integrity: sha512-GcVJ9SJjWBMQUgwn+VQwEzN5mlKk/XQRlK+Bunu25FohZOtr9wtygIKQSS+9ChWoauUbN/4Y/nFTltng5XghRA==}
+  '@biomejs/cli-linux-x64@2.6.11':
+    resolution: {integrity: sha512-iibg22h3K7L8/QyoKbw+aVR3t4Is/k/n0Ak2Bu+kxqlVhKvhrk10DZkvyAP6xxN7XJXtJi0fG2KPgG8bmsVwmw==}
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@biomejs/cli-win32-arm64@2.6.10':
-    resolution: {integrity: sha512-Fmv2JxQbQRmx7qSMFZslzzcQVbQq4wo6wfXmql0w8AP6oa5EFPDDuh131kiGMjdmeXyxpc5l1JGhWT+tEOqgsQ==}
+  '@biomejs/cli-win32-arm64@2.6.11':
+    resolution: {integrity: sha512-Ihg71B52msrK8ioEQFGtnlRl5h0UFqaJCyJ/sbfzm2WgKVyg9oLQjHvDkKIhy+2okRWhwpWxwi485PbhO5wh0g==}
     engines: {node: '>=14.21.3'}
     cpu: [arm64]
     os: [win32]
 
-  '@biomejs/cli-win32-x64@2.6.10':
-    resolution: {integrity: sha512-JxmB7xWbMJxYhuEh/3E3GuVyp0aU1Yzw2RZDF6IstobKAlpXvh3FjBx1F6g66sETvqPuBzE6l2CNGWdptIILPA==}
+  '@biomejs/cli-win32-x64@2.6.11':
+    resolution: {integrity: sha512-437Nx3EftvyX0c6HwOPmtehmgjLR5sROsNEilp7sb+6rUmYPTjItsC6AG+Cuhp/xbgi0deMQ9+lyo1CKvxwHJQ==}
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [win32]
@@ -3860,8 +3860,8 @@ packages:
     resolution: {integrity: sha512-bEA02SGb+nb6DZUWBA5gTifY5S8f6ZiJcFw0LIs1D+jeYtC9EEbF9DUsqFcsQjv6ZL76WPXciLofOcIzdFFtJA==}
     engines: {node: '>=18'}
 
-  '@kikobeats/got@11.8.9':
-    resolution: {integrity: sha512-prp4bep3y3RBFwpkOg4x8BJLCMPtQG8v4XK/ngXsqPDcbY5W0m/8D1w4nd9i/cuizo6Tmd7XyIRRdPIHjx/vyA==}
+  '@kikobeats/got@11.8.15':
+    resolution: {integrity: sha512-djA9GmrRmd1gjtW0LqwFaH0ym2oZGiAs0tFqaqhW5PUvInjMJrYV3HnoozwfYZ/Z6wSdk/ye85VowLekVX0+xQ==}
     engines: {node: '>=10.19.0'}
 
   '@kikobeats/time-span@1.0.13':
@@ -7198,8 +7198,8 @@ packages:
     resolution: {integrity: sha512-LMDU/U2yA4IPIY8KT0NsNPWEYZvAMkbgyspxJ6btJaYV+WMDOHAZCmB0lsTObiHaRS1V/ztKAl7+TSkTqXyeoA==}
     engines: {node: '>=20.19.0'}
 
-  cacheable-lookup@5.0.4:
-    resolution: {integrity: sha512-2/kNscPhpcxrOigMZzbiWF7dz8ilhb/nIHU3EyZiXWXpeq/au8qJ8VhdftMkty3n7Gj6HIGalQG8oiBNB3AJgA==}
+  cacheable-lookup@6.1.0:
+    resolution: {integrity: sha512-KJ/Dmo1lDDhmW2XDPMo+9oiy/CeqosPguPCrgcVzKyZrL6pM1gU2GmPY/xo6OQPTUaA/c0kwHuywB4E6nmT9ww==}
     engines: {node: '>=10.6.0'}
 
   cacheable-lookup@7.0.0:
@@ -9116,8 +9116,8 @@ packages:
   function-bind@1.1.2:
     resolution: {integrity: sha512-7XHNxH7qX9xG5mIwxkhumTox/MIRNcOgDrxWsMt2pAr23WHp6MrRlN7FBSFpCpr+oVO0F744iUgR82nJMfG2SA==}
 
-  fuzzysort@4.0.2:
-    resolution: {integrity: sha512-3c7yD6rK1EXIsqpcu1ZVzXJugODWNMzvUij6yTiziaAHrpNS8kzFOI9mJLE8pmG4K9JOaVgzQRgklfOEk8f4Tg==}
+  fuzzysort@4.1.0:
+    resolution: {integrity: sha512-PY29HdjM+bKeYODCZ2xCY+VMaPQ4Gk0XUyhdQk6hYrdszNdXyHr34IqE3v2ltm7NEOxXgP26u5xeL52/N1qrHg==}
 
   gensync@1.0.0-beta.2:
     resolution: {integrity: sha512-3hN7NaskYvMDLQY55gnW3NQ+mesEAepTqlg+VEbj7zzqEMBVNhzcGYYeqFo/TlYz6eQiFcp1HcsCZO+nGgS8zg==}
@@ -9358,8 +9358,8 @@ packages:
   html-escaper@3.0.3:
     resolution: {integrity: sha512-RuMffC89BOWQoY0WKGpIhn5gX3iI54O6nRA0yC124NYVtzjmFWBIiFd8M0x+ZdX0P9R4lADg1mgP8C7PxGOWuQ==}
 
-  html-get@2.31.4:
-    resolution: {integrity: sha512-kayJfQapsJsD9LCT54slJTNnK8aQbpZOmrjhQC03f1t85y02iaw27oy7YaZUeR/ys9LF6ZB//hN2pwNQ+RaweQ==}
+  html-get@2.31.6:
+    resolution: {integrity: sha512-ZaFI3g445W6TEk9Ve/8YW6sl6uvuovxSU+jMXH1wijm2sIhTFGvRyyeuSvbB54jIKZIg0g84urDVpD7LN7Xjug==}
     engines: {node: '>= 24'}
     hasBin: true
 
@@ -10038,8 +10038,8 @@ packages:
   joi@17.13.3:
     resolution: {integrity: sha512-otDA4ldcIx+ZXsKHWmp0YizCweVRZG96J10b0FevjfuncLO1oX59THoAmHkNubYJ+9gWsYsp5k8v4ib6oDv1fA==}
 
-  js-base64@3.9.10:
-    resolution: {integrity: sha512-XDQbwx7/EfGJwLTer+lFIA0OD38pZ/VtRcII4KgeflAP4IwQyB7raVMF6I0f3ai+w28D9do97ggR6ARG0627Mw==}
+  js-base64@3.9.11:
+    resolution: {integrity: sha512-5reCJYPiIOJl+K3uUO/++s/Rylw+aoMSHur11GZ2vN85gJ0/gYyNxUU6Zi6oKABmrmvJTwpme3Z8pCGLcOVu9A==}
 
   js-tokens@10.0.0:
     resolution: {integrity: sha512-lM/UBzQmfJRo9ABXbPWemivdCW8V2G8FHaHdypQaIy523snUjog0W71ayWXTjiR+ixeMyVHN2XcpnTd/liPg/Q==}
@@ -10270,8 +10270,8 @@ packages:
       canvas:
         optional: true
 
-  lint-staged@17.7.0:
-    resolution: {integrity: sha512-Sd6NxkMgy7tSRicpCTSUWxnE6gIdAdaZvHGqo/AVlhkosx5YbN+TGAY5Vz8qMn/4KKTceXRQidrkYd6paMybRw==}
+  lint-staged@17.7.1:
+    resolution: {integrity: sha512-JdwpDBcnWeHQY1XLVQVErxcpt5ty2s0u4gAEQ36n8GuJIa32R6w9FDg6uRJlPHt9jPigKHpM/TQkpWqkTvxj5Q==}
     engines: {node: '>=22.22.1'}
     hasBin: true
 
@@ -15231,47 +15231,47 @@ snapshots:
 
   '@bcoe/v8-coverage@0.2.3': {}
 
-  '@biomejs/biome@2.6.10':
+  '@biomejs/biome@2.6.11':
     optionalDependencies:
-      '@biomejs/cli-android-arm64': 2.6.10
-      '@biomejs/cli-android-x64': 2.6.10
-      '@biomejs/cli-darwin-arm64': 2.6.10
-      '@biomejs/cli-darwin-x64': 2.6.10
-      '@biomejs/cli-linux-arm64': 2.6.10
-      '@biomejs/cli-linux-arm64-musl': 2.6.10
-      '@biomejs/cli-linux-x64': 2.6.10
-      '@biomejs/cli-linux-x64-musl': 2.6.10
-      '@biomejs/cli-win32-arm64': 2.6.10
-      '@biomejs/cli-win32-x64': 2.6.10
+      '@biomejs/cli-android-arm64': 2.6.11
+      '@biomejs/cli-android-x64': 2.6.11
+      '@biomejs/cli-darwin-arm64': 2.6.11
+      '@biomejs/cli-darwin-x64': 2.6.11
+      '@biomejs/cli-linux-arm64': 2.6.11
+      '@biomejs/cli-linux-arm64-musl': 2.6.11
+      '@biomejs/cli-linux-x64': 2.6.11
+      '@biomejs/cli-linux-x64-musl': 2.6.11
+      '@biomejs/cli-win32-arm64': 2.6.11
+      '@biomejs/cli-win32-x64': 2.6.11
 
-  '@biomejs/cli-android-arm64@2.6.10':
+  '@biomejs/cli-android-arm64@2.6.11':
     optional: true
 
-  '@biomejs/cli-android-x64@2.6.10':
+  '@biomejs/cli-android-x64@2.6.11':
     optional: true
 
-  '@biomejs/cli-darwin-arm64@2.6.10':
+  '@biomejs/cli-darwin-arm64@2.6.11':
     optional: true
 
-  '@biomejs/cli-darwin-x64@2.6.10':
+  '@biomejs/cli-darwin-x64@2.6.11':
     optional: true
 
-  '@biomejs/cli-linux-arm64-musl@2.6.10':
+  '@biomejs/cli-linux-arm64-musl@2.6.11':
     optional: true
 
-  '@biomejs/cli-linux-arm64@2.6.10':
+  '@biomejs/cli-linux-arm64@2.6.11':
     optional: true
 
-  '@biomejs/cli-linux-x64-musl@2.6.10':
+  '@biomejs/cli-linux-x64-musl@2.6.11':
     optional: true
 
-  '@biomejs/cli-linux-x64@2.6.10':
+  '@biomejs/cli-linux-x64@2.6.11':
     optional: true
 
-  '@biomejs/cli-win32-arm64@2.6.10':
+  '@biomejs/cli-win32-arm64@2.6.11':
     optional: true
 
-  '@biomejs/cli-win32-x64@2.6.10':
+  '@biomejs/cli-win32-x64@2.6.11':
     optional: true
 
   '@blazediff/core@1.10.0': {}
@@ -18293,13 +18293,13 @@ snapshots:
       normalize-url: 6.1.0
       responselike: 2.0.1
 
-  '@kikobeats/got@11.8.9':
+  '@kikobeats/got@11.8.15':
     dependencies:
       '@sindresorhus/is': 4.6.0
       '@szmarczak/http-timer': 4.0.6
       '@types/cacheable-request': 6.0.3
       '@types/responselike': 1.0.3
-      cacheable-lookup: 5.0.4
+      cacheable-lookup: 6.1.0
       cacheable-request: '@kikobeats/cacheable-request@7.0.7'
       decompress-response: 6.0.0
       http2-wrapper: 1.0.3
@@ -21791,7 +21791,7 @@ snapshots:
 
   cac@7.1.0: {}
 
-  cacheable-lookup@5.0.4: {}
+  cacheable-lookup@6.1.0: {}
 
   cacheable-lookup@7.0.0: {}
 
@@ -24282,7 +24282,7 @@ snapshots:
 
   function-bind@1.1.2: {}
 
-  fuzzysort@4.0.2: {}
+  fuzzysort@4.1.0: {}
 
   gensync@1.0.0-beta.2: {}
 
@@ -24618,9 +24618,9 @@ snapshots:
 
   html-escaper@3.0.3: {}
 
-  html-get@2.31.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1)):
+  html-get@2.31.6(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1)):
     dependencies:
-      '@kikobeats/got': 11.8.9
+      '@kikobeats/got': 11.8.15
       '@kikobeats/time-span': 1.0.13
       '@metascraper/helpers': 6.0.9(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
       cheerio: 1.2.0
@@ -25543,7 +25543,7 @@ snapshots:
       '@sideway/formula': 3.0.1
       '@sideway/pinpoint': 2.0.0
 
-  js-base64@3.9.10: {}
+  js-base64@3.9.11: {}
 
   js-tokens@10.0.0: {}
 
@@ -25768,7 +25768,7 @@ snapshots:
       htmlparser2: 10.1.0
       uhyphen: 0.2.0
 
-  lint-staged@17.7.0:
+  lint-staged@17.7.1:
     dependencies:
       picomatch: 4.0.7
       string-argv: 0.4.0

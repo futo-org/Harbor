@@ -7,7 +7,7 @@ use tonic::Code;
 
 use crate::blobs::{get_blob, random_image, test_blob_upload};
 use crate::calendar::{counts, get_event, list_attendees};
-use crate::feeds::post_thread;
+use crate::feeds::{attributed_to_stats, post_about, post_thread};
 use crate::search_users::expect_searched_users;
 use crate::*;
 
@@ -153,6 +153,21 @@ async fn banning_removes_posts() {
         .unwrap()
         .into_inner();
     assert!(response.event_bundles.is_empty());
+}
+
+#[tokio::test]
+async fn banning_removes_posts_with_attributed_to() {
+    let url = format!("https://example.com/{}", random_string());
+
+    let mut client = TestClient::new().await;
+    client.post(post_about(&url, "Title", "Ban me"), current_timestamp());
+    client.submit_events().await;
+
+    assert_eq!(attributed_to_stats(&url).await.post_count, 1);
+
+    set_ban_status(client.identity(), true).await;
+
+    assert_eq!(attributed_to_stats(&url).await.post_count, 0);
 }
 
 #[tokio::test]
@@ -337,6 +352,12 @@ async fn banning_removes_calendar_events_and_rsvps() {
 
 #[tokio::test]
 async fn banning_by_non_moderator_fails() {
+    {
+        // Ensure the moderator identity exists on the server.
+        let (mut moderator, _guard) = TestClient::trusted_moderator().await;
+        moderator.submit_events().await;
+    }
+
     let mut client = TestClient::new().await;
     client.submit_events().await;
 
@@ -386,6 +407,12 @@ async fn banning_by_non_moderator_fails() {
 
 #[tokio::test]
 async fn banning_without_auth_fails() {
+    {
+        // Ensure the moderator identity exists on the server.
+        let (mut moderator, _guard) = TestClient::trusted_moderator().await;
+        moderator.submit_events().await;
+    }
+
     let mut client = TestClient::new().await;
     client.submit_events().await;
 

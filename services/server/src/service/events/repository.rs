@@ -2,7 +2,7 @@ use ::entity::{
     application, attributed_to_post, attributed_to_reaction,
     attributed_to_reaction_summary, block, calendar_event_rsvp, content,
     content_calendar_event, content_calendar_event_host, content_delete, event,
-    follow, interaction_tally, profile, quote, reaction, reply, repost,
+    follow, interaction_tally, post, profile, quote, reaction, reply, repost,
 };
 use polycentric_common::models::protos_v2::attributed_to::To;
 use polycentric_common::models::protos_v2::content::ContentBody;
@@ -485,7 +485,38 @@ impl Mutation {
             with.cte(cte);
         }
 
+        let insert_post = Mutation::insert_post_query(
+            (event_table.clone(), event_id.clone()),
+            &post.text,
+        )?;
+        let mut cte = CommonTableExpression::new();
+        cte.table_name("inserted_post").query(insert_post);
+        with.cte(cte);
+
         Mutation::insert_into_interaction_tally_query((event_table, event_id))
+    }
+
+    fn insert_post_query(
+        (event_table, event_id): (DynIden, DynIden),
+        text: &str,
+    ) -> Result<InsertStatement, DbErr> {
+        let mut query = InsertStatement::new();
+        query
+            .into_table(post::Entity)
+            .columns([post::Column::EventId.unquoted(), "search_data"])
+            .select_from({
+                let mut q = SelectStatement::new();
+                q.from(event_table.clone())
+                    .expr(Expr::col((event_table, event_id)))
+                    .expr(Func::cust("create_tsvector").arg(Expr::from(text)));
+                q
+            })
+            .map_err(|err| {
+                DbErr::Custom(format!(
+                    "failed to create query to insert post: {err}"
+                ))
+            })?;
+        Ok(query)
     }
 
     /// Inserts an empty (all zero) row into the [`interaction_tally`] for a
@@ -690,7 +721,10 @@ impl Mutation {
                     .expr(Func::cust("UNNEST").arg(Expr::from(Value::Array(
                         ArrayType::String,
                         Some(Box::new(attributed_urls)),
-                    ))));
+                    ))))
+                    // Ensure the tuple event id and URL is unique, as required
+                    // by the attributed_to_post_pkey constraint.
+                    .distinct();
                 q
             })
             .map_err(|err| {
@@ -1398,6 +1432,19 @@ impl Mutation {
                 let mut cte = CommonTableExpression::new();
                 const DELETED_REPOSTS: &str = "deleted_reposts";
                 cte.table_name(DELETED_REPOSTS).query(delete_repost);
+                with.cte(cte);
+
+                // Delete the post.
+                let mut delete_post = DeleteStatement::new();
+                delete_post.from_table(post::Entity).cond_where(
+                    Expr::col(post::Column::EventId).in_subquery({
+                        let mut q = SelectStatement::new();
+                        q.column("id").from(DELETED_EVENT);
+                        q
+                    }),
+                );
+                let mut cte = CommonTableExpression::new();
+                cte.table_name("deleted_post").query(delete_post);
                 with.cte(cte);
 
                 // Delete the attributed to URL.

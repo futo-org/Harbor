@@ -1,7 +1,8 @@
 name: Release
 
-# v* and app-* tags, made on a release branch: the packages, images and
-# production apps of the tagged commit, then the release (GitLab release.yml).
+# v* and app-* tags, a v* one made by publish-release.yml: the packages, images
+# and production apps of the tagged commit, then its draft release is
+# published (GitLab release.yml).
 
 on:
   push:
@@ -388,6 +389,7 @@ jobs:
       - name: Release notes
         continue-on-error: true
         env:
+          BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
           OPEN_ROUTER_API_TOKEN: ${{ env.OPEN_ROUTER_API_TOKEN }}
         run: node .forgejo/scripts/release-notes.mjs release_notes.md
       - name: Publish the APK
@@ -412,7 +414,8 @@ jobs:
           environment: prod
       - name: Release notes
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The draft release's, which only the bot can read.
+          BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
           OPEN_ROUTER_API_TOKEN: ${{ env.OPEN_ROUTER_API_TOKEN }}
         run: node .forgejo/scripts/release-notes.mjs release_notes.md
       - uses: forgejo/upload-artifact@v4
@@ -546,9 +549,12 @@ jobs:
           COMMIT: ${{ steps.image.outputs.commit }}
         run: crane tag "$REGISTRY/$IMAGE:$COMMIT" "$GITHUB_REF_NAME"
 
+  # Last, so the draft release stays a draft until everything is out and the
+  # apps are submitted.
   release:
-    name: Create release
-    needs: [ notes, npm, crates, charts, apk, kotlin-sdk ]
+    name: Publish the draft release
+    needs:
+      [ notes, npm, crates, charts, apk, kotlin-sdk, store-deploy, apk-deploy ]
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     steps:
@@ -575,15 +581,17 @@ jobs:
         with:
           name: rs-core-crates
           path: crates
-      - name: Create the release
+      - name: Publish the release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
         run: |
           # The notes are for users; the release also lists its pull requests.
           node .forgejo/scripts/release/developer-changelog.mjs > changelog.md
+          # The markers are how a re-run finds the notes again.
           {
+            printf '<!-- notes -->\n'
             cat release_notes.md
-            printf '\n<details>\n<summary>Changelog</summary>\n\n'
+            printf '<!-- /notes -->\n\n<details>\n<summary>Changelog</summary>\n\n'
             cat changelog.md
             printf '\n</details>\n'
           } > release_body.md
@@ -591,6 +599,16 @@ jobs:
             "harbor-${GITHUB_REF_NAME}.apk=apps/harbor/harbor.apk" \
             "polycentric-kotlin-sdk-${GITHUB_REF_NAME#v}.aar=packages/kotlin/kotlin-sdk/core/build/outputs/aar/core-release.aar" \
             crates/*.crate
+      # deploy.yml renumbers the charts the release did not change.
+      - name: Renumber the service charts
+        if: startsWith(github.ref_name, 'v')
+        env:
+          BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
+        run: |
+          for ref in develop master; do
+            curl -fsS -X POST -H "Authorization: token $BOT_TOKEN" -H 'Content-Type: application/json' \
+              -d "{\"ref\":\"$ref\"}" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/dispatches"
+          done
       - name: Announce on Zulip
         env:
           ZULIP_BOT_EMAIL: ${{ vars.ZULIP_BOT_EMAIL }}

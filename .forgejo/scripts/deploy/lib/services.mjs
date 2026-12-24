@@ -35,7 +35,7 @@ const EVERY = [
   '.forgejo/actions/service-image/',
   '.forgejo/actions/chart-publish/',
   '.forgejo/actions/deploy-tag/',
-  '.forgejo/actions/service-deploy/',
+  '.forgejo/actions/service-publish/',
 ];
 
 const rust = (service, { image = service, packages, paths = [] }) => ({

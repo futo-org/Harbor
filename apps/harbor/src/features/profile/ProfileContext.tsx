@@ -11,9 +11,7 @@ import { replacePath } from '@/src/common/lib/navigation/replacePath';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 
 export type ActiveFeed =
-  | 'posts'
-  | 'verification-claims'
-  | 'verification-verifies';
+  'posts' | 'verification-claims' | 'verification-verifies';
 
 interface ProfileContextValue {
   identityKey: string | null;

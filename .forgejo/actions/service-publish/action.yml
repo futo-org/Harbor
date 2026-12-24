@@ -1,4 +1,4 @@
-name: service-deploy
+name: service-publish
 description: Builds a service's image from its stage artifact, publishes its chart and moves the channel's image and chart tags (service-image, chart-publish, deploy-tag). Runs in the ci/buildkit job image.
 inputs:
   image:

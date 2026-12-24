@@ -2,13 +2,21 @@
 // since the commit their chart was last built from. That is the channel's
 // chart on develop and master, and the newest release candidate on a release
 // branch. Needs the full history.
+// After a release it also lists the charts to renumber: the ones not built
+// here that are still numbered after the release before.
 //
 // Env: BUILD (changes, everything), CHANNEL (dev, staging), REGISTRY,
-// GITHUB_REF_NAME, GITHUB_OUTPUT.
+// GITHUB_REF_NAME, GITHUB_REPOSITORY, GITHUB_OUTPUT, and forgejo.js's.
 
 import { appendFileSync } from 'node:fs';
+import { api } from '../../../tools/git-tools/forgejo.js';
 import { git, hasCommit } from '../../../tools/git-tools/git.js';
-import { versionOf } from '../../../tools/git-tools/versions.js';
+import {
+  bump,
+  compare,
+  isVersion,
+  versionOf,
+} from '../../../tools/git-tools/versions.js';
 import { chartAt, digest } from '../registry-helpers.mjs';
 import { SERVICES, touches } from './lib/services.mjs';
 
@@ -42,6 +50,53 @@ output('rust_matrix', {
 output('scraper', has('scraper'));
 output('verifier_bot', has('verifier-bot'));
 output('web', has('web'));
+
+const renumbered = await stale(SERVICES.filter((it) => !planned.includes(it)));
+
+output('renumber', renumbered.length > 0);
+output('renumber_matrix', {
+  include: renumbered.length > 0 ? renumbered : [{ chart: 'none' }],
+});
+
+// The charts numbered after an older release, with the number to take: the
+// same build under the patch after the newest release. A release branch
+// numbers its own.
+async function stale(services) {
+  const base = versionOf(env.GITHUB_REF_NAME) ? null : await chartBase();
+  const charts = [];
+
+  for (const { service, image = service, chart } of base ? services : []) {
+    const built = await chartAt(chart, env.CHANNEL);
+
+    if (!built || built.version.startsWith(`${base}-`)) continue;
+
+    charts.push({
+      chart,
+      image,
+      commit: built.commit,
+      version: built.version.replace(/^[^-]*/, base),
+    });
+  }
+
+  return charts;
+}
+
+// The patch after the highest release, as chart-publish numbers a chart.
+// Null when the releases can't be read: nothing is renumbered then.
+async function chartBase() {
+  const releases = await api(
+    `/repos/${env.GITHUB_REPOSITORY}/releases?limit=50`,
+  ).catch(() => null);
+
+  if (!releases) return null;
+
+  const versions = releases
+    .map((release) => release.tag_name.replace(/^v/, ''))
+    .filter(isVersion)
+    .sort(compare);
+
+  return bump(versions.at(-1) ?? '0.0.0', 'patch');
+}
 
 async function changed(service) {
   if (env.BUILD === 'everything') return true;

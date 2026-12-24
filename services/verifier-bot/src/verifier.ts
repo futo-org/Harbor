@@ -220,17 +220,15 @@ export abstract class TextVerifier extends Verifier {
   ): Promise<Result<void>> {
     for (const claimField of claimFields) {
       const descriptionResult = await this.getText(claimField);
+
       if (!descriptionResult.success) {
         return Result.err(descriptionResult.error);
       }
 
       if (!descriptionResult.value.includes(expectedToken)) {
-        return Result.err({
-          message: 'Unable to find token in your profile description',
-          extendedMessage: `Expected token '${expectedToken}' was not found in description '${
-            descriptionResult.value
-          }' for claimField '${JSON.stringify(claimField)}'.`,
-        });
+        return Result.errMsg(
+          'Unable to find token in your profile description',
+        );
       }
     }
 

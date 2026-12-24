@@ -1,61 +1,67 @@
 // The Forgejo API as harbor-bot. The job's own token can't reach other
 // repositories, and what it pushes or tags starts no workflow.
-// Env: GITHUB_API_URL, BOT_TOKEN.
+// Env: GITHUB_API_URL, BOT_TOKEN (not to read what is public).
 
 const env = process.env;
 
+// Without BOT_TOKEN it reads what anyone can. `body` is JSON, or a form to
+// upload.
 export async function api(path, { method = 'GET', body } = {}) {
+  const form = body instanceof FormData;
   const res = await fetch(`${env.GITHUB_API_URL}${path}`, {
     method,
     headers: {
-      Authorization: `token ${env.BOT_TOKEN}`,
-      'Content-Type': 'application/json',
+      ...(env.BOT_TOKEN && { Authorization: `token ${env.BOT_TOKEN}` }),
+      ...(!form && { 'Content-Type': 'application/json' }),
     },
-    body: body && JSON.stringify(body),
+    body: form ? body : body && JSON.stringify(body),
   });
 
   if (!res.ok) {
     throw new Error(`${method} ${path}: ${res.status} ${await res.text()}`);
   }
 
-  return res.json();
+  return res.status === 204 ? null : res.json();
 }
 
 export const botUser = () => api('/user');
 
-export async function openPullRequest(repo, head, base) {
-  for (let page = 1; ; page++) {
-    const pulls = await api(
-      `/repos/${repo}/pulls?state=open&limit=50&page=${page}`,
-    );
-    const found = pulls.find(
-      (pull) => pull.head.ref === head && pull.base.ref === base,
-    );
+// The tag's draft release, which only the list has. A draft has no tag yet.
+export async function draftRelease(repo, tag) {
+  const drafts = await api(`/repos/${repo}/releases?draft=true&limit=50`);
 
-    if (found || pulls.length === 0) return found;
-  }
+  return drafts.find((release) => release.draft && release.tag_name === tag);
 }
 
-// Opens the pull request, or sets the open one's title and description.
-export async function putPullRequest({ repo, head, base, title, body }) {
-  const open = await openPullRequest(repo, head, base);
-  const pull = open
-    ? await api(`/repos/${repo}/pulls/${open.number}`, {
+// The tag's release, still a draft or published. Null when it has none.
+export async function releaseOf(repo, tag) {
+  const draft = await draftRelease(repo, tag);
+
+  return (
+    draft ??
+    (await api(`/repos/${repo}/releases/tags/${tag}`).catch(() => null))
+  );
+}
+
+// Creates the draft, or sets the open one's description. Publishing it tags
+// `target`.
+export async function putDraftRelease({ repo, tag, target, body }) {
+  const open = await draftRelease(repo, tag);
+  const fields = { tag_name: tag, target_commitish: target, name: tag, body };
+  const release = open
+    ? await api(`/repos/${repo}/releases/${open.id}`, {
         method: 'PATCH',
-        body: { title, body },
+        body: fields,
       })
-    : await api(`/repos/${repo}/pulls`, {
+    : await api(`/repos/${repo}/releases`, {
         method: 'POST',
-        body: { base, head, title, body },
+        body: { ...fields, draft: true },
       });
 
-  console.log(`${open ? 'Updated' : 'Opened'} ${pull.html_url}`);
+  console.log(`${open ? 'Updated' : 'Drafted'} ${release.html_url}`);
 
-  return pull;
+  return release;
 }
-
-export const commentsOn = (repo, number) =>
-  api(`/repos/${repo}/issues/${number}/comments`);
 
 export const comment = (repo, number, body) =>
   api(`/repos/${repo}/issues/${number}/comments`, {

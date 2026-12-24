@@ -1,9 +1,9 @@
 name: Deploy
 
-# Builds the services and web that changed since their last build here, then
-# commits their chart versions to harbor-infra, which rolls them out: develop
-# to dev, master to staging. A release branch builds release candidates and
-# deploys them nowhere.
+# Builds and publishes the image and chart of each service and web that
+# changed since its last build here. Then the deploy: a commit of the chart
+# versions to harbor-infra, which rolls them out, develop to dev and master to
+# staging. A release branch only publishes, as release candidates.
 
 on:
   workflow_dispatch:
@@ -48,6 +48,8 @@ jobs:
       scraper: ${{ steps.services.outputs.scraper }}
       verifier_bot: ${{ steps.services.outputs.verifier_bot }}
       web: ${{ steps.services.outputs.web }}
+      renumber: ${{ steps.services.outputs.renumber }}
+      renumber_matrix: ${{ steps.services.outputs.renumber_matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -81,7 +83,7 @@ jobs:
           release: true
 
   rust:
-    name: Deploy ${{ matrix.service }}
+    name: Publish ${{ matrix.service }}
     needs: [ plan, binaries ]
     if: needs.plan.outputs.rust == 'true'
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
@@ -95,7 +97,7 @@ jobs:
         with:
           identity: ${{ env.INFISICAL_IDENTITY }}
           environment: ${{ env.CHANNEL }}
-      - uses: ./.forgejo/actions/service-deploy
+      - uses: ./.forgejo/actions/service-publish
         with:
           image: ${{ matrix.image }}
           dockerfile: ${{ matrix.dockerfile }}
@@ -129,7 +131,7 @@ jobs:
           artifact: scraper-build
 
   scraper:
-    name: Deploy scraper
+    name: Publish scraper
     needs: [ plan, scraper-build ]
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     container: ${{ needs.plan.outputs.registry }}/ci/buildkit:latest
@@ -139,7 +141,7 @@ jobs:
         with:
           identity: ${{ env.INFISICAL_IDENTITY }}
           environment: ${{ env.CHANNEL }}
-      - uses: ./.forgejo/actions/service-deploy
+      - uses: ./.forgejo/actions/service-publish
         with:
           image: scraper
           dockerfile: services/scraper
@@ -244,7 +246,7 @@ jobs:
           artifact: verifier-bot-build
 
   verifier-bot:
-    name: Deploy verifier bot
+    name: Publish verifier bot
     needs: [ plan, verifier-bot-build ]
     if: ${{ !cancelled() && needs.verifier-bot-build.result == 'success' }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
@@ -256,7 +258,7 @@ jobs:
         with:
           identity: ${{ env.INFISICAL_IDENTITY }}
           environment: ${{ env.CHANNEL }}
-      - uses: ./.forgejo/actions/service-deploy
+      - uses: ./.forgejo/actions/service-publish
         with:
           image: verifier-bot
           dockerfile: services/verifier-bot
@@ -294,7 +296,7 @@ jobs:
           artifact: web-build
 
   web:
-    name: Deploy web
+    name: Publish web
     needs: [ plan, web-build ]
     if: ${{ !cancelled() && needs.web-build.result == 'success' }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
@@ -306,7 +308,7 @@ jobs:
         with:
           identity: ${{ env.INFISICAL_IDENTITY }}
           environment: ${{ env.CHANNEL }}
-      - uses: ./.forgejo/actions/service-deploy
+      - uses: ./.forgejo/actions/service-publish
         with:
           image: web
           dockerfile: apps/harbor
@@ -319,12 +321,52 @@ jobs:
           registry-token: ${{ env.REGISTRY_TOKEN }}
           cosign-key: ${{ env.COSIGN_PRIVATE_KEY }}
 
+  # After a release ------------------------------------------------------------
+
+  # The charts that did not change take the release's number too, with the
+  # image they have.
+  renumber:
+    name: Renumber ${{ matrix.chart }}
+    needs: plan
+    if: needs.plan.outputs.renumber == 'true'
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    container: ${{ needs.plan.outputs.registry }}/ci/buildkit:latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.renumber_matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.forgejo/actions/infisical-secrets
+        with:
+          identity: ${{ env.INFISICAL_IDENTITY }}
+          environment: ${{ env.CHANNEL }}
+      - uses: ./.forgejo/actions/chart-publish
+        with:
+          registry: ${{ needs.plan.outputs.registry }}
+          chart: ${{ matrix.chart }}
+          version: ${{ matrix.version }}
+          app-version: ${{ matrix.commit }}
+          registry-user: ${{ env.REGISTRY_USER }}
+          registry-token: ${{ env.REGISTRY_TOKEN }}
+          cosign-key: ${{ env.COSIGN_PRIVATE_KEY }}
+      - uses: ./.forgejo/actions/deploy-tag
+        with:
+          registry: ${{ needs.plan.outputs.registry }}
+          image: ${{ matrix.image }}
+          tag: ${{ matrix.commit }}
+          chart: ${{ matrix.chart }}
+          chart-version: ${{ matrix.version }}
+          environment: ${{ env.CHANNEL }}
+          registry-user: ${{ env.REGISTRY_USER }}
+          registry-token: ${{ env.REGISTRY_TOKEN }}
+
   # harbor-infra ---------------------------------------------------------------
 
-  # Pins whatever built, even when another service failed.
+  # The deploy. Pins whatever was published, even when another service failed.
+  # Not on a release branch, which deploys nowhere.
   pin:
-    name: Pin the charts in harbor-infra
-    needs: [ rust, scraper, verifier-bot, web ]
+    name: Deploy (pin the charts in harbor-infra)
+    needs: [ rust, scraper, verifier-bot, web, renumber ]
     if: ${{ !cancelled() && !startsWith(github.ref_name, 'release/') }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     container: ${{ vars.CI_TOOLS_IMAGE || 'node:26-alpine' }}

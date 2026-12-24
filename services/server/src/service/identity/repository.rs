@@ -880,6 +880,8 @@ const CACHE_EVENT_ID_COLUMNS: &[(&str, &str)] = &[
     ("repost", "event_id"),
     ("quote", "event_id"),
     ("reply", "event_id"),
+    ("post", "event_id"),
+    ("attributed_to_post", "event_id"),
     ("profile", "event_id"),
     ("event_proof", "event_id"),
     ("calendar_event_rsvp", "event_id"),
@@ -897,8 +899,8 @@ const CACHE_EVENT_IDENTITY_COLUMNS: &[(&str, &str)] = &[
     ("follow", "followee"),
     // NOTE: not including the ban or identity_audit_log tables here, we want to
     // keep that.
-    // NOTE: for the profile, quote, reaction, reply and repost table the rows
-    // are deleted using the event id. This also true for identities in the
+    // NOTE: for the post, profile, quote, reaction, reply and repost table the
+    // rows are deleted using the event id. This also true for identities in the
     // follower column of the follow table, but not for the followee column
     // (hence it's included above).
 ];

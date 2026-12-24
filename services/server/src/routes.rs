@@ -93,10 +93,18 @@ async fn get_blob(
         }
     })?;
 
+    let (content_type, disposition) = match row.mime_type.as_str() {
+        media_type @ ("image/jpeg" | "image/png" | "image/gif"
+        | "image/webp" | "video/mp4") => (media_type, "inline"),
+        _ => ("application/octet-stream", "attachment"),
+    };
+
     Ok((
         [
-            (header::CONTENT_TYPE, row.mime_type),
-            (header::CACHE_CONTROL, CACHE_CONTROL.to_string()),
+            (header::CONTENT_TYPE, content_type),
+            (header::CONTENT_DISPOSITION, disposition),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+            (header::CACHE_CONTROL, CACHE_CONTROL),
         ],
         body,
     )
