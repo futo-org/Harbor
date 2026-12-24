@@ -186,7 +186,7 @@ async fn a_request_trace_is_exported_with_its_children() {
         if start.elapsed() > TRACE_TIMEOUT {
             panic!("timed out retrieving expected traces");
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        tokio::time::sleep(Duration::from_millis(10)).await;
     };
     let names: Vec<&str> = spans.iter().map(|(_, s)| s.name.as_str()).collect();
 
