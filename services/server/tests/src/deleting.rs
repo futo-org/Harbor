@@ -651,6 +651,10 @@ async fn attributed_to_stats_exclude_posts_from_deleted_identities() {
     assert_eq!(attributed_to_stats(&url).await.post_count, 1);
 
     client.delete_self().await;
+    no_events(&mut client).await;
+    // The initial soft-delete isn't sufficient to stop the following feed from
+    // working, so we need to actually delete the data.
+    prune_identities().await;
 
     assert_eq!(attributed_to_stats(&url).await.post_count, 0);
 }
