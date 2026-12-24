@@ -13,6 +13,7 @@ import { List } from '@/src/common/components/List/List';
 import type { ListProps, ListRef } from '@/src/common/components/List/types';
 import { Button } from '@/src/common/components/primitives/Button';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
@@ -190,20 +191,11 @@ function useHideScrollHint(canShow: boolean) {
 }
 
 function ScrollHint({ onPress }: { onPress: () => void }) {
-  const { theme } = useTheme();
+  const styles = useScrollHintStyles();
 
   return (
-    <View
-      pointerEvents="box-none"
-      style={[
-        Atoms.absolute,
-        Atoms.items_center,
-        Atoms.pt_sm,
-        // Hangs below the header without changing its height.
-        { top: '100%', left: 0, right: 0 },
-      ]}
-    >
-      <View style={[theme.atoms.box.primary.bg, Atoms.rounded_full]}>
+    <View pointerEvents="box-none" style={styles.container}>
+      <View style={styles.buttonWrapper}>
         <Button
           title=""
           icon="arrowUp"
@@ -215,3 +207,20 @@ function ScrollHint({ onPress }: { onPress: () => void }) {
     </View>
   );
 }
+
+const useScrollHintStyles = createThemedStyles((theme, define) =>
+  define({
+    container: [
+      Atoms.absolute,
+      Atoms.items_center,
+      Atoms.pt_sm,
+      // Hangs below the header without changing its height.
+      { top: '100%', left: 0, right: 0 },
+    ],
+    buttonWrapper: [
+      theme.atoms.box.primary.bg,
+      Atoms.rounded_full,
+      theme.atoms.shadow.neutral,
+    ],
+  }),
+);
