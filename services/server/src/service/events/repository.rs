@@ -1406,6 +1406,10 @@ impl Mutation {
                             q
                         }),
                     );
+                let mut cte = CommonTableExpression::new();
+                cte.table_name("delete_reaction_to_post")
+                    .query(delete_reaction_to_post);
+                with.cte(cte);
 
                 // Delete the repost.
                 let mut delete_repost = DeleteStatement::new();
