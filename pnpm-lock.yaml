@@ -1140,7 +1140,7 @@ importers:
         version: link:../common/log
       browserless:
         specifier: ^17.0.0
-        version: 17.1.12(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)
+        version: 17.1.16(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)
       html-get:
         specifier: ^2.24.6
         version: 2.31.6(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
@@ -2254,8 +2254,8 @@ packages:
     resolution: {integrity: sha512-0GEz8qJWokkUVYQYRukmkSHIFNoBH8QTreeHrAFbvz1XFYc3Y+puhMs8PQ5x8GNugiC2l5jvDBXKLbBIByeSBw==}
     hasBin: true
 
-  '@browserless/devices@17.1.12':
-    resolution: {integrity: sha512-Sd0vXcbdGvDHd15AeM7x8OSz3Eeh7xDDCqs/O7diITbXBgyf2jM97qYn0XxrJbXW7BYLRWOWZ+cKg6vSHXEapA==}
+  '@browserless/devices@17.1.16':
+    resolution: {integrity: sha512-8aQHD2Z320Vw6LTgIY3UJy7TxudGi9A7QsiX1bvlTNW0LISSdKvc+vk0ZHxq2eoWxfmf4rYEJgD0Eo44faWpqQ==}
     engines: {node: '>= 24'}
     peerDependencies:
       puppeteer: '26'
@@ -2266,22 +2266,22 @@ packages:
       puppeteer-core:
         optional: true
 
-  '@browserless/errors@17.1.12':
-    resolution: {integrity: sha512-1qlNEU2QYlT4uPfF0OVN+mwXtJzk44SDs8nXoWO7COEIu0GyyooCcsPhvzJq/4OVr+H8oI210KlrLn5QbZN7sw==}
+  '@browserless/errors@17.1.16':
+    resolution: {integrity: sha512-Zfgvy7T31s+aa7U5jd6g0CVynTX1pkGrnuFpJICB0yWIhY1emKGDs+auhOVCFpgqFQayMOUH5aoI6m9OYIc7ZA==}
     engines: {node: '>= 24'}
 
-  '@browserless/goto@17.1.12':
-    resolution: {integrity: sha512-uD1z6yHOYwOv77JylXUWQDv9qlTWQrg7UXtHNR6dk/N+ch69IcS2XKF5jOnnRHDaya39N4j+ApfTuiVV2SWUYA==}
+  '@browserless/goto@17.1.16':
+    resolution: {integrity: sha512-c5LZ6bSkTuIM0mMZ37Ui6sYBCstb+vIh4/StnHM+kzeNNfZfmA4WUeRGyA0LOtPqP23O5LB0fnHvHiZJbXX3EQ==}
     engines: {node: '>= 24'}
     peerDependencies:
       puppeteer: '26'
 
-  '@browserless/pdf@17.1.12':
-    resolution: {integrity: sha512-WzI62rxEfwbNc2dojsFksDfuaHbahiV3p0UVtB12yAmQupqTHVcj2D0d+KYs0+6z+rvFmngbN3EhD0qb7K611A==}
+  '@browserless/pdf@17.1.16':
+    resolution: {integrity: sha512-zOmnFZuM1Qb15CUqlLZiT0RT7dQDxpTkuMOGkG5yfqtYK4+UA6k2xQEgLRKW0/xzyFm/F1mSd2EYrb+1yezt9Q==}
     engines: {node: '>= 24'}
 
-  '@browserless/screenshot@17.1.12':
-    resolution: {integrity: sha512-lecPPDXWcehhsZc99HoINT2AcbKuiJ7kiN6pRhTR6KKrJQHBR1kzCjfKB+oUDB0pJf6elNzlcrto/H4DVgBqzg==}
+  '@browserless/screenshot@17.1.16':
+    resolution: {integrity: sha512-h5y1oJX7xrqJf6LzkaUea/lcJBO42X5DxaBjhxwHBPqFuMVnI6sQfCFqOGnQBu9cXPC42czfyLOTZxHvuNKPhg==}
     engines: {node: '>= 24'}
 
   '@bsky.app/react-native-uitextview@2.7.1':
@@ -7228,8 +7228,8 @@ packages:
   browser-extension-url-match@1.2.0:
     resolution: {integrity: sha512-+O/t71m1opNU5KG/bJkeNLvXLp0OxlFekjdR8w6waUOyWhkL6+bnQ6dCDoJxc6YF6ZQM0r64ag/d9K4m05ULsg==}
 
-  browserless@17.1.12:
-    resolution: {integrity: sha512-O5qxtwRcUzi8NDQEtRceHhD4epNqEkmXnTszpows82bBWqEZY0Yw061cAkD7Fo4OUWzhR7iqBcc3Tq1drsDFSw==}
+  browserless@17.1.16:
+    resolution: {integrity: sha512-UPi3cj7PQMMhGMHGMiHOF2EzR/MTeDo4JYy+v1ZjMEbTnpAi2cV9jeNkZMjVQmEnhvZ69VGNnKJ4WMrgfrQ8Yw==}
     engines: {node: '>= 24'}
     peerDependencies:
       puppeteer-core: '26'
@@ -15438,7 +15438,7 @@ snapshots:
     dependencies:
       css-tree: 3.2.1
 
-  '@browserless/devices@17.1.12(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)':
+  '@browserless/devices@17.1.16(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)':
     dependencies:
       didyoumean3: 1.2.5
       memoize-one: 7.0.0
@@ -15449,7 +15449,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@browserless/errors@17.1.12(debug@4.4.3(supports-color@8.1.1))':
+  '@browserless/errors@17.1.16(debug@4.4.3(supports-color@8.1.1))':
     dependencies:
       debug-logfmt: 1.4.15(debug@4.4.3(supports-color@8.1.1))
       ensure-error: 3.0.1
@@ -15458,10 +15458,10 @@ snapshots:
     transitivePeerDependencies:
       - debug
 
-  '@browserless/goto@17.1.12(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)':
+  '@browserless/goto@17.1.16(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)':
     dependencies:
-      '@browserless/devices': 17.1.12(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)
-      '@browserless/errors': 17.1.12(debug@4.4.3(supports-color@8.1.1))
+      '@browserless/devices': 17.1.16(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)
+      '@browserless/errors': 17.1.16(debug@4.4.3(supports-color@8.1.1))
       '@duckduckgo/autoconsent': 18.18.0
       '@ghostery/adblocker-puppeteer': 2.20.1(puppeteer@26.3.0)
       '@kikobeats/got': 11.8.15
@@ -15478,10 +15478,10 @@ snapshots:
       - puppeteer-core
       - supports-color
 
-  '@browserless/pdf@17.1.12(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)':
+  '@browserless/pdf@17.1.16(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)':
     dependencies:
-      '@browserless/goto': 17.1.12(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)
-      '@browserless/screenshot': 17.1.12(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)
+      '@browserless/goto': 17.1.16(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)
+      '@browserless/screenshot': 17.1.16(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)
     transitivePeerDependencies:
       - '@types/node'
       - debug
@@ -15489,10 +15489,10 @@ snapshots:
       - puppeteer-core
       - supports-color
 
-  '@browserless/screenshot@17.1.12(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)':
+  '@browserless/screenshot@17.1.16(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)':
     dependencies:
-      '@browserless/errors': 17.1.12(debug@4.4.3(supports-color@8.1.1))
-      '@browserless/goto': 17.1.12(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)
+      '@browserless/errors': 17.1.16(debug@4.4.3(supports-color@8.1.1))
+      '@browserless/goto': 17.1.16(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)
       '@kikobeats/content-type': 1.0.4
       '@kikobeats/got': 11.8.15
       '@kikobeats/time-span': 1.0.13
@@ -22031,12 +22031,12 @@ snapshots:
     dependencies:
       fancy-regex: 0.5.4
 
-  browserless@17.1.12(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1):
+  browserless@17.1.16(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1):
     dependencies:
-      '@browserless/errors': 17.1.12(debug@4.4.3(supports-color@8.1.1))
-      '@browserless/goto': 17.1.12(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)
-      '@browserless/pdf': 17.1.12(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)
-      '@browserless/screenshot': 17.1.12(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)
+      '@browserless/errors': 17.1.16(debug@4.4.3(supports-color@8.1.1))
+      '@browserless/goto': 17.1.16(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)
+      '@browserless/pdf': 17.1.16(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)
+      '@browserless/screenshot': 17.1.16(@types/node@26.6.12)(debug@4.4.3(supports-color@8.1.1))(puppeteer-core@26.3.0)(puppeteer@26.3.0)(supports-color@8.1.1)
       debug-logfmt: 1.4.15(debug@4.4.3(supports-color@8.1.1))
       kill-process-group: 1.0.16
       p-reflect: 3.1.0
