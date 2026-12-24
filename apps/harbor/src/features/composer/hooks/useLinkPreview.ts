@@ -11,7 +11,6 @@ import { proxiedImageUrls } from '@/src/common/lib/polycentric-hooks/media';
 import { useLinkPreviews } from '@/src/common/link-previews/provider';
 import { parseTextLinks } from '@/src/common/util/parseTextLinks';
 
-/** How long posting waits for thumbnails, counted from the tap on Post. */
 const THUMBNAILS_POST_WAIT_MS = 2000;
 
 /** Servers don't store a post whose link has a longer image URL. */
@@ -213,6 +212,9 @@ export function useLinkPreview(text: string): UseLinkPreviewResult {
     if (!targetUrl) return null;
 
     const preparation = prepareTargetLink(targetUrl);
+    const preparedLink = await preparation.preparedLink;
+    if (!preparedLink) return null;
+
     let deadlineTimer: ReturnType<typeof setTimeout> | undefined;
     const deadline = new Promise<undefined>((resolve) => {
       deadlineTimer = setTimeout(() => {
@@ -222,9 +224,6 @@ export function useLinkPreview(text: string): UseLinkPreviewResult {
     });
 
     try {
-      const preparedLink = await preparation.preparedLink;
-      if (!preparedLink) return null;
-
       const thumbnails = await Promise.race([
         preparedLink.thumbnails,
         deadline,

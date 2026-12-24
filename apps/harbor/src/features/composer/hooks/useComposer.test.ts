@@ -695,11 +695,14 @@ describe('useComposer link previews', () => {
     }
   });
 
-  it("doesn't process the image when metadata arrives after the two seconds", async () => {
+  it('gives thumbnails two seconds even when metadata takes longer', async () => {
     jest.useFakeTimers();
     try {
       const unfurl = deferred<Awaited<ReturnType<typeof mockClient.urlInfo>>>();
+      const thumbnails = { images: [{ width: 512 }] };
+      const upload = deferred<typeof thumbnails>();
       mockClient.urlInfo.mockReturnValueOnce(unfurl.promise);
+      mockProcess.mockReturnValueOnce(upload.promise);
       const { result } = await renderComposer();
       act(() => result.current.setText(draftWithUrl));
 
@@ -707,9 +710,8 @@ describe('useComposer link previews', () => {
         void result.current.handlePost();
       });
       await act(async () => {
-        jest.advanceTimersByTime(2000);
+        jest.advanceTimersByTime(3000);
       });
-      // The limit is for thumbnails only: posting still waits for metadata.
       expect(mockActor.createEvent).not.toHaveBeenCalled();
 
       await act(async () => {
@@ -720,8 +722,11 @@ describe('useComposer link previews', () => {
           image: 'i',
         });
       });
-      expect(getPostedLink()).toMatchObject({ title: 't', image: 'i' });
-      expect(mockProcess).not.toHaveBeenCalled();
+      await act(async () => {
+        jest.advanceTimersByTime(1999);
+        upload.resolve(thumbnails);
+      });
+      expect(getPostedLink()).toMatchObject({ image: 'i', thumbnails });
     } finally {
       jest.useRealTimers();
     }
