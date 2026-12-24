@@ -31,8 +31,9 @@ const PROVIDERS: ProviderCase[] = [
   { name: 'Odysee', url: 'https://odysee.com/@Odysee:8' },
   { name: 'PeerTube (FUTO)', url: 'https://peertube.futo.org' },
   { name: 'Generic OG', url: 'https://www.bbc.com/news' },
-  { name: 'Rumble', url: 'https://rumble.com/c/Rumble' },
-  // SoundCloud rate-limits CI requests (https://code.futo.org/harbor/harbor/issues/1550).
+  // Rumble and SoundCloud block CI at times; uncomment depending on how
+  // https://code.futo.org/harbor/harbor/issues/1550 gets solved.
+  // { name: 'Rumble', url: 'https://rumble.com/c/Rumble' },
   // {
   //   name: 'SoundCloud',
   //   url: 'https://soundcloud.com/forss/flickermood',
