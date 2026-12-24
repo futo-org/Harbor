@@ -337,8 +337,9 @@ async fn banning_removes_calendar_events_and_rsvps() {
 
 #[tokio::test]
 async fn banning_by_non_moderator_fails() {
-    { // Ensure the moderator identity exists on the server.
-        let (mut moderator, _) = TestClient::trusted_moderator().await;
+    {
+        // Ensure the moderator identity exists on the server.
+        let (mut moderator, _guard) = TestClient::trusted_moderator().await;
         moderator.submit_events().await;
     }
 
@@ -391,8 +392,9 @@ async fn banning_by_non_moderator_fails() {
 
 #[tokio::test]
 async fn banning_without_auth_fails() {
-    { // Ensure the moderator identity exists on the server.
-        let (mut moderator, _) = TestClient::trusted_moderator().await;
+    {
+        // Ensure the moderator identity exists on the server.
+        let (mut moderator, _guard) = TestClient::trusted_moderator().await;
         moderator.submit_events().await;
     }
 
