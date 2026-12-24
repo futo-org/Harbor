@@ -40,7 +40,7 @@ type PersistedEvent = {
 export class IndexedDBEventRepository implements IEventRepository {
   private readonly database: IndexedDBDatabase;
 
-  private static readonly STORE_NAME = 'events';
+  static readonly STORE_NAME = 'events';
   private static readonly COLLECTION_INDEX = 'idx_events_collection';
 
   constructor(database: IndexedDBDatabase) {
@@ -154,18 +154,6 @@ export class IndexedDBEventRepository implements IEventRepository {
       return entries.map(toEventRow);
     } catch (error) {
       throw toEventRepositoryError('get all events', error);
-    }
-  }
-
-  async deleteAll(owner: string): Promise<void> {
-    try {
-      const store = this.store('readwrite');
-      await IndexedDBDatabase.requestAsPromise(
-        store.delete(IDBKeyRange.bound([owner], [owner, []])),
-      );
-      store.transaction.commit();
-    } catch (error) {
-      throw toEventRepositoryError('delete all events', error);
     }
   }
 
