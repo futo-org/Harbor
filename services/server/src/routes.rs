@@ -6,7 +6,6 @@ use axum::{
     response::{IntoResponse, Response},
     routing::get,
 };
-use http_body_util::Limited;
 use sea_orm::DatabaseConnection;
 use std::collections::HashMap;
 use tower_http::cors::{AllowOrigin, CorsLayer};
@@ -26,7 +25,6 @@ struct AppState {
 }
 
 const CACHE_CONTROL: &str = "public, max-age=604800, stale-while-revalidate=604800, stale-if-error=604800";
-const MAX_IMAGE_BYTES: usize = 10 * 1024 * 1024;
 
 /// Routes defined here for the polycentric server
 pub fn build_routes(
@@ -131,11 +129,7 @@ async fn image_proxy(
 fn build_image_response(
     resp: reqwest::Response,
 ) -> Result<Response, StatusCode> {
-    if !resp.status().is_success()
-        || resp
-            .content_length()
-            .is_some_and(|len| len > MAX_IMAGE_BYTES as u64)
-    {
+    if !resp.status().is_success() {
         return Err(StatusCode::BAD_GATEWAY);
     }
 
@@ -146,8 +140,6 @@ fn build_image_response(
         .ok_or(StatusCode::BAD_GATEWAY)?
         .clone();
 
-    let body = Body::from_stream(resp.bytes_stream());
-
     Ok((
         [
             (header::CONTENT_TYPE, content_type),
@@ -156,7 +148,7 @@ fn build_image_response(
                 header::HeaderValue::from_static(CACHE_CONTROL),
             ),
         ],
-        Body::new(Limited::new(body, MAX_IMAGE_BYTES)),
+        Body::from_stream(resp.bytes_stream()),
     )
         .into_response())
 }
@@ -166,13 +158,17 @@ mod tests {
     use super::*;
     use axum::body::Bytes;
     use http_body_util::BodyExt;
-    use tokio::sync::mpsc::{Sender, channel};
+    use tokio::sync::mpsc::channel;
     use tokio_stream::wrappers::ReceiverStream;
 
     #[tokio::test]
     async fn streams_images_and_cancels_on_disconnect() {
-        let (sender, response) = create_stream();
-        let response = build_image_response(response).unwrap();
+        let (sender, receiver) = channel::<std::io::Result<Bytes>>(1);
+        let upstream = http::Response::builder()
+            .header(header::CONTENT_TYPE, "image/png")
+            .body(reqwest::Body::wrap_stream(ReceiverStream::new(receiver)))
+            .unwrap();
+        let response = build_image_response(upstream.into()).unwrap();
         assert_eq!(response.headers()[header::CONTENT_TYPE], "image/png");
         assert_eq!(response.headers()[header::CACHE_CONTROL], CACHE_CONTROL);
 
@@ -182,28 +178,5 @@ mod tests {
         assert_eq!(chunk, "first");
         drop(body);
         assert!(sender.is_closed());
-    }
-
-    #[tokio::test]
-    async fn stops_an_unknown_length_image_after_ten_mib() {
-        let (sender, response) = create_stream();
-        let mut body = build_image_response(response).unwrap().into_body();
-        let chunk = Bytes::from(vec![0; MAX_IMAGE_BYTES / 2]);
-        for _ in 0..2 {
-            sender.send(Ok(chunk.clone())).await.unwrap();
-            assert!(body.frame().await.unwrap().is_ok());
-        }
-        sender.send(Ok(Bytes::from_static(b"x"))).await.unwrap();
-        assert!(body.frame().await.unwrap().is_err());
-    }
-
-    fn create_stream() -> (Sender<std::io::Result<Bytes>>, reqwest::Response) {
-        let (sender, receiver) = channel(1);
-        let body = reqwest::Body::wrap_stream(ReceiverStream::new(receiver));
-        let response = http::Response::builder()
-            .header(header::CONTENT_TYPE, "image/png")
-            .body(body)
-            .unwrap();
-        (sender, response.into())
     }
 }
