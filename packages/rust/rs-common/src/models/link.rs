@@ -1,5 +1,6 @@
 use std::fmt;
 
+use crate::models::image_set;
 use crate::models::protos_v2::Link;
 use crate::models::validate::{self, StringConfig, StringError, Validate};
 
@@ -15,6 +16,7 @@ impl Validate for Link {
             description,
             image,
             url,
+            thumbnails,
         } = self;
         validate::string(
             title,
@@ -48,6 +50,9 @@ impl Validate for Link {
             );
         }
         validate::url(url, errors, |err| map_err(ValidationError::Url(err)));
+        if let Some(thumbnails) = thumbnails {
+            thumbnails.validate_check(errors, |err| map_err(ValidationError::Thumbnails(err)));
+        }
     }
 }
 
@@ -59,6 +64,7 @@ pub enum ValidationError {
     Description(StringError),
     Image(StringError),
     Url(StringError),
+    Thumbnails(image_set::ValidationError),
 }
 
 impl fmt::Display for ValidationError {
@@ -68,6 +74,7 @@ impl fmt::Display for ValidationError {
             ValidationError::Description(err) => write!(f, "description {err}"),
             ValidationError::Image(err) => write!(f, "image {err}"),
             ValidationError::Url(err) => write!(f, "url {err}"),
+            ValidationError::Thumbnails(err) => write!(f, "thumbnails {err}"),
         }
     }
 }

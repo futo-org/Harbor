@@ -391,21 +391,59 @@ async fn post_with_animated_image() {
     test_post_with_media(media, blobs).await;
 }
 
-/// The blobs of the media must be stored and survive pruning.
+#[tokio::test]
+async fn post_with_link_thumbnails() {
+    let (small, small_bytes) = random_image();
+    let (large, large_bytes) = random_image();
+    let blobs = vec![
+        (small.blob.clone().unwrap(), small_bytes),
+        (large.blob.clone().unwrap(), large_bytes),
+    ];
+    let post = Post {
+        text: "Hello, link!".to_owned(),
+        links: vec![Link {
+            title: "Harbor".to_owned(),
+            url: "https://harbor.social".to_owned(),
+            image: Some("https://harbor.social/preview.jpg".to_owned()),
+            thumbnails: Some(ImageSet {
+                images: vec![small, large],
+            }),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+
+    test_post_with_blobs(post, blobs).await;
+}
+
 async fn test_post_with_media(
     media: MediaVariant,
     blobs: Vec<(Blob, Vec<u8>)>,
 ) {
-    let mut client = TestClient::new().await;
     let post = Post {
         text: "Hello, media!".to_owned(),
         media: vec![Media { media: Some(media) }],
         ..Default::default()
     };
+    test_post_with_blobs(post, blobs).await;
+}
+
+async fn test_post_with_blobs(post: Post, blobs: Vec<(Blob, Vec<u8>)>) {
+    let mut client = TestClient::new().await;
     client.post(post, current_timestamp());
-    client.submit_events().await;
+    let event_bundles = client.take_pending_events();
+    let request = client.request_with_auth(PutEventsRequest { event_bundles });
+    let response = client
+        .event_sync_client()
+        .put_events(request)
+        .await
+        .unwrap()
+        .into_inner();
+    assert!(response.errors.is_empty(), "{response:?}");
+    assert!(response.warnings.is_empty(), "{response:?}");
 
     for (blob, bytes) in &blobs {
+        assert!(response.requested_blobs.contains(blob), "{response:?}");
         test_blob_upload(blob, bytes).await;
     }
 

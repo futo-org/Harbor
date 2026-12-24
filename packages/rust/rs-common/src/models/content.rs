@@ -35,6 +35,13 @@ impl Content {
                     for media in &post.media {
                         media.collect_blobs(&mut blobs);
                     }
+                    blobs.extend(
+                        post.links
+                            .iter()
+                            .filter_map(|link| link.thumbnails.as_ref())
+                            .flat_map(|set| &set.images)
+                            .filter_map(|image| image.blob.as_ref()),
+                    );
                 }
                 ProfileUpdate(update) => {
                     if let Some(ref avatar) = update.avatar {

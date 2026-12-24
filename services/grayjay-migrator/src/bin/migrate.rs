@@ -581,6 +581,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 description: Some(description),
                 image: Some(image),
                 url: url.clone(),
+                thumbnails: None,
             };
             if let Some(link) = convert::sanitize_link(link) {
                 lc.insert(url, link);

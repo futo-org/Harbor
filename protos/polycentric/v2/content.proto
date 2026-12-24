@@ -71,8 +71,10 @@ message PostReply {
 message Link {
   string title = 1;
   optional string description = 2;
+  // URL of the original image, the fallback when `thumbnails` can't be shown
   optional string image = 3;
   string url = 4;
+  optional ImageSet thumbnails = 5;
 }
 
 message Repost {

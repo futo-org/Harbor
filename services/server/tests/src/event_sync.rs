@@ -2469,6 +2469,7 @@ async fn validation_content_content_body_post_links_too_many() {
                         description: None,
                         image: None,
                         url: "https://harbor.social".to_owned(),
+                        thumbnails: None,
                     },
                 );
                 l
@@ -2502,6 +2503,7 @@ async fn validation_content_content_body_post_links_title_too_long() {
                 description: None,
                 image: None,
                 url: "https://harbor.social".to_owned(),
+                thumbnails: None,
             }],
             ..Default::default()
         },
@@ -2532,6 +2534,7 @@ async fn validation_content_content_body_post_links_description_too_long() {
                 description: Some("a".repeat(2001)),
                 image: None,
                 url: "https://harbor.social".to_owned(),
+                thumbnails: None,
             }],
             ..Default::default()
         },
@@ -2562,6 +2565,7 @@ async fn validation_content_content_body_post_links_image_too_long() {
                 description: None,
                 image: Some("a".repeat(1001)),
                 url: "https://harbor.social".to_owned(),
+                thumbnails: None,
             }],
             ..Default::default()
         },
@@ -2592,6 +2596,7 @@ async fn validation_content_content_body_post_links_url_empty() {
                 description: None,
                 image: None,
                 url: "".to_owned(),
+                thumbnails: None,
             }],
             ..Default::default()
         },
@@ -2622,6 +2627,7 @@ async fn validation_content_content_body_post_links_url_too_long() {
                 description: None,
                 image: None,
                 url: "a".repeat(1001),
+                thumbnails: None,
             }],
             ..Default::default()
         },
@@ -2636,6 +2642,36 @@ async fn validation_content_content_body_post_links_url_too_long() {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
                 "content body post links 0-th url is too long (1001), maximum is 1000",
+            ),
+        }],
+    );
+}
+
+#[tokio::test]
+async fn validation_content_content_body_post_links_thumbnails_empty() {
+    let mut client = TestClient::new().await;
+    client.post(
+        Post {
+            text: "Hello, World!".to_owned(),
+            links: vec![Link {
+                title: "Harbor".to_owned(),
+                url: "https://harbor.social".to_owned(),
+                thumbnails: Some(ImageSet { images: Vec::new() }),
+                ..Default::default()
+            }],
+            ..Default::default()
+        },
+        current_timestamp(),
+    );
+
+    let result = client.try_submit_events().await;
+    expect_errors(
+        result,
+        &[],
+        &[ExpectError {
+            bundle_index: 1,
+            kind: ExpectErrorKind::MsgContains(
+                "content body post links 0-th thumbnails images can't be empty",
             ),
         }],
     );
@@ -2711,6 +2747,7 @@ async fn validation_content_content_body_post_attribute_to_too_long() {
                             description: None,
                             image: None,
                             url: "https://harbor.social".to_owned(),
+                            thumbnails: None,
                         })),
                     },
                 );
@@ -2747,6 +2784,7 @@ async fn validation_content_content_body_post_attribute_to_to_link_title_too_lon
                     description: None,
                     image: None,
                     url: "https://harbor.social".to_owned(),
+                    thumbnails: None,
                 })),
             }],
             ..Default::default()
@@ -2780,6 +2818,7 @@ async fn validation_content_content_body_post_attribute_to_to_link_description_t
                     description: Some("a".repeat(2001)),
                     image: None,
                     url: "https://harbor.social".to_owned(),
+                    thumbnails: None,
                 })),
             }],
             ..Default::default()
@@ -2813,6 +2852,7 @@ async fn validation_content_content_body_post_attribute_to_to_link_image_too_lon
                     description: None,
                     image: Some("a".repeat(1001)),
                     url: "https://harbor.social".to_owned(),
+                    thumbnails: None,
                 })),
             }],
             ..Default::default()
@@ -2845,6 +2885,7 @@ async fn validation_content_content_body_post_attribute_to_to_link_url_empty() {
                     description: None,
                     image: None,
                     url: "".to_owned(),
+                    thumbnails: None,
                 })),
             }],
             ..Default::default()
@@ -2878,6 +2919,7 @@ async fn validation_content_content_body_post_attribute_to_to_link_url_too_long(
                     description: None,
                     image: None,
                     url: "a".repeat(1001),
+                    thumbnails: None,
                 })),
             }],
             ..Default::default()

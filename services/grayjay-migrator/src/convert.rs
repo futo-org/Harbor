@@ -369,6 +369,7 @@ pub fn sanitize_link(link: Link) -> Option<Link> {
             .image
             .filter(|i| !i.is_empty() && i.len() <= LINK_IMAGE_MAX),
         url: link.url,
+        thumbnails: None,
     })
 }
 
@@ -651,6 +652,7 @@ mod tests {
             description: Some("d".repeat(300)),
             image: Some("https://i/".to_string() + &"x".repeat(300)),
             url: plan.topics[0].url.clone(),
+            thumbnails: None,
         })
         .expect("a titled preview survives");
         assert_eq!(preview.title.len(), 100);

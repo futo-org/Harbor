@@ -20,7 +20,7 @@ pub(super) fn add_query(
         reply,
         images,
         quote,
-        links: _,
+        links,
         labels: _,
         attributed_to,
         media,
@@ -142,7 +142,9 @@ pub(super) fn add_query(
         with.cte(cte);
     }
 
-    Mutation::store_media(with, images, media, content_id).map_err(|err| {
+    let link_thumbnails = links.into_iter().filter_map(|link| link.thumbnails);
+    let image_sets = images.into_iter().chain(link_thumbnails);
+    Mutation::store_media(with, image_sets, media, content_id).map_err(|err| {
         tracing::error!(error = %err, "failed to create query to store media");
         Status::internal("internal server error")
     })?;

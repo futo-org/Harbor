@@ -70,6 +70,7 @@ export class ContentManager {
     if (body.oneofKind === 'post') {
       // We still want to collect blobs from the deprecated images field
       for (const set of body.post.images) pushImageSet(set);
+      for (const link of body.post.links) pushImageSet(link.thumbnails);
       for (const { media } of body.post.media) {
         switch (media.oneofKind) {
           case 'imageSet':

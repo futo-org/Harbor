@@ -1013,6 +1013,8 @@ describe('PolycentricClient sync', () => {
   describe('blobs', () => {
     it('collects all media blobs, skips missing blobs', () => {
       const legacy = makeBlob(new Uint8Array([1]));
+      const smallPreview = makeBlob(new Uint8Array([2]));
+      const largePreview = makeBlob(new Uint8Array([8]));
       const image = makeBlob(new Uint8Array([3]));
       const video = makeBlob(new Uint8Array([4]), 'video/mp4');
       const thumbnail = makeBlob(new Uint8Array([5]));
@@ -1023,6 +1025,15 @@ describe('PolycentricClient sync', () => {
           oneofKind: 'post',
           post: Proto.Post.create({
             images: [{ images: [{ blob: legacy }, {}] }],
+            links: [
+              { image: 'https://example.com/legacy.jpg' },
+              {
+                image: 'https://example.com/preview.jpg',
+                thumbnails: {
+                  images: [{ blob: smallPreview }, { blob: largePreview }],
+                },
+              },
+            ],
             media: [
               Proto.Media.create({
                 media: {
@@ -1066,6 +1077,8 @@ describe('PolycentricClient sync', () => {
 
       expect(ContentManager.collectBlobs(content)).toEqual([
         legacy,
+        smallPreview,
+        largePreview,
         image,
         video,
         thumbnail,
