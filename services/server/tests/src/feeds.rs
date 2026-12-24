@@ -935,6 +935,21 @@ async fn top_attributions_skips_deleted_posts() {
     assert_eq!(attributed_to_stats(&url).await.post_count, 1);
 }
 
+#[tokio::test]
+async fn post_attributed_to_same_url_twice_is_counted_once() {
+    let url = format!("https://example.com/{}", random_string());
+
+    let mut client = TestClient::new().await;
+    let now = current_timestamp();
+    let mut post = post_about(&url, "First", "First post");
+    post.attributed_to.extend(post_about(&url, "Second", "").attributed_to);
+    client.post(post, now);
+    client.post(post_about(&url, "Third", "Second post"), now + 1);
+    client.submit_events().await;
+
+    assert_eq!(attributed_to_stats(&url).await.post_count, 2);
+}
+
 /// The stats of the posts and reactions attributed to `url`.
 async fn attributed_to_stats(url: &str) -> GetAttributedToStatsResponse {
     connect_feeds()
