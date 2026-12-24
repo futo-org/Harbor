@@ -8,7 +8,8 @@ use tokio::time::sleep;
 use crate::calendar::{counts, get_event, list_attendees};
 use crate::event_sync::{ExpectError, expect_errors};
 use crate::feeds::{
-    following_feed, identity_feed, post_thread, recommended_feed, test_get_post,
+    attributed_to_stats, following_feed, identity_feed, post_about,
+    post_thread, recommended_feed, test_get_post,
 };
 use crate::graph::{
     ExpectedFollowSuggestion, check_followers, check_following, suggest_follow,
@@ -637,6 +638,21 @@ async fn calendar_events_exclude_deleted_identities() {
     host.delete_self().await;
     let error = get_event(&event_key).await.unwrap_err();
     assert_eq!(error.code(), tonic::Code::NotFound);
+}
+
+#[tokio::test]
+async fn attributed_to_stats_exclude_posts_from_deleted_identities() {
+    let url = format!("https://example.com/{}", random_string());
+
+    let mut client = TestClient::new().await;
+    client.post(post_about(&url, "Title", "Delete me"), current_timestamp());
+    client.submit_events().await;
+
+    assert_eq!(attributed_to_stats(&url).await.post_count, 1);
+
+    client.delete_self().await;
+
+    assert_eq!(attributed_to_stats(&url).await.post_count, 0);
 }
 
 async fn no_events(client: &mut TestClient) {

@@ -522,7 +522,7 @@ fn attribution_feed_request(
 }
 
 /// A post attributed to `url`, described by `title`.
-fn post_about(url: &str, title: &str, text: &str) -> Post {
+pub(crate) fn post_about(url: &str, title: &str, text: &str) -> Post {
     Post {
         text: text.to_owned(),
         attributed_to: vec![AttributedTo {
@@ -951,7 +951,9 @@ async fn post_attributed_to_same_url_twice_is_counted_once() {
 }
 
 /// The stats of the posts and reactions attributed to `url`.
-async fn attributed_to_stats(url: &str) -> GetAttributedToStatsResponse {
+pub(crate) async fn attributed_to_stats(
+    url: &str,
+) -> GetAttributedToStatsResponse {
     connect_feeds()
         .await
         .get_attributed_to_stats(GetAttributedToStatsRequest {
