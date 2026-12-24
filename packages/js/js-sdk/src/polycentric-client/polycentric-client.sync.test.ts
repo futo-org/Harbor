@@ -1038,7 +1038,12 @@ describe('PolycentricClient sync', () => {
               Proto.Media.create({
                 media: {
                   oneofKind: 'imageSet',
-                  imageSet: { images: [{}, { blob: image }] },
+                  imageSet: {
+                    images: [
+                      Proto.Image.create(),
+                      Proto.Image.create({ blob: image }),
+                    ],
+                  },
                 },
               }),
               Proto.Media.create({
@@ -1046,11 +1051,11 @@ describe('PolycentricClient sync', () => {
                   oneofKind: 'videoSet',
                   videoSet: {
                     videos: [
-                      {
+                      Proto.Video.create({
                         blob: video,
                         thumbnails: { images: [{ blob: thumbnail }] },
-                      },
-                      {},
+                      }),
+                      Proto.Video.create(),
                     ],
                   },
                 },
@@ -1061,8 +1066,8 @@ describe('PolycentricClient sync', () => {
                   animatedImageSet: {
                     images: [
                       {
-                        image: { blob: animated },
-                        transcoded: { blob: transcoded },
+                        image: Proto.Image.create({ blob: animated }),
+                        transcoded: Proto.Video.create({ blob: transcoded }),
                       },
                       {},
                     ],
