@@ -1,7 +1,9 @@
 import type { v2 } from '@polycentric/react-native-sdk';
-import { render } from '@testing-library/react-native';
+import { act, render } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { COMPACT_IMAGE_WIDTH, LinkPreviewCard } from './LinkPreviewCard';
+
+jest.mock('@polycentric/react-native-sdk', () => ({ v2: {} }));
 
 // ExternalLinkPressable's long-press sheet: not rendered here, and TrueSheet ships ESM
 // that Jest can't load.
@@ -43,6 +45,7 @@ jest.mock('@/src/common/lib/polycentric-hooks/context', () => {
 });
 jest.mock('@/src/common/lib/polycentric-hooks/media', () => ({
   proxiedImageUrls: (_source: unknown, url: string) => [`proxy://${url}`],
+  blobUrls: (_source: unknown, digest: string) => [`blob://${digest}`],
 }));
 
 const makeLink = (overrides: Partial<v2.Link> = {}): v2.Link =>
@@ -88,6 +91,45 @@ describe('LinkPreviewCard', () => {
     expect(getByTestId('linkPreviewImage').props.source[0].uri).toBe(
       'proxy://https://img.test/x.png',
     );
+  });
+
+  it('falls back from the thumbnail to the original, then to a text card', async () => {
+    const thumbnails = {
+      images: [{ width: 512, height: 268, blob: { digest: 'thumbnail' } }],
+    } as unknown as v2.ImageSet;
+    const { getByTestId, queryByTestId, queryByText, rerender } = await render(
+      <LinkPreviewCard
+        link={makeLink({
+          title: 'My Title',
+          image: 'https://img.test/x.png',
+          thumbnails,
+        })}
+      />,
+    );
+    const getShownUri = () =>
+      getByTestId('linkPreviewImage').props.source[0].uri;
+    const failShownImage = () =>
+      act(() =>
+        getByTestId('linkPreviewImage').props.onError({ nativeEvent: {} }),
+      );
+
+    expect(getShownUri()).toBe('blob://thumbnail');
+
+    await failShownImage();
+    expect(getShownUri()).toBe('proxy://https://img.test/x.png');
+
+    await failShownImage();
+    expect(queryByTestId('linkPreviewImage')).toBeNull();
+    expect(queryByText('My Title')).not.toBeNull();
+
+    // A recycled card tries again, even if only the original differs.
+    await rerender(
+      <LinkPreviewCard
+        link={makeLink({ image: 'https://img.test/y.png', thumbnails })}
+      />,
+    );
+    await failShownImage();
+    expect(getShownUri()).toBe('proxy://https://img.test/y.png');
   });
 
   it('renders the thumbnail as a fixed-width side image when compact', async () => {

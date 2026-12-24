@@ -1,8 +1,34 @@
-import { v2 } from '@polycentric/react-native-sdk';
+import {
+  type PolycentricActor,
+  type PolycentricClient,
+  v2,
+} from '@polycentric/react-native-sdk';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { processAndUploadImage } from '@/src/common/lib/images/processAndUploadImage';
+import { ATTACHMENT_IMAGE_OPTIONS } from '@/src/common/lib/images/useImageAttachments';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { proxiedImageUrls } from '@/src/common/lib/polycentric-hooks/media';
 import { useLinkPreviews } from '@/src/common/link-previews/provider';
 import { parseTextLinks } from '@/src/common/util/parseTextLinks';
+
+/** How long posting waits for thumbnails, counted from the tap on Post. */
+const THUMBNAILS_POST_WAIT_MS = 2000;
+
+/** Servers don't store a post whose link has a longer image URL. */
+const MAX_IMAGE_URL_BYTES = 1000;
+
+type PreparedLink = {
+  link: v2.Link;
+  /** Never rejects; undefined when there's no image or it can't be prepared. */
+  thumbnails: Promise<v2.ImageSet | undefined>;
+};
+
+type LinkPreparation = {
+  url: string;
+  preparedLink: Promise<PreparedLink | null>;
+  /** Keeps thumbnails from being started or shown; a running upload finishes. */
+  thumbnailsCancelled: boolean;
+};
 
 export type UseLinkPreviewResult = {
   /** The resolved preview to render, or null when there's nothing to show. */
@@ -91,6 +117,32 @@ export function useLinkPreview(text: string): UseLinkPreviewResult {
     return () => clearTimeout(handle);
   }, [textLinks, settlePreviewUrl, setPreviewUrl]);
 
+  // The target's preparation, shared by the card and the post path so posting
+  // right after typing a url doesn't process its image twice.
+  const preparationRef = useRef<LinkPreparation | null>(null);
+
+  const prepareTargetLink = useCallback(
+    (url: string): LinkPreparation => {
+      if (preparationRef.current?.url === url) return preparationRef.current;
+
+      const preparation: LinkPreparation = {
+        url,
+        preparedLink: prepareLink(
+          client,
+          actor,
+          url,
+          () => preparation.thumbnailsCancelled,
+        ),
+        thumbnailsCancelled: false,
+      };
+
+      preparationRef.current = preparation;
+
+      return preparation;
+    },
+    [client, actor],
+  );
+
   // Unfurl the target via the server. No extra debounce: targets only change
   // on settle, which is already debounced.
   useEffect(() => {
@@ -99,26 +151,37 @@ export function useLinkPreview(text: string): UseLinkPreviewResult {
       setLinkPreviewLoading(false);
       return;
     }
+
     let cancelled = false;
+
     setLinkPreviewLoading(true);
-    void client
-      .urlInfo(previewUrl, client.resolveServersFor(actor))
-      .then((info) => {
-        if (cancelled) return;
-        // The endpoint returns metadata only; attach the URL we requested.
-        // The title is required, if we can't extract that we don't use the link
-        // preview.
-        setLinkPreview(
-          info && info?.title
-            ? v2.Link.create({ ...info, url: previewUrl })
-            : null,
-        );
-        setLinkPreviewLoading(false);
-      });
+
+    const preparation = prepareTargetLink(previewUrl);
+
+    void preparation.preparedLink.then(async (preparedLink) => {
+      if (cancelled) return;
+
+      setLinkPreview(preparedLink?.link ?? null);
+      setLinkPreviewLoading(false);
+
+      if (!preparedLink) {
+        // Let the post path try again.
+        preparationRef.current = null;
+        return;
+      }
+
+      const thumbnails = await preparedLink.thumbnails;
+      if (preparation.thumbnailsCancelled || !thumbnails) return;
+
+      setLinkPreview({ ...preparedLink.link, thumbnails });
+    });
+
     return () => {
       cancelled = true;
+      preparation.thumbnailsCancelled = true;
+      preparationRef.current = null;
     };
-  }, [previewUrl, client, actor, enabled]);
+  }, [previewUrl, prepareTargetLink, enabled]);
 
   // Start the next draft with a clean preview slate: no target, and an empty
   // baseline so its first link diffs as new.
@@ -142,24 +205,36 @@ export function useLinkPreview(text: string): UseLinkPreviewResult {
   // Resolve the Link to embed in the signed post. Settle now so a url typed
   // within the debounce window still gets its preview (and a removed preview
   // stays removed — its links are already baselined, so the diff yields
-  // nothing). Reuse the live preview when it matches; otherwise fetch fresh.
-  // Best-effort — null yields no card.
+  // nothing). Best-effort - null yields no card.
   const resolveLinkForPost = useCallback(async (): Promise<v2.Link | null> => {
     if (!enabled) return null;
+
     const targetUrl = settlePreviewUrl();
     if (!targetUrl) return null;
-    if (linkPreview && linkPreview.url === targetUrl) return linkPreview;
-    const info = await client.urlInfo(
-      targetUrl,
-      client.resolveServersFor(actor),
-    );
-    // Metadata-only response; populate the URL we requested.
-    // The title is required, if we can't extract that we don't use the link
-    // preview.
-    return info && info?.title
-      ? v2.Link.create({ ...info, url: targetUrl })
-      : null;
-  }, [enabled, settlePreviewUrl, linkPreview, client, actor]);
+
+    const preparation = prepareTargetLink(targetUrl);
+    let deadlineTimer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<undefined>((resolve) => {
+      deadlineTimer = setTimeout(() => {
+        preparation.thumbnailsCancelled = true;
+        resolve(undefined);
+      }, THUMBNAILS_POST_WAIT_MS);
+    });
+
+    try {
+      const preparedLink = await preparation.preparedLink;
+      if (!preparedLink) return null;
+
+      const thumbnails = await Promise.race([
+        preparedLink.thumbnails,
+        deadline,
+      ]);
+
+      return { ...preparedLink.link, thumbnails };
+    } finally {
+      clearTimeout(deadlineTimer);
+    }
+  }, [enabled, settlePreviewUrl, prepareTargetLink]);
 
   return {
     linkPreview,
@@ -167,5 +242,39 @@ export function useLinkPreview(text: string): UseLinkPreviewResult {
     handleRemove,
     reset,
     resolveLinkForPost,
+  };
+}
+
+/** Unfurl `url` via the server and start preparing its thumbnails. */
+async function prepareLink(
+  client: PolycentricClient,
+  actor: PolycentricActor | null,
+  url: string,
+  areThumbnailsCancelled: () => boolean,
+): Promise<PreparedLink | null> {
+  const info = await client.urlInfo(url, client.resolveServersFor(actor));
+  // The title is required, if we can't extract that we don't use the link
+  // preview.
+  if (!info?.title) return null;
+
+  const { image } = info;
+  const imageFits =
+    !!image && new TextEncoder().encode(image).length <= MAX_IMAGE_URL_BYTES;
+
+  return {
+    // The endpoint returns metadata only; attach the URL we requested.
+    link: v2.Link.create({
+      ...info,
+      image: imageFits ? image : undefined,
+      url,
+    }),
+    thumbnails:
+      image && actor && !areThumbnailsCancelled()
+        ? processAndUploadImage(
+            actor,
+            proxiedImageUrls({ client, actor }, image)[0],
+            ATTACHMENT_IMAGE_OPTIONS,
+          ).catch(() => undefined)
+        : Promise.resolve(undefined),
   };
 }

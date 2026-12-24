@@ -208,11 +208,12 @@ export function useComposer({
     try {
       const actor = requireActor();
 
-      const attachedMedia = await resolveMedia();
-
-      // Embed the targeted url's preview in the signed post (best-effort —
-      // null yields no card).
-      const link = await resolveLinkForPost();
+      const [attachedMedia, link] = await Promise.all([
+        resolveMedia(),
+        // Embed the targeted url's preview in the signed post (best-effort -
+        // null yields no card).
+        resolveLinkForPost(),
+      ]);
 
       const post: v2.Post = {
         // Trimmed after splicing: ranges are offsets into the untrimmed text.

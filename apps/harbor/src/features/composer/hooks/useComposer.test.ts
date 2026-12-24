@@ -40,6 +40,7 @@ const mockClient = {
     description: 'd',
     image: 'i',
   })),
+  imageProxyUrl: (server: string, url: string) => `${server}/proxy/${url}`,
   contentManager: {
     build: jest.fn((x: { oneofKind: 'post'; post: types.v2.Post }) => ({
       content: x,
@@ -639,6 +640,157 @@ describe('useComposer link previews', () => {
     expect(built.post.links).toHaveLength(1);
   });
 
+  it('processes the image once when posting right after typing the url', async () => {
+    const thumbnails = { images: [{ width: 512 }] };
+    mockProcess.mockResolvedValue(thumbnails);
+    const { result } = await renderComposer();
+    act(() => result.current.setText(draftWithUrl));
+
+    await act(async () => {
+      await result.current.handlePost();
+    });
+
+    expect(mockProcess).toHaveBeenCalledTimes(1);
+    expect(mockProcess).toHaveBeenCalledWith(
+      mockActor,
+      'https://server.test/proxy/i',
+      expect.objectContaining({ mode: 'fit' }),
+    );
+    expect(getPostedLink()).toMatchObject({ image: 'i', thumbnails });
+  });
+
+  it('waits two seconds from the tap on Post, then ignores late thumbnails', async () => {
+    jest.useFakeTimers();
+    try {
+      const upload = deferred<{ images: [] }>();
+      mockProcess.mockReturnValueOnce(upload.promise);
+      const { result } = await renderComposer();
+      act(() => result.current.setText(draftWithUrl));
+      // Time spent composing doesn't count towards the two seconds.
+      await act(async () => {
+        jest.advanceTimersByTime(10_000);
+      });
+
+      await act(async () => {
+        void result.current.handlePost();
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(1999);
+      });
+      expect(mockActor.createEvent).not.toHaveBeenCalled();
+
+      await act(async () => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(mockActor.createEvent).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        upload.resolve({ images: [] });
+      });
+      expect(getPostedLink()).toMatchObject({ title: 't', image: 'i' });
+      expect(getPostedLink().thumbnails).toBeUndefined();
+      expect(result.current.linkPreview?.thumbnails).toBeUndefined();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("doesn't process the image when metadata arrives after the two seconds", async () => {
+    jest.useFakeTimers();
+    try {
+      const unfurl = deferred<Awaited<ReturnType<typeof mockClient.urlInfo>>>();
+      mockClient.urlInfo.mockReturnValueOnce(unfurl.promise);
+      const { result } = await renderComposer();
+      act(() => result.current.setText(draftWithUrl));
+
+      await act(async () => {
+        void result.current.handlePost();
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(2000);
+      });
+      // The limit is for thumbnails only: posting still waits for metadata.
+      expect(mockActor.createEvent).not.toHaveBeenCalled();
+
+      await act(async () => {
+        unfurl.resolve({
+          url: 'https://example.com',
+          title: 't',
+          description: 'd',
+          image: 'i',
+        });
+      });
+      expect(getPostedLink()).toMatchObject({ title: 't', image: 'i' });
+      expect(mockProcess).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("doesn't process the image of a preview removed while loading", async () => {
+    jest.useFakeTimers();
+    try {
+      const unfurl = deferred<Awaited<ReturnType<typeof mockClient.urlInfo>>>();
+      mockClient.urlInfo.mockReturnValueOnce(unfurl.promise);
+      const { result } = await renderComposer();
+      act(() => result.current.setText(draftWithUrl));
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+
+      act(() => result.current.handleRemoveLinkPreview());
+      await act(async () => {
+        unfurl.resolve({
+          url: 'https://example.com',
+          title: 't',
+          description: 'd',
+          image: 'i',
+        });
+      });
+      expect(mockProcess).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('keeps the metadata and image url when thumbnails fail', async () => {
+    mockProcess.mockRejectedValue(new ImageImportError('decode', 'boom'));
+    const { result } = await renderComposer();
+    act(() => result.current.setText(draftWithUrl));
+
+    await act(async () => {
+      await result.current.handlePost();
+    });
+
+    expect(getPostedLink()).toMatchObject({ title: 't', image: 'i' });
+    expect(getPostedLink().thumbnails).toBeUndefined();
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it.each([
+    { image: 'é'.repeat(500), postedImage: 'é'.repeat(500) },
+    { image: 'é'.repeat(501), postedImage: undefined },
+  ])(
+    'keeps the image url only up to 1000 bytes, and the thumbnails either way',
+    async ({ image, postedImage }) => {
+      mockClient.urlInfo.mockResolvedValueOnce({
+        url: 'https://example.com',
+        title: 't',
+        description: 'd',
+        image,
+      });
+      const { result } = await renderComposer();
+      act(() => result.current.setText(draftWithUrl));
+
+      await act(async () => {
+        await result.current.handlePost();
+      });
+
+      expect(getPostedLink().image).toBe(postedImage);
+      expect(getPostedLink().thumbnails).toEqual({ images: [] });
+    },
+  );
+
   it('drops the stale card as soon as the url is swapped', async () => {
     jest.useFakeTimers();
     try {
@@ -812,3 +964,6 @@ describe('useComposer link previews', () => {
     expect(built.post.links).toHaveLength(0);
   });
 });
+
+const getPostedLink = () =>
+  mockClient.contentManager.build.mock.calls[0][0].post.links[0];

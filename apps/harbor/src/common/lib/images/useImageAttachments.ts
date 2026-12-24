@@ -16,7 +16,7 @@ export const MAX_ATTACHMENTS = 4;
 /** Longest edge lengths for image variants. */
 const IMAGE_VARIANT_SIZES = [512, 1280];
 
-const IMAGE_OPTIONS = {
+export const ATTACHMENT_IMAGE_OPTIONS = {
   mode: 'fit',
   sizes: IMAGE_VARIANT_SIZES,
 } as const;
@@ -93,7 +93,11 @@ export function useImageAttachments({
           },
         };
       }
-      const imageSet = await processAndUploadImage(actor, uri, IMAGE_OPTIONS);
+      const imageSet = await processAndUploadImage(
+        actor,
+        uri,
+        ATTACHMENT_IMAGE_OPTIONS,
+      );
       return { media: { oneofKind: 'imageSet', imageSet } };
     },
     [animated],

@@ -5,10 +5,12 @@ import { useFallbackUri } from './useFallbackUri';
 type Props = Omit<ImageProps, 'source' | 'onError'> & {
   /** URLs tried in order; falls through to the next on load failure. */
   uris: string[];
+  /** Called when the last URL fails too. */
+  onAllUrisFailed?: () => void;
 };
 
 /** expo-image that retries the next URL when one fails to load. */
-export function Image({ uris, recyclingKey, ...rest }: Props) {
+export function Image({ uris, recyclingKey, onAllUrisFailed, ...rest }: Props) {
   const { uri, isLastUri, onError } = useFallbackUri(uris);
   const { settleImage } = usePendingScreenshotImage(uri);
 
@@ -23,7 +25,11 @@ export function Image({ uris, recyclingKey, ...rest }: Props) {
         uri
           ? () => {
               onError(uri);
-              if (isLastUri) settleImage();
+
+              if (!isLastUri) return;
+
+              settleImage();
+              onAllUrisFailed?.();
             }
           : undefined
       }
