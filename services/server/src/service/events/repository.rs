@@ -721,7 +721,10 @@ impl Mutation {
                     .expr(Func::cust("UNNEST").arg(Expr::from(Value::Array(
                         ArrayType::String,
                         Some(Box::new(attributed_urls)),
-                    ))));
+                    ))))
+                    // Ensure the tuple event id and URL is unique, as required
+                    // by the attributed_to_post_pkey constraint.
+                    .distinct();
                 q
             })
             .map_err(|err| {

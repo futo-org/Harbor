@@ -881,6 +881,7 @@ const CACHE_EVENT_ID_COLUMNS: &[(&str, &str)] = &[
     ("quote", "event_id"),
     ("reply", "event_id"),
     ("post", "event_id"),
+    ("attributed_to_post", "event_id"),
     ("profile", "event_id"),
     ("event_proof", "event_id"),
     ("calendar_event_rsvp", "event_id"),
