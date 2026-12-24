@@ -71,7 +71,9 @@ mod tests {
     use sea_orm::{DbBackend, MockDatabase, MockExecResult, Value};
     use tonic::Code;
 
-    use crate::service::proto::{PageParams, ReportCategory, ReportStatus};
+    use crate::service::proto::{
+        PageParams, ReportCategory, ReportReason, ReportStatus,
+    };
     use crate::service::verifications::rpc::common::tests::ctx;
 
     use super::*;
@@ -90,23 +92,30 @@ mod tests {
         }]
     }
 
+    fn strings(values: &[&str]) -> Value {
+        Value::Array(
+            sea_orm::sea_query::ArrayType::String,
+            Some(Box::new(
+                values
+                    .iter()
+                    .map(|value| Value::String(Some(value.to_string())))
+                    .collect(),
+            )),
+        )
+    }
+
+    /// Two identical spam reports and a hate report on one event.
     fn report_row(
-        content_id: i64,
+        sequence: i64,
         latest_event_id: i64,
     ) -> BTreeMap<&'static str, Value> {
         BTreeMap::from([
-            ("content_id", Value::BigInt(Some(content_id))),
-            (
-                "category",
-                Value::SmallInt(Some(ReportCategory::Spam as i16)),
-            ),
-            ("additional_info", Value::String(Some("spammy".into()))),
             ("event_key_collection", Value::SmallInt(Some(2))),
             ("event_key_identity", Value::String(Some("author".into()))),
             ("event_key_public_key_type", Value::SmallInt(Some(1))),
             ("event_key_public_key", Value::Bytes(Some(vec![1, 2, 3]))),
-            ("event_key_sequence", Value::BigInt(Some(7))),
-            ("report_count", Value::BigInt(Some(2))),
+            ("event_key_sequence", Value::BigInt(Some(sequence))),
+            ("report_count", Value::BigInt(Some(3))),
             ("latest_event_id", Value::BigInt(Some(latest_event_id))),
             (
                 "latest_reported_at",
@@ -115,15 +124,22 @@ mod tests {
                 )),
             ),
             (
-                "reporters",
+                "categories",
                 Value::Array(
-                    sea_orm::sea_query::ArrayType::String,
-                    Some(Box::new(vec![
-                        Value::String(Some("alice".into())),
-                        Value::String(Some("bob".into())),
-                    ])),
+                    sea_orm::sea_query::ArrayType::SmallInt,
+                    Some(Box::new(
+                        [
+                            ReportCategory::Spam,
+                            ReportCategory::Hate,
+                            ReportCategory::Spam,
+                        ]
+                        .map(|category| Value::SmallInt(Some(category as i16)))
+                        .to_vec(),
+                    )),
                 ),
             ),
+            ("additional_infos", strings(&["spammy", "", "spammy"])),
+            ("reporters", strings(&["alice", "alice", "bob"])),
             ("status", Value::SmallInt(None)),
             ("resolved_by", Value::String(None)),
             ("resolved_at", Value::ChronoDateTimeUtc(None)),
@@ -147,9 +163,9 @@ mod tests {
         let db = MockDatabase::new(DbBackend::Postgres)
             .append_query_results([moderator_rows(true)])
             .append_query_results([vec![
-                report_row(10, 300),
-                report_row(11, 400),
-                report_row(12, 500),
+                report_row(7, 300),
+                report_row(8, 400),
+                report_row(9, 500),
             ]])
             .into_connection();
         let ctx = ctx(db).await.test_auth(MODERATOR).await;
@@ -169,10 +185,23 @@ mod tests {
 
         assert_eq!(response.reports.len(), 2, "over-fetched row is dropped");
         let first = &response.reports[0];
-        assert_eq!(first.report_id, 10);
-        assert_eq!(first.category, ReportCategory::Spam as i32);
-        assert_eq!(first.report_count, 2);
+        assert_eq!(first.report_count, 3);
         assert_eq!(first.reporters, vec!["alice", "bob"]);
+        assert_eq!(
+            first.reasons,
+            vec![
+                ReportReason {
+                    category: ReportCategory::Spam as i32,
+                    additional_info: "spammy".into(),
+                    report_count: 2,
+                },
+                ReportReason {
+                    category: ReportCategory::Hate as i32,
+                    additional_info: String::new(),
+                    report_count: 1,
+                },
+            ]
+        );
         assert_eq!(
             first.status,
             ReportStatus::Open as i32,
@@ -218,7 +247,7 @@ mod tests {
         let err = resolve_report::handle(
             ctx,
             ResolveReportRequest {
-                report_id: 1,
+                target: Some(common::event_key(2, "author", 1, &[1, 2, 3], 7)),
                 status: ReportStatus::Unspecified as i32,
             },
         )
@@ -228,7 +257,25 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn resolve_report_upserts_the_decision() {
+    async fn resolve_report_requires_a_target() {
+        let db = MockDatabase::new(DbBackend::Postgres)
+            .append_query_results([moderator_rows(true)])
+            .into_connection();
+        let ctx = ctx(db).await.test_auth(MODERATOR).await;
+        let err = resolve_report::handle(
+            ctx,
+            ResolveReportRequest {
+                target: None,
+                status: ReportStatus::Resolved as i32,
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(err.code(), Code::InvalidArgument);
+    }
+
+    #[tokio::test]
+    async fn resolve_report_upserts_the_decision_for_the_target() {
         let db = MockDatabase::new(DbBackend::Postgres)
             .append_query_results([moderator_rows(true)])
             .append_exec_results([MockExecResult {
@@ -240,7 +287,7 @@ mod tests {
         resolve_report::handle(
             ctx,
             ResolveReportRequest {
-                report_id: 42,
+                target: Some(common::event_key(2, "author", 1, &[1, 2, 3], 7)),
                 status: ReportStatus::Dismissed as i32,
             },
         )
@@ -249,6 +296,7 @@ mod tests {
 
         let log = format!("{:?}", db.into_transaction_log());
         assert!(log.contains("report_resolution"), "{log}");
+        assert!(log.contains("event_key_sequence"), "{log}");
         assert!(log.contains("ON CONFLICT"), "{log}");
     }
 

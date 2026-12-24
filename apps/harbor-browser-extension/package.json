@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev:chrome": "APP_VARIANT=dev wxt",
-    "dev:firefox": "APP_VARIANT=dev wxt -b firefox --mv3",
+    "dev:chrome": "APP_VARIANT=local wxt",
+    "dev:firefox": "APP_VARIANT=local wxt -b firefox --mv3",
     "build:all": "pnpm build:app && pnpm build:chrome && pnpm build:firefox && pnpm build:safari",
     "build:app": "pnpm --filter polycentric-app build:web:static",
     "build:chrome": "wxt build",
@@ -15,11 +15,16 @@
     "lint": "biome lint .",
     "lint:fix": "biome lint --write .",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "browser-extension-url-match": "^1.2.0"
   },
   "devDependencies": {
     "typescript": "~6.0.3",
     "vite": "^8.3.7",
+    "vitest": "^5.0.0",
     "wxt": "^0.21.5"
   }
 }

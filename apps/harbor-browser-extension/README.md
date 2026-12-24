@@ -6,10 +6,12 @@ Browser extension for Chrome, Brave, Firefox and Safari, built with
 Clicking the toolbar icon opens Harbor in the browser's sidebar. Safari has no
 sidebar API for extensions, so there it opens as a popup.
 
-The extension has no UI of its own. It frames the Harbor app's
+Apart from its options page, the extension has no UI of its own. It frames the Harbor app's
 `/anywhere/browser-extension/panel` route (`apps/harbor/src/features/anywhere/browser-extension`) and tells it which page the active
 tab is on. It reads that page's canonical address, description and image
-(`src/page.ts`), which is why it asks for access to every site.
+(`src/page.ts`), which is why it asks for access to every site. Both happen
+only for pages the user allows (`src/consent.ts`), listed as match patterns on
+the options page.
 
 ## Develop
 
@@ -17,6 +19,7 @@ tab is on. It reads that page's canonical address, description and image
 pnpm run:web       # in the repo root: the Harbor app on http://localhost:8081
 pnpm dev:chrome    # builds dist/chrome-mv3-dev and rebuilds on change
 pnpm dev:firefox   # builds dist/firefox-mv3-dev
+pnpm test          # unit tests (Vitest)
 ```
 
 Load the `-dev` folder once as described under "Install a local build". Dev
@@ -41,6 +44,17 @@ pnpm build:chrome  # only one browser, from the existing web export
 pnpm zip           # store upload zips for Chrome and Firefox
 ```
 
+## Test a prod build locally
+
+A build signs in through a Harbor tab on `https://harbor.social`, unless
+`EXPO_PUBLIC_HARBOR_APP_URL` names another site. To try one against the servers
+in `apps/harbor/.env.local`:
+
+```sh
+pnpm build:web && pnpm serve:web   # in apps/harbor: the Harbor site on http://localhost:8081
+EXPO_PUBLIC_HARBOR_APP_URL=http://localhost:8081 pnpm build:all
+```
+
 ## Reproduce a store build
 
 For store reviewers: the extension packages the Harbor web app
@@ -55,12 +69,12 @@ root `package.json` (`packageManager`), and Rust with the
 
 ```sh
 pnpm install
-pnpm --filter @polycentric/js-wasm build --profile wasm-release
+pnpm --filter @polycentric/js-wasm... build --profile wasm-release
 wasm=packages/js/drivers/js-wasm/src/generated/wasm/polycentric_core.wasm
 wasm-opt -Oz -g "$wasm" -o "$wasm"
 pnpm --filter @polycentric/react-native-sdk generate
 pnpm --filter './packages/js/js-sdk' --filter './packages/js/node-sdk' --filter './packages/js/drivers/js-datastore-*' --filter './packages/js/drivers/js-filestore-*' run build
-pnpm --filter @polycentric/react-native-sdk build
+pnpm --filter @polycentric/react-native-sdk... build
 
 cd apps/harbor
 APP_VARIANT=production HARBOR_WEB_OUTPUT=static npx expo export --platform web --output-dir dist-static

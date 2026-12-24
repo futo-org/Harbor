@@ -1,8 +1,9 @@
-import { Button, Text } from '@/src/common/components';
-import { useUsername } from '@/src/common/lib/polycentric-hooks';
-import { Atoms } from '@/src/common/theme';
 import { v2 } from '@polycentric/react-native-sdk';
 import { View } from 'react-native';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useUsername } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { useCalendarEventHosts } from '../hooks/useCalendarEventHosts';
 import { useRsvp } from '../hooks/useRsvp';
 import { type CalendarEventData, isUpcoming } from '../lib/calendar-event';
@@ -20,7 +21,7 @@ export function CalendarEventAnswer({ event }: CalendarEventAnswerProps) {
   if (isAskedToHost) {
     return (
       <View style={Atoms.gap_sm} testID="calendar-event-host-request">
-        <Text variant="secondary">{creator} listed you as a host.</Text>
+        <Text>{creator} listed you as a host.</Text>
         <View style={[Atoms.flex_row, Atoms.gap_sm]}>
           <Button
             title="Confirm"
@@ -49,9 +50,7 @@ export function CalendarEventAnswer({ event }: CalendarEventAnswerProps) {
         style={[Atoms.flex_row, Atoms.align_center, Atoms.justify_between]}
         testID="calendar-event-hosting"
       >
-        <Text variant="secondary" fontWeight="bold">
-          You're hosting this event
-        </Text>
+        <Text fontWeight="bold">You're hosting this event</Text>
         <Button
           title="Step down"
           variant="tertiary"
@@ -72,9 +71,7 @@ export function CalendarEventAnswer({ event }: CalendarEventAnswerProps) {
         style={[Atoms.flex_row, Atoms.align_center, Atoms.justify_between]}
         testID="calendar-event-ended"
       >
-        <Text variant="secondary" color="muted">
-          This event has ended.
-        </Text>
+        <Text color="muted">This event has ended.</Text>
 
         <CalendarEventClaimAttendance event={event} />
       </View>
@@ -91,9 +88,7 @@ export function CalendarEventAnswer({ event }: CalendarEventAnswerProps) {
           style={[Atoms.flex_row, Atoms.align_center, Atoms.justify_between]}
           testID="calendar-event-started"
         >
-          <Text variant="secondary" color="muted">
-            This event has started.
-          </Text>
+          <Text color="muted">This event has started.</Text>
 
           <CalendarEventClaimAttendance event={event} />
         </View>

@@ -1,9 +1,7 @@
-import {
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
 import { COLLECTION, type IdentityState } from '@polycentric/react-native-sdk';
 import { useEffect, useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 
 export interface IdentityStateHookResult {
   state: IdentityState | null;
@@ -13,7 +11,7 @@ export interface IdentityStateHookResult {
 export function useIdentityState(
   identityKey: string | null | undefined,
 ): IdentityStateHookResult {
-  const client = usePolycentric();
+  const { client } = usePolycentric();
   const { identity: self } = useCurrentIdentity();
 
   const [state, setState] = useState<IdentityState | null>(() =>
@@ -31,7 +29,11 @@ export function useIdentityState(
     setState(client.identityManager.resolveIdentity(identityKey));
     setIsLoading(true);
     void client
-      .listEvents({ identity: identityKey, collection: COLLECTION.IDENTITY })
+      .listEvents({
+        identity: identityKey,
+        collection: COLLECTION.IDENTITY,
+        queryOpts: { servers: client.resolveServersFor(client.currentActor) },
+      })
       .then(() => {
         if (cancelled) return;
         setState(client.identityManager.resolveIdentity(identityKey));

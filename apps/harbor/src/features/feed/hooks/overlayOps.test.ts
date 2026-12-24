@@ -1,5 +1,5 @@
-import type { PostData, PostLabel } from '@/src/common/lib/polycentric-hooks';
-import type { v2 } from '@polycentric/react-native-sdk';
+import type { PostLabel, v2 } from '@polycentric/react-native-sdk';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 
 // `labelsChanged` is an `rs-core` call, and jest can't load the native module.
 // Mock `labels_changed` with the same characteristics: order-insensitive,
@@ -16,7 +16,7 @@ jest.mock('@polycentric/react-native-sdk', () => ({
     ),
 }));
 
-import { labelsetChanged, postChanged, updatePostEntry } from './overlayOps';
+import { postChanged, updatePostEntry } from './overlayOps';
 
 const MODERATOR = 'moderatoridentity';
 const OTHER_MODERATOR = 'othermoderatoridentity';

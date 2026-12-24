@@ -1,11 +1,11 @@
-import { InlineLink } from '@/src/common/components/primitives/InlineLink';
-import { Text } from '@/src/common/components/primitives/Text';
-import { Routes } from '@/src/common/constants';
-import { useUsername } from '@/src/common/lib/polycentric-hooks';
-import { Atoms } from '@/src/common/theme';
-import { LabelPill } from '@/src/features/moderation/LabelPill';
 import type { ComponentProps } from 'react';
 import { View } from 'react-native';
+import { InlineLink } from '@/src/common/components/primitives/InlineLink';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Routes } from '@/src/common/constants/routes';
+import { useUsername } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { LabelPill } from '@/src/features/moderation/LabelPill';
 import { useProfileModeration } from './hooks/useProfileModeration';
 
 type UsernameProps = Omit<ComponentProps<typeof Text>, 'children'> & {
@@ -13,6 +13,8 @@ type UsernameProps = Omit<ComponentProps<typeof Text>, 'children'> & {
   fallbackName?: string | null;
   /** Links the name, not the label pill, to the profile. */
   linkToProfile?: boolean;
+  /** Nested in a `Text`, wrapping with the line. */
+  inline?: boolean;
 };
 
 /** Every display name in the app renders through this. */
@@ -20,6 +22,7 @@ export function Username({
   identity,
   fallbackName,
   linkToProfile = false,
+  inline = false,
   numberOfLines = 1,
   variant = 'body',
   style,
@@ -28,6 +31,30 @@ export function Username({
   const { obscured, revealed, warnLabels, reveal, hide } =
     useProfileModeration(identity);
   const name = useUsername(identity, { fallbackName });
+
+  if (inline) {
+    return (
+      <Text {...textProps} variant={variant} style={style}>
+        {obscured ? (
+          <LabelPill
+            labels={warnLabels}
+            identity={identity}
+            action="Show"
+            onPress={reveal}
+            inline
+          />
+        ) : linkToProfile && identity ? (
+          <InlineLink href={Routes.tabs.profile(identity)}>{name}</InlineLink>
+        ) : (
+          name
+        )}
+        {revealed ? ' ' : null}
+        {revealed ? (
+          <LabelPill labels={warnLabels} action="Hide" onPress={hide} inline />
+        ) : null}
+      </Text>
+    );
+  }
 
   // The label pill stands in for the name until revealed, then follows it.
   if (obscured) {

@@ -1,10 +1,10 @@
-import { labelMapFromSets } from '@/src/common/lib/polycentric-hooks/helpers';
-import { useOmitLabels } from '@/src/common/settings/useOmitLabels';
 import {
-  Query,
   labelsFromVerificationClaimsResponse,
+  Query,
   v2,
 } from '@polycentric/react-native-sdk';
+import { labelMapFromSets } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useOmitLabels } from '@/src/common/settings/useOmitLabels';
 import { useClaimBundleList } from './useClaimBundleList';
 
 const parse = (data: ArrayBuffer) => ({

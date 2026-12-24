@@ -1,4 +1,4 @@
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/provider', () => ({
   useTheme: () => ({
     theme: {
       colors: { muted: '#000' },
@@ -11,6 +11,8 @@ jest.mock('@/src/common/theme', () => ({
       ),
     },
   }),
+}));
+jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
   Spacing: new Proxy({}, { get: () => 8 }),
   typography: { lineHeight: new Proxy({}, { get: () => 20 }) },
@@ -22,7 +24,7 @@ jest.mock('@/src/common/components/Icon', () => ({
   default: () => null,
 }));
 
-jest.mock('@/src/common/components/primitives', () => {
+jest.mock('@/src/common/components/primitives/Text', () => {
   const react = require('react');
   const { Text } = require('react-native');
   return {
@@ -30,10 +32,6 @@ jest.mock('@/src/common/components/primitives', () => {
       react.createElement(Text, null, children),
   };
 });
-
-jest.mock('@/src/common/components/layout/Topbar', () => ({
-  TOPBAR_HEIGHT: 60,
-}));
 
 // Renders rows, headers, and footers so list composition is observable.
 type ListProps = {
@@ -44,7 +42,7 @@ type ListProps = {
   data: { identity: string }[];
   renderItem: (info: { item: unknown; index: number }) => unknown;
 };
-jest.mock('@/src/common/components/List', () => {
+jest.mock('@/src/common/components/List/List', () => {
   const react = require('react');
   const { View } = require('react-native');
   return {
@@ -77,7 +75,7 @@ jest.mock('@/src/common/components/ListEmpty', () => {
   };
 });
 
-jest.mock('@/src/common/components/tabs', () => {
+jest.mock('@/src/common/components/tabs/Tabs', () => {
   const react = require('react');
   const { Text, View } = require('react-native');
   const Tabs = ({ children }: { children?: unknown }) =>
@@ -96,7 +94,9 @@ jest.mock('@/src/common/components/tabs', () => {
       { onPress, accessibilityState: { selected: active } },
       children,
     );
-  return { Tabs };
+  return {
+    Tabs,
+  };
 });
 
 const mockNavigate = jest.fn();
@@ -113,7 +113,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
   useCurrentIdentity: () => ({ identityKey: 'me' }),
 }));
 

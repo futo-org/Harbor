@@ -7,13 +7,14 @@ jest.mock('@polycentric/react-native-sdk', () => ({
 
 // The `polycentric-hooks` barrel imports the (native-heavy) provider. The
 // decode path only needs two pure helpers, so delegate to `helpers` directly.
-jest.mock('@/src/common/lib/polycentric-hooks', () => {
+jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => {
   const helpers = jest.requireActual(
     '@/src/common/lib/polycentric-hooks/helpers',
   );
   return {
+    ...jest.requireActual('@/src/common/lib/polycentric-hooks/helpers'),
     eventKeyId: helpers.eventKeyId,
-    decodeV2PostBundle: helpers.decodePostBundle,
+    decodePostBundle: helpers.decodePostBundle,
   };
 });
 
@@ -26,8 +27,8 @@ jest.mock('@noble/hashes/sha2.js', () => ({
   sha256: (bytes: Uint8Array) => bytes,
 }));
 
-import { v2 } from '@polycentric/react-native-sdk';
-import { eventKeyId, type PostLabel } from '@/src/common/lib/polycentric-hooks';
+import { type PostLabel, v2 } from '@polycentric/react-native-sdk';
+import { eventKeyId } from '@/src/common/lib/polycentric-hooks/helpers';
 import { decodeNotifications } from './utils';
 
 const ACTOR = 'actoridentity';

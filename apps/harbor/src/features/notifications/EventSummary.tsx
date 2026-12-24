@@ -1,8 +1,8 @@
-import { Text } from '@/src/common/components';
-import { TimeAgo } from '@/src/common/components/TimeAgo';
-import { Atoms } from '@/src/common/theme';
 import type { ReactNode } from 'react';
 import { type StyleProp, View, type ViewStyle } from 'react-native';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TimeAgo } from '@/src/common/components/TimeAgo';
+import { Atoms } from '@/src/common/theme/tokens';
 
 /**
  * A summary of an event, which includes an avatar, identity name, action (like "posted" or
@@ -19,7 +19,7 @@ export function EventSummary({
   style,
 }: {
   leading: ReactNode;
-  /** Usually the actor's username */
+  /** Nested in a `Text`: usually an inline `Username` */
   title: ReactNode;
   /** What happened, e.g. "reacted to your post" */
   action?: string;
@@ -33,20 +33,18 @@ export function EventSummary({
     <View style={[Atoms.flex_row, Atoms.gap_md, style]}>
       {leading}
       <View style={[Atoms.flex_1, Atoms.gap_xs]}>
-        <View style={[Atoms.flex_row, Atoms.items_center, Atoms.flex_wrap]}>
+        <Text>
           {title}
-          <Text>
-            {action ? ` ${action}` : null}
-            {createdAt && createdAt > 0 ? (
-              <Text color="muted">
-                {' '}
-                · <TimeAgo since={createdAt} />
-              </Text>
-            ) : null}
-          </Text>
-        </View>
+          {action ? ` ${action}` : null}
+          {createdAt && createdAt > 0 ? (
+            <Text color="muted">
+              {' '}
+              · <TimeAgo since={createdAt} />
+            </Text>
+          ) : null}
+        </Text>
         {preview ? (
-          <Text variant="secondary" color="muted" numberOfLines={2}>
+          <Text color="muted" numberOfLines={2}>
             {preview}
           </Text>
         ) : null}

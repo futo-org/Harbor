@@ -1,7 +1,11 @@
 //! Tests for the feeds service.
 
-use crate::*;
+use std::slice;
+
 use prost::Message;
+
+use crate::banning::set_ban_status;
+use crate::*;
 
 #[tokio::test]
 async fn trusted_labels_served_in_feed_response() {
@@ -535,7 +539,7 @@ fn post_about(url: &str, title: &str, text: &str) -> Post {
 /// A page of the attributed-to feed as `(link, post_count)`, and its page
 /// info.
 async fn attributed_to_feed(
-    sort_by: SortPostsBy,
+    sort_by: SortAttributedToBy,
     page_params: PageParams,
 ) -> (Vec<(Link, i64)>, PageInfo) {
     let resp = connect_feeds()
@@ -570,7 +574,9 @@ async fn top_attributions() -> Vec<(Link, i64)> {
         limit: Some(100),
         ..Default::default()
     };
-    attributed_to_feed(SortPostsBy::Top, first_page).await.0
+    attributed_to_feed(SortAttributedToBy::TopComments, first_page)
+        .await
+        .0
 }
 
 #[tokio::test]
@@ -593,7 +599,8 @@ async fn attributed_to_feed_latest_first_pages_through_urls() {
     };
     for _ in 0..200 {
         let (items, page_info) =
-            attributed_to_feed(SortPostsBy::Latest, page_params.clone()).await;
+            attributed_to_feed(SortAttributedToBy::Latest, page_params.clone())
+                .await;
         assert!(items.len() <= 1, "pages hold at most `limit` targets");
         seen.extend(items.into_iter().map(|(link, _)| link.url));
         if seen.contains(&older) || !page_info.has_next_page {
@@ -628,7 +635,11 @@ async fn attributed_to_feed_pages_through_urls_of_the_same_post() {
     author.post(post, current_timestamp() + 1);
     author.submit_events().await;
 
-    for sort_by in [SortPostsBy::Latest, SortPostsBy::Top] {
+    for sort_by in [
+        SortAttributedToBy::Latest,
+        SortAttributedToBy::TopComments,
+        SortAttributedToBy::TopVotes,
+    ] {
         let mut seen = Vec::new();
         let mut page_params = PageParams {
             limit: Some(1),
@@ -642,6 +653,10 @@ async fn attributed_to_feed_pages_through_urls_of_the_same_post() {
                 break;
             }
             page_params.forward_token = Some(page_info.end_cursor);
+
+            if urls.iter().all(|url| seen.contains(url)) {
+                break;
+            }
         }
         for url in &urls {
             assert!(seen.contains(url), "{sort_by:?}: {url} was skipped");
@@ -692,7 +707,7 @@ async fn attributed_to_feed_filters_by_application() {
                 limit: Some(100),
                 ..Default::default()
             }),
-            sort_by: Some(SortPostsBy::Latest as i32),
+            sort_by: Some(SortAttributedToBy::Latest as i32),
             only_applications: only.into_iter().cloned().collect(),
             omit_applications: omit.into_iter().cloned().collect(),
             ..Default::default()
@@ -760,6 +775,141 @@ async fn top_attributions_orders_urls_by_commenters() {
         top[spammed_at].0.title, "Latest title",
         "described as its latest post describes it",
     );
+}
+
+#[tokio::test]
+async fn top_attributions_by_votes_orders_urls_by_net_votes() {
+    let liked = format!("https://example.com/{}", random_string());
+    let unvoted = format!("https://example.com/{}", random_string());
+    let disliked = format!("https://example.com/{}", random_string());
+
+    // Most liked is posted first, so decay works against the expected order.
+    let now = current_timestamp();
+    let mut author = TestClient::new().await;
+    author.post(post_about(&liked, "Liked", "one"), now + 1);
+    author.post(post_about(&unvoted, "Unvoted", "two"), now + 2);
+    author.post(post_about(&disliked, "Disliked", "three"), now + 3);
+    author.thumbs_down_to(&disliked, now + 4);
+    author.thumbs_up_to(&liked, now + 5);
+    author.submit_events().await;
+    // `liked` ends up with 3 upvotes and 1 downvote.
+    for n in 0..2 {
+        let mut voter = TestClient::new().await;
+        if n == 0 {
+            voter.thumbs_up_to(&liked, now + 6);
+        } else {
+            voter.thumbs_down_to(&liked, now + 6);
+        }
+        voter.submit_events().await;
+    }
+    let mut voter = TestClient::new().await;
+    voter.thumbs_up_to(&liked, now + 7);
+    voter.submit_events().await;
+
+    // Wait for the stats worker to count the votes.
+    for _ in 0..100 {
+        let (liked, disliked) =
+            (attributed_to_stats(&liked), attributed_to_stats(&disliked));
+        let (liked, disliked) = (liked.await, disliked.await);
+        if (liked.upvote_count, liked.downvote_count) == (3, 1)
+            && disliked.downvote_count == 1
+        {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+
+    // Other tests post too, so walk every page.
+    let mut seen = Vec::new();
+    let mut page_params = PageParams {
+        limit: Some(100),
+        ..Default::default()
+    };
+    for _ in 0..200 {
+        let (items, page_info) = attributed_to_feed(
+            SortAttributedToBy::TopVotes,
+            page_params.clone(),
+        )
+        .await;
+        seen.extend(items.into_iter().map(|(link, _)| link.url));
+        if !page_info.has_next_page {
+            break;
+        }
+        page_params.forward_token = Some(page_info.end_cursor);
+    }
+
+    let position = |url: &str| {
+        seen.iter()
+            .position(|seen| seen == url)
+            .unwrap_or_else(|| panic!("{url} is not in the feed"))
+    };
+    assert!(
+        position(&liked) < position(&unvoted),
+        "more upvotes than downvotes should come before no votes",
+    );
+    assert!(
+        position(&unvoted) < position(&disliked),
+        "no votes should come before more downvotes than upvotes",
+    );
+}
+
+#[tokio::test]
+async fn top_attributions_by_votes_pages_in_order() {
+    let urls: Vec<String> = (0..3)
+        .map(|_| format!("https://example.com/{}", random_string()))
+        .collect();
+
+    let now = current_timestamp();
+    let mut author = TestClient::new().await;
+    for (n, url) in urls.iter().enumerate() {
+        author.post(post_about(url, "Title", "text"), now + 1 + n as u64);
+    }
+    author.submit_events().await;
+    // `urls[0]` gets 3 upvotes, `urls[1]` 2 and `urls[2]` 1.
+    for voters in 0..3 {
+        let mut voter = TestClient::new().await;
+        for url in &urls[..urls.len() - voters] {
+            voter.thumbs_up_to(url, now + 4);
+        }
+        voter.submit_events().await;
+    }
+
+    // Wait for the stats worker to count the votes.
+    for _ in 0..100 {
+        let mut counts = Vec::new();
+        for url in &urls {
+            counts.push(attributed_to_stats(url).await.upvote_count);
+        }
+        if counts == [3, 2, 1] {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+
+    // One target per page, until ours have all been seen.
+    let mut seen = Vec::new();
+    let mut page_params = PageParams {
+        limit: Some(1),
+        ..Default::default()
+    };
+    for _ in 0..500 {
+        let (items, page_info) = attributed_to_feed(
+            SortAttributedToBy::TopVotes,
+            page_params.clone(),
+        )
+        .await;
+        assert!(items.len() <= 1, "pages hold at most `limit` targets");
+        seen.extend(items.into_iter().map(|(link, _)| link.url));
+        if urls.iter().all(|url| seen.contains(url)) || !page_info.has_next_page
+        {
+            break;
+        }
+        page_params.forward_token = Some(page_info.end_cursor);
+    }
+
+    let ours: Vec<&String> =
+        seen.iter().filter(|url| urls.contains(url)).collect();
+    assert_eq!(ours, urls.iter().collect::<Vec<_>>());
 }
 
 #[tokio::test]
@@ -1050,6 +1200,76 @@ async fn omit_labels_untrusted_label_does_not_hide() {
             .unwrap_or(false)),
         "untrusted label must not be filterable via omit_labels — post should still appear",
     );
+}
+
+#[tokio::test]
+async fn profile_and_following_feeds_include_counts_on_reposted_posts() {
+    let mut author = TestClient::new().await;
+    let post_signature = author.post_text("Original post", current_timestamp());
+    let post_key = author.get_last_event_key();
+    author.thumbs_up(post_key.clone(), current_timestamp());
+    author.submit_events().await;
+
+    let mut reposter = TestClient::new().await;
+    reposter.thumbs_up(post_key.clone(), current_timestamp());
+    let repost_signature = reposter.repost_key(post_key, current_timestamp());
+    reposter.submit_events().await;
+
+    let mut follower = TestClient::new().await;
+    follower
+        .follow_identity(reposter.identity().to_owned(), current_timestamp());
+    follower.submit_events().await;
+
+    let mut feeds = connect_feeds().await;
+    let profile = feeds
+        .get_identity_feed(GetIdentityFeedRequest {
+            identity: reposter.identity().to_owned(),
+            ..Default::default()
+        })
+        .await
+        .expect("get_identity_feed failed")
+        .into_inner();
+    let following = feeds
+        .get_following_feed(GetFollowingFeedRequest {
+            follower_identity: follower.identity().to_owned(),
+            sort_by: Some(SortPostsBy::Latest.into()),
+            ..Default::default()
+        })
+        .await
+        .expect("get_following_feed failed")
+        .into_inner();
+
+    for (name, feed) in [("profile", profile), ("following", following)] {
+        assert_eq!(feed.event_bundles.len(), 1, "{name}");
+        assert_eq!(
+            bundle_signature(&feed.event_bundles[0]),
+            repost_signature,
+            "{name}"
+        );
+
+        let original = feed
+            .event_hints
+            .iter()
+            .filter_map(|hint| hint.event_bundle.as_ref())
+            .find(|bundle| bundle_signature(bundle) == post_signature)
+            .unwrap_or_else(|| panic!("{name}: missing original post"));
+        let meta = original
+            .meta
+            .as_ref()
+            .unwrap_or_else(|| panic!("{name}: missing original post counts"));
+        assert_eq!(meta.reaction_count, Some(2), "{name}");
+        assert_eq!(meta.upvote_count, Some(2), "{name}");
+        assert_eq!(meta.repost_count, Some(1), "{name}");
+        assert_eq!(
+            meta.emoji_reactions,
+            [ReactionTally {
+                emoji: "👍".to_owned(),
+                positive: true,
+                count: 2,
+            }],
+            "{name}"
+        );
+    }
 }
 
 #[tokio::test] // Regression test for #1492.
@@ -1371,6 +1591,133 @@ async fn thread_omit_labels_not_matching_keeps_post() {
         .expect(
             "Labels event should still be present in event_hints for non-matching omit",
         );
+}
+
+#[tokio::test]
+async fn regression_2705_self_ref() {
+    // A post that references itself used to crash the `GetPostThread` method.
+
+    let mut client = TestClient::new().await;
+    let mut self_ref_post_key = client.get_last_event_key();
+    self_ref_post_key.collection = COLLECTION_FEED;
+    let text = "Self-referencing post";
+    client.reply(self_ref_post_key.clone(), text, current_timestamp());
+    let post_key = client.get_last_event_key();
+    // NOTE: this is important as this caused the issue.
+    assert_eq!(post_key, self_ref_post_key);
+    client.submit_events().await;
+
+    post_thread(
+        post_key.clone(),
+        &[ExpectEvent {
+            key: post_key.clone(),
+            kind: ExpectEventKind::Post {
+                text: text.into(),
+                quote: None,
+                reply: Some(PostReply {
+                    root: Some(post_key.clone()),
+                    parent: Some(post_key.clone()),
+                }),
+            },
+        }],
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+        ],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn regression_2705_cycle_of_2() {
+    // The first post references the second post that references the first post
+    // (creating a cycle), used to crash the `GetPostThread` method.
+
+    let mut client = TestClient::new().await;
+    let mut post2_key = client.get_last_event_key();
+    post2_key.collection = COLLECTION_FEED;
+    post2_key.sequence = 2;
+    let text1 = "Referencing cycle post 1";
+    client.reply(post2_key.clone(), text1, current_timestamp());
+    let post1_key = client.get_last_event_key();
+    let text2 = "Referencing cycle post 2";
+    client.reply(post1_key.clone(), text2, current_timestamp());
+    // NOTE: this is important as this cycle caused the issue.
+    assert_eq!(post2_key, client.get_last_event_key());
+
+    client.submit_events().await;
+
+    post_thread(
+        post1_key.clone(),
+        // NOTE: because post 2 is ordered both before and after post 1 (it
+        // being a cycle and all) we'll leave the order unspecified and in this
+        // case post 2 comes first. We should be free to change this in the
+        // future.
+        &[
+            ExpectEvent {
+                key: post2_key.clone(),
+                kind: ExpectEventKind::Post {
+                    text: text2.into(),
+                    quote: None,
+                    reply: Some(PostReply {
+                        root: Some(post1_key.clone()),
+                        parent: Some(post1_key.clone()),
+                    }),
+                },
+            },
+            ExpectEvent {
+                key: post1_key.clone(),
+                kind: ExpectEventKind::Post {
+                    text: text1.into(),
+                    quote: None,
+                    reply: Some(PostReply {
+                        root: Some(post2_key.clone()),
+                        parent: Some(post2_key.clone()),
+                    }),
+                },
+            },
+        ],
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+        ],
+    )
+    .await;
+
+    post_thread(
+        post2_key.clone(),
+        // NOTE: see previous call for unexpected ordering (post 1 before post
+        // 2).
+        &[
+            ExpectEvent {
+                key: post1_key.clone(),
+                kind: ExpectEventKind::Post {
+                    text: text1.into(),
+                    quote: None,
+                    reply: Some(PostReply {
+                        root: Some(post2_key.clone()),
+                        parent: Some(post2_key.clone()),
+                    }),
+                },
+            },
+            ExpectEvent {
+                key: post2_key.clone(),
+                kind: ExpectEventKind::Post {
+                    text: text2.into(),
+                    quote: None,
+                    reply: Some(PostReply {
+                        root: Some(post1_key.clone()),
+                        parent: Some(post1_key.clone()),
+                    }),
+                },
+            },
+        ],
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+        ],
+    )
+    .await;
 }
 
 pub(crate) async fn post_thread(
@@ -1709,6 +2056,978 @@ pub async fn test_get_post(
 }
 
 #[tokio::test]
+async fn get_post_quotes_self_quote() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    let quote_text = "Quoted myself";
+    client.quote(post_key.clone(), quote_text, current_timestamp());
+    let quote_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    post_quotes(
+        post_key.clone(),
+        Vec::new(), // No omit labels.
+        &[ExpectEvent {
+            key: quote_key,
+            kind: ExpectEventKind::Post {
+                text: quote_text.into(),
+                quote: Some(post_key),
+                reply: None,
+            },
+        }],
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+        ],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_quotes_returns_profile_events() {
+    let mut client = TestClient::new().await;
+    client.profile_update(
+        ProfileUpdate {
+            name: Some(random_string()),
+            avatar: None,
+            banner: None,
+            description: None,
+            alias: None,
+        },
+        current_timestamp(),
+    );
+    let profile_key = client.get_last_event_key();
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    let quote_text = "Quoted myself";
+    client.quote(post_key.clone(), quote_text, current_timestamp());
+    let quote_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    post_quotes(
+        post_key.clone(),
+        Vec::new(), // No omit labels.
+        &[ExpectEvent {
+            key: quote_key,
+            kind: ExpectEventKind::Post {
+                text: quote_text.into(),
+                quote: Some(post_key),
+                reply: None,
+            },
+        }],
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+            ExpectHint::Profile(profile_key),
+        ],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_quotes_multiple_quotes() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+
+    let mut expected_events = Vec::with_capacity(3);
+    let mut expected_hints = Vec::with_capacity(expected_events.len() + 1);
+    expected_hints.push(ExpectHint::moderator_identity());
+    for mut client in [client, TestClient::new().await, TestClient::new().await]
+    {
+        let identity = client.identity().to_owned();
+        let quote_text = format!("Quote by {identity}");
+        client.quote(post_key.clone(), &quote_text, current_timestamp());
+        let quote_key = client.get_last_event_key();
+        client.submit_events().await;
+
+        expected_events.push(ExpectEvent {
+            key: quote_key,
+            kind: ExpectEventKind::Post {
+                text: quote_text.into(),
+                quote: Some(post_key.clone()),
+                reply: None,
+            },
+        });
+        expected_hints.push(ExpectHint::Identity(identity));
+    }
+    expected_events.reverse();
+
+    post_quotes(
+        post_key,
+        Vec::new(), // No omit labels.
+        &expected_events,
+        expected_hints,
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_quotes_filter_by_omit_labels() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    let quote_text = "Quoted myself";
+    client.quote(post_key.clone(), quote_text, current_timestamp());
+    let quote_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    let label = random_string();
+    let labels = vec![label.clone()];
+    let (mut moderator, guard) = TestClient::trusted_moderator().await;
+    moderator.label_key(quote_key.clone(), labels.clone(), current_timestamp());
+    moderator.submit_events().await;
+    drop(guard);
+
+    // No label filtering should show the quote.
+    post_quotes(
+        post_key.clone(),
+        Vec::new(), // No omit labels.
+        &[ExpectEvent {
+            key: quote_key.clone(),
+            kind: ExpectEventKind::Post {
+                text: quote_text.into(),
+                quote: Some(post_key.clone()),
+                reply: None,
+            },
+        }],
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+            ExpectHint::Labels {
+                post: quote_key.clone(),
+                values: labels.clone(),
+            },
+        ],
+    )
+    .await;
+
+    // With filtering the quote should not be returned.
+    post_quotes(
+        post_key,
+        vec![label],
+        &[], // Labelled quote is filtered out.
+        // NOTE: we still get the labels because the pipeline filter out the
+        // quotes after it hydrates and adds all these event hints. Not ideal.
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+            ExpectHint::Labels {
+                post: quote_key,
+                values: labels,
+            },
+        ],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_quotes_does_not_include_deleted_quotes() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    let quote_text = "Quoted myself";
+    client.quote(post_key.clone(), quote_text, current_timestamp());
+    let quote_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    // No label filtering should show the quote.
+    post_quotes(
+        post_key.clone(),
+        Vec::new(), // No omit labels.
+        &[ExpectEvent {
+            key: quote_key.clone(),
+            kind: ExpectEventKind::Post {
+                text: quote_text.into(),
+                quote: Some(post_key.clone()),
+                reply: None,
+            },
+        }],
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+        ],
+    )
+    .await;
+
+    client.delete_key(quote_key, current_timestamp());
+    client.submit_events().await;
+
+    // With filtering the quote should not be returned.
+    post_quotes(
+        post_key,
+        Vec::new(),
+        &[],        // Deleted quote is filtered out.
+        Vec::new(), // No hints.
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_quotes_does_not_include_quotes_by_blocked_users() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    let mut other_client = TestClient::new().await;
+    let quote_text = "Quoted";
+    other_client.quote(post_key.clone(), quote_text, current_timestamp());
+    let quote_key = other_client.get_last_event_key();
+    other_client.submit_events().await;
+
+    // With blocking any identity we expect the quote to be there.
+    let response =
+        get_post_quotes(client.request_with_auth(GetPostQuotesRequest {
+            event_key: Some(post_key.clone()),
+            page_params: None,
+            omit_labels: Vec::new(),
+        }))
+        .await;
+    expect_events(
+        &response.event_bundles,
+        &[ExpectEvent {
+            key: quote_key.clone(),
+            kind: ExpectEventKind::Post {
+                text: quote_text.into(),
+                quote: Some(post_key.clone()),
+                reply: None,
+            },
+        }],
+    );
+    expect_hints(
+        &response.event_hints,
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+            ExpectHint::Identity(other_client.identity().to_owned()),
+        ],
+    );
+
+    // Block the identity.
+    client.block_identity(
+        other_client.identity().to_owned(),
+        current_timestamp(),
+    );
+    client.submit_events().await;
+
+    // With filtering the quote should not be returned.
+    let response =
+        get_post_quotes(client.request_with_auth(GetPostQuotesRequest {
+            event_key: Some(post_key.clone()),
+            page_params: None,
+            omit_labels: Vec::new(),
+        }))
+        .await;
+    // Quote by blocked identity is filtered out.
+    expect_events(&response.event_bundles, &[]);
+    expect_hints(
+        &response.event_hints,
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+            // We get the identity hint of the other client as the blocked
+            // filtering is done after the collection of identities.
+            ExpectHint::Identity(other_client.identity().to_owned()),
+        ],
+    );
+}
+
+#[tokio::test]
+async fn get_post_quotes_no_quotes() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    post_quotes(
+        post_key,
+        Vec::new(), // No omit labels.
+        &[],        // No quotes.
+        Vec::new(), // No hints.
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_quotes_post_not_found() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.pending.clear(); // Not submitting post.
+
+    let mut other_client = TestClient::new().await;
+    other_client.quote(post_key.clone(), "Quoted", current_timestamp());
+    other_client.submit_events().await;
+
+    post_quotes(
+        post_key,
+        Vec::new(), // No omit labels.
+        &[],        // No quotes.
+        Vec::new(), // No hints.
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_quotes_post_deleted_after_quote() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    let mut other_client = TestClient::new().await;
+    other_client.quote(post_key.clone(), "Quoted", current_timestamp());
+    other_client.submit_events().await;
+
+    client.delete_key(post_key.clone(), current_timestamp());
+    client.submit_events().await;
+
+    post_quotes(
+        post_key,
+        Vec::new(), // No omit labels.
+        &[],        // No quotes.
+        Vec::new(), // No hints.
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_quotes_post_deleted_before_quote() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.delete_key(post_key.clone(), current_timestamp());
+    client.submit_events().await;
+
+    let mut other_client = TestClient::new().await;
+    other_client.quote(post_key.clone(), "Quoted", current_timestamp());
+    other_client.submit_events().await;
+
+    post_quotes(
+        post_key,
+        Vec::new(), // No omit labels.
+        &[],        // No quotes.
+        Vec::new(), // No hints.
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_quotes_post_author_banned() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    set_ban_status(client.identity(), true).await;
+
+    post_quotes(
+        post_key,
+        Vec::new(), // No omit labels.
+        &[],        // No quotes.
+        Vec::new(), // No hints.
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_quotes_quote_author_banned() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    let mut other_client = TestClient::new().await;
+    other_client.quote(post_key.clone(), "Quoted", current_timestamp());
+    other_client.submit_events().await;
+
+    set_ban_status(other_client.identity(), true).await;
+
+    post_quotes(
+        post_key,
+        Vec::new(), // No omit labels.
+        &[],        // No quotes.
+        Vec::new(), // No hints.
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_quotes_pagination() {
+    let mut client = TestClient::new().await;
+    let now = current_timestamp();
+    client.post_text("Text", now - 3_000);
+    let post_key = client.get_last_event_key();
+    client.quote(post_key.clone(), "Quote 2", now - 1_000);
+    let quote2_key = client.get_last_event_key();
+    client.quote(post_key.clone(), "Quote 1", now - 2_000);
+    let quote1_key = client.get_last_event_key();
+    client.quote(post_key.clone(), "Quote 3", now);
+    let quote3_key = client.get_last_event_key();
+    client.quote(post_key.clone(), "Quote 4", now);
+    let quote4_key = client.get_last_event_key();
+    client.quote(post_key.clone(), "Quote 5", now);
+    let quote5_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    let mut expected_events = vec![
+        ExpectEvent {
+            key: quote1_key.clone(),
+            kind: ExpectEventKind::Post {
+                text: "Quote 1".into(),
+                quote: Some(post_key.clone()),
+                reply: None,
+            },
+        },
+        ExpectEvent {
+            key: quote2_key.clone(),
+            kind: ExpectEventKind::Post {
+                text: "Quote 2".into(),
+                quote: Some(post_key.clone()),
+                reply: None,
+            },
+        },
+        ExpectEvent {
+            key: quote3_key.clone(),
+            kind: ExpectEventKind::Post {
+                text: "Quote 3".into(),
+                quote: Some(post_key.clone()),
+                reply: None,
+            },
+        },
+        ExpectEvent {
+            key: quote4_key.clone(),
+            kind: ExpectEventKind::Post {
+                text: "Quote 4".into(),
+                quote: Some(post_key.clone()),
+                reply: None,
+            },
+        },
+        ExpectEvent {
+            key: quote5_key.clone(),
+            kind: ExpectEventKind::Post {
+                text: "Quote 5".into(),
+                quote: Some(post_key.clone()),
+                reply: None,
+            },
+        },
+    ];
+    expected_events.reverse();
+
+    post_quotes(
+        post_key.clone(),
+        Vec::new(), // No omit labels.
+        &expected_events,
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+        ],
+    )
+    .await;
+
+    // Forward.
+    let mut page_info: Option<PageInfo> = None;
+    let mut expected_iter = expected_events.iter();
+    while let Some(expected) = expected_iter.next() {
+        let response =
+            get_post_quotes(tonic::Request::new(GetPostQuotesRequest {
+                event_key: Some(post_key.clone()),
+                page_params: Some(PageParams {
+                    limit: Some(1),
+                    backward_token: None,
+                    forward_token: page_info.take().map(|i| i.end_cursor),
+                }),
+                omit_labels: Vec::new(),
+            }))
+            .await;
+
+        expect_events(&response.event_bundles, slice::from_ref(expected));
+
+        page_info = response.page_info;
+        let page_info = page_info.as_ref().unwrap();
+        assert_eq!(
+            page_info.has_previous_page,
+            expected_iter.len() != (expected_events.len() - 1)
+        );
+        assert_eq!(page_info.has_next_page, expected_iter.len() >= 1);
+    }
+    assert!(!page_info.as_ref().unwrap().has_next_page);
+
+    // Backward.
+    let mut expected_iter = expected_events.iter().rev();
+    let _ = expected_iter.next(); // Skip first (previously last) result.
+    while let Some(expected) = expected_iter.next() {
+        let response =
+            get_post_quotes(tonic::Request::new(GetPostQuotesRequest {
+                event_key: Some(post_key.clone()),
+                page_params: Some(PageParams {
+                    limit: Some(1),
+                    backward_token: page_info.take().map(|i| i.start_cursor),
+                    forward_token: None,
+                }),
+                omit_labels: Vec::new(),
+            }))
+            .await;
+
+        expect_events(&response.event_bundles, slice::from_ref(expected));
+
+        page_info = response.page_info;
+        let page_info = page_info.as_ref().unwrap();
+        assert_eq!(page_info.has_previous_page, expected_iter.len() >= 1);
+        assert_eq!(
+            page_info.has_next_page,
+            expected_iter.len() != (expected_events.len() - 1)
+        );
+    }
+    assert!(!page_info.as_ref().unwrap().has_previous_page);
+}
+
+pub async fn post_quotes(
+    post: EventKey,
+    omit_labels: Vec<String>,
+    expected: &[ExpectEvent<'_>],
+    hints: Vec<ExpectHint>,
+) {
+    let response = get_post_quotes(tonic::Request::new(GetPostQuotesRequest {
+        event_key: Some(post),
+        page_params: None,
+        omit_labels,
+    }))
+    .await;
+    expect_events(&response.event_bundles, expected);
+    expect_hints(&response.event_hints, hints);
+    assert!(!response.page_info.map(|i| i.has_next_page).unwrap_or(false));
+}
+
+async fn get_post_quotes(
+    request: tonic::Request<GetPostQuotesRequest>,
+) -> GetFeedResponse {
+    connect_feeds()
+        .await
+        .get_post_quotes(request)
+        .await
+        .expect("failed to get quoutes for post")
+        .into_inner()
+}
+
+#[tokio::test]
+async fn get_post_reposts_self_repost() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.repost_key(post_key.clone(), current_timestamp());
+    let repost_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    post_reposts(
+        post_key.clone(),
+        &[ExpectEvent {
+            key: repost_key,
+            kind: ExpectEventKind::Repost {
+                post: post_key.clone(),
+            },
+        }],
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+        ],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_reposts_returns_profile_events() {
+    let mut client = TestClient::new().await;
+    client.profile_update(
+        ProfileUpdate {
+            name: Some(random_string()),
+            avatar: None,
+            banner: None,
+            description: None,
+            alias: None,
+        },
+        current_timestamp(),
+    );
+    let profile_key = client.get_last_event_key();
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.repost_key(post_key.clone(), current_timestamp());
+    let repost_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    post_reposts(
+        post_key.clone(),
+        &[ExpectEvent {
+            key: repost_key,
+            kind: ExpectEventKind::Repost {
+                post: post_key.clone(),
+            },
+        }],
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+            ExpectHint::Profile(profile_key),
+        ],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_reposts_multiple_reposts() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+
+    let mut expected_events = Vec::with_capacity(3);
+    let mut expected_hints = Vec::with_capacity(expected_events.len() + 2);
+    expected_hints.push(ExpectHint::moderator_identity());
+    for mut client in [client, TestClient::new().await, TestClient::new().await]
+    {
+        let identity = client.identity().to_owned();
+        client.repost_key(post_key.clone(), current_timestamp());
+        let repost_key = client.get_last_event_key();
+        client.submit_events().await;
+
+        expected_events.push(ExpectEvent {
+            key: repost_key,
+            kind: ExpectEventKind::Repost {
+                post: post_key.clone(),
+            },
+        });
+        expected_hints.push(ExpectHint::Identity(identity));
+    }
+    expected_events.reverse();
+
+    post_reposts(post_key, &expected_events, expected_hints).await;
+}
+
+#[tokio::test]
+async fn get_post_reposts_does_not_include_deleted_reposts() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.repost_key(post_key.clone(), current_timestamp());
+    let repost_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    post_reposts(
+        post_key.clone(),
+        &[ExpectEvent {
+            key: repost_key.clone(),
+            kind: ExpectEventKind::Repost {
+                post: post_key.clone(),
+            },
+        }],
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+        ],
+    )
+    .await;
+
+    client.delete_key(repost_key, current_timestamp());
+    client.submit_events().await;
+
+    post_reposts(
+        post_key,
+        &[],        // Deleted repost is filtered out.
+        Vec::new(), // No hints.
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_reposts_does_not_include_reposts_by_blocked_users() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    let mut other_client = TestClient::new().await;
+    other_client.repost_key(post_key.clone(), current_timestamp());
+    let repost_key = other_client.get_last_event_key();
+    other_client.submit_events().await;
+
+    // Without blocking any identity we expect the repost to be there.
+    let response =
+        get_post_reposts(client.request_with_auth(GetPostRepostsRequest {
+            event_key: Some(post_key.clone()),
+            page_params: None,
+        }))
+        .await;
+    expect_events(
+        &response.event_bundles,
+        &[ExpectEvent {
+            key: repost_key.clone(),
+            kind: ExpectEventKind::Repost {
+                post: post_key.clone(),
+            },
+        }],
+    );
+    expect_hints(
+        &response.event_hints,
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+            ExpectHint::Identity(other_client.identity().to_owned()),
+        ],
+    );
+
+    // Block the identity.
+    client.block_identity(
+        other_client.identity().to_owned(),
+        current_timestamp(),
+    );
+    client.submit_events().await;
+
+    let response =
+        get_post_reposts(client.request_with_auth(GetPostRepostsRequest {
+            event_key: Some(post_key.clone()),
+            page_params: None,
+        }))
+        .await;
+    // Repost by blocked identity is filtered out.
+    expect_events(&response.event_bundles, &[]);
+    expect_hints(
+        &response.event_hints,
+        vec![
+            // We still get the hints as the blocked filtering is done after
+            // the hydration.
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+            ExpectHint::Identity(other_client.identity().to_owned()),
+        ],
+    );
+}
+
+#[tokio::test]
+async fn get_post_reposts_no_reposts() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    post_reposts(
+        post_key,
+        &[],        // No reposts.
+        Vec::new(), // No hints.
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_reposts_post_not_found() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.pending.clear(); // Not submitting post.
+
+    let mut other_client = TestClient::new().await;
+    other_client.repost_key(post_key.clone(), current_timestamp());
+    other_client.submit_events().await;
+
+    post_reposts(
+        post_key,
+        &[],        // No reposts.
+        Vec::new(), // No hints.
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_reposts_post_deleted_after_repost() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    let mut other_client = TestClient::new().await;
+    other_client.repost_key(post_key.clone(), current_timestamp());
+    other_client.submit_events().await;
+
+    client.delete_key(post_key.clone(), current_timestamp());
+    client.submit_events().await;
+
+    post_reposts(
+        post_key,
+        &[],        // No reposts.
+        Vec::new(), // No hints.
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_reposts_post_deleted_before_repost() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.delete_key(post_key.clone(), current_timestamp());
+    client.submit_events().await;
+
+    let mut other_client = TestClient::new().await;
+    other_client.repost_key(post_key.clone(), current_timestamp());
+    other_client.submit_events().await;
+
+    post_reposts(
+        post_key,
+        &[],        // No reposts.
+        Vec::new(), // No hints.
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_reposts_post_author_banned() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    set_ban_status(client.identity(), true).await;
+
+    post_reposts(
+        post_key,
+        &[],        // No reposts.
+        Vec::new(), // No hints.
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_reposts_repost_author_banned() {
+    let mut client = TestClient::new().await;
+    client.post_text("Text", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    let mut other_client = TestClient::new().await;
+    other_client.repost_key(post_key.clone(), current_timestamp());
+    other_client.submit_events().await;
+
+    set_ban_status(other_client.identity(), true).await;
+
+    post_reposts(
+        post_key,
+        &[],        // No reposts.
+        Vec::new(), // No hints.
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn get_post_reposts_pagination() {
+    let mut client = TestClient::new().await;
+    let now = current_timestamp();
+    client.post_text("Text", now - 5_000);
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    let mut expected_events = Vec::with_capacity(5);
+    let mut expected_hints = Vec::with_capacity(expected_events.len() + 2);
+    expected_hints.push(ExpectHint::moderator_identity());
+    expected_hints.push(ExpectHint::Identity(client.identity().to_owned()));
+    for age_seconds in 0..5 {
+        let mut other_client = TestClient::new().await;
+        other_client.repost_key(post_key.clone(), now - age_seconds * 1_000);
+        let repost_key = other_client.get_last_event_key();
+        other_client.submit_events().await;
+        expected_events.push(ExpectEvent {
+            key: repost_key,
+            kind: ExpectEventKind::Repost {
+                post: post_key.clone(),
+            },
+        });
+        expected_hints
+            .push(ExpectHint::Identity(other_client.identity().to_owned()));
+    }
+
+    post_reposts(post_key.clone(), &expected_events, expected_hints).await;
+
+    // Forward.
+    let mut page_info: Option<PageInfo> = None;
+    let mut expected_iter = expected_events.iter();
+    while let Some(expected) = expected_iter.next() {
+        let response =
+            get_post_reposts(tonic::Request::new(GetPostRepostsRequest {
+                event_key: Some(post_key.clone()),
+                page_params: Some(PageParams {
+                    limit: Some(1),
+                    backward_token: None,
+                    forward_token: page_info.take().map(|i| i.end_cursor),
+                }),
+            }))
+            .await;
+
+        expect_events(&response.event_bundles, slice::from_ref(expected));
+
+        page_info = response.page_info;
+        let page_info = page_info.as_ref().unwrap();
+        assert_eq!(
+            page_info.has_previous_page,
+            expected_iter.len() != (expected_events.len() - 1)
+        );
+        assert_eq!(page_info.has_next_page, expected_iter.len() >= 1);
+    }
+    assert!(!page_info.as_ref().unwrap().has_next_page);
+
+    // Backward.
+    let mut expected_iter = expected_events.iter().rev();
+    let _ = expected_iter.next(); // Skip first (previously last) result.
+    while let Some(expected) = expected_iter.next() {
+        let response =
+            get_post_reposts(tonic::Request::new(GetPostRepostsRequest {
+                event_key: Some(post_key.clone()),
+                page_params: Some(PageParams {
+                    limit: Some(1),
+                    backward_token: page_info.take().map(|i| i.start_cursor),
+                    forward_token: None,
+                }),
+            }))
+            .await;
+
+        expect_events(&response.event_bundles, slice::from_ref(expected));
+
+        page_info = response.page_info;
+        let page_info = page_info.as_ref().unwrap();
+        assert_eq!(page_info.has_previous_page, expected_iter.len() >= 1);
+        assert_eq!(
+            page_info.has_next_page,
+            expected_iter.len() != (expected_events.len() - 1)
+        );
+    }
+    assert!(!page_info.as_ref().unwrap().has_previous_page);
+}
+
+pub async fn post_reposts(
+    post: EventKey,
+    expected: &[ExpectEvent<'_>],
+    hints: Vec<ExpectHint>,
+) {
+    let response =
+        get_post_reposts(tonic::Request::new(GetPostRepostsRequest {
+            event_key: Some(post),
+            page_params: None,
+        }))
+        .await;
+    expect_events(&response.event_bundles, expected);
+    expect_hints(&response.event_hints, hints);
+    assert!(!response.page_info.map(|i| i.has_next_page).unwrap_or(false));
+}
+
+async fn get_post_reposts(
+    request: tonic::Request<GetPostRepostsRequest>,
+) -> GetFeedResponse {
+    connect_feeds()
+        .await
+        .get_post_reposts(request)
+        .await
+        .expect("failed to get reposts for post")
+        .into_inner()
+}
+
+#[tokio::test]
 async fn explore_feed_exists() {
     let mut feeds = connect_feeds().await;
 
@@ -1766,6 +3085,42 @@ async fn explore_feed_excludes_reposts() {
 }
 
 #[tokio::test]
+async fn regresion_2749() {
+    // Posts with a timestamp in the future are excluded from the feed otherwise
+    // it's possible to post something in the far future and always have it show
+    // up at the top of the feed.
+
+    let mut feeds = connect_feeds().await;
+
+    let mut client = TestClient::new().await;
+    let timestamp = 32503683660;
+    client.post_text("Future post", timestamp);
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    let request = GetExploreFeedRequest {
+        identity: None,
+        page_params: None,
+        omit_labels: Vec::new(),
+        sort_by: Some(SortPostsBy::Latest.into()),
+    };
+    let result = feeds.get_explore_feed(request).await.unwrap().into_inner();
+
+    let keys: Vec<EventKey> = result
+        .event_bundles
+        .iter()
+        .map(|event| {
+            Event::decode(&*event.signed_event.as_ref().unwrap().event_bytes)
+                .unwrap()
+                .key
+                .unwrap()
+        })
+        .collect();
+    eprintln!("future post: {post_key:?}");
+    assert!(!keys.contains(&post_key), "future post shown: {keys:#?}");
+}
+
+#[tokio::test]
 async fn explore_feed_excludes_grayjay() {
     let mut feeds = connect_feeds().await;
 
@@ -1778,12 +3133,7 @@ async fn explore_feed_excludes_grayjay() {
         let content = Content {
             content_body: Some(ContentBody::Post(Post {
                 text: format!("Post from {app_id}"),
-                reply: None,
-                images: Vec::new(),
-                quote: None,
-                links: Vec::new(),
-                labels: Vec::new(),
-                attributed_to: Vec::new(),
+                ..Default::default()
             })),
         };
         let (content_bytes, digest) = content_with_digest(content);

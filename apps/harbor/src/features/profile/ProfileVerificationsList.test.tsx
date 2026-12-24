@@ -1,9 +1,9 @@
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
   Spacing: new Proxy({}, { get: () => 8 }),
 }));
 
-jest.mock('@/src/common/components', () => {
+jest.mock('@/src/common/components/primitives/Text', () => {
   const react = require('react');
   const { Text } = require('react-native');
   return {
@@ -18,7 +18,7 @@ jest.mock('@/src/common/components/Icon', () => ({
 }));
 
 // Renders the header, rows, and empty state so composition is observable.
-jest.mock('@/src/common/components/List', () => {
+jest.mock('@/src/common/components/List/List', () => {
   const react = require('react');
   const { View } = require('react-native');
   return {

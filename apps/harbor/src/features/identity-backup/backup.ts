@@ -1,12 +1,13 @@
+import { ed25519 } from '@noble/curves/ed25519.js';
 import {
   bytesToHex,
   hexToBytes,
+  IdentityManager,
+  KeyType,
+  type PolycentricActor,
   type PolycentricClient,
   v2,
-  KeyType,
-  IdentityManager,
 } from '@polycentric/react-native-sdk';
-import { ed25519 } from '@noble/curves/ed25519.js';
 
 /**
  * Encode a backup for storage.
@@ -35,15 +36,14 @@ export function decodeIdentityBackup(
  * Build a backup of the active identity for the provided recovery private key.
  */
 export function assembleIdentityBackup(
-  client: PolycentricClient,
+  actor: PolycentricActor,
   recoveryPrivateKey: v2.PrivateKey,
 ): v2.IdentityBackup {
-  const identityKey = client.activeIdentityKey;
-  if (!identityKey) throw new Error('No active identity to back up');
+  const identityKey = actor.identity;
 
   return v2.IdentityBackup.create({
     identityKey,
-    identityChain: client.resolveIdentityChain(identityKey),
+    identityChain: actor.client.resolveIdentityChain(identityKey),
     recoveryKey: recoveryPrivateKey,
   });
 }

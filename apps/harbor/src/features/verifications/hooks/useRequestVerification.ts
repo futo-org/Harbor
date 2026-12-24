@@ -1,17 +1,21 @@
-import { hexToBytes, usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
-import { COLLECTION, SyncStrategy, v2 } from '@polycentric/react-native-sdk';
+import {
+  COLLECTION,
+  type PolycentricActor,
+  SyncStrategy,
+  v2,
+} from '@polycentric/react-native-sdk';
 import { useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { hexToBytes } from '@/src/common/lib/polycentric-hooks/helpers';
+import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { verifierApi } from '../utils/verifier-api';
 
-type Client = ReturnType<typeof usePolycentric>;
-
 /**
- * Publish a VerificationTarget aiming a claim at identities. Committed
+ * Add a VerificationTarget aiming a claim at identities. Committed
  * locally — the caller owns syncing.
  */
-export async function publishVerificationTarget(
-  client: Client,
+export async function addVerificationTargets(
+  actor: PolycentricActor,
   claimEventKey: v2.EventKey,
   targetIdentities: string[],
 ): Promise<void> {
@@ -24,33 +28,28 @@ export async function publishVerificationTarget(
       },
     },
   });
-  await client.createEvent({ collection: COLLECTION.VERIFICATIONS, content });
-  try {
-    await client.sync(SyncStrategy.PARTIAL_PUSH);
-  } catch (err) {
-    console.error(err);
-  }
+  await actor.createEvent({ collection: COLLECTION.VERIFICATIONS, content });
 }
 
 /**
- * Publish a VerificationTarget aiming a claim at the configured verifier
- * bots, so a bot verify is preceded by a request like any other
- * verification. `claimId` is the hex event key (`DecodedClaim.id`).
+ * Add a VerificationTarget aiming a claim at the configured verifier bots,
+ * so a bot verify is preceded by a request like any other verification.
+ * `claimId` is the hex event key (`DecodedClaim.id`). Committed locally —
+ * the caller owns syncing and invalidating `verification-targets`.
  */
-export async function publishVerifierBotTargets(
-  client: Client,
+export async function addVerifierBotTargets(
+  actor: PolycentricActor,
   claimId: string,
 ): Promise<void> {
   const bots = await verifierApi.verifierIdentities();
   if (bots.size === 0) return;
   const claimEventKey = v2.EventKey.fromBinary(hexToBytes(claimId));
-  await publishVerificationTarget(client, claimEventKey, [...bots]);
-  invalidateQuery(client, ['verification-targets', claimId]);
+  await addVerificationTargets(actor, claimEventKey, [...bots]);
 }
 
 // Request verification of an existing claim from a specific identity.
 export default function useRequestVerification() {
-  const client = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const [isPending, setPending] = useState(false);
 
   return {
@@ -67,21 +66,23 @@ export default function useRequestVerification() {
       if (isPending) {
         throw 'Already pending';
       }
+      const actor = requireActor();
       setPending(true);
       try {
         const claimEventKey = v2.EventKey.fromBinary(hexToBytes(claimId));
-        await publishVerificationTarget(client, claimEventKey, [identity]);
+        await addVerificationTargets(actor, claimEventKey, [identity]);
+
+        // Refresh the claim's requested-verifiers list concurrently with the
+        // sync since the new request is already available locally in rs-core.
+        invalidateQuery(client, ['verification-targets', claimId]);
 
         // Delivery to servers is best-effort — the target is already saved
         // locally and will be pushed on the next sync if this fails.
         try {
-          await client.sync(SyncStrategy.PARTIAL_PUSH);
+          await actor.sync(SyncStrategy.PARTIAL_PUSH);
         } catch (e) {
           console.warn('Failed to push verification target to servers:', e);
         }
-
-        // Refresh the claim's requested-verifiers list.
-        invalidateQuery(client, ['verification-targets', claimId]);
       } finally {
         setPending(false);
       }

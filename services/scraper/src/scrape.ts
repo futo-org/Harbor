@@ -1,10 +1,10 @@
+import { log } from '@polycentric/service-log';
 import metascraper from 'metascraper';
 import metascraperDescription from 'metascraper-description';
 import metascraperImage from 'metascraper-image';
 import metascraperTitle from 'metascraper-title';
 import metascraperUrl from 'metascraper-url';
 import type { HtmlFetcher } from './fetch.js';
-import { hostOf, log } from './log.js';
 import {
   fetchAttempts,
   fetchRetries,
@@ -14,6 +14,7 @@ import {
   statusClass,
 } from './metrics.js';
 import { fetchMode } from './mode.js';
+import { hostOf } from './server.js';
 
 export type LinkMetadata = {
   title?: string;

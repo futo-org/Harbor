@@ -1,0 +1,16 @@
+language js
+
+// Type-only re-exports, which noBarrelFile skips.
+or {
+  JsExportFromClause() as $clause where { $clause <: r"type\s[\s\S]*" },
+  JsExportNamedFromClause() as $clause where {
+    or {
+      $clause <: r"type\s[\s\S]*",
+      $clause <: not contains JsExportNamedFromSpecifier() as $specifier where {
+        $specifier <: not r"type\s[\s\S]*"
+      }
+    }
+  }
+} as $export where {
+  register_diagnostic(span=$export, message="Don't re-export types: import them from the module that defines them.")
+}

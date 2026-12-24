@@ -1,5 +1,3 @@
-import { useWebHover } from '@/src/common/lib/useWebHover';
-import { Atoms, BorderRadius, useTheme, ZIndex } from '@/src/common/theme';
 import { type ComponentProps, Fragment, useEffect, useState } from 'react';
 import {
   type LayoutChangeEvent,
@@ -12,8 +10,11 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { useWebHover } from '@/src/common/lib/useWebHover';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, BorderRadius, ZIndex } from '@/src/common/theme/tokens';
 import Icon, { type IconName } from './Icon';
-import { Text } from './primitives';
+import { Text } from './primitives/Text';
 
 const SELECTION_ANIMATION_DURATION_MS = 200;
 

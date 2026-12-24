@@ -1,5 +1,5 @@
-import { model, schemaAnchor, summary } from './api';
 import styles from './ApiReference.module.css';
+import { model, schemaAnchor, summary } from './api';
 import { Comment } from './Comment';
 import { EnumSchema, MessageSchema } from './SchemaTable';
 

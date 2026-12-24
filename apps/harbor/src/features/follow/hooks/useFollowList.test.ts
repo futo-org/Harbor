@@ -10,7 +10,7 @@ jest.mock('@polycentric/react-native-sdk', () => ({
   UpdateMode: { Merge: 'merge' },
 }));
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => ({
   shouldExtend: () => true,
 }));
 

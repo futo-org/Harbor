@@ -1,6 +1,11 @@
 import { create } from 'zustand';
 
-export type PendingShareImage = { uri: string; width: number; height: number };
+export type PendingShareImage = {
+  uri: string;
+  width: number;
+  height: number;
+  mimeType?: string;
+};
 
 /** Content shared into the app that the composer hasn't taken yet. */
 export type PendingShare = { text: string; images: PendingShareImage[] };

@@ -1,11 +1,11 @@
-import { Text } from '@/src/common/components';
-import { Atoms, BorderRadius } from '@/src/common/theme';
 import { View } from 'react-native';
-import { CalendarEventAttendees } from './CalendarEventAttendees';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
 import { CalendarEventCover } from '../card/CalendarEventCover';
+import type { CalendarEventData } from '../lib/calendar-event';
+import { CalendarEventAttendees } from './CalendarEventAttendees';
 import { CalendarEventHosts } from './CalendarEventHosts';
 import { CalendarEventInfo } from './CalendarEventInfo';
-import type { CalendarEventData } from '../lib/calendar-event';
 
 type CalendarEventDetailsProps = { event: CalendarEventData };
 

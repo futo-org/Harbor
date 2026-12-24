@@ -1,11 +1,14 @@
 import {
+  COLLECTION,
   type EventKey,
   type LabelSet,
   type PostLabel,
   type QueryStatus,
+  toArrayBuffer,
   v2,
 } from '@polycentric/react-native-sdk';
 import type { UseQueryResult } from '@/src/common/query/hooks/useQuery';
+import { postMedia } from './post-media';
 
 export function toBase64(bytes: Uint8Array): string {
   return btoa(String.fromCharCode.apply(null, Array.from(bytes)));
@@ -36,6 +39,8 @@ export type PostData = {
 
   /** Attached image sets, in author-provided order. */
   images: v2.ImageSet[];
+  /** Video to play in place of the image set at the same index. */
+  videos?: (v2.Video | undefined)[];
 
   /** Attached link previews (Open Graph metadata), in author-provided order. */
   links: v2.Link[];
@@ -101,8 +106,6 @@ export type PostData = {
   /** Labels applied to this post, decoded from event hints. */
   labels?: PostLabel[];
 };
-
-export type { LabelSet, PostLabel } from '@polycentric/react-native-sdk';
 
 const OWN_APP_ID_PREFIX = 'org.futo.polycentric';
 const GRAYJAY_APP_ID_PREFIX = 'com.futo.platformplayer';
@@ -240,6 +243,18 @@ export function ffiEventKeyId(eventKey: EventKey): string {
   return eventKeyId(ffiEventKeyToProto(eventKey));
 }
 
+export function postEventKey(post: PostData): EventKey {
+  return {
+    collection: COLLECTION.FEED,
+    identity: post.identity,
+    signedBy: {
+      keyType: post.signedBy.keyType,
+      key: toArrayBuffer(post.signedBy.key),
+    },
+    sequence: BigInt(post.sequence),
+  };
+}
+
 /** Decode a v2 EventBundle into PostData, or null if not a post. */
 export function decodePostBundle(bundle: v2.EventBundle): PostData | null {
   const decoded = decodeBundle(bundle, 'post');
@@ -268,7 +283,7 @@ export function decodePostBundle(bundle: v2.EventBundle): PostData | null {
       content: post.text,
       createdAt: Number(event.createdAt ?? 0),
       application: event.application,
-      images: post.images,
+      ...postMedia(post),
       ...postLinks(post, event.application),
       reply,
       quoteId,
@@ -301,7 +316,7 @@ export function labelMapFromSets(sets: LabelSet[]): Map<string, PostLabel[]> {
 
 /** A repost event decoded into who reposted, the target post's id, and
  *  the repost event's own id. `null` if the bundle isn't a repost. */
-function decodeRepostBundle(bundle: v2.EventBundle): {
+export function decodeRepostBundle(bundle: v2.EventBundle): {
   repostedBy: string;
   targetId: string;
   repostId: string;

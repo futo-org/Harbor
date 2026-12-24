@@ -1,6 +1,7 @@
-import Icon from '@/src/common/components/Icon';
-import { Atoms, createThemedStyles } from '@/src/common/theme';
 import { Pressable, View } from 'react-native';
+import Icon from '@/src/common/components/Icon';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
+import { Atoms } from '@/src/common/theme/tokens';
 
 /**
  * The "attach image" and "take photo" buttons. Each one is hidden when its

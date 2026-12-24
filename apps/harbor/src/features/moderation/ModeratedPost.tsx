@@ -1,11 +1,12 @@
-import { Text } from '@/src/common/components';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
-import { getKeyFingerprint } from '@/src/common/lib/polycentric-hooks/helpers';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { Post } from '@/src/features/post/Post';
-import { usePostById } from '@/src/features/post/hooks/usePostById';
 import type { v2 } from '@polycentric/react-native-sdk';
 import { ActivityIndicator, View } from 'react-native';
+import { Text } from '@/src/common/components/primitives/Text';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { getKeyFingerprint } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { usePostById } from '@/src/features/post/hooks/usePostById';
+import { Post } from '@/src/features/post/Post';
 
 export function useModeratedPost(target: v2.EventKey | undefined) {
   return usePostById(
@@ -36,7 +37,7 @@ export function ModeratedPost({
   if (!post) {
     return (
       <View style={[Atoms.px_md, Atoms.py_sm]}>
-        <Text variant="secondary" color="muted">
+        <Text color="muted">
           Post unavailable. It may have been deleted or is not on this server.
         </Text>
       </View>

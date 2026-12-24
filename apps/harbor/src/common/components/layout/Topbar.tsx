@@ -1,20 +1,20 @@
-import Icon from '@/src/common/components/Icon';
 import { Image } from 'expo-image';
 import { router, useIsFocused } from 'expo-router';
-import { memo, useRef, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { memo, type ReactNode, useRef } from 'react';
+import { Pressable, useWindowDimensions, View } from 'react-native';
+import Icon from '@/src/common/components/Icon';
 import HARBOR_LOGO from '../../assets/images/harbor-logo-256.png';
 import { useIsTabRoot } from '../../lib/navigation/useIsTabRoot';
-import { useCurrentIdentity } from '../../lib/polycentric-hooks';
-import { Atoms, Spacing, useTheme } from '../../theme';
-import { isWeb } from '../../util/platform';
-import { TOPBAR_HEIGHT } from '../metrics';
-import { ProfileAvatar, Text } from '../primitives';
+import { useCurrentIdentity } from '../../lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '../../theme/provider';
+import { Atoms, Spacing } from '../../theme/tokens';
+import { isBrowserExtension, isWeb } from '../../util/platform';
+import { ProfileAvatar } from '../Avatar/ProfileAvatar';
+import { LAYOUT_SIZES, TOPBAR_HEIGHT } from '../metrics';
+import { Text } from '../primitives/Text';
 import { useNavDrawerStore } from './nav/drawer/hooks/useNavDrawerStore';
 
 const SIDE_WIDTH = 32;
-
-export { TOPBAR_HEIGHT };
 
 type TopbarProps = {
   title?: string;
@@ -26,24 +26,47 @@ type TopbarProps = {
   center?: ReactNode;
   /** Content rendered on the right side, mirroring the avatar slot. */
   right?: ReactNode;
+  /**
+   * In the browser extension, spans the whole panel instead of the centered
+   * post column the bar sits in.
+   */
+  spansExtensionPanel?: boolean;
+  /** Replaces the back button's `router.back()`. */
+  onBack?: () => void;
 };
 
-function Topbar({ title, left, center, right }: TopbarProps) {
+function Topbar({
+  title,
+  left,
+  center,
+  right,
+  spansExtensionPanel = false,
+  onBack = () => router.back(),
+}: TopbarProps) {
   const { identity: currentIdentity } = useCurrentIdentity();
   const { theme } = useTheme();
 
   const isFocused = useIsFocused();
   const isTabRoot = useIsTabRoot();
   const isTabRootRef = useRef(isTabRoot);
+
   if (isFocused) isTabRootRef.current = isTabRoot;
+
   const canGoBack = !isTabRootRef.current;
 
   const identityKey = currentIdentity?.identityKey ?? null;
+  const { width: windowWidth } = useWindowDimensions();
+  const columnWidth = Math.min(windowWidth, LAYOUT_SIZES.primaryColumnMaxWidth);
 
   return (
     <View
       style={[
         Atoms.w_full,
+        isBrowserExtension &&
+          spansExtensionPanel && {
+            width: windowWidth,
+            marginLeft: (columnWidth - windowWidth) / 2,
+          },
         Atoms.align_center,
         Atoms.flex_row,
         Atoms.px_md,
@@ -68,7 +91,7 @@ function Topbar({ title, left, center, right }: TopbarProps) {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Go back"
-              onPress={() => router.back()}
+              onPress={onBack}
               hitSlop={Spacing['lg']}
               style={({ pressed }) => [pressed && Atoms.faded]}
             >

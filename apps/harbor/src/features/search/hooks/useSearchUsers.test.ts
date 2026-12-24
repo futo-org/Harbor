@@ -13,7 +13,8 @@ jest.mock('@polycentric/react-native-sdk', () => ({
   SearchPostsSort: { Default: 'default', Top: 'top', Latest: 'latest' },
 }));
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => ({
+  ...jest.requireActual('@/src/common/lib/polycentric-hooks/helpers'),
   shouldExtend: () => true,
 }));
 

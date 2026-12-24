@@ -1,16 +1,19 @@
-import { IconButton, Screen, Text } from '@/src/common/components';
-import Topbar from '@/src/common/components/layout/Topbar';
-import { Tabs } from '@/src/common/components/tabs';
-import { confirm } from '@/src/common/lib/dialogs/alert';
-import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
-import { Atoms, typography, useTheme } from '@/src/common/theme';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Screen } from '@/src/common/components/layout/Layout';
+import Topbar from '@/src/common/components/layout/Topbar';
+import { IconButton } from '@/src/common/components/primitives/IconButton';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Tabs } from '@/src/common/components/tabs/Tabs';
+import { confirm } from '@/src/common/lib/dialogs/alert';
+import { usePageTitle } from '@/src/common/lib/navigation/usePageTitle';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, typography } from '@/src/common/theme/tokens';
 import {
+  clearLogs,
   type LogEntry,
   type LogLevel,
-  clearLogs,
   useLogStore,
 } from './hooks/useLogStore';
 import { shareLogs } from './utils/share-logs';
@@ -215,7 +218,7 @@ export default function LogsScreen() {
                   Atoms.p_xl,
                 ]}
               >
-                <Text variant="secondary" color="muted">
+                <Text color="muted">
                   {entries.length === 0
                     ? 'No logs recorded yet.'
                     : 'No matching logs.'}

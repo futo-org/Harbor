@@ -1,10 +1,10 @@
 import {
-  FileStoreError,
-  isValidPathSegment,
-  segmentsFromPath,
   type FileStoreEntry,
+  FileStoreError,
   type FileStoreErrorCode,
   type IFileStoreDriver,
+  isValidPathSegment,
+  segmentsFromPath,
 } from '@polycentric/js-sdk';
 
 /**

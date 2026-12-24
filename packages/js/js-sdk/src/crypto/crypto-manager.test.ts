@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
 import { ed25519 } from '@noble/curves/ed25519.js';
-import { CryptoManager } from './crypto-manager';
+import { describe, expect, it } from 'vitest';
 import { KEY_TYPE } from '../constants';
 import { InvalidKeyLengthError, InvalidSignatureError } from '../errors';
+import { CryptoManager } from './crypto-manager';
 
 const ED25519 = KEY_TYPE.ED25519;
 const UNSUPPORTED = KEY_TYPE.SHA256;

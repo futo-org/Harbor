@@ -1,7 +1,7 @@
-import { useQuery } from '@/src/common/query/hooks/useQuery';
-import { useDebouncedValue } from '@/src/features/search/hooks/useDebouncedValue';
 import { Query, v2 } from '@polycentric/react-native-sdk';
 import { useMemo } from 'react';
+import { useQuery } from '@/src/common/query/hooks/useQuery';
+import { useDebouncedValue } from '@/src/features/search/hooks/useDebouncedValue';
 import { calendarQueryKeys } from '../lib/calendar-queries';
 import { decodeCalendarEvents } from './useCalendarEvents';
 

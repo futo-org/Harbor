@@ -8,7 +8,7 @@
 # under plain node (js-wasm ships a compiled .js via its node export).
 
 # Stage 1: Build — Rust + Node toolchain, compile rs-core to wasm, build JS SDKs
-FROM rust:1.100-slim-trixie@sha256:86993c97389ebb5487eb09e88168e2a00b0de29aa08dff9ae896049b9be96ed9 AS build
+FROM rust:1.100-slim-trixie@sha256:bdf548b9314415469f081d13981d641e7720fb716ca288af2006993cdf8fd819 AS build
 WORKDIR /app
 ENV PNPM_HOME="/pnpm"
 ENV PATH="/pnpm:$PATH"
@@ -36,6 +36,7 @@ RUN cargo install wasm-bindgen-cli@${WASM_BINDGEN_CLI_VERSION}
 # resolve, even though only rs-core (+ rs-common) is compiled to wasm here.
 COPY Cargo.toml Cargo.lock ./
 COPY protos protos
+COPY buf.yaml buf.gen.yaml ./
 COPY packages/rust/rs-common packages/rust/rs-common
 COPY packages/rust/rs-core packages/rust/rs-core
 COPY services services
@@ -52,6 +53,7 @@ COPY packages/js/js-sdk packages/js/js-sdk
 COPY packages/js/drivers/js-datastore-sqlite packages/js/drivers/js-datastore-sqlite
 COPY packages/js/drivers/js-datastore-postgres packages/js/drivers/js-datastore-postgres
 COPY packages/js/node-sdk packages/js/node-sdk
+COPY services/common/log services/common/log
 
 # allowUnusedPatches: patchedDependencies target frontend packages absent here.
 RUN pnpm install --frozen-lockfile --config.allowUnusedPatches=true
@@ -60,12 +62,13 @@ RUN pnpm install --frozen-lockfile --config.allowUnusedPatches=true
 # .js so plain node can load them), then the JS SDKs, then typecheck and
 # tsc-compile the bot to dist/.
 RUN pnpm --filter @polycentric/js-wasm build
+RUN pnpm -C packages/js/js-sdk generate
 RUN pnpm --filter @polycentric/js-sdk \
          --filter @polycentric/js-datastore-sqlite \
          --filter @polycentric/js-datastore-postgres \
          --filter @polycentric/node-sdk build
 RUN pnpm --filter @polycentric/verifier-bot exec tsc --noEmit
-RUN pnpm --filter @polycentric/verifier-bot build
+RUN pnpm --filter @polycentric/verifier-bot... build
 
 # Flatten the prod dependency closure into a self-contained node_modules with
 # `pnpm deploy`. inject-workspace-packages enables the non-legacy deploy (a
@@ -77,7 +80,7 @@ RUN pnpm --filter @polycentric/verifier-bot --prod \
   deploy /deploy
 
 # Stage 2: Run
-FROM node:26-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS runner
+FROM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS runner
 WORKDIR /app/services/verifier-bot
 ENV NODE_ENV=production
 # System Chromium for the Puppeteer-based verifiers (e.g. Kick).

@@ -1,10 +1,8 @@
-import {
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
-import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 import { Query, v2 } from '@polycentric/react-native-sdk';
 import { useEffect, useMemo } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 import {
   type CalendarEventData,
   decodeCalendarEventServerBundle,
@@ -69,7 +67,7 @@ function useEventsPage(past: boolean, awaitingHost?: string | null) {
 
 /** All events from the servers, plus our own that haven't synced yet */
 export function useCalendarEvents() {
-  const client = usePolycentric();
+  const { client } = usePolycentric();
   const { identityKey } = useCurrentIdentity();
   const ownEvents = useCalendarStore((s) => s.ownEvents);
 

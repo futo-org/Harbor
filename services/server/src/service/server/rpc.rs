@@ -14,6 +14,8 @@ use tonic::{Request, Response, Status};
 pub struct ServerConfig {
     pub version: String,
     pub cdn_url: String,
+    /// Hex identity string of this server, if it has one.
+    pub identity: Option<String>,
 }
 
 #[derive(Debug)]

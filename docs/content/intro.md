@@ -8,18 +8,18 @@ sidebar_position: 1
 
 # Harbor
 
-Harbor is an open-source, distributed social network. Content is published to
-multiple servers at once. If one server stops serving a user's content, clients
-fetch it from another server that holds a copy.
+Harbor is a social network that no single company controls. You post, follow
+people, reply and react like you would anywhere else. What is different is who
+is in charge:
 
-Harbor is the flagship implementation of the
-[**Polycentric Protocol**](./protocol/overview.md), defined in the
-[`protos`](https://code.futo.org/harbor/harbor/src/branch/develop/protos)
-directory of the repository. Anyone can build their own client or server against
-the same protocol and interoperate with Harbor.
+- **Your account is yours.** No company holds it, so no company can suspend it
+  or take it away.
+- **Your posts live in several places.** If one server shuts down or bans you,
+  people still see your posts from the others.
+- **You set the rules for your feed.** You choose what gets hidden, and nothing
+  is quietly hidden for you.
 
-The [web client and app](https://harbor.social) and the
-[source code](https://code.futo.org/harbor/harbor) are public.
+Harbor is free, open source, and made by [FUTO](https://futo.org).
 
 :::info[Alpha]
 Harbor is in alpha: it is open for public testing, and still changing. Expect
@@ -27,61 +27,66 @@ rough edges, missing features and the occasional breaking change. The
 [roadmap](./roadmap.mdx) shows what has shipped and what comes next.
 :::
 
-## Download
+## Get Harbor
 
-- **Web app** — [harbor.social](https://harbor.social)
-- **Android** — [latest APK](https://static.harbor.social/apk/production/harbor-latest.apk)
-- **iOS** — [TestFlight beta](https://testflight.apple.com/join/bZ8py7Ny)
+- **Web app**: [harbor.social](https://harbor.social)
+- **Android**: [latest APK](https://static.harbor.social/apk/production/harbor-latest.apk)
+- **iOS**: [TestFlight beta](https://testflight.apple.com/join/bZ8py7Ny)
 
-## Model
+You can browse and search without signing up. Creating an identity takes a few
+seconds and doesn't need an email address or a phone number.
 
-- **Distributed.** No single server owns the network. A user picks which servers
-  store their data, and clients read from whichever servers have it. The servers a
-  user publishes to can be entirely disjoint from the servers used by the people
-  they follow.
+## Why Harbor
 
-- **Self-sovereign identities.** An identity is a set of cryptographic keys, not a
-  server account. Every event is signed by a key the user controls. Servers cannot
-  forge or alter a user's events, and a user's data survives as long as one server
-  still hosts it.
+On most social networks you post to a platform. The platform holds your
+account, your posts and your followers. That causes three problems.
 
-- **Server-provided discovery.** Search and recommendation feeds are computed by
-  servers, because they are impractical to do on the client alone. Clients query
-  several servers, deduplicate the results, and attribute each result to the server
-  that returned it. This limits how much any single server can manipulate what a
-  user sees.
+| Today                                                                                                 | With Harbor                                                                                                                      |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **A platform can erase you.** One ban or shutdown, and years of posts and followers are gone.         | **There is no account to delete.** Your identity is kept on your own devices, not in a company's database.                       |
+| **You can't leave.** Your followers belong to the platform. Leaving means starting from zero.         | **Your audience comes with you.** Your posts go to every server you choose, and you can change servers without losing followers. |
+| **You have to trust the middleman.** The platform decides what you are shown, and you can't check it. | **Your feed, your rules.** Every post is signed by its author, and you choose how your feed is filtered.                         |
 
-## Compared to federated networks
+## How it works, in short
 
-Harbor shares goals with federated networks like
-[Mastodon](https://joinmastodon.org/) (built on ActivityPub): no single company owns
-the network, anyone can run a server, and users can follow each other across servers.
+1. **You hold your identity.** When you join, the app creates a set of secret
+   keys and keeps them on your device. Those keys are your account. Think of
+   them as a signature only you can make.
+2. **Every post is signed.** When you post, the app signs the post with your
+   key. Anyone can check the signature, so nobody can fake a post from you or
+   change what you said.
+3. **Posts go to several servers.** Your post is sent to every server on your
+   list. Your followers' apps read it from whichever server has it.
+4. **Servers can't lock you in.** A server can stop carrying your posts. It
+   can't delete your identity, and it can't stop the other servers from
+   carrying them.
 
-The main difference is where identity and content live.
+You don't need to understand any of this to use Harbor. The app does it for
+you. [How Harbor works](./how-it-works.md) explains each step without the
+jargon.
 
-- **Identity.** On a federated network your account belongs to your home server
-  (`@user@server`); losing or leaving that server means migrating, and your old
-  address breaks. On Harbor your identity is a set of keys you hold, independent
-  of any server.
-- **Content location.** Federated servers each store their own copy and push updates
-  to each other. On Harbor a user publishes to several servers at once, and
-  clients read from whichever server has the data — so one server going down or
-  refusing to serve content does not take a user offline.
-- **Trust.** Federation is server-to-server: you trust your home server, and servers
-  trust each other to relay accurately. On Harbor every event is signed by the
-  user, so a server cannot forge or alter content, and clients verify it directly.
-- **Moderation.** Federated moderation is per-server, including defederating whole
-  servers. Harbor servers curate their own discovery feeds, but content stays
-  reachable from other servers regardless of any one server's choices.
+## How Harbor compares
 
-## Cryptography
+It comes down to where your identity lives and who you have to trust.
 
-Each event is signed with a key held only by the user's device. Servers never hold
-private keys. An identity can authorize multiple keys (for multiple devices) and
-revoke them, so a user can move between devices without handing control to a server.
+|                         | Big platforms                        | Mastodon                                     | Harbor                                     |
+| ----------------------- | ------------------------------------ | -------------------------------------------- | ------------------------------------------ |
+| **Your identity is**    | An account in one company's database | An account on one home server                | Keys on your own devices                   |
+| **If a server says no** | Your account and audience are gone   | You move, and your old address breaks        | People read your posts from another server |
+| **Who you trust**       | The company, for everything          | Your home server and the servers it talks to | Signatures, which your app checks itself   |
 
-## Why not a blockchain
+There is a page for each of the alternatives people ask about most:
 
-Harbor provides distributed synchronization and censorship resistance without
-consensus. There is no global ordering requirement and no proof-of-work, so the
-network avoids the latency and throughput costs of blockchain consensus.
+- [Harbor and Big Tech](./compare/big-tech.md)
+- [Harbor and Mastodon](./compare/mastodon.md)
+- [Harbor and Nostr](./compare/nostr.md)
+- [Harbor and Bluesky](./compare/bluesky.md)
+
+## For developers
+
+Harbor is the flagship app for the
+[**Polycentric Protocol**](./protocol/overview.md), which is defined in the
+[`protos`](https://code.futo.org/harbor/harbor/src/branch/develop/protos)
+directory of the repository. Anyone can build their own client or server
+against the same protocol and work with Harbor. The
+[source code](https://code.futo.org/harbor/harbor) is public.

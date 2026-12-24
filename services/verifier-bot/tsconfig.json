@@ -7,6 +7,9 @@
     "declarationMap": false,
     "outDir": "dist",
     "lib": ["ES2022"],
-    "esModuleInterop": true
+    "esModuleInterop": true,
+    "paths": {
+      "@/*": ["./*"]
+    }
   }
 }

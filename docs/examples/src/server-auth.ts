@@ -8,13 +8,12 @@ import { createServerJwt } from '@polycentric/js-sdk';
 
 export async function mintServerJwt(client: PolycentricClient) {
   // #region create-jwt
-  if (!client.currentKeyPair || !client.activeIdentityKey) {
-    throw new Error('Log in before minting a token');
-  }
+  const actor = client.currentActor;
+  if (!actor) throw new Error('Log in before minting a token');
 
   const jwt = await createServerJwt({
-    keyPair: client.currentKeyPair,
-    iss: client.activeIdentityKey,
+    keyPair: actor.keyPair,
+    iss: actor.identity,
     aud: 'https://serv1.posts.futo.org',
   });
   // #endregion create-jwt

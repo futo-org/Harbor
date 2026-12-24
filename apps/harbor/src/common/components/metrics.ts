@@ -1,4 +1,4 @@
-import { Spacing, typography } from '../theme';
+import { Spacing, typography } from '../theme/tokens';
 
 /** `Topbar`'s height, for layouts that reserve its space. */
 export const TOPBAR_HEIGHT = 60;

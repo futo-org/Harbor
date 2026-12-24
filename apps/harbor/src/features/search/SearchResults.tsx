@@ -1,21 +1,4 @@
-import Icon from '@/src/common/components/Icon';
-import { List } from '@/src/common/components/List';
-import { ListEmpty } from '@/src/common/components/ListEmpty';
-import { PagerView } from '@/src/common/components/PagerView';
-import {
-  TabFilterSheet,
-  type TabFilterOption,
-} from '@/src/common/components/tabs';
-import { Tabs } from '@/src/common/components/tabs';
-import { TOPBAR_HEIGHT } from '@/src/common/components/layout/Topbar';
-import { Text } from '@/src/common/components/primitives';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { isIOS, isWeb } from '@/src/common/util/platform';
-import FollowButton from '@/src/features/follow/FollowButton';
-import { ProfileRow } from '@/src/features/profile/ProfileRow';
 import type { ReactElement } from 'react';
-import { useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -25,8 +8,21 @@ import {
 } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Icon from '@/src/common/components/Icon';
+import { List } from '@/src/common/components/List/List';
+import { ListEmpty } from '@/src/common/components/ListEmpty';
+import { TOPBAR_HEIGHT } from '@/src/common/components/metrics';
+import { PagerView } from '@/src/common/components/PagerView/PagerView';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Tabs } from '@/src/common/components/tabs/Tabs';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { isIOS, isWeb } from '@/src/common/util/platform';
+import FollowButton from '@/src/features/follow/FollowButton';
+import { ProfileRow } from '@/src/features/profile/ProfileRow';
 import { FeedPage } from '../feed/FeedPage';
-import { useSearchPosts, type PostSearchSort } from './hooks/useSearchPosts';
+import { type PostSearchSort, useSearchPosts } from './hooks/useSearchPosts';
 import { type UserSearchEntry, useSearchUsers } from './hooks/useSearchUsers';
 
 export type SearchTab = 'top' | 'latest' | 'people';

@@ -1,6 +1,3 @@
-import { useIsTabRoot } from '@/src/common/lib/navigation/useIsTabRoot';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { isIOS } from '@/src/common/util/platform';
 import { usePathname } from 'expo-router';
 import { type ReactNode, useEffect } from 'react';
 import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
@@ -9,12 +6,16 @@ import Animated, {
   useAnimatedStyle,
   withSpring,
 } from 'react-native-reanimated';
-import { NavDrawerContent } from './NavDrawerContent';
+import { useIsTabRoot } from '@/src/common/lib/navigation/useIsTabRoot';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { isIOS } from '@/src/common/util/platform';
 import { useNavDrawerPan } from './hooks/useNavDrawerPan';
 import { useNavDrawerStore } from './hooks/useNavDrawerStore';
 import { useNavDrawerWidth } from './hooks/useNavDrawerWidth';
 import { NavDrawerGestureContext } from './lib/nav-drawer-gesture-context';
 import { DRAWER_SPRING, navDrawerProgress } from './lib/nav-drawer-progress';
+import { NavDrawerContent } from './NavDrawerContent';
 
 const EDGE_WIDTH = 30;
 const SCREEN_SHADOW = '0 0 24px rgba(0, 0, 0, 0.25)';

@@ -1,6 +1,6 @@
-import { sql } from 'drizzle-orm';
-import type { IStorageDriver, LoginId } from '@polycentric/js-sdk';
+import type { FileStore, IStorageDriver, LoginId } from '@polycentric/js-sdk';
 import { DatabaseError, v2 as Proto } from '@polycentric/js-sdk';
+import { sql } from 'drizzle-orm';
 import { all, type PgDb } from './database.js';
 import { EventRepository } from './repositories/event-repository.js';
 import { LoginRepository } from './repositories/login-repository.js';
@@ -18,26 +18,18 @@ export class DrizzlePgStorageDriver implements IStorageDriver {
 
   async setActiveLogin(login: LoginId | null): Promise<void> {
     try {
-      // TODO: remove this check and fix conflict behavior once we support
-      // identity switching.
-      // For now, we disallow changing the active identity once it is set.
       if (login) {
-        const rows = await all(
-          this.db,
-          sql`
-            INSERT INTO active_login (id, identity, key_type, public_key)
-            VALUES (
-              1, ${login.identity}, ${login.publicKey.keyType},
-              ${Buffer.from(login.publicKey.key)}
-            )
-            ON CONFLICT DO NOTHING
-            RETURNING id
-          `,
-        );
-
-        if (rows.length === 0) {
-          throw new DatabaseError('Already logged in.');
-        }
+        await this.db.execute(sql`
+          INSERT INTO active_login (id, identity, key_type, public_key)
+          VALUES (
+            1, ${login.identity}, ${login.publicKey.keyType},
+            ${Buffer.from(login.publicKey.key)}
+          )
+          ON CONFLICT (id) DO UPDATE SET
+            identity = excluded.identity,
+            key_type = excluded.key_type,
+            public_key = excluded.public_key
+        `);
       } else {
         await all(this.db, sql`DELETE FROM active_login`);
       }
@@ -68,11 +60,46 @@ export class DrizzlePgStorageDriver implements IStorageDriver {
         identity: row.identity,
         publicKey: Proto.PublicKey.create({
           keyType: row.key_type,
-          key: row.public_key,
+          key: new Uint8Array(row.public_key),
         }),
       };
     } catch (error) {
       throw new DatabaseError(`get active login: ${error}`, error);
+    }
+  }
+
+  async sweep(fileStore: FileStore): Promise<void> {
+    // Delete events/content from stale owners.
+    try {
+      await this.db.execute(sql`
+        DELETE FROM events
+        WHERE owner NOT IN (
+          SELECT identity FROM logins
+          WHERE status <> 'pendingDeletion'
+        )
+      `);
+    } catch (error) {
+      throw new DatabaseError(`sweep events: ${error}`, error);
+    }
+
+    // Delete blobs from stale owners.
+    await fileStore.sweep(() => this.liveOwners());
+  }
+
+  /* Get all identities that we have a login for. **/
+  private async liveOwners(): Promise<Set<string>> {
+    try {
+      const rows = await all<{ identity: string }>(
+        this.db,
+        sql`
+          SELECT DISTINCT identity FROM logins
+          WHERE status <> 'pendingDeletion'
+        `,
+      );
+
+      return new Set(rows.map((row) => row.identity));
+    } catch (error) {
+      throw new DatabaseError(`list live owners: ${error}`, error);
     }
   }
 }

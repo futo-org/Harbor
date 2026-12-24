@@ -19,7 +19,7 @@ async fn no_match() {
 async fn match_profile_name() {
     let mut client = TestClient::new().await;
 
-    let profile_name = random_string();
+    let profile_name = random_unstemmed_string();
     let profile_update = ProfileUpdate {
         name: Some(profile_name.clone()),
         avatar: None,

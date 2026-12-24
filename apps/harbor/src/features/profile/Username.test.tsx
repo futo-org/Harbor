@@ -1,4 +1,4 @@
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
   useUsername: () => 'Alice',
 }));
 jest.mock('@/src/features/moderation/LabelPill', () => ({

@@ -1,4 +1,10 @@
-jest.mock('@/src/common/theme', () => ({}));
+jest.mock('@/src/common/theme/colors', () => ({}));
+jest.mock('@/src/common/theme/createThemedStyles', () => ({}));
+jest.mock('@/src/common/theme/provider', () => ({}));
+jest.mock('@/src/common/theme/themes', () => ({}));
+jest.mock('@/src/common/theme/themePreferenceOptions', () => ({}));
+jest.mock('@/src/common/theme/tokens', () => ({}));
+jest.mock('@/src/common/theme/useBreakpoint', () => ({}));
 
 import type { ClaimField } from '../hooks/useClaimById';
 import { resolveClaimTitle } from './render';

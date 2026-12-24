@@ -1,13 +1,15 @@
-import { Text } from '@/src/common/components/primitives';
-import { Routes } from '@/src/common/constants';
-import { Atoms } from '@/src/common/theme';
-import { router, type Href } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { Pressable, View } from 'react-native';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Routes } from '@/src/common/constants/routes';
+import { Atoms } from '@/src/common/theme/tokens';
 
 type FollowCountsProps = {
   identityKey: string;
   following: number;
   followers: number;
+  /** Shows an ellipsis in place of the counts. */
+  loading?: boolean;
 };
 
 /** Following / followers counts linking to their lists. */
@@ -15,6 +17,7 @@ export function FollowCounts({
   identityKey,
   following,
   followers,
+  loading,
 }: FollowCountsProps) {
   const counts: {
     label: string;
@@ -42,11 +45,8 @@ export function FollowCounts({
           onPress={() => router.navigate(route)}
           style={({ pressed }) => [pressed && Atoms.faded]}
         >
-          <Text variant="secondary" color="muted" selectable={false}>
-            <Text variant="secondary" fontWeight="semibold">
-              {count}
-            </Text>{' '}
-            {label}
+          <Text color="muted" selectable={false}>
+            <Text fontWeight="semibold">{loading ? '…' : count}</Text> {label}
           </Text>
         </Pressable>
       ))}

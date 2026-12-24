@@ -1,9 +1,11 @@
-import { Button, Text } from '@/src/common/components/primitives';
-import { Routes } from '@/src/common/constants';
-import { Atoms, useTheme } from '@/src/common/theme';
 import { usePathname } from 'expo-router';
 import { useSyncExternalStore } from 'react';
 import { View } from 'react-native';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Routes } from '@/src/common/constants/routes';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 
 /** The extension marks Harbor tabs (see its harbor.content.ts). */
 const hasExtensionMark = () =>
@@ -44,7 +46,7 @@ export function GetExtensionWidget() {
         <Text fontSize="lg" fontWeight="bold">
           Browser extension
         </Text>
-        <Text variant="secondary" color="muted">
+        <Text color="muted">
           Comment on any page on the web, right beside it.
         </Text>
       </View>

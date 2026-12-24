@@ -150,7 +150,7 @@ impl Query {
         let rank = Expr::from(Func::cust("ts_rank").args([
             search_data.clone(),
             tsquery.clone(),
-            Expr::value(16),
+            Expr::Constant(16.into()),
         ]));
 
         let query = select_calendar_events()

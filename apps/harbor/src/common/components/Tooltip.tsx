@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { type StyleProp, View, type ViewStyle } from 'react-native';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import HoverCard from './HoverCard';
 import { Text } from './primitives/Text';
 

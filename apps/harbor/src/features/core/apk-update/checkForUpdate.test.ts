@@ -26,7 +26,7 @@ jest.mock('@/src/common/util/platform', () => ({
 
 const mockToastError = jest.fn();
 const mockToastSuccess = jest.fn();
-jest.mock('@/src/common/components/toast', () => ({
+jest.mock('@/src/common/components/toast/useToast', () => ({
   toast: {
     error: (...args: unknown[]) => mockToastError(...args),
     success: (...args: unknown[]) => mockToastSuccess(...args),
@@ -127,6 +127,9 @@ describe('checkForUpdate', () => {
 
 describe('updateManifestUrl', () => {
   it('selects the feed for the baked variant', () => {
+    mockExtra.variant = 'dev';
+    expect(updateManifestUrl()).toMatch(/\/apk\/dev\/latest\.json$/);
+
     mockExtra.variant = 'staging';
     expect(updateManifestUrl()).toMatch(/\/apk\/staging\/latest\.json$/);
 

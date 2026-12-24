@@ -2,7 +2,7 @@
 // Seeds the named identities the e2e flows search for ("Request verification"
 // finds users by profile name on the server). Idempotent: each private key is
 // derived from a fixed string, and the identity key is a hash of the identity
-// document, so every machine and CI job lands on the same two identities;
+// document, so every machine and CI job lands on the same identities;
 // nothing is written when the server already has them.
 // These are throwaway test users, so the keys being public is fine.
 import { createHash } from 'node:crypto';
@@ -15,6 +15,7 @@ import { createPolycentricNodeClient } from '@polycentric/node-sdk';
 export const SEEDED_USERS = {
   MAESTRO_VERIFIER_A: 'Maestro Verifier Alpha',
   MAESTRO_VERIFIER_B: 'Maestro Verifier Bravo',
+  MAESTRO_COUNTERPART: 'Maestro Counterpart',
 };
 
 const POSTS_PER_SEEDED_USER = 15;
@@ -39,7 +40,7 @@ export async function signupInfoFor(client, name) {
     keyType,
     key: await client.crypto.derivePublicKey(privateKey.key, keyType),
   });
-  return client.loginManager.deriveSignupInfo({
+  return client.loginManager.draftSignup({
     keyType,
     privateKey,
     publicKey,
@@ -49,6 +50,7 @@ export async function signupInfoFor(client, name) {
 async function ensureUser(client, name) {
   const info = await signupInfoFor(client, name);
   const { identity: identityKey, publicKey } = info.login;
+  const { actor } = info;
 
   // Ask the server rather than local state: a fresh checkout has none, and
   // adopting the identity via loginManager.claim would publish a login
@@ -56,6 +58,7 @@ async function ensureUser(client, name) {
   const profiles = await client.listEvents({
     identity: identityKey,
     collection: COLLECTION.PROFILE,
+    queryOpts: { servers: client.resolveServersFor(null) },
   });
   if (profiles.length > 0) {
     console.log(`${name}: ${identityKey} (exists)`);
@@ -75,8 +78,7 @@ async function ensureUser(client, name) {
       'pendingSignup',
     );
   }
-  await client.commitEvent({
-    owner: identityKey,
+  await actor.commitEvent({
     signedEvent: info.genesisEvent,
     content: info.identityContent,
     contentBytes: info.serializedContent.contentBytes,
@@ -84,12 +86,12 @@ async function ensureUser(client, name) {
   await client.loginManager.finishSignup(info.login);
   // Avoid persisting the login since we currently disallow changing the
   // persisted login once it has been set.
-  await client.loginAs(info.login, false);
+  await client.loginAs(actor, false);
   const content = client.contentManager.build({
     oneofKind: 'profileUpdate',
     profileUpdate: { name, description: 'Seeded for e2e tests' },
   });
-  await client.createEvent({ collection: COLLECTION.PROFILE, content });
+  await actor.createEvent({ collection: COLLECTION.PROFILE, content });
   // A fresh server (CI's) has no posts, and the Explore flows scroll past a
   // screen of them.
   for (let i = 1; i <= POSTS_PER_SEEDED_USER; i++) {
@@ -97,16 +99,16 @@ async function ensureUser(client, name) {
       oneofKind: 'post',
       post: v2.Post.create({ text: `Seeded post ${i} by ${name}` }),
     });
-    await client.createEvent({
+    await actor.createEvent({
       collection: COLLECTION.FEED,
       content: postContent,
     });
   }
-  await client.sync();
-  console.log(`${name}: ${client.activeIdentityKey}`);
+  await actor.sync();
+  console.log(`${name}: ${actor.identity}`);
 }
 
-// Returns the client, which verify.mjs reuses to act as the seeded users.
+// Returns the client, which act-as.mjs reuses to act as the seeded users.
 export async function seed() {
   mkdirSync(`${STATE_DIR}blobs`, { recursive: true });
   const client = await createPolycentricNodeClient({

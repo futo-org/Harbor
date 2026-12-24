@@ -1,11 +1,11 @@
-import { sql } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/node-postgres';
-import pg from 'pg';
 import {
   DrizzlePgStorageDriver,
   migrate as migratePg,
   type PgDb,
 } from '@polycentric/js-datastore-postgres';
+import { sql } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import pg from 'pg';
 
 export interface NodePgStorage {
   driver: DrizzlePgStorageDriver;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { HtmlFetcher } from './fetch.js';
-import { UpstreamStatusError, scrape } from './scrape.js';
+import { scrape, UpstreamStatusError } from './scrape.js';
 
 const OG_HTML = `<!doctype html><html><head>
   <meta property="og:title" content="Never Gonna Give You Up">

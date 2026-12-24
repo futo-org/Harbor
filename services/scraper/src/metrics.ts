@@ -4,9 +4,9 @@
 // label (unbounded); per-host breakdowns come from the logs.
 import {
   Counter,
+  collectDefaultMetrics,
   Gauge,
   Histogram,
-  collectDefaultMetrics,
   register,
 } from 'prom-client';
 

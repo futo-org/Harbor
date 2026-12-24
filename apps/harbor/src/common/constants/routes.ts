@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { withIdentity } from '../lib/authGate';
-import type { PostData } from '../lib/polycentric-hooks';
+import type { PostData } from '../lib/polycentric-hooks/helpers';
 import { encodeAnywhereUrl } from '../util/anywhere-url';
 
 /** Query param carrying where onboarding should land the user afterwards. */
@@ -28,16 +28,22 @@ export type OpenComposeOptions = {
 export function openCompose(options: OpenComposeOptions = {}) {
   const { replyTo, quote, attachImage, attributedTo } = options;
   const params = new URLSearchParams();
+
   if (replyTo) {
     params.set('replyTo', replyTo);
   }
+
   if (quote) {
     params.set('quote', quote);
   }
+
   if (attachImage) params.set('attach', '1');
+
   // The router decodes params once more than they were encoded.
   if (attributedTo) params.set('about', attributedTo.replace(/%/g, '%25'));
+
   const queryString = params.toString();
+
   withIdentity(() =>
     router.navigate(
       queryString
@@ -84,8 +90,19 @@ export const Routes = {
     editProfile: (identityId: string) => `/${identityId}/edit` as const,
     profileIdentity: (identityId: string) => `/${identityId}/identity` as const,
     profilePhoto: (identityId: string) => `/${identityId}/photo` as const,
+    profileBanner: (identityId: string) => `/${identityId}/banner` as const,
     post: (identityId: string, keyFingerprint: string, sequence: string) =>
       `/${identityId}/post/${keyFingerprint}/${sequence}` as const,
+    postQuotes: (
+      identityId: string,
+      keyFingerprint: string,
+      sequence: string,
+    ) => `/${identityId}/post/${keyFingerprint}/${sequence}/quotes` as const,
+    postReposts: (
+      identityId: string,
+      keyFingerprint: string,
+      sequence: string,
+    ) => `/${identityId}/post/${keyFingerprint}/${sequence}/reposts` as const,
     postImage: (
       identityId: string,
       keyFingerprint: string,
@@ -146,9 +163,6 @@ export const Routes = {
     recover: '/login/recover',
     signup: {
       index: '/signup',
-      about: '/signup/about',
-      avatar: '/signup/avatar',
-      moderation: '/signup/moderation',
     },
   },
   storybook: '/storybook',

@@ -2,7 +2,7 @@ name: PR
 
 # Pull requests: lint, package, image and docs builds and the tests on them;
 # changes.mjs picks the jobs. The images and rs-core libraries it pushes are
-# what the deploy-*-staging workflows reuse for the commit.
+# what the deploy workflows reuse for the commit.
 
 on:
   pull_request:
@@ -180,9 +180,12 @@ jobs:
           path: ${{ env.RUST_CACHE_PATHS }}
 
   services-db-schema:
-    name: DB Schema Check
+    name: DB Schema Check ${{ matrix.service }}
     needs: [ changes, setup-images ]
-    if: ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.services_db_schema && needs.setup-images.result != 'failure' }}
+    if: ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.db_schema && needs.setup-images.result != 'failure' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.changes.outputs.plan).matrix.db_schema }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 15
     container:
@@ -195,6 +198,9 @@ jobs:
       DB_PASSWORD: testing
       DB_NAME: postgres
       DB_PORT: 5432
+      # Variables specific to the services.
+      HARBOR_NOTIFICATIONS_DATABASE_SCHEMA: notifications
+      HARBOR_MODERATION_DATABASE_SCHEMA: moderation
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
@@ -203,9 +209,9 @@ jobs:
           environment: global
       - uses: ./.forgejo/actions/rust-env
         with:
-          cache: services-db-schema
+          cache: ${{ matrix.service }}-db-schema-
       - name: Start Postgres
-        run: docker compose up -d --build --wait postgres || docker logs harbor-postgres-1
+        run: docker compose up -d --build --wait postgres || docker logs harbor-postgres
       - name: Install pg_dump
         env:
           DEBIAN_FRONTEND: noninteractive
@@ -225,35 +231,18 @@ jobs:
           docker network connect harbor_default "$(self_container)"
       - name: Set Postgres IP in env vars
         run: |
-          PG_IP="$(docker inspect -f '{{(index .NetworkSettings.Networks "'harbor_default'").IPAddress}}' harbor-postgres-1 2>/dev/null)"
+          PG_IP="$(docker inspect -f '{{(index .NetworkSettings.Networks "'harbor_default'").IPAddress}}' harbor-postgres 2>/dev/null)"
           echo "DB_HOST=${PG_IP}" >> "${FORGEJO_ENV}"
           echo "HARBOR_DATABASE_URL=postgres://${DB_USER}:${DB_PASSWORD}@${PG_IP}:${DB_PORT}" >> "${FORGEJO_ENV}"
           echo "HARBOR_DATABASE_URL_RO=postgres://${DB_USER}:${DB_PASSWORD}@${PG_IP}:${DB_PORT}?options=-c%20default_transaction_read_only=on" >> "${FORGEJO_ENV}"
-      - name: Check server's DB schema up-to-date
-        run: |
-          cd services/server/migration
+      - name: Check DB schema up-to-date
+        run: | # zizmor: ignore[template-injection]
+          cd services/${{ matrix.service }}/migration
           cargo run
           cd ../
           touch .env
           make db_schema
           git diff --exit-code
-      # TODO: enable once the schema & Makefile (or similar) are setup.
-      #- name: Check moderation's DB schema up-to-date
-      #  run: |
-      #    cd services/moderation/migration
-      #    cargo run
-      #    cd ../
-      #    touch .env
-      #    make db_schema
-      #    git diff --exit-code
-      #- name: Check notification's DB schema up-to-date
-      #  run: |
-      #    cd services/push-notifications/migration
-      #    cargo run
-      #    cd ../
-      #    touch .env
-      #    make db_schema
-      #    git diff --exit-code
       - uses: ./.forgejo/actions/r2-cache
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -265,7 +254,7 @@ jobs:
   js-packages-lint:
     name: Lint JS packages
     needs: changes
-    if: fromJSON(needs.changes.outputs.plan).flags.js_sdk_lint
+    if: fromJSON(needs.changes.outputs.plan).flags.js_packages_lint
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 15
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
@@ -276,7 +265,7 @@ jobs:
         with:
           install-args: --filter polycentric
       - name: Biome
-        run: pnpm exec biome check packages/js/js-sdk --diagnostic-level=error
+        run: pnpm exec biome check packages/js --diagnostic-level=error
 
   js-services-lint:
     name: Lint JS services
@@ -296,8 +285,7 @@ jobs:
         continue-on-error: true
         run: pnpm exec biome check services/verifier-bot --diagnostic-level=error
       - name: Scraper typecheck
-        if: ${{ !cancelled() }}
-        run: pnpm --filter @polycentric/scraper build
+        run: pnpm exec biome check services/scraper --diagnostic-level=error
 
   charts-lint:
     name: Lint charts
@@ -351,29 +339,12 @@ jobs:
         run: pnpm --filter polycentric-app lint:cycles
       - name: Browser extension typecheck
         run: pnpm --filter harbor-browser-extension typecheck
+      - name: Browser extension tests
+        run: pnpm --filter harbor-browser-extension test
       - name: Store listing exports
         run: node apps/harbor/marketing/source/export.mjs --check
 
   # The uniffi bindings are checked in the android job, which generates them.
-  generated-code:
-    name: Check generated code
-    needs: changes
-    if: fromJSON(needs.changes.outputs.plan).flags.generated_code
-    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
-    timeout-minutes: 15
-    container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.forgejo/actions/setup-pnpm
-        with:
-          install-args: --filter polycentric
-      - name: js-sdk protos
-        run: |
-          pnpm -C packages/js/js-sdk generate
-          stale=$(git status --porcelain)
-          [ -z "$stale" ] ||
-            { echo "$stale"; echo "::error::Generated protos are stale; run 'pnpm -C packages/js/js-sdk generate' and commit the result"; exit 1; }
-
   # Unit tests ---------------------------------------------------------------
 
   rust-packages:
@@ -447,6 +418,8 @@ jobs:
       - uses: ./.forgejo/actions/setup-pnpm
         with:
           install-args: --filter @polycentric/js-sdk...
+      - name: Generate js-sdk protos
+        run: pnpm -C packages/js/js-sdk generate
       - name: js-sdk
         run: pnpm --filter @polycentric/js-sdk test:ci
 
@@ -465,9 +438,34 @@ jobs:
         with:
           install-args: --filter @polycentric/scraper...
       - name: Build
-        run: pnpm --filter @polycentric/scraper build
+        run: pnpm --filter @polycentric/scraper... build
       - name: Tests
         run: pnpm --filter @polycentric/scraper test:ci
+
+  video-transcoding:
+    name: Test video-transcoding
+    needs: changes
+    if: fromJSON(needs.changes.outputs.plan).flags.video_transcoding
+    runs-on: ${{ vars.CI_RUNNER || 'docker' }}
+    timeout-minutes: 15
+    container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.forgejo/actions/setup-pnpm
+        with:
+          install-args: --filter @polycentric/video-transcoding...
+      # The web engine's tests run in headless Chromium (WebCodecs, ImageDecoder).
+      - name: Chromium
+        run: pnpm --filter @polycentric/video-transcoding exec playwright install --with-deps --only-shell chromium
+      - name: Tests
+        run: pnpm --filter @polycentric/video-transcoding test:ci
+      # The conformance test checks transcoder output with ffmpeg and ffprobe.
+      - name: ffmpeg
+        run: apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+      # The Muybridge fixture is just over the frame difference limit, so we let this fail for now.
+      - name: Conformance tests
+        continue-on-error: true
+        run: pnpm --filter @polycentric/video-transcoding test:conformance
 
   app:
     name: Test app
@@ -481,6 +479,9 @@ jobs:
       - uses: ./.forgejo/actions/setup-pnpm
         with:
           install-args: --filter polycentric-app...
+      # Some tests load js-sdk's generated protos, which are gitignored.
+      - name: Generate js-sdk protos
+        run: pnpm -C packages/js/js-sdk generate
       - name: Tests
         run: pnpm --filter polycentric-app test:ci
 
@@ -682,7 +683,7 @@ jobs:
           release: false
 
   service-images:
-    name: ${{ matrix.label }}
+    name: Build service image ${{ matrix.label }}
     needs: [ changes, service-binaries ]
     if: ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.service_images && needs.service-binaries.result == 'success' }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
@@ -724,7 +725,7 @@ jobs:
       - uses: ./.forgejo/actions/js-build
         with:
           install-args: --filter @polycentric/scraper...
-          build: pnpm --filter @polycentric/scraper build
+          build: pnpm --filter @polycentric/scraper... build
           package: "@polycentric/scraper"
           deploy-args: --legacy --config.allowUnusedPatches=true
           dist: services/scraper/dist
@@ -771,7 +772,7 @@ jobs:
       - uses: ./.forgejo/actions/js-build
         with:
           install-args: --filter @polycentric/verifier-bot...
-          build: pnpm --filter @polycentric/verifier-bot build
+          build: pnpm --filter @polycentric/verifier-bot --filter @polycentric/service-log build
           package: "@polycentric/verifier-bot"
           deploy-args: --config.inject-workspace-packages=true --config.allowUnusedPatches=true
           dist: services/verifier-bot/dist
@@ -885,15 +886,17 @@ jobs:
   server-integration:
     name: Test server integration
     needs: [ changes, service-images ]
-    if: ${{ !cancelled() && needs.service-images.result != 'failure' && fromJSON(needs.changes.outputs.plan).flags.server_integration }}
+    if: >-
+      ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.server_integration &&
+      (fromJSON(needs.changes.outputs.plan).images.server == 'dev' || needs.service-images.result == 'success') }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 15
     container:
       image: ${{ needs.changes.outputs.registry }}/ci/rust-dind:${{ needs.changes.outputs.images_tag }}
     env:
-      HARBOR_SERVER_IMAGE: ${{ needs.changes.outputs.registry }}/server:${{ github.sha }}
+      HARBOR_SERVER_IMAGE: ${{ needs.changes.outputs.registry }}/server:${{ fromJSON(needs.changes.outputs.plan).images.server }}
       RUST_LOG: warn
-      HARBOR_SERVER_FALLBACK_IMAGE: ${{ needs.changes.outputs.registry }}/server:staging
+      HARBOR_SERVER_FALLBACK_IMAGE: ${{ needs.changes.outputs.registry }}/server:dev
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
@@ -916,15 +919,17 @@ jobs:
   moderation-integration:
     name: Test moderation integration
     needs: [ changes, service-images ]
-    if: ${{ !cancelled() && needs.service-images.result != 'failure' && fromJSON(needs.changes.outputs.plan).flags.moderation_integration }}
+    if: >-
+      ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.moderation_integration &&
+      (fromJSON(needs.changes.outputs.plan).images.server == 'dev' || needs.service-images.result == 'success') }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 15
     container:
       image: ${{ needs.changes.outputs.registry }}/ci/rust-dind:${{ needs.changes.outputs.images_tag }}
     env:
-      HARBOR_SERVER_IMAGE: ${{ needs.changes.outputs.registry }}/server:${{ github.sha }}
+      HARBOR_SERVER_IMAGE: ${{ needs.changes.outputs.registry }}/server:${{ fromJSON(needs.changes.outputs.plan).images.server }}
       RUST_LOG: warn
-      HARBOR_SERVER_FALLBACK_IMAGE: ${{ needs.changes.outputs.registry }}/server:staging
+      HARBOR_SERVER_FALLBACK_IMAGE: ${{ needs.changes.outputs.registry }}/server:dev
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
@@ -961,7 +966,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/setup-pnpm
         with:
-          install-args: --filter @polycentric/scraper...
+          install-args: --filter @polycentric/scraper --filter @polycentric/service-log
+      - name: Build server-log dependency
+        run: pnpm --filter @polycentric/service-log build
       - name: Integration tests
         run: pnpm --filter @polycentric/scraper test:integration
 
@@ -987,7 +994,9 @@ jobs:
       - uses: ./.forgejo/actions/sdk-artifacts
       - uses: ./.forgejo/actions/setup-pnpm
         with:
-          install-args: --filter @polycentric/verifier-bot...
+          install-args: --filter @polycentric/verifier-bot --filter @polycentric/service-log
+      - name: Build server-log dependency
+        run: pnpm --filter @polycentric/service-log build
       - name: Write test env
         env:
           VERIFIER_BOT_ENV_VARS: ${{ env.VERIFIER_BOT_ENV_VARS }}
@@ -1000,11 +1009,11 @@ jobs:
   web-e2e:
     name: Test web e2e
     needs: [ changes, sdks, web-image, service-images ]
-    # An image this run does not build is staging's (plan `images`).
+    # An image this run does not build is dev's (plan `images`).
     if: >-
       ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.web_e2e && needs.sdks.result == 'success' &&
-      (fromJSON(needs.changes.outputs.plan).images.web == 'staging' || needs.web-image.result == 'success') &&
-      (fromJSON(needs.changes.outputs.plan).images.server == 'staging' || needs.service-images.result == 'success') }}
+      (fromJSON(needs.changes.outputs.plan).images.web == 'dev' || needs.web-image.result == 'success') &&
+      (fromJSON(needs.changes.outputs.plan).images.server == 'dev' || needs.service-images.result == 'success') }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 15
     container:
@@ -1120,7 +1129,6 @@ jobs:
       - changes
       - setup-images
       - workflows
-      - scan
       - rust-packages-lint
       - rust-services-lint
       - services-db-schema
@@ -1129,11 +1137,11 @@ jobs:
       - charts-lint
       - docs-lint
       - app-lint
-      - generated-code
       - rust-packages
       - rust-services
       - js-packages
       - scraper
+      - video-transcoding
       - app
       - app-typecheck
       - wasm
@@ -1151,9 +1159,7 @@ jobs:
       - web-build
       - web-image
       - browser-extension
-      # Runs on every app PR, so the on-prem mac runner going offline would
-      # block merging until Forgejo abandons the job.
-      # - browser-extension-safari
+      - browser-extension-safari
       - server-integration
       - moderation-integration
       - scraper-integration

@@ -1,9 +1,9 @@
 // Shown on docs/content/developer/examples.md under "Creating a client".
 
 // #region browser-client
-import { PolycentricClient } from '@polycentric/js-sdk';
 import { IndexedDBStorageDriver } from '@polycentric/js-datastore-indexeddb';
 import { OpfsFileStoreDriver } from '@polycentric/js-filestore-opfs';
+import { PolycentricClient } from '@polycentric/js-sdk';
 import { PolycentricCore, uniffiInitAsync } from '@polycentric/js-wasm/web';
 
 // #endregion browser-client

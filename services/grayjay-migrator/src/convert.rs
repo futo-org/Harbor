@@ -335,16 +335,14 @@ pub fn finalize_post(
         content_body: Some(ContentBody::Post(Post {
             text: plan.text.clone(),
             reply,
-            images: vec![],
-            quote: None,
             links: previews.iter().flatten().cloned().collect(),
-            labels: vec![],
             attributed_to: plan
                 .topics
                 .iter()
                 .zip(previews)
                 .map(|(t, p)| attribution(&t.url, p.as_ref()))
                 .collect(),
+            ..Default::default()
         })),
     }
     .encode_to_vec()

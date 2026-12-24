@@ -94,6 +94,8 @@ runs:
       with:
         install-args: --filter ./packages/js/js-sdk... --filter ./packages/js/node-sdk... --filter './packages/js/drivers/js-datastore-*...' --filter './packages/js/drivers/js-filestore-*...' --filter @polycentric/react-native-sdk...
     - shell: bash
+      run: pnpm -C packages/js/js-sdk generate
+    - shell: bash
       run: pnpm --filter './packages/js/js-sdk' --filter './packages/js/node-sdk' --filter './packages/js/drivers/js-datastore-*' --filter './packages/js/drivers/js-filestore-*' run build
     - uses: forgejo/upload-artifact@v4
       with:

@@ -186,7 +186,7 @@ pub fn list_following(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: ListFollowingArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let ListFollowingArgs {
         identity,
@@ -196,7 +196,9 @@ pub fn list_following(
     } = args;
     let client = query_client.client().clone();
 
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
         let identity = identity.clone();
         let client = client.clone();
 
@@ -205,18 +207,19 @@ pub fn list_following(
         let (forward_token, forward_offset) = FakeCursorToken::extract(&forward_token, &server_url);
 
         async move {
-            let mut response = GraphServiceClient::new(channel(&server_url).await?)
-                .list_following(ListFollowingRequest {
-                    identity,
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                })
-                .await
-                .map_err(|e| format!("list_following [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                GraphServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .list_following(ListFollowingRequest {
+                        identity,
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                    })
+                    .await
+                    .map_err(|e| format!("list_following [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,
@@ -249,7 +252,7 @@ pub fn list_followers(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: ListFollowersArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let ListFollowersArgs {
         identity,
@@ -259,7 +262,9 @@ pub fn list_followers(
     } = args;
     let client = query_client.client().clone();
 
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
         let identity = identity.clone();
         let client = client.clone();
 
@@ -268,18 +273,19 @@ pub fn list_followers(
         let (forward_token, forward_offset) = FakeCursorToken::extract(&forward_token, &server_url);
 
         async move {
-            let mut response = GraphServiceClient::new(channel(&server_url).await?)
-                .list_followers(ListFollowersRequest {
-                    identity,
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                })
-                .await
-                .map_err(|e| format!("list_followers [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                GraphServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .list_followers(ListFollowersRequest {
+                        identity,
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                    })
+                    .await
+                    .map_err(|e| format!("list_followers [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,
@@ -313,7 +319,7 @@ pub fn suggest_follow(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     args: SuggestFollowArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
     let SuggestFollowArgs {
         limit,
@@ -322,7 +328,9 @@ pub fn suggest_follow(
     } = args;
     let client = query_client.client().clone();
 
+    let auth_as = opts.auth_as.clone();
     let query_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
         let client = client.clone();
 
         let (backward_token, backward_offset) =
@@ -330,17 +338,18 @@ pub fn suggest_follow(
         let (forward_token, forward_offset) = FakeCursorToken::extract(&forward_token, &server_url);
 
         async move {
-            let mut response = GraphServiceClient::new(channel(&server_url).await?)
-                .suggest_follow(SuggestFollowRequest {
-                    page_params: Some(PageParams {
-                        limit,
-                        backward_token,
-                        forward_token,
-                    }),
-                })
-                .await
-                .map_err(|e| format!("suggest_follow [{server_url}]: {e}"))?
-                .into_inner();
+            let mut response =
+                GraphServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                    .suggest_follow(SuggestFollowRequest {
+                        page_params: Some(PageParams {
+                            limit,
+                            backward_token,
+                            forward_token,
+                        }),
+                    })
+                    .await
+                    .map_err(|e| format!("suggest_follow [{server_url}]: {e}"))?
+                    .into_inner();
 
             prepare_page_info(
                 &mut response.page_info,

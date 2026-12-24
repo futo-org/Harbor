@@ -423,7 +423,7 @@ fn verified_by_trusted_subquery(
     let ve = Alias::new("ve");
     let vc = Alias::new("vc");
     let mut sub = SeaQuery::select();
-    sub.expr(Expr::val(1))
+    sub.expr(Expr::Constant(1.into()))
         .from(content_verification_verify::Entity)
         .join_as(
             JoinType::InnerJoin,

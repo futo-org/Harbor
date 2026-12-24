@@ -1,8 +1,9 @@
-import { Atoms, useTheme } from '@/src/common/theme';
-import { ProfileRow } from '@/src/features/profile/ProfileRow';
 import { COLLECTION, FetchMode, type v2 } from '@polycentric/react-native-sdk';
 import { View } from 'react-native';
-import type { ServerReport } from '../hooks/useReports';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { ProfileRow } from '@/src/features/profile/ProfileRow';
+import type { ReportEntry } from '../lib/combine-reports';
 import { ModeratedPost, useModeratedPost } from '../ModeratedPost';
 import { ReportActions } from './ReportActions';
 import { ReportHeader } from './ReportHeader';
@@ -11,18 +12,20 @@ export function ReportItem({
   report,
   deletePost,
   banAuthor,
+  label,
   setStatus,
 }: {
-  report: ServerReport;
-  deletePost: (report: ServerReport) => Promise<void>;
-  banAuthor: (report: ServerReport) => Promise<void>;
-  setStatus: (report: ServerReport, status: v2.ReportStatus) => Promise<void>;
+  report: ReportEntry;
+  deletePost: (report: ReportEntry) => Promise<void>;
+  banAuthor: (report: ReportEntry) => Promise<void>;
+  label: (report: ReportEntry, category: v2.ReportCategory) => Promise<void>;
+  setStatus: (report: ReportEntry, status: v2.ReportStatus) => Promise<void>;
 }) {
   const { theme } = useTheme();
-  const target = report.report.target;
+  const target = report.target;
   // A report on an identity event is a report on the identity.
   const identity =
-    target?.collection === COLLECTION.IDENTITY ? target.identity : null;
+    target.collection === COLLECTION.IDENTITY ? target.identity : null;
   const { post, isLoading } = useModeratedPost(identity ? undefined : target);
 
   return (
@@ -37,6 +40,7 @@ export function ReportItem({
         report={report}
         deletePost={deletePost}
         banAuthor={banAuthor}
+        label={label}
         setStatus={setStatus}
       />
     </View>

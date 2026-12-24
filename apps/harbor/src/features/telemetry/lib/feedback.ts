@@ -1,9 +1,9 @@
 import { type LogEntry, useLogStore } from '../hooks/useLogStore';
 import {
   type Feedback,
-  MAX_FEEDBACK_LOG_LINES,
   flushTraces,
   getTracer,
+  MAX_FEEDBACK_LOG_LINES,
   recordFeedbackSpan,
 } from './tracing';
 

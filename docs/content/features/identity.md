@@ -1,4 +1,5 @@
 ---
+
 title: Identity & Devices
 sidebar_label: Identity & Devices
 sidebar_position: 10
@@ -43,3 +44,20 @@ Settings, Configure servers lists the servers your identity publishes to.
 Add servers by URL, remove ones you no longer trust, and your content syncs
 to whatever set you choose. Anyone can run one; see
 [Host a Server](../guides/running-a-server.md).
+
+## Switching between identities on one device
+
+You can access the identity switcher on mobile by opening the sidebar and
+pressing the chevron button to the right of your profile avatar.
+On web, click on the area with your profile information near the bottom
+of the sidebar to open it.
+
+The view that opens by default shows a list of the identities available on your
+device.
+Pressing on the currently-active identity opens its profile page.
+Pressing on any other row switches to that identity.
+
+Press the button on the top-right of the switcher to add an identity to your
+device.
+This will allow you to create a brand new identity or add an identity from
+another device using the methods described above.

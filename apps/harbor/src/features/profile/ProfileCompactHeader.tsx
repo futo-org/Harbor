@@ -1,24 +1,25 @@
-import { BackButton } from '@/src/common/components/composites';
-import { TABS_HEIGHT } from '@/src/common/components/tabs';
-import { TOPBAR_HEIGHT } from '@/src/common/components/layout/Topbar';
-import { Button, ProfileAvatar } from '@/src/common/components/primitives';
-import { Routes } from '@/src/common/constants';
-import { Atoms, useTheme, ZIndex } from '@/src/common/theme';
 import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
+  type SharedValue,
   useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
-  type SharedValue,
 } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { BackButton } from '@/src/common/components/composites/BackButton';
+import { TABS_HEIGHT, TOPBAR_HEIGHT } from '@/src/common/components/metrics';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Routes } from '@/src/common/constants/routes';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, ZIndex } from '@/src/common/theme/tokens';
 import FollowButton from '../follow/FollowButton';
 import { useProfileContext } from './ProfileContext';
-import { Username } from './Username';
 import { ProfileTabs } from './ProfileTabs';
+import { Username } from './Username';
 
 const COMPACT_HEADER_HEIGHT = TOPBAR_HEIGHT + TABS_HEIGHT;
 

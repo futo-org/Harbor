@@ -1,17 +1,19 @@
-import { Text, TextInput } from '@/src/common/components';
-import {
-  AttachImageButtons,
-  AttachmentGrid,
-} from '@/src/common/components/composites';
+import { Pressable, Switch, type TextInputInstance, View } from 'react-native';
+import { AttachImageButtons } from '@/src/common/components/composites/AttachImageButtons';
+import { AttachmentGrid } from '@/src/common/components/composites/AttachmentGrid';
 import { DateTimeField } from '@/src/common/components/form/DateTimeField/DateTimeField';
 import Icon from '@/src/common/components/Icon';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
-import { Pressable, Switch, type TextInputInstance, View } from 'react-native';
-import { HostField } from './HostField';
+import { CalendarEventCover } from '../card/CalendarEventCover';
 import type { CoverPhoto } from '../hooks/useCoverPhoto';
 import type { CalendarEventForm } from '../lib/calendar-event';
 import { placeLabel } from '../lib/geocoder-api';
+import { HostField } from './HostField';
 import { PlaceField } from './PlaceField';
 
 type CalendarEventFormFieldsProps = {
@@ -117,6 +119,7 @@ export function CalendarEventFormFields({
           value={form.locationUrl}
           onChangeText={(locationUrl) => onChange({ locationUrl })}
           placeholder="https://… for online events"
+          spellCheck={false}
           autoCapitalize="none"
           keyboardType="url"
           disabled={disabled}
@@ -140,6 +143,8 @@ export function CalendarEventFormFields({
   );
 }
 
+const COVER_PREVIEW_SIZE = 600;
+
 type CoverPhotoFieldProps = {
   coverPhoto: CoverPhoto;
   disabled: boolean;
@@ -150,6 +155,8 @@ function CoverPhotoField({ coverPhoto, disabled }: CoverPhotoFieldProps) {
 
   const {
     cover,
+    uploaded,
+    removeUploaded,
     attachDisabled,
     handleAttachImage,
     handleCaptureImage,
@@ -163,6 +170,25 @@ function CoverPhotoField({ coverPhoto, disabled }: CoverPhotoFieldProps) {
         disabled={disabled}
         onRemoveAttachment={handleRemoveAttachment}
       />
+    );
+  }
+
+  if (uploaded) {
+    return (
+      <View style={[Atoms.gap_xs, Atoms.items_start]}>
+        <CalendarEventCover
+          image={uploaded}
+          targetSize={COVER_PREVIEW_SIZE}
+          style={[Atoms.w_full, Atoms.rounded_md, { aspectRatio: 16 / 9 }]}
+        />
+        <Button
+          title="Remove photo"
+          variant="secondary"
+          size="sm"
+          disabled={disabled}
+          onPress={removeUploaded}
+        />
+      </View>
     );
   }
 
@@ -185,7 +211,7 @@ function CoverPhotoField({ coverPhoto, disabled }: CoverPhotoFieldProps) {
         ]}
       >
         <Icon name="image" size={24} color="muted" />
-        <Text variant="secondary" color="muted" selectable={false}>
+        <Text color="muted" selectable={false}>
           Add a cover photo
         </Text>
       </Pressable>

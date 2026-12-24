@@ -1,0 +1,15 @@
+language js
+
+or {
+  JsExportNamedShorthandSpecifier(name=$name),
+  JsExportNamedSpecifier(local_name=$name),
+  JsExportDefaultExpressionClause(expression=$name)
+} as $export where {
+  $export <: within JsModule() as $module,
+  $module <: contains JsImport() as $import where {
+    $import <: contains JsIdentifierBinding() as $binding where {
+      $binding <: $name
+    }
+  },
+  register_diagnostic(span=$export, message="Don't re-export an import: import it from the module that defines it.")
+}

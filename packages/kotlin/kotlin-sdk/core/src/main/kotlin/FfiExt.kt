@@ -9,8 +9,7 @@ import org.futo.polycentric.ffi.CoreException
  * [PolycentricException]. All other throwables remain untouched.
  *
  * Only wrap calls that can actually fail (the `@Throws(CoreException::class)`
- * methods of the generated bindings): pure in-memory setters like
- * `setServers`/`clearAuthTokens` never raise it.
+ * methods of the generated bindings)
  */
 internal inline fun <R> coreCall(block: () -> R): R =
     try {

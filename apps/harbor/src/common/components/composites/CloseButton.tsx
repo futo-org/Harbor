@@ -1,4 +1,4 @@
-import { IconButton } from '@/src/common/components/primitives';
+import { IconButton } from '@/src/common/components/primitives/IconButton';
 
 interface CloseButtonProps {
   onPress: () => void;

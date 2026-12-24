@@ -1,5 +1,5 @@
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
 import { useMemo } from 'react';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 
 /**
  * Thread items ordered for display: the subject's ancestor chain, then the

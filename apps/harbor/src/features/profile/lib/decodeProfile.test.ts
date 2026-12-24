@@ -1,14 +1,16 @@
 // `@polycentric/react-native-sdk`'s barrel pulls in native uniffi init at import
-// time, which can't run under jest. We only need the pure `v2` protobuf-ts
-// namespace, so expose just that (sourced from js-sdk's generated protos).
+// time, which can't run under jest. Use the pure SDK modules directly.
 jest.mock('@polycentric/react-native-sdk', () => ({
   v2: jest.requireActual('../../../../../../packages/js/js-sdk/src/proto/v2'),
+  toArrayBuffer: jest.requireActual(
+    '../../../../../../packages/js/js-sdk/src/utils/bytes',
+  ).toArrayBuffer,
   COLLECTION: { IDENTITY: 1 },
   labelsFromGetProfileResponse: () => mockLabelSets,
 }));
 
-import { v2 } from '@polycentric/react-native-sdk';
 import type { LabelSet } from '@polycentric/react-native-sdk';
+import { v2 } from '@polycentric/react-native-sdk';
 import { ffiEventKeyId as eventKeyId } from '@/src/common/lib/polycentric-hooks/helpers';
 import { decodeProfile } from './decodeProfile';
 

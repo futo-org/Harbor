@@ -1,16 +1,16 @@
+import { COLLECTION, SyncStrategy, v2 } from '@polycentric/react-native-sdk';
+import { router, useLocalSearchParams, useSegments } from 'expo-router';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import {
+  getKeyFingerprint,
   hexToBytes,
   type PostData,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
-import { getKeyFingerprint } from '@/src/common/lib/polycentric-hooks/helpers';
+} from '@/src/common/lib/polycentric-hooks/helpers';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
-import { COLLECTION, v2, SyncStrategy } from '@polycentric/react-native-sdk';
-import { router, useLocalSearchParams, useSegments } from 'expo-router';
 import {
-  alterPostReplyCount,
-  alterPostQuoteCount,
+  alterPostCount,
   feedQueryKeys,
+  invalidatePostFeeds,
   threadQueryKey,
 } from '@/src/features/feed/hooks/feedCache';
 
@@ -31,7 +31,7 @@ type PostActions = {
  * reporting, etc.
  */
 export default function usePostActions(post: PostData): PostActions {
-  const client = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const segments = useSegments();
 
   const { identityId, keyFingerprint, sequence } = useLocalSearchParams<{
@@ -43,6 +43,7 @@ export default function usePostActions(post: PostData): PostActions {
   // Tombstone the event identified by `hexEventKey` (a FEED-collection
   // Delete referencing it).
   const deleteEventAtKey = async (hexEventKey: string) => {
+    const actor = requireActor();
     const eventKey = v2.EventKey.fromBinary(hexToBytes(hexEventKey));
     const deleteContent = v2.Content.create({
       contentBody: {
@@ -50,81 +51,14 @@ export default function usePostActions(post: PostData): PostActions {
         delete: { eventKey },
       },
     });
-    await client.createEvent({
+
+    await actor.createEvent({
       collection: COLLECTION.FEED,
       content: deleteContent,
     });
 
     // TODO: do we care if push failed?
-    await client.sync(SyncStrategy.PARTIAL_PUSH);
-  };
-
-  const invalidateFeeds = (
-    identity: string,
-    replyParent?: string,
-    quoted?: string,
-  ) => {
-    invalidateQuery(client, feedQueryKeys.following(identity));
-    invalidateQuery(client, feedQueryKeys.identity(identity));
-    invalidateQuery(client, feedQueryKeys.explore(identity));
-
-    if (replyParent) {
-      alterPostReplyCount(feedQueryKeys.following(identity), replyParent, -1);
-      alterPostReplyCount(
-        feedQueryKeys.identity(
-          v2.EventKey.fromBinary(hexToBytes(replyParent)).identity,
-        ),
-        replyParent,
-        -1,
-      );
-      alterPostReplyCount(feedQueryKeys.explore(identity), replyParent, -1);
-    }
-
-    if (quoted) {
-      alterPostQuoteCount(feedQueryKeys.following(identity), quoted, -1);
-      alterPostQuoteCount(
-        feedQueryKeys.identity(
-          v2.EventKey.fromBinary(hexToBytes(quoted)).identity,
-        ),
-        quoted,
-        -1,
-      );
-      alterPostQuoteCount(feedQueryKeys.explore(identity), quoted, -1);
-    }
-  };
-
-  const invalidateReplyThreads = (
-    reply: PostData['reply'],
-    deletion?: boolean,
-  ) => {
-    if (!reply) return;
-
-    const parents = [reply.parentId, reply.rootId].filter(
-      (id): id is string => !!id,
-    );
-
-    for (const parentId of new Set(parents)) {
-      const key = threadQueryKey(parentId);
-      invalidateQuery(client, key);
-
-      if (reply.parentId && deletion) {
-        alterPostReplyCount(key, reply.parentId, -1);
-      }
-    }
-  };
-
-  const invalidateQuoteThreads = (
-    quoteId: PostData['quoteId'],
-    deletion?: boolean,
-  ) => {
-    if (!quoteId) return;
-
-    const key = threadQueryKey(quoteId);
-    invalidateQuery(client, key);
-
-    if (deletion) {
-      alterPostQuoteCount(key, quoteId, -1);
-    }
+    await actor.sync(SyncStrategy.PARTIAL_PUSH);
   };
 
   return {
@@ -134,12 +68,22 @@ export default function usePostActions(post: PostData): PostActions {
     },
     deleteAsync: async () => {
       await deleteEventAtKey(post.id);
-      invalidateFeeds(post.identity, post.reply?.parentId, post.quoteId);
-      invalidateReplyThreads(post.reply, true);
-      invalidateQuoteThreads(post.quoteId, true);
 
-      // We want to change the active page if we are currently viewing the post
-      // that just got deleted:
+      const parentId = post.reply?.parentId;
+
+      if (parentId) alterPostCount(parentId, 'replyCount', -1);
+
+      if (post.quoteId) alterPostCount(post.quoteId, 'quoteCount', -1);
+
+      invalidatePostFeeds(client, post.identity);
+
+      if (post.quoteId) {
+        invalidateQuery(client, feedQueryKeys.postQuotes(post.quoteId));
+      }
+
+      for (const id of new Set([parentId, post.reply?.rootId, post.quoteId])) {
+        if (id) invalidateQuery(client, threadQueryKey(id));
+      }
 
       const onPostScreen =
         segments[0] === '[identityId]' && segments[1] === 'post';
@@ -155,6 +99,7 @@ export default function usePostActions(post: PostData): PostActions {
         } else {
           router.replace('../../');
         }
+
         return;
       }
     },

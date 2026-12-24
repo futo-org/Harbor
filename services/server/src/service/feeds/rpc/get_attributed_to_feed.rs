@@ -16,7 +16,7 @@ use crate::service::feeds::util::map_db_err;
 use crate::service::proto::content::ContentBody;
 use crate::service::proto::{
     AttributedTo, AttributedToFeedItem, Content, GetAttributedToFeedRequest,
-    GetAttributedToFeedResponse, Link, SortPostsBy, attributed_to::To,
+    GetAttributedToFeedResponse, Link, SortAttributedToBy, attributed_to::To,
 };
 
 /// How far back posts count towards a target.
@@ -24,7 +24,7 @@ const WITHIN_DAYS: i32 = 30;
 
 pub struct Params {
     pub filter: AttributedUrlsFilter,
-    pub sort_by: SortPostsBy,
+    pub sort_by: SortAttributedToBy,
     pub limit: u32,
     pub cursor_filter: CursorFilter<AttributedUrlSortKey>,
 }
@@ -85,6 +85,7 @@ async fn fetch(
         |row| Marker {
             sorted_by: AttributedUrlSortKey {
                 decayed_commenter_count: row.decayed_commenter_count.clone(),
+                decayed_vote_count: row.decayed_vote_count.clone(),
                 url: row.url.clone(),
             },
             event_id: row.latest_event_id,

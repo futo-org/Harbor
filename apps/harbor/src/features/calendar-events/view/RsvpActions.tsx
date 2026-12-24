@@ -1,8 +1,9 @@
-import { Text } from '@/src/common/components';
-import Icon from '@/src/common/components/Icon';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { Pressable, View } from 'react-native';
 import type { v2 } from '@polycentric/react-native-sdk';
+import { Pressable, View } from 'react-native';
+import Icon from '@/src/common/components/Icon';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { RSVP_STATUSES } from '../hooks/useCalendarEventAttendees';
 
 type RsvpActionsProps = {
@@ -51,7 +52,6 @@ export function RsvpActions({ status, answer }: RsvpActionsProps) {
               <Icon name="checkmark" size={16} customColor={onChosen} />
             ) : null}
             <Text
-              variant="secondary"
               fontWeight="bold"
               numberOfLines={1}
               selectable={false}

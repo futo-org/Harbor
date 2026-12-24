@@ -72,7 +72,7 @@ impl NotificationWorker {
         let Some(row) = FeedsRepository::find_event_by_key(
             &mut ctx.db,
             key.collection as i16,
-            &key.identity,
+            key.identity.clone(),
             signed_by.key_type as i16,
             signed_by.key.clone(),
             key.sequence as i64,

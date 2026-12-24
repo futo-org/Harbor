@@ -1,5 +1,7 @@
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
+}));
+jest.mock('@/src/common/theme/createThemedStyles', () => ({
   createThemedStyles: () => () => ({}),
 }));
 

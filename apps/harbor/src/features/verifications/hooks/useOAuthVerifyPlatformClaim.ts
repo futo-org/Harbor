@@ -1,14 +1,15 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
-import { isWeb } from '@/src/common/util/platform';
+import { SyncStrategy } from '@polycentric/react-native-sdk';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
+import { isWeb } from '@/src/common/util/platform';
 import type { Platform } from '../utils/platforms';
 import { verifierApi } from '../utils/verifier-api';
-import { publishVerifierBotTargets } from './useRequestVerification';
 import { deleteClaim } from './useClaimActions';
 import useCreateClaim, { type ClaimRef } from './useCreateClaim';
+import { addVerifierBotTargets } from './useRequestVerification';
 import { platformClaimParts } from './useVerifyPlatformClaim';
 
 // The bot's callback redirects to
@@ -65,7 +66,7 @@ export async function oauthSignIn(
  * claim for the authenticated account, then have the server verify it.
  */
 export default function useOAuthVerifyPlatformClaim() {
-  const client = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const createClaim = useCreateClaim();
   const [isPending, setPending] = useState(false);
 
@@ -75,6 +76,7 @@ export default function useOAuthVerifyPlatformClaim() {
       if (isPending) {
         throw 'Already pending';
       }
+      const actor = requireActor();
       setPending(true);
       try {
         const { server, username, token } = await oauthSignIn(platform);
@@ -94,12 +96,26 @@ export default function useOAuthVerifyPlatformClaim() {
           [{ key: 0, value: username }],
           platform.profileUrl?.(username),
         );
-        const ref = await createClaim.submit({ schema, values });
+        const ref = await createClaim.submit({
+          schema,
+          values,
+          syncAfter: false,
+        });
 
         // Verify needs the claim published; roll it back on failure so
         // retries don't pile up claims.
         try {
-          await publishVerifierBotTargets(client, ref.id);
+          await addVerifierBotTargets(actor, ref.id);
+          invalidateQuery(client, ['verification-targets', ref.id]);
+
+          // Push the claim and verification requests before telling the bot
+          // to do the verification.
+          try {
+            await actor.sync(SyncStrategy.PARTIAL_PUSH);
+          } catch (e) {
+            console.warn('Failed to push claim to servers:', e);
+          }
+
           await verifierApi.requestOAuthVerify(
             server,
             platform.slug,
@@ -107,12 +123,12 @@ export default function useOAuthVerifyPlatformClaim() {
             token,
           );
         } catch (e) {
-          await deleteClaim(client, ref.id).catch(() => {});
-          invalidateQuery(client, ['claims-list', ref.identity]);
+          await deleteClaim(actor, ref.id).catch(() => {});
           throw e;
         }
 
-        // The bot's verify is now on the servers; refresh the claim's status.
+        // Ensure the new claim and verification are shown.
+        invalidateQuery(client, ['claims-list', ref.identity]);
         invalidateQuery(client, ['verification-verifies', ref.id]);
         return ref;
       } finally {

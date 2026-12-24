@@ -1,6 +1,21 @@
-const mockClient = { activeIdentityKey: 'me-key' };
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
-  usePolycentric: () => mockClient,
+// `@polycentric/react-native-sdk`'s barrel pulls in native uniffi init at import
+// time, which can't run under jest — expose just what the hooks need.
+jest.mock('@polycentric/react-native-sdk', () => ({
+  SyncStrategy: { PARTIAL_PUSH: 'partial-push' },
+}));
+
+const mockClient = {};
+const mockActor = {
+  identity: 'me-key',
+  client: mockClient,
+  sync: jest.fn(async () => undefined),
+};
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
+  usePolycentric: () => ({
+    client: mockClient,
+    actor: mockActor,
+    requireActor: () => mockActor,
+  }),
 }));
 
 jest.mock('@/src/common/query/hooks/useQuery', () => ({
@@ -22,7 +37,7 @@ const mockApi = {
   requestTextVerify: jest.fn(async () => undefined),
 };
 jest.mock('./useRequestVerification', () => ({
-  publishVerifierBotTargets: jest.fn(async () => undefined),
+  addVerifierBotTargets: jest.fn(async () => undefined),
 }));
 
 jest.mock('../utils/verifier-api', () => ({
@@ -48,10 +63,10 @@ jest.mock('./useClaimActions', () => ({
   deleteClaim: (...args: unknown[]) => mockDeleteClaim(...args),
 }));
 
-import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
+import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import type { Platform } from '../utils/platforms';
 import useVerifyPlatformClaim, {
   platformClaimParts,
@@ -145,6 +160,6 @@ describe('useVerifyPlatformClaim', () => {
     mockApi.requestTextVerify.mockRejectedValueOnce(new Error('server down'));
 
     await expect(submit()).rejects.toThrow('server down');
-    expect(mockDeleteClaim).toHaveBeenCalledWith(mockClient, 'claim-id');
+    expect(mockDeleteClaim).toHaveBeenCalledWith(mockActor, 'claim-id');
   });
 });

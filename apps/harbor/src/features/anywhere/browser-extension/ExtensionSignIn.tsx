@@ -1,8 +1,8 @@
 import { isWeb } from '@/src/common/util/platform';
 import { SignupBar } from '@/src/features/core/identity/SignupWidget';
+import { postToShell } from '../lib/messaging';
 import { ExtensionLoginCode } from './ExtensionLoginCode';
 import { useExtensionLogin } from './hooks/useExtensionLogin';
-import { OPEN_SITE_MESSAGE } from '../lib/login-messages';
 
 /**
  * The signed-out extension's bottom bar: the code to match once a Harbor
@@ -22,8 +22,7 @@ export function ExtensionSignIn({ tabUrl }: { tabUrl: string | undefined }) {
     <SignupBar
       onNavigate={
         isWeb && window.parent !== window
-          ? (path) =>
-              window.parent.postMessage({ type: OPEN_SITE_MESSAGE, path }, '*')
+          ? (path) => postToShell({ type: 'open-site', path })
           : undefined
       }
     />

@@ -1,7 +1,7 @@
-import { themes as prismThemes } from 'prism-react-renderer';
-import type { Config } from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
+import type { Config } from '@docusaurus/types';
 import tailwindPostcss from '@tailwindcss/postcss';
+import { themes as prismThemes } from 'prism-react-renderer';
 import codeRegion from './plugins/code-region/index';
 import grpcApiPlugin from './plugins/grpc-api/index';
 
@@ -124,13 +124,18 @@ const config: Config = {
         {
           to: '/apps',
           label: 'Apps',
-          position: 'right',
+          position: 'left',
         },
         {
           type: 'docSidebar',
           sidebarId: 'docsSidebar',
           label: 'Docs',
-          position: 'right',
+          position: 'left',
+        },
+        {
+          to: '/docs/faq',
+          label: 'FAQ',
+          position: 'left',
         },
         {
           href: 'https://code.futo.org/harbor/harbor',

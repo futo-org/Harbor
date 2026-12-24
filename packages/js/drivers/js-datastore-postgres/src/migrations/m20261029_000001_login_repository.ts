@@ -1,5 +1,5 @@
-import { sql } from 'drizzle-orm';
 import { bytesEqual, v2 as Proto } from '@polycentric/js-sdk';
+import { sql } from 'drizzle-orm';
 import { all, type PgExecutor } from '../database.js';
 
 export const name = 'm20261029_000001_login_repository';

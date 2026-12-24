@@ -1,4 +1,4 @@
-import { Spacing } from '@/src/common/theme';
+import { Spacing } from '@/src/common/theme/tokens';
 
 import type { MentionAnchor } from '@/src/features/composer/utils/measureWebMentionAnchor';
 

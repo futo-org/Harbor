@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "VideoTranscodingExample",
+    "slug": "video-transcoding-example",
+    "version": "0.0.1",
+    "orientation": "portrait",
+    "platforms": ["ios", "android"],
+    "ios": {
+      "bundleIdentifier": "org.futo.harbor.videotranscoding.example"
+    },
+    "android": {
+      "package": "org.futo.harbor.videotranscoding.example"
+    }
+  }
+}

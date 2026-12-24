@@ -1,8 +1,3 @@
-import { EmojiImage } from '@/src/common/components/EmojiImage';
-import { Text } from '@/src/common/components/primitives/Text';
-import Icon, { type IconName } from '@/src/common/components/Icon';
-import { withIdentity } from '@/src/common/lib/authGate';
-import { Atoms, useTheme } from '@/src/common/theme';
 import { useCallback } from 'react';
 import {
   type GestureResponderEvent,
@@ -10,6 +5,12 @@ import {
   type PressableProps,
   View,
 } from 'react-native';
+import { EmojiImage } from '@/src/common/components/EmojiImage';
+import Icon, { type IconName } from '@/src/common/components/Icon';
+import { Text } from '@/src/common/components/primitives/Text';
+import { withIdentity } from '@/src/common/lib/authGate';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 
 type PostActionButtonProps = {
   icon: IconName;
@@ -20,6 +21,7 @@ type PostActionButtonProps = {
   highlighted?: boolean;
   variant?: 'neutral' | 'accent' | 'success';
   size?: number | undefined;
+  allowSignedOut?: boolean;
 } & Omit<PressableProps, 'style' | 'children'>;
 
 export default function PostActionButton({
@@ -30,6 +32,7 @@ export default function PostActionButton({
   highlighted = false,
   variant = 'neutral',
   size = 18,
+  allowSignedOut = false,
   onPress,
   ...props
 }: PostActionButtonProps) {
@@ -39,9 +42,13 @@ export default function PostActionButton({
 
   const handlePress = useCallback(
     (event: GestureResponderEvent) => {
-      withIdentity(() => onPress?.(event));
+      if (allowSignedOut) {
+        onPress?.(event);
+      } else {
+        withIdentity(() => onPress?.(event));
+      }
     },
-    [onPress],
+    [onPress, allowSignedOut],
   );
 
   return (

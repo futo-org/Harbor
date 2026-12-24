@@ -10,7 +10,7 @@ import { describe, test } from 'node:test';
 import { sha256 } from '@noble/hashes/sha2.js';
 import {
   COLLECTION,
-  type PolycentricClient,
+  type PolycentricActor,
   SyncStrategy,
   v2,
 } from '@polycentric/js-sdk';
@@ -95,12 +95,16 @@ describe('text pre-check', () => {
     assert.ok(result.success);
   });
 
-  test('fails when the token is missing', async () => {
+  test('fails without revealing the profile text when the token is missing', async () => {
     const result = await verifier.checkFields(
       [{ key: 0, value: 'someuser' }],
       'other-token',
     );
+
     assert.equal(result.success, false);
+    assert.deepEqual(result.error, {
+      message: 'Unable to find token in your profile description',
+    });
   });
 });
 
@@ -109,7 +113,7 @@ describe('requestVerify input validation', () => {
 
   test('rejects an unsupported content type', async () => {
     const result = await verifier.requestVerify(
-      undefined as unknown as PolycentricClient,
+      undefined as unknown as PolycentricActor,
       { body: {}, headers: { 'content-type': 'text/plain' }, url: '' },
     );
     assert.equal(result.success, false);
@@ -117,7 +121,7 @@ describe('requestVerify input validation', () => {
 
   test('rejects a missing/invalid claim id', async () => {
     const result = await verifier.requestVerify(
-      undefined as unknown as PolycentricClient,
+      undefined as unknown as PolycentricActor,
       {
         body: { claimId: 'nonsense' },
         headers: { 'content-type': 'application/json' },
@@ -194,20 +198,19 @@ for (const platform of platforms) {
 
 // ── Verify flow (live: needs TEST_SERVER) ──────────────────────────────────
 
-async function makeClient(): Promise<PolycentricClient> {
+async function makeActor(): Promise<PolycentricActor> {
   const dir = mkdtempSync(join(tmpdir(), 'verifier-bot-test-'));
   const client = await createPolycentricNodeClient({
     databasePath: join(dir, 'db.sqlite'),
     blobDirectory: join(dir, 'blobs'),
     seedServers: [TEST_SERVER],
   });
-  if (!client.activeIdentityKey) await createIdentity(client);
-  return client;
+  return createIdentity(client);
 }
 
 /** Publish a verification claim and return its hex EventKey id. */
 async function publishClaim(
-  client: PolycentricClient,
+  actor: PolycentricActor,
   schemaName: string,
   fields: Record<string, string>,
 ): Promise<string> {
@@ -241,24 +244,25 @@ async function publishClaim(
         },
         fields: fieldBytes,
         images: [],
+        media: [],
       },
     },
   });
-  const { eventKey } = await client.createEvent({
+  const { eventKey } = await actor.createEvent({
     collection: COLLECTION.VERIFICATIONS,
     content,
   });
-  await client.sync(SyncStrategy.PARTIAL_PUSH);
+  await actor.sync(SyncStrategy.PARTIAL_PUSH);
   return Buffer.from(v2.EventKey.toBinary(eventKey)).toString('hex');
 }
 
 describe('requestVerify flow', () => {
   test('LIVE: text success', async () => {
-    const client = await makeClient();
+    const actor = await makeActor();
     // The loop-back token is the claim author's identity key (see claims.ts).
-    const token = client.activeIdentityKey ?? '';
+    const token = actor.identity;
     // `platform` and `url` are display metadata — only `account` is proofed.
-    const claimId = await publishClaim(client, SCHEMA_NAME, {
+    const claimId = await publishClaim(actor, SCHEMA_NAME, {
       platform: 'hackernews',
       account: 'test',
       url: 'https://news.ycombinator.com/user?id=test',
@@ -266,7 +270,7 @@ describe('requestVerify flow', () => {
 
     const verifier = new DummyVerifier('HackerNews', token);
     await verifier.init();
-    const result = await verifier.requestVerify(client, {
+    const result = await verifier.requestVerify(actor, {
       body: { claimId },
       headers: { 'content-type': 'application/json' },
       url: 'https://fake.com',
@@ -281,12 +285,12 @@ describe('requestVerify flow', () => {
   });
 
   test('LIVE: text fail on wrong schema', async () => {
-    const client = await makeClient();
-    const claimId = await publishClaim(client, 'Freeform', { name: 'test' });
+    const actor = await makeActor();
+    const claimId = await publishClaim(actor, 'Freeform', { name: 'test' });
 
     const verifier = new DummyVerifier('HackerNews', 'token');
     await verifier.init();
-    const result = await verifier.requestVerify(client, {
+    const result = await verifier.requestVerify(actor, {
       body: { claimId },
       headers: { 'content-type': 'application/json' },
       url: 'https://fake.com',
@@ -297,16 +301,16 @@ describe('requestVerify flow', () => {
   });
 
   test('LIVE: text fail on platform mismatch', async () => {
-    const client = await makeClient();
-    const token = client.activeIdentityKey ?? '';
-    const claimId = await publishClaim(client, SCHEMA_NAME, {
+    const actor = await makeActor();
+    const token = actor.identity;
+    const claimId = await publishClaim(actor, SCHEMA_NAME, {
       platform: 'youtube',
       account: 'test',
     });
 
     const verifier = new DummyVerifier('HackerNews', token);
     await verifier.init();
-    const result = await verifier.requestVerify(client, {
+    const result = await verifier.requestVerify(actor, {
       body: { claimId },
       headers: { 'content-type': 'application/json' },
       url: 'https://fake.com',

@@ -1,22 +1,23 @@
-import { Button, CharCount, Text, TextInput } from '@/src/common/components';
-import Icon from '@/src/common/components/Icon';
-import { Sheet } from '@/src/common/components/sheet';
-import { Tooltip } from '@/src/common/components/Tooltip';
-import { ProfileEditAvatar } from '@/src/common/components/Avatar/ProfileEditAvatar';
-import {
-  useCurrentIdentity,
-  useProfileEdit,
-} from '@/src/common/lib/polycentric-hooks';
-import { Atoms } from '@/src/common/theme';
-import { useProfile } from '@/src/features/profile/hooks/useProfile';
-import {
-  MAX_BIO_LENGTH,
-  MAX_NAME_LENGTH,
-} from '@/src/features/profile/lib/decodeProfile';
 import { FetchMode } from '@polycentric/react-native-sdk';
 import { Link, router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback } from 'react';
 import { View } from 'react-native';
+import { CharCount } from '@/src/common/components/composites/CharCount';
+import Icon from '@/src/common/components/Icon';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { Tooltip } from '@/src/common/components/Tooltip';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { EditProfileHeader } from '@/src/features/profile/EditProfileHeader';
+import { useProfile } from '@/src/features/profile/hooks/useProfile';
+import { useProfileEdit } from '@/src/features/profile/hooks/useProfileEdit';
+import {
+  MAX_BIO_LENGTH,
+  MAX_NAME_LENGTH,
+} from '@/src/features/profile/lib/decodeProfile';
 
 function EditProfileSheet({ identityKey }: { identityKey: string }) {
   const profile = useProfile(identityKey, { fetchMode: FetchMode.Default });
@@ -31,6 +32,7 @@ function EditProfileSheet({ identityKey }: { identityKey: string }) {
     // Keep the sheet open on a rejected save (e.g. alias failed verification)
     // so the error stays visible.
     if (!(await edit.handleSave())) return;
+
     // The user may have dismissed the sheet while the save was in flight —
     // going back then would pop whatever screen they're on now instead.
     if (navigation.isFocused()) close();
@@ -54,13 +56,7 @@ function EditProfileSheet({ identityKey }: { identityKey: string }) {
         onClose={close}
       />
       <Sheet.Content style={[Atoms.gap_xl]}>
-        <View style={[Atoms.items_center, Atoms.gap_md]}>
-          <ProfileEditAvatar
-            identityKey={identityKey}
-            size="massive"
-            onSelect={edit.setAvatarUri}
-          />
-        </View>
+        <EditProfileHeader identityKey={identityKey} edit={edit} />
 
         <View style={Atoms.gap_md}>
           <View style={Atoms.gap_xs}>
@@ -71,6 +67,7 @@ function EditProfileSheet({ identityKey }: { identityKey: string }) {
               value={edit.nameDraft}
               onChangeText={edit.setNameDraft}
               placeholder="Display name"
+              spellCheck={false}
               maxLength={MAX_NAME_LENGTH}
               autoFocus
               disabled={edit.saving}
@@ -109,6 +106,7 @@ function EditProfileSheet({ identityKey }: { identityKey: string }) {
               value={edit.aliasDraft}
               onChangeText={edit.setAliasDraft}
               placeholder="user@domain.com"
+              spellCheck={false}
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="email-address"
@@ -121,6 +119,7 @@ function EditProfileSheet({ identityKey }: { identityKey: string }) {
             ) : null}
             <Link
               href="https://join.harbor.social/docs/guides/setting-up-an-alias"
+              target="_blank"
               accessibilityRole="link"
             >
               <Text variant="small" color="muted">

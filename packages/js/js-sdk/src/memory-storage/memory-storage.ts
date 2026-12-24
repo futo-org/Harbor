@@ -1,27 +1,28 @@
 import { COLLECTION } from '../constants';
-import type {
-  IEventRepository,
-  FileStoreEntry,
-  IFileStoreDriver,
-  ILoginRepository,
-  IStorageDriver,
-} from '../platform-interfaces';
+import type { FileStore } from '../file-store/file-store';
 import type {
   EventKey,
   EventRow,
+  IEventRepository,
 } from '../platform-interfaces/event-repository';
 import { EventRepositoryError } from '../platform-interfaces/event-repository';
-import { FileStoreError } from '../platform-interfaces/file-store-driver';
-import { segmentsFromPath } from '../utils/path';
 import type {
+  FileStoreEntry,
+  IFileStoreDriver,
+} from '../platform-interfaces/file-store-driver';
+import { FileStoreError } from '../platform-interfaces/file-store-driver';
+import type {
+  ILoginRepository,
   LoginDetails,
   LoginId,
   LoginOverview,
   LoginStatus,
 } from '../platform-interfaces/login-repository';
 import { LoginRepositoryError } from '../platform-interfaces/login-repository';
+import type { IStorageDriver } from '../platform-interfaces/storage-driver';
 import * as Proto from '../proto/v2';
 import { bytesToHex } from '../utils/hex';
+import { segmentsFromPath } from '../utils/path';
 
 /** Canonical string identity of an EventKey, used as the store's map key. */
 function eventKeyString(key: EventKey): string {
@@ -36,7 +37,7 @@ function copyEventKey(key: EventKey): EventKey {
     ...key,
     signedBy: Proto.PublicKey.create({
       keyType: key.signedBy.keyType,
-      key: key.signedBy.key.slice(),
+      key: new Uint8Array(key.signedBy.key),
     }),
   };
 }
@@ -46,9 +47,11 @@ function copyRow(row: EventRow): EventRow {
   return {
     ...row,
     eventKey: copyEventKey(row.eventKey),
-    eventBytes: row.eventBytes.slice(),
-    eventSignature: row.eventSignature.slice(),
-    contentBytes: row.contentBytes?.slice(),
+    eventBytes: new Uint8Array(row.eventBytes),
+    eventSignature: new Uint8Array(row.eventSignature),
+    contentBytes: row.contentBytes
+      ? new Uint8Array(row.contentBytes)
+      : undefined,
   };
 }
 
@@ -64,12 +67,14 @@ class MemoryEventRepository implements IEventRepository {
 
   async insert(row: EventRow): Promise<void> {
     let rows = this.owners.get(row.owner);
+
     if (!rows) {
       rows = new Map();
       this.owners.set(row.owner, rows);
     }
 
     const key = eventKeyString(row.eventKey);
+
     if (rows.has(key)) {
       throw new EventRepositoryError('already exists', 'event already exists');
     }
@@ -84,7 +89,7 @@ class MemoryEventRepository implements IEventRepository {
   ): Promise<void> {
     const row = this.require(owner, eventKey);
     row.contentStatus = 'present';
-    row.contentBytes = serializedContent.slice();
+    row.contentBytes = new Uint8Array(serializedContent);
   }
 
   async deleteContent(owner: string, eventKey: EventKey): Promise<void> {
@@ -105,13 +110,17 @@ class MemoryEventRepository implements IEventRepository {
     return [...rows].map(copyRow);
   }
 
-  async deleteAll(owner: string): Promise<void> {
-    this.owners.delete(owner);
+  /** Delete every event and content not owned by one of `owners`. */
+  deleteAllExcept(owners: Set<string>): void {
+    for (const owner of this.owners.keys()) {
+      if (!owners.has(owner)) this.owners.delete(owner);
+    }
   }
 
   async getHeads(owner: string): Promise<EventKey[]> {
     // One head (max sequence) per (collection, signer) stream.
     const heads = new Map<string, EventKey>();
+
     for (const { eventKey } of this.owners.get(owner)?.values() ?? []) {
       if (eventKey.identity !== owner) continue;
 
@@ -121,6 +130,7 @@ class MemoryEventRepository implements IEventRepository {
       const stream = `${col}|${keyType}:${bytesToHex(keyBytes)}`;
 
       const cur = heads.get(stream);
+
       if (!cur || eventKey.sequence > cur.sequence) heads.set(stream, eventKey);
     }
 
@@ -171,7 +181,7 @@ function copyLoginId(login: LoginId): LoginId {
     identity: login.identity,
     publicKey: Proto.PublicKey.create({
       keyType: login.publicKey.keyType,
-      key: login.publicKey.key.slice(),
+      key: new Uint8Array(login.publicKey.key),
     }),
   };
 }
@@ -195,8 +205,8 @@ class MemoryLoginRepository implements ILoginRepository {
     this.map.set(key, {
       identity,
       keyType,
-      publicKey: publicKey.slice(),
-      privateKey: privateKey.slice(),
+      publicKey: new Uint8Array(publicKey),
+      privateKey: new Uint8Array(privateKey),
       status,
     });
   }
@@ -212,6 +222,7 @@ class MemoryLoginRepository implements ILoginRepository {
     if (!entry || entry.status === 'pendingDeletion') {
       throw new LoginRepositoryError('not found', 'login not found');
     }
+
     entry.status = newStatus;
   }
 
@@ -267,6 +278,15 @@ class MemoryLoginRepository implements ILoginRepository {
     this.map.delete(loginString(identity, keyType, publicKey));
   }
 
+  /* Get all identities that we have a login for. **/
+  liveOwners(): Set<string> {
+    const identities = new Set<string>();
+    for (const entry of this.map.values()) {
+      if (entry.status !== 'pendingDeletion') identities.add(entry.identity);
+    }
+    return identities;
+  }
+
   /** Delete logins that are pending deletion. */
   async sweep(): Promise<void> {
     for (const [key, entry] of this.map) {
@@ -300,6 +320,11 @@ export class MemoryStorageDriver implements IStorageDriver {
 
   async getActiveLogin(): Promise<LoginId | null> {
     return this.activeLogin ? copyLoginId(this.activeLogin) : null;
+  }
+
+  async sweep(fileStore: FileStore): Promise<void> {
+    this.events.deleteAllExcept(this.logins.liveOwners());
+    await fileStore.sweep(async () => this.logins.liveOwners());
   }
 }
 
@@ -341,6 +366,7 @@ export class MemoryFileStoreDriver implements IFileStoreDriver {
     create: boolean,
   ): MemoryDirectory | null {
     let dir = this.root;
+
     for (const segment of segments) {
       let next = dir.get(segment);
 
@@ -374,6 +400,7 @@ export class MemoryFileStoreDriver implements IFileStoreDriver {
 
     const entry = parent.dir.get(parent.name);
     if (entry === undefined) return null;
+
     if (entry instanceof Map) {
       throw new FileStoreError('path conflict', `Is a directory: ${path}`);
     }
@@ -386,7 +413,8 @@ export class MemoryFileStoreDriver implements IFileStoreDriver {
   }
 
   async get(path: string): Promise<Uint8Array | null> {
-    return this.fileAt(path)?.file.slice() ?? null;
+    const file = this.fileAt(path)?.file;
+    return file ? new Uint8Array(file) : null;
   }
 
   async put(path: string, bytes: Uint8Array): Promise<void> {
@@ -396,7 +424,7 @@ export class MemoryFileStoreDriver implements IFileStoreDriver {
       throw new FileStoreError('path conflict', `is a directory: ${path}`);
     }
 
-    dir.set(name, bytes.slice());
+    dir.set(name, new Uint8Array(bytes));
   }
 
   async delete(path: string): Promise<boolean> {
@@ -423,6 +451,7 @@ export class MemoryFileStoreDriver implements IFileStoreDriver {
     if (!parent) return;
 
     const entry = parent.dir.get(parent.name);
+
     if (entry instanceof Uint8Array) {
       throw new FileStoreError('path conflict', `not a directory: ${path}`);
     }

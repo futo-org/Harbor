@@ -1,25 +1,26 @@
-import {
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
 import { useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { createCalendarEvent } from '../lib/calendar-actions';
 import {
   type CalendarEventData,
   type CalendarEventForm,
-  EMPTY_CALENDAR_EVENT_FORM,
   calendarEventFromForm,
+  calendarEventToForm,
+  EMPTY_CALENDAR_EVENT_FORM,
 } from '../lib/calendar-event';
 import { useCoverPhoto } from './useCoverPhoto';
 
-/** State and submit for the create event form */
-export function useCalendarEventCreateForm() {
-  const client = usePolycentric();
-  const { identityKey } = useCurrentIdentity();
-  const [form, setForm] = useState(EMPTY_CALENDAR_EVENT_FORM);
+/** State and submit for the create event form. Starts as a copy of `source` */
+export function useCalendarEventCreateForm(source?: CalendarEventData) {
+  const { actor, requireActor } = usePolycentric();
+  const initialForm = () =>
+    source
+      ? calendarEventToForm(source, actor?.identity ?? '')
+      : EMPTY_CALENDAR_EVENT_FORM;
+  const [form, setForm] = useState(initialForm);
   const [error, setError] = useState<string | null>(null);
   const [isPending, setPending] = useState(false);
-  const coverPhoto = useCoverPhoto(isPending, setError);
+  const coverPhoto = useCoverPhoto(isPending, setError, source?.image);
 
   const patch = (changes: Partial<CalendarEventForm>) => {
     setError(null);
@@ -27,7 +28,7 @@ export function useCalendarEventCreateForm() {
   };
 
   const reset = () => {
-    setForm(EMPTY_CALENDAR_EVENT_FORM);
+    setForm(initialForm());
     coverPhoto.reset();
     setError(null);
   };
@@ -36,7 +37,7 @@ export function useCalendarEventCreateForm() {
   const submit = async (): Promise<CalendarEventData | null> => {
     if (isPending) return null;
 
-    const result = calendarEventFromForm(form, identityKey ?? '');
+    const result = calendarEventFromForm(form, actor?.identity ?? '');
 
     if ('error' in result) {
       setError(result.error);
@@ -47,9 +48,10 @@ export function useCalendarEventCreateForm() {
     setPending(true);
 
     try {
-      const [image] = await coverPhoto.resolveImageSets();
+      const actor = requireActor();
+      const [image = coverPhoto.uploaded] = await coverPhoto.resolveImageSets();
 
-      return await createCalendarEvent(client, { ...result.event, image });
+      return await createCalendarEvent(actor, { ...result.event, image });
     } catch (err) {
       console.error(err);
       setError("Couldn't create the event. Try again.");

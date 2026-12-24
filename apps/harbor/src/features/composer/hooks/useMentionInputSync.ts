@@ -1,11 +1,11 @@
+import { useEffect } from 'react';
 import type {
   TextInputInstance,
   TextInputSelectionChangeEvent,
 } from 'react-native';
-import { useEffect } from 'react';
 import { isWeb } from '@/src/common/util/platform';
-import { useMentionStoreApi } from '@/src/features/composer/hooks/useMentionStore';
 import { useComposerStore } from '@/src/features/composer/hooks/useComposerStore';
+import { useMentionStoreApi } from '@/src/features/composer/hooks/useMentionStore';
 
 /**
  * Wires the composer input into its host's mention store: mirrors the draft

@@ -1,21 +1,23 @@
 import {
   FlashList,
-  type FlashListRef,
   type FlashListProps,
+  type FlashListRef,
 } from '@shopify/flash-list';
 import type React from 'react';
 import {
   cloneElement,
   forwardRef,
   isValidElement,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useMemo,
   useRef,
+  useState,
 } from 'react';
 import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { Atoms } from '../../theme';
+import { Atoms } from '../../theme/tokens';
 import {
   HidingHeaderStack,
   renderNode,
@@ -23,6 +25,7 @@ import {
 } from '../HidingHeader';
 import { useForwardedScroll } from '../ScrollForwarder';
 import type { ListProps, ListRef } from './types';
+import { createViewableItems, ListItemContext } from './viewable-items';
 
 // A reanimated-compatible FlashList.
 const AnimatedFlashList = Animated.createAnimatedComponent(FlashList);
@@ -49,6 +52,8 @@ function NativeList<T>({
   listRef,
   scrollY,
   maintainVisibleContentPosition = MAINTAIN_VISIBLE_CONTENT_POSITION_DISABLED,
+  renderItem,
+  onViewableItemsChanged,
   ...rest
 }: ListProps<T> & { listRef?: React.Ref<ListRef> }) {
   const ref = useRef<FlashListRef<T>>(null);
@@ -85,6 +90,33 @@ function NativeList<T>({
 
   const renderedHeader = renderNode(HeaderComponent);
 
+  // Tells items whether they are on screen.
+  const [viewableItems] = useState(createViewableItems);
+  const renderVisibleItem = useCallback<
+    NonNullable<FlashListProps<T>['renderItem']>
+  >(
+    (info) => (
+      <ListItemContext.Provider
+        value={{ items: viewableItems, index: info.index }}
+      >
+        {renderItem?.(info)}
+      </ListItemContext.Provider>
+    ),
+    [renderItem, viewableItems],
+  );
+  // Stable: the list doesn't allow changing this callback.
+  const onViewableItemsChangedRef = useRef(onViewableItemsChanged);
+  onViewableItemsChangedRef.current = onViewableItemsChanged;
+  const handleViewableItemsChanged = useCallback<
+    NonNullable<FlashListProps<T>['onViewableItemsChanged']>
+  >(
+    (info) => {
+      viewableItems.set(info.viewableItems.flatMap(({ index }) => index ?? []));
+      onViewableItemsChangedRef.current?.(info);
+    },
+    [viewableItems],
+  );
+
   // A new style object each render invalidates FlashList's layout cache.
   const mergedContentContainerStyle = useMemo(
     () => ({
@@ -112,6 +144,10 @@ function NativeList<T>({
     <AnimatedFlashList
       ref={ref as React.Ref<FlashListRef<unknown>>}
       {...(rest as FlashListProps<unknown>)}
+      renderItem={renderVisibleItem as FlashListProps<unknown>['renderItem']}
+      onViewableItemsChanged={
+        handleViewableItemsChanged as FlashListProps<unknown>['onViewableItemsChanged']
+      }
       maintainVisibleContentPosition={maintainVisibleContentPosition}
       refreshControl={adjustedRefreshControl}
       onScroll={onScroll}

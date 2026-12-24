@@ -1,11 +1,3 @@
-import { Text } from '@/src/common/components/primitives';
-import Icon, { type IconName } from '@/src/common/components/Icon';
-import {
-  Atoms,
-  BorderRadius,
-  type TextColor,
-  useTheme,
-} from '@/src/common/theme';
 import * as ToastPrimitive from '@rn-primitives/toast';
 import { useCallback, useEffect } from 'react';
 import { Pressable, View } from 'react-native';
@@ -16,6 +8,11 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { runOnJS } from 'react-native-worklets';
+import Icon, { type IconName } from '@/src/common/components/Icon';
+import { Text } from '@/src/common/components/primitives/Text';
+import type { TextColor } from '@/src/common/theme/colors';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
 import {
   type ToastData,
   type ToastVariant,

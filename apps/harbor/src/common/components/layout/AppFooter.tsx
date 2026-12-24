@@ -1,15 +1,11 @@
-import Icon from '@/src/common/components/Icon';
-import {
-  Atoms,
-  Spacing,
-  THEME_PREFERENCE_OPTIONS,
-  typography,
-  useTheme,
-} from '@/src/common/theme';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
 import { type ExternalPathString, type Href, Link } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { Pressable, View } from 'react-native';
+import Icon from '@/src/common/components/Icon';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
+import { THEME_PREFERENCE_OPTIONS } from '@/src/common/theme/themePreferenceOptions';
+import { Atoms, Spacing, typography } from '@/src/common/theme/tokens';
 import {
   CONTENT_POLICY_URL,
   DOCS_URL,
@@ -19,9 +15,9 @@ import {
   PRIVACY_POLICY_URL,
   ROADMAP_URL,
   SOURCE_CODE_URL,
-  Routes,
   SUPPORT_URL,
-} from '../../constants';
+} from '../../constants/constants';
+import { Routes } from '../../constants/routes';
 
 type FooterLinkProps = {
   /** A page of the app, or a site that opens in a new tab. */

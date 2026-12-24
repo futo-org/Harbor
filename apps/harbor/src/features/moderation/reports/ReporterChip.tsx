@@ -1,9 +1,9 @@
-import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
-import { Routes } from '@/src/common/constants';
-import { Atoms } from '@/src/common/theme';
-import { Username } from '@/src/features/profile/Username';
 import { router } from 'expo-router';
 import { Pressable } from 'react-native';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { Routes } from '@/src/common/constants/routes';
+import { Atoms } from '@/src/common/theme/tokens';
+import { Username } from '@/src/features/profile/Username';
 
 export function ReporterChip({ identity }: { identity: string }) {
   return (

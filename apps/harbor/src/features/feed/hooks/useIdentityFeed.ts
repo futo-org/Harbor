@@ -1,14 +1,14 @@
 import { Query, UpdateMode } from '@polycentric/react-native-sdk';
-import { useOmitLabels } from '@/src/common/settings/useOmitLabels';
-import { useChainedExtend } from './useChainedExtend';
-import type { FeedHookResult } from './types';
+import { extractFeedToken } from '@/src/common/lib/polycentric-hooks/helpers';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
+import { useOmitLabels } from '@/src/common/settings/useOmitLabels';
 import {
   feedQueryKeys,
   useFeedPageInfo,
   useFeedWithOverlays,
 } from './feedCache';
-import { extractFeedToken } from '@/src/common/lib/polycentric-hooks';
+import type { FeedHookResult } from './types';
+import { useChainedExtend } from './useChainedExtend';
 
 export function useIdentityFeed(
   identityId: string | null | undefined,

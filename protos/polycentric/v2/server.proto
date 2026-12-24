@@ -18,6 +18,9 @@ message ServerInfo {
     // URL used to resolve HTTP assets (blobs, images, etc), the server's
     // `HARBOR_CDN_URL` setting.
     string cdn_url = 2;
+    // Hex identity string of the server's own identity. Absent when it has
+    // none.
+    optional string identity = 3;
 }
 
 message GetServerInfoRequest {

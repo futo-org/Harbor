@@ -238,6 +238,7 @@ class IdentityManager(
                         fetchMode = null,
                         updateMode = null,
                         servers = listOf(targetServer),
+                        authAs = client.currentLogin,
                         emitMode = null,
                         serverTimeoutMs = null,
                     ),

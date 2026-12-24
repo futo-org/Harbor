@@ -1,7 +1,7 @@
-import { cached } from '@/src/common/lib/head/cached.server';
-import { type Head, toMetadata, unavailableHead } from '@/src/common/lib/head';
-import { routeParam } from '@/src/common/lib/head/route-param.server';
 import type { GenerateMetadataFunction } from 'expo-router/server';
+import { type Head, toMetadata, unavailableHead } from '@/src/common/lib/head';
+import { cached } from '@/src/common/lib/head/cached.server';
+import { routeParam } from '@/src/common/lib/head/route-param.server';
 import type { Author } from './index';
 import { loadAuthor } from './load-author.server';
 

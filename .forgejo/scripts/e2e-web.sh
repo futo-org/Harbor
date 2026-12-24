@@ -47,7 +47,7 @@ docker compose up -d --no-deps --no-build --wait server
 
 # Docker's embedded DNS is flaky for a container joined with `docker network
 # connect` (see integration-server.sh), so pin the name the browser resolves.
-SERVER_IP=$(docker inspect -f '{{(index .NetworkSettings.Networks "'${NETWORK}'").IPAddress}}' "${COMPOSE_PROJECT_NAME}-server-1")
+SERVER_IP=$(docker inspect -f '{{(index .NetworkSettings.Networks "'${NETWORK}'").IPAddress}}' "${COMPOSE_PROJECT_NAME}-server")
 echo "$SERVER_IP server" >> /etc/hosts
 
 echo "    waiting for server ($SERVER_IP:3000)…"

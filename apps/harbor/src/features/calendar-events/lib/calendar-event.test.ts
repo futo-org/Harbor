@@ -4,8 +4,9 @@ jest.mock('@/src/common/query/hooks/useQuery', () => ({}));
 import {
   type CalendarEventData,
   type CalendarEventForm,
-  EMPTY_CALENDAR_EVENT_FORM,
   calendarEventFromForm,
+  calendarEventToForm,
+  EMPTY_CALENDAR_EVENT_FORM,
   sortCalendarEvents,
 } from './calendar-event';
 
@@ -91,6 +92,54 @@ describe('calendarEventFromForm', () => {
     [{ endTime: '18:00' }, 'The end must be after the start.'],
   ])('rejects %j', (fields, error) => {
     expect(calendarEventFromForm(form(fields), 'me')).toEqual({ error });
+  });
+});
+
+describe('calendarEventToForm', () => {
+  it('round trips a form through an event', () => {
+    const original = form({
+      description: 'Bring a friend',
+      endTime: '22:30',
+      location: 'The Anchor, 34 Park Street, London',
+      locationPlace: {
+        id: 'id',
+        name: 'The Anchor',
+        address: '34 Park Street, London',
+        latitude: 51.5072,
+        longitude: -0.1276,
+      },
+      locationUrl: 'https://example.com',
+    });
+    const result = calendarEventFromForm(original, 'me');
+    if (!('event' in result)) throw new Error('invalid form');
+
+    const copy = calendarEventToForm(
+      event({
+        ...result.event,
+        startAt: Number(result.event.startAt),
+        endAt: Number(result.event.endAt),
+      }),
+      'me',
+    );
+
+    expect(copy).toEqual(original);
+  });
+
+  it('keeps the day of an all-day event', () => {
+    const copy = calendarEventToForm(
+      event({ startAt: Date.UTC(2027, 2, 5), allDay: true }),
+      'me',
+    );
+
+    expect(copy).toMatchObject({ date: '2027-03-05', startTime: '' });
+  });
+
+  it.each([
+    [['me'], { isHost: true, hosts: [] }],
+    [['a', 'me'], { isHost: false, hosts: ['a', 'me'] }],
+    [[], { isHost: false, hosts: [] }],
+  ])('copies the hosts %j', (hosts, expected) => {
+    expect(calendarEventToForm(event({ hosts }), 'me')).toMatchObject(expected);
   });
 });
 

@@ -19,9 +19,10 @@ jest.mock('@polycentric/react-native-sdk', () => ({
   labelsFromSearchResponse: () => [],
 }));
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/helpers', () => ({
+  ...jest.requireActual('@/src/common/lib/polycentric-hooks/helpers'),
   shouldExtend: () => true,
-  decodeV2PostBundle: jest.fn(),
+  decodePostBundle: jest.fn(),
 }));
 
 jest.mock('@/src/common/settings/useOmitLabels', () => ({

@@ -1,12 +1,12 @@
 import {
-  decodeBundle,
-  eventKeyId,
-} from '@/src/common/lib/polycentric-hooks/helpers';
-import {
   COLLECTION,
   type PolycentricClient,
   type v2,
 } from '@polycentric/react-native-sdk';
+import {
+  decodeBundle,
+  eventKeyId,
+} from '@/src/common/lib/polycentric-hooks/helpers';
 import {
   type CalendarEventData,
   decodeCalendarEventBundle,
@@ -19,7 +19,7 @@ export function loadOwnEventsAndRsvps(client: PolycentricClient): {
   ownEvents: CalendarEventData[];
   rsvps: Map<string, RsvpStatus>;
 } {
-  const self = client.activeIdentityKey;
+  const self = client.currentActor?.identity;
   if (!self) return { ownEvents: [], rsvps: new Map() };
 
   const ownEvents = client

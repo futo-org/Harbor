@@ -1,4 +1,3 @@
-import { DrizzleQueryError, sql } from 'drizzle-orm';
 import type {
   ContentStatus,
   EventKey,
@@ -10,6 +9,7 @@ import {
   EventRepositoryError,
   v2 as Proto,
 } from '@polycentric/js-sdk';
+import { DrizzleQueryError, sql } from 'drizzle-orm';
 import { all, type PgDb } from '../database.js';
 
 interface EventKeyColumns {
@@ -153,14 +153,6 @@ export class EventRepository implements IEventRepository {
     }
   }
 
-  async deleteAll(owner: string): Promise<void> {
-    try {
-      await all(this.db, sql`DELETE FROM events WHERE owner = ${owner}`);
-    } catch (error) {
-      throw toEventRepositoryError('delete all events', error);
-    }
-  }
-
   async getHeads(owner: string): Promise<EventKey[]> {
     try {
       const rows = await all<EventKeyColumns>(
@@ -237,7 +229,7 @@ function eventKeyFrom(row: EventKeyColumns): EventKey {
     identity: row.event_key_identity,
     signedBy: Proto.PublicKey.create({
       keyType: row.event_key_public_key_type,
-      key: row.event_key_public_key_bytes,
+      key: new Uint8Array(row.event_key_public_key_bytes),
     }),
     collection: row.event_key_collection,
     sequence: BigInt(row.event_key_sequence),
@@ -248,10 +240,12 @@ function toEventRow(row: PersistedEvent): EventRow {
   return {
     owner: row.owner,
     eventKey: eventKeyFrom(row),
-    eventBytes: row.event_bytes,
-    eventSignature: row.event_signature,
+    eventBytes: new Uint8Array(row.event_bytes),
+    eventSignature: new Uint8Array(row.event_signature),
     contentStatus: row.content_status as ContentStatus,
-    contentBytes: row.content_bytes ?? undefined,
+    contentBytes: row.content_bytes
+      ? new Uint8Array(row.content_bytes)
+      : undefined,
   };
 }
 

@@ -1,14 +1,19 @@
-import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
-import { useCardLinkPress } from '@/src/common/lib/navigation/useCardLinkPress';
-import { Routes } from '@/src/common/constants';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { isWeb } from '@/src/common/util/platform';
-import { useProfile, type ProfileHookResult } from './hooks/useProfile';
-import { IdentityHandle } from './IdentityHandle';
-import { Username } from './Username';
 import type { FetchMode } from '@polycentric/react-native-sdk';
 import type { ReactNode } from 'react';
 import { Pressable, type StyleProp, View, type ViewStyle } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { AVATAR_SIZE, Block } from '@/src/common/components/skeletons/Block';
+import { SkeletonList } from '@/src/common/components/skeletons/SkeletonList';
+import { useShimmerOpacity } from '@/src/common/components/skeletons/useShimmerOpacity';
+import { Routes } from '@/src/common/constants/routes';
+import { useCardLinkPress } from '@/src/common/lib/navigation/useCardLinkPress';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
+import { type ProfileHookResult, useProfile } from './hooks/useProfile';
+import { IdentityHandle } from './IdentityHandle';
+import { Username } from './Username';
 
 /**
  * A pressable identity row: avatar, name, and alias/shortened-id subtitle,
@@ -88,7 +93,6 @@ export function ProfileRow({
           <Username
             identity={identity}
             fallbackName={fallbackName}
-            variant="secondary"
             fontWeight="semibold"
             selectable={false}
             linkToProfile={linksPartsToProfile}
@@ -103,5 +107,39 @@ export function ProfileRow({
         {trailing}
       </View>
     </Pressable>
+  );
+}
+
+/**
+ * Placeholder shaped like a `ProfileRow` without a trailing element.
+ */
+export function ProfileRowSkeleton() {
+  const animatedStyle = useShimmerOpacity();
+
+  return (
+    <Animated.View
+      style={[
+        Atoms.flex_row,
+        Atoms.align_center,
+        Atoms.gap_md,
+        Atoms.px_lg,
+        Atoms.py_md,
+        animatedStyle,
+      ]}
+    >
+      <Block width={AVATAR_SIZE} height={AVATAR_SIZE} />
+      <View style={[Atoms.flex_1, Atoms.gap_sm]}>
+        <Block width={120} />
+        <Block width={80} height={10} />
+      </View>
+    </Animated.View>
+  );
+}
+
+export function ProfileRowSkeletonList({ count }: { count: number }) {
+  return (
+    <SkeletonList count={count}>
+      <ProfileRowSkeleton />
+    </SkeletonList>
   );
 }

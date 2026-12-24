@@ -1,30 +1,20 @@
-import { useHorizontalWheelScroll } from '@/src/common/lib/useHorizontalWheelScroll';
-import { useWebHover } from '@/src/common/lib/useWebHover';
 import {
-  Atoms,
-  BorderRadius,
-  Spacing,
-  useTheme,
-  ZIndex,
-} from '@/src/common/theme';
-import { isWeb } from '@/src/common/util/platform';
-import {
+  type ComponentProps,
   forwardRef,
   useId,
   useImperativeHandle,
   useRef,
   useState,
-  type ComponentProps,
 } from 'react';
 import {
-  ScrollView,
-  StyleSheet,
-  View,
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  ScrollView,
   type ScrollViewInstance,
   type StyleProp,
+  StyleSheet,
+  View,
   type ViewStyle,
 } from 'react-native';
 import Animated, {
@@ -32,6 +22,16 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { useHorizontalWheelScroll } from '@/src/common/lib/useHorizontalWheelScroll';
+import { useWebHover } from '@/src/common/lib/useWebHover';
+import { useTheme } from '@/src/common/theme/provider';
+import {
+  Atoms,
+  BorderRadius,
+  Spacing,
+  ZIndex,
+} from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
 import { IconButton } from './IconButton';
 
 /** Keeps the chevrons off the very edge of the container. */

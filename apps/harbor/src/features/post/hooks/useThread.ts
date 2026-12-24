@@ -1,17 +1,20 @@
-import { useMemo } from 'react';
 import {
   COLLECTION,
-  Query,
   type EventKey,
+  Query,
 } from '@polycentric/react-native-sdk';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
-import { useOmitLabels } from '@/src/common/settings/useOmitLabels';
+import { useMemo } from 'react';
+import {
+  type PostData,
+  postEventKey,
+} from '@/src/common/lib/polycentric-hooks/helpers';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
-import { type FeedHookResult, NOOP } from '../../feed/hooks/types';
+import { useOmitLabels } from '@/src/common/settings/useOmitLabels';
 import {
   threadQueryKey,
   useThreadWithOverlays,
 } from '@/src/features/feed/hooks/feedCache';
+import { type FeedHookResult, NOOP } from '../../feed/hooks/types';
 
 const DUMMY_EVENT_KEY: EventKey = {
   collection: COLLECTION.FEED,
@@ -27,19 +30,10 @@ export function useThread(
   post: PostData | undefined,
   options?: { limit?: number },
 ): FeedHookResult {
-  const eventKey: EventKey = useMemo(() => {
-    if (!post) return DUMMY_EVENT_KEY;
-
-    return {
-      collection: COLLECTION.FEED,
-      identity: post.identity,
-      signedBy: {
-        keyType: post.signedBy.keyType,
-        key: post.signedBy.key.slice().buffer as ArrayBuffer,
-      },
-      sequence: BigInt(post.sequence),
-    };
-  }, [post]);
+  const eventKey: EventKey = useMemo(
+    () => (post ? postEventKey(post) : DUMMY_EVENT_KEY),
+    [post],
+  );
 
   const limit = options?.limit ?? 0;
   const omitLabels = useOmitLabels();

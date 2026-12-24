@@ -1,8 +1,8 @@
-import { toast } from '@/src/common/components/toast';
-import { HARBOR_STATIC_URL } from '@/src/common/constants';
-import { isAndroid } from '@/src/common/util/platform';
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
+import { toast } from '@/src/common/components/toast/useToast';
+import { HARBOR_STATIC_URL } from '@/src/common/constants/constants';
+import { isAndroid } from '@/src/common/util/platform';
 import { type UpdateInfo, useUpdateStore } from './hooks/useUpdateStore';
 
 const FETCH_TIMEOUT_MS = 10_000;
@@ -14,10 +14,11 @@ export function canSelfUpdate(): boolean {
   return isAndroid && Constants.expoConfig?.extra?.distribution !== 'store';
 }
 
-/** Staging installs poll the staging feed; everything else production. */
+/** Dev and staging installs poll their own feed; everything else production. */
 export function updateManifestUrl(): string {
   const variant = Constants.expoConfig?.extra?.variant;
-  const channel = variant === 'staging' ? 'staging' : 'production';
+  const channel =
+    variant === 'dev' || variant === 'staging' ? variant : 'production';
   return `${HARBOR_STATIC_URL}/apk/${channel}/latest.json`;
 }
 

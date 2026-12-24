@@ -1,17 +1,16 @@
-import { Atoms, useTheme } from '@/src/common/theme';
 import {
   Children,
+  type ComponentProps,
+  type ComponentPropsWithoutRef,
   createContext,
   isValidElement,
+  type ReactElement,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
   useRef,
   useState,
-  type ComponentProps,
-  type ComponentPropsWithoutRef,
-  type ReactElement,
-  type ReactNode,
 } from 'react';
 import { type LayoutChangeEvent, Pressable, View } from 'react-native';
 import Animated, {
@@ -19,13 +18,15 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import Icon from '../Icon';
 import { TABS_HEIGHT } from '../metrics';
 import {
   HorizontalScrollGroup,
   type HorizontalScrollGroupRef,
-  Text,
-} from '../primitives';
+} from '../primitives/HorizontalScrollGroup';
+import { Text } from '../primitives/Text';
 
 /** See `expand` in `TabsProps`. */
 const ExpandContext = createContext(true);
@@ -34,8 +35,6 @@ const ExpandContext = createContext(true);
 const RevealContext = createContext<(x: number, width: number) => void>(
   () => {},
 );
-
-export { TABS_HEIGHT };
 
 const INDICATOR_HEIGHT = 4;
 
@@ -106,6 +105,7 @@ export function Tabs({
     setMeasured((current) => {
       const prev = current[index] ?? { x: 0, width: 0, contentWidth: 0 };
       const next = { ...prev, ...patch };
+
       if (
         prev.x === next.x &&
         prev.width === next.width &&
@@ -113,13 +113,17 @@ export function Tabs({
       ) {
         return current;
       }
+
       const updated = [...current];
+
       updated[index] = next;
+
       return updated;
     });
   }, []);
 
   const metrics = useSharedValue<TabMetrics[]>([]);
+
   useEffect(() => {
     metrics.value = measured;
   }, [metrics, measured]);
@@ -127,11 +131,13 @@ export function Tabs({
   const indicatorStyle = useAnimatedStyle(() => {
     const tabs = metrics.value;
     const hidden = { opacity: 0, width: 0, transform: [{ translateX: 0 }] };
+
     if (!progress || tabs.length === 0) return hidden;
 
     const clamped = Math.min(Math.max(progress.value, 0), tabs.length - 1);
     const from = tabs[Math.floor(clamped)];
     const to = tabs[Math.ceil(clamped)];
+
     // Both ends have to be measured before there is a position to interpolate.
     if (!from || !to || from.contentWidth <= 0 || to.contentWidth <= 0) {
       return hidden;
@@ -178,35 +184,53 @@ export function Tabs({
     </TabIndexContext.Provider>
   ));
 
+  const indicator = progress ? (
+    <Animated.View
+      style={[
+        Atoms.absolute,
+        Atoms.rounded_full,
+        theme.atoms.box.accent.bg,
+        { left: 0, bottom: 0, height: INDICATOR_HEIGHT },
+        indicatorStyle,
+        restingStyle,
+      ]}
+    />
+  ) : null;
+
   return (
     <ExpandContext.Provider value={expand}>
       <RevealContext.Provider value={reveal}>
         <SlidingIndicatorContext.Provider value={progress ? report : null}>
-          <HorizontalScrollGroup
-            ref={groupRef}
-            style={[Atoms.flex_grow_0, surface, style]}
-            // Tabs never shrink below their label, so an overflowing bar
-            // scrolls instead of wrapping.
-            contentContainerStyle={[
-              expand ? Atoms.flex_grow_1 : Atoms.px_lg,
-              { minHeight: TABS_HEIGHT },
-            ]}
-            {...props}
-          >
-            {indexedChildren}
-            {progress ? (
-              <Animated.View
-                style={[
-                  Atoms.absolute,
-                  Atoms.rounded_full,
-                  theme.atoms.box.accent.bg,
-                  { left: 0, bottom: 0, height: INDICATOR_HEIGHT },
-                  indicatorStyle,
-                  restingStyle,
-                ]}
-              />
-            ) : null}
-          </HorizontalScrollGroup>
+          {expand ? (
+            // No ScrollView: a hiding header moves this row by transform, so
+            // after it sits under the status bar iOS 26 keeps blurring it with
+            // its top scroll edge effect
+            <View
+              style={[
+                Atoms.flex_row,
+                Atoms.align_center,
+                { minHeight: TABS_HEIGHT },
+                surface,
+                style,
+              ]}
+              {...props}
+            >
+              {indexedChildren}
+              {indicator}
+            </View>
+          ) : (
+            <HorizontalScrollGroup
+              ref={groupRef}
+              style={[Atoms.flex_grow_0, surface, style]}
+              // Tabs never shrink below their label, so an overflowing bar
+              // scrolls instead of wrapping.
+              contentContainerStyle={[Atoms.px_lg, { minHeight: TABS_HEIGHT }]}
+              {...props}
+            >
+              {indexedChildren}
+              {indicator}
+            </HorizontalScrollGroup>
+          )}
         </SlidingIndicatorContext.Provider>
       </RevealContext.Provider>
     </ExpandContext.Provider>
@@ -232,6 +256,7 @@ function Tab({ children, active = false, menu, onPress, ...props }: TabProps) {
   // Scroll into view when becoming active, and again if layout lands after
   // the tab was already active (deep links).
   const slot = useRef({ x: 0, width: 0 });
+
   useEffect(() => {
     if (active && slot.current.width) {
       reveal(slot.current.x, slot.current.width);
@@ -240,8 +265,11 @@ function Tab({ children, active = false, menu, onPress, ...props }: TabProps) {
 
   const onSlotLayout = (event: LayoutChangeEvent) => {
     const { x, width } = event.nativeEvent.layout;
+
     slot.current = { x, width };
+
     if (active) reveal(x, width);
+
     report?.(index, { x, width });
   };
 
@@ -261,6 +289,7 @@ function Tab({ children, active = false, menu, onPress, ...props }: TabProps) {
             setMenuOpen(true);
             return;
           }
+
           onPress?.(event);
         }}
         onLayout={onSlotLayout}
@@ -286,7 +315,6 @@ function Tab({ children, active = false, menu, onPress, ...props }: TabProps) {
           ]}
         >
           <Text
-            variant="secondary"
             // Content-sized tabs keep a constant weight so they don't change
             // width when selected.
             fontWeight={expand ? (active ? 'bold' : 'regular') : 'semibold'}

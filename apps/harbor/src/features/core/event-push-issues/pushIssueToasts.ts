@@ -1,7 +1,7 @@
+import { router } from 'expo-router';
 import { toast } from '@/src/common/components/toast/useToast';
 import { Routes } from '@/src/common/constants/routes';
 import { ffiEventKeyId } from '@/src/common/lib/polycentric-hooks/helpers';
-import { router } from 'expo-router';
 import type { EventPushIssue } from './useEventPushIssuesStore';
 
 const ERROR_DURATION_MS = 8000;

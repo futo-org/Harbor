@@ -417,9 +417,10 @@ pub async fn push(
     if bundles.is_empty() {
         return Ok(vec![]);
     }
+
     let response = tokio::time::timeout(
         PUSH_TIMEOUT,
-        core_sync::push_bundles_as(server, bundles, token),
+        core_sync::push_bundles_with_token(server, bundles, token),
     )
     .await
     .map_err(|_| format!("push to {server} timed out"))?

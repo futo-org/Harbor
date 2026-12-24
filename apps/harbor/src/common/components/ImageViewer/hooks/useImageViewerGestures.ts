@@ -1,4 +1,4 @@
-import { useEffect, type Dispatch, type SetStateAction } from 'react';
+import { type Dispatch, type SetStateAction, useEffect } from 'react';
 import {
   useCompetingGestures,
   useExclusiveGestures,
@@ -8,20 +8,20 @@ import {
   useTapGesture,
 } from 'react-native-gesture-handler';
 import {
+  type SharedValue,
   useSharedValue,
   withTiming,
-  type SharedValue,
 } from 'react-native-reanimated';
 import { runOnJS } from 'react-native-worklets';
 import {
   AXIS_LOCK_SLOP,
   CLOSE_DISTANCE,
   CLOSE_VELOCITY,
+  DOUBLE_TAP_ZOOM_THRESHOLD,
   MAX_SCALE,
   PANE_HEIGHT,
   PINCH_CLOSE_SCALE,
   SWIPE_VELOCITY,
-  DOUBLE_TAP_ZOOM_THRESHOLD,
 } from '../constants';
 
 export function useImageViewerGestures({

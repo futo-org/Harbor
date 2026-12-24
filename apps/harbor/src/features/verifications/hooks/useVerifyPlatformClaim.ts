@@ -1,12 +1,13 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
+import { SyncStrategy } from '@polycentric/react-native-sdk';
 import { useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { PLATFORM_SCHEMA_NAME, type Platform } from '../utils/platforms';
 import { formToSchema } from '../utils/schemas';
 import { type VerifierClaimField, verifierApi } from '../utils/verifier-api';
 import { deleteClaim } from './useClaimActions';
 import useCreateClaim, { type ClaimRef } from './useCreateClaim';
-import { publishVerifierBotTargets } from './useRequestVerification';
+import { addVerifierBotTargets } from './useRequestVerification';
 
 // The bot addresses account fields by ordinal; these names double as labels.
 function fieldKey(index: number): string {
@@ -67,7 +68,7 @@ export function platformClaimParts(
  * profile has the token, publish the claim, then have the servers verify it.
  */
 export default function useVerifyPlatformClaim() {
-  const client = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const createClaim = useCreateClaim();
   const [isPending, setPending] = useState(false);
 
@@ -83,6 +84,7 @@ export default function useVerifyPlatformClaim() {
       if (isPending) {
         throw 'Already pending';
       }
+      const actor = requireActor();
       setPending(true);
       try {
         const url = normalizeProfileUrl(profileUrl);
@@ -93,8 +95,7 @@ export default function useVerifyPlatformClaim() {
 
         // Check the profile before publishing anything. The token is the
         // author's identity key (see the bot's claims.ts).
-        const token = client.activeIdentityKey;
-        if (!token) throw new Error('No active identity');
+        const token = actor.identity;
         await verifierApi.checkTextClaim(platform.slug, claimFields, token);
 
         const { schema, values } = platformClaimParts(
@@ -102,20 +103,34 @@ export default function useVerifyPlatformClaim() {
           claimFields,
           url,
         );
-        const ref = await createClaim.submit({ schema, values });
+        const ref = await createClaim.submit({
+          schema,
+          values,
+          syncAfter: false,
+        });
 
         // Verify needs the claim published; roll it back on failure so
         // retries don't pile up claims.
         try {
-          await publishVerifierBotTargets(client, ref.id);
+          await addVerifierBotTargets(actor, ref.id);
+          invalidateQuery(client, ['verification-targets', ref.id]);
+
+          // Push the claim and verification requests before telling the bot
+          // to do the verification.
+          try {
+            await actor.sync(SyncStrategy.PARTIAL_PUSH);
+          } catch (e) {
+            console.warn('Failed to push claim to servers:', e);
+          }
+
           await verifierApi.requestTextVerify(platform.slug, ref.id);
         } catch (e) {
-          await deleteClaim(client, ref.id).catch(() => {});
-          invalidateQuery(client, ['claims-list', ref.identity]);
+          await deleteClaim(actor, ref.id).catch(() => {});
           throw e;
         }
 
-        // The bot's verify is now on the servers; refresh the claim's status.
+        // Ensure the new claim and verification are shown.
+        invalidateQuery(client, ['claims-list', ref.identity]);
         invalidateQuery(client, ['verification-verifies', ref.id]);
         return ref;
       } finally {

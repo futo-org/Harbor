@@ -1,4 +1,4 @@
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/provider', () => ({
   useTheme: () => ({
     theme: {
       scheme: 'light',
@@ -13,11 +13,13 @@ jest.mock('@/src/common/theme', () => ({
       },
     },
   }),
+}));
+jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
   Spacing: new Proxy({}, { get: () => 8 }),
 }));
 
-jest.mock('@/src/common/components', () => {
+jest.mock('@/src/common/components/primitives/Text', () => {
   const react = require('react');
   const { Text } = require('react-native');
   return {
@@ -26,7 +28,7 @@ jest.mock('@/src/common/components', () => {
   };
 });
 
-jest.mock('@/src/common/components/sheet', () => {
+jest.mock('@/src/common/components/sheet/Sheet', () => {
   const react = require('react');
   const { View } = require('react-native');
   const Sheet = ({
@@ -46,11 +48,11 @@ jest.mock('@/src/common/components/sheet', () => {
 });
 
 const mockToast = { success: jest.fn(), error: jest.fn() };
-jest.mock('@/src/common/components/toast', () => ({
+jest.mock('@/src/common/components/toast/useToast', () => ({
   useToast: () => mockToast,
 }));
 
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
   useCurrentIdentity: () => ({ identityKey: 'me' }),
 }));
 
@@ -60,7 +62,7 @@ type SearchProps = {
   pendingIdentity?: string | null;
 };
 let mockSearchProps: SearchProps | null = null;
-jest.mock('@/src/features/profile/search', () => ({
+jest.mock('@/src/features/profile/search/ProfileSearchInput', () => ({
   ProfileSearchInput: (props: SearchProps) => {
     mockSearchProps = props;
     return null;
@@ -74,7 +76,6 @@ jest.mock('./hooks/useRequestVerification', () => ({
 }));
 
 import { act, render } from '@testing-library/react-native';
-import * as React from 'react';
 import { RequestVerificationSheet } from './RequestVerificationSheet';
 
 const onClose = jest.fn();

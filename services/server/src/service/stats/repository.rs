@@ -1,12 +1,13 @@
 use std::collections::HashMap;
 
-use entity::{attributed_to_reaction_summary, interaction_tally, reaction};
-use sea_orm::ActiveValue::Set;
-use sea_orm::sea_query::extension::postgres::PgExpr;
-use sea_orm::sea_query::{
-    Asterisk, Expr, ExprTrait, Func, OnConflict, SelectStatement,
+use entity::{
+    attributed_to_reaction, attributed_to_reaction_summary, interaction_tally,
+    reaction,
 };
-use sea_orm::{ColumnTrait, DbErr, EntityTrait, QueryFilter};
+use polycentric_common::models::protos_v2::ReactionTally;
+use sea_orm::sea_query::extension::postgres::PgExpr;
+use sea_orm::sea_query::{Asterisk, Expr, ExprTrait, Func, SelectStatement};
+use sea_orm::{ColumnTrait, DbErr};
 
 use crate::data::EventId;
 use crate::db::Connection;
@@ -109,7 +110,7 @@ impl Query {
             let tally = ReactionTally {
                 emoji: row.try_get_by(1)?,
                 positive: row.try_get_by(2)?,
-                count: row.try_get_by(3)?,
+                count: row.try_get_by::<i64, _>(3)? as i32,
             };
             let reactions: &mut Vec<ReactionTally> =
                 map.entry(on_post).or_default();
@@ -145,78 +146,39 @@ impl Query {
             None => Ok((0, 0)),
         })
     }
-}
 
-pub struct Mutation;
-
-impl Mutation {
-    /// Increment the upvote/downvote count for an out-of-network (URL)
-    /// reaction, creating the summary row with a count of 1 if none exists yet.
-    /// Mirrors `count_reaction_for` but keyed by URL.
     #[tracing::instrument(skip_all)]
-    pub async fn count_attributed_reaction_for<C: Connection>(
+    pub async fn get_attributed_reactions<C: Connection>(
         db: &mut C,
-        url: String,
-        positive: bool,
-    ) -> Result<(), DbErr> {
-        let (upvote, downvote) = if positive { (1, 0) } else { (0, 1) };
-
-        let count_col = if positive {
-            attributed_to_reaction_summary::Column::UpvoteCount
-        } else {
-            attributed_to_reaction_summary::Column::DownvoteCount
-        };
-
-        attributed_to_reaction_summary::Entity::insert(
-            attributed_to_reaction_summary::ActiveModel {
-                url: Set(url),
-                upvote_count: Set(upvote),
-                downvote_count: Set(downvote),
-            },
-        )
-        .on_conflict(
-            OnConflict::column(attributed_to_reaction_summary::Column::Url)
-                .value(
-                    count_col,
-                    Expr::col((
-                        attributed_to_reaction_summary::Entity,
-                        count_col,
-                    ))
-                    .add(Expr::Constant(1.into())),
-                )
-                .to_owned(),
-        )
-        .exec(db)
-        .await?;
-
-        Ok(())
-    }
-
-    /// Decrement the upvote/downvote count for an out-of-network (URL)
-    /// reaction, only when that count is greater than zero.
-    #[tracing::instrument(skip_all)]
-    pub async fn remove_attributed_reaction_for<C: Connection>(
-        db: &mut C,
-        url: String,
-        positive: bool,
-    ) -> Result<(), DbErr> {
-        let count_col = if positive {
-            attributed_to_reaction_summary::Column::UpvoteCount
-        } else {
-            attributed_to_reaction_summary::Column::DownvoteCount
-        };
-
-        attributed_to_reaction_summary::Entity::update_many()
-            .col_expr(count_col, Expr::col(count_col).sub(1))
-            .filter(
-                attributed_to_reaction_summary::Column::Url
-                    .eq(url)
-                    .and(count_col.gt(0)),
+        url: &str,
+        limit: u64,
+    ) -> Result<Vec<ReactionTally>, DbErr> {
+        let mut query = SelectStatement::new();
+        query
+            .column(attributed_to_reaction::Column::Emoji)
+            .column(attributed_to_reaction::Column::Positive)
+            .expr(Expr::col(Asterisk).count())
+            .from(attributed_to_reaction::Entity)
+            .cond_where(
+                Expr::col(attributed_to_reaction::Column::Url.as_column_ref())
+                    .eq(url),
             )
-            .exec(db)
-            .await?;
-
-        Ok(())
+            .group_by_columns([
+                attributed_to_reaction::Column::Emoji,
+                attributed_to_reaction::Column::Positive,
+            ])
+            .limit(limit);
+        db.query_all(&query)
+            .await?
+            .into_iter()
+            .map(|row| {
+                Ok(ReactionTally {
+                    emoji: row.try_get_by(0)?,
+                    positive: row.try_get_by(1)?,
+                    count: row.try_get_by::<i64, _>(2)? as i32,
+                })
+            })
+            .collect()
     }
 }
 
@@ -226,10 +188,4 @@ pub struct InteractionTally {
     pub replies: i64,
     pub reposts: i64,
     pub quotes: i64,
-}
-
-pub struct ReactionTally {
-    pub emoji: String,
-    pub positive: bool,
-    pub count: i64,
 }

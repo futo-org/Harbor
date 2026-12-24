@@ -1,13 +1,11 @@
 import {
   Query,
   QueryStatus,
+  toArrayBuffer,
   UpdateMode,
   v2,
 } from '@polycentric/react-native-sdk';
-import { extractFeedToken } from '@/src/common/lib/polycentric-hooks';
-import { useChainedExtend } from './useChainedExtend';
-import { useFeedWindow } from './useFeedWindow';
-import type { FeedHookResult } from './types';
+import { extractFeedToken } from '@/src/common/lib/polycentric-hooks/helpers';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 import { useOmitLabels } from '@/src/common/settings/useOmitLabels';
 import {
@@ -16,6 +14,9 @@ import {
   useFeedPageInfo,
   useFeedWithOverlays,
 } from './feedCache';
+import type { FeedHookResult } from './types';
+import { useChainedExtend } from './useChainedExtend';
+import { useFeedWindow } from './useFeedWindow';
 
 /** What a post about `url` is attributed to, with the page's `info` if known. */
 export function linkAttribution(
@@ -37,9 +38,9 @@ export function useAttributionFeed(url: string | undefined): FeedHookResult {
     queryKey,
     (status, data) =>
       new Query.GetAttributionFeed({
-        attributedTo: v2.AttributedTo.toBinary(
-          linkAttribution(url ?? ''),
-        ).slice().buffer as ArrayBuffer,
+        attributedTo: toArrayBuffer(
+          v2.AttributedTo.toBinary(linkAttribution(url ?? '')),
+        ),
         limit: FEED_PAGE_SIZE,
         forwardToken: extractFeedToken(status, data),
         omitLabels,

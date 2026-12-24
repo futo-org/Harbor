@@ -1,5 +1,5 @@
-//! Shared service context — DB connection plus long-lived caches that
-//! handlers borrow rather than reconstruct per-request.
+//! Shared service context that handlers borrow rather than reconstruct
+//! per-request.
 
 use std::sync::Arc;
 
@@ -9,7 +9,6 @@ use tonic::Status;
 
 use crate::db::DbConn;
 use crate::service::auth::{authenticated, authenticated_identity};
-use crate::service::proofs::cache::ProofCache;
 
 pub(crate) use crate::service::auth::AuthenticatedIdentity;
 
@@ -18,7 +17,6 @@ pub struct ServiceContext {
     pub db: DatabaseConnection,
     /// Read-only database connection pool.
     pub ro_db: DatabaseConnection,
-    pub proof_cache: Arc<ProofCache>,
     pub kafka_producer: FutureProducer,
 }
 
@@ -26,13 +24,11 @@ impl ServiceContext {
     pub fn new(
         db: DatabaseConnection,
         ro_db: DatabaseConnection,
-        proof_cache: Arc<ProofCache>,
         kafka_producer: FutureProducer,
     ) -> Arc<ServiceContext> {
         Arc::new(ServiceContext {
             db,
             ro_db,
-            proof_cache,
             kafka_producer,
         })
     }
@@ -42,10 +38,8 @@ impl ServiceContext {
         db: DatabaseConnection,
     ) -> Arc<ServiceContext> {
         let kafka_producer = common_kafka::build_producer()
-            .await
             .expect("failed to build Kafka producer");
-        let proof_cache = ProofCache::new();
-        ServiceContext::new(db.clone(), db, proof_cache, kafka_producer)
+        ServiceContext::new(db.clone(), db, kafka_producer)
     }
 
     /// Create a public request context with read-only database access.
@@ -56,7 +50,6 @@ impl ServiceContext {
         let auth = authenticated_identity(request);
         RequestContext::new(
             &self.ro_db,
-            self.proof_cache.clone(),
             self.kafka_producer.clone(),
             auth.map(Identity),
         )
@@ -71,7 +64,6 @@ impl ServiceContext {
         let auth = authenticated_identity(request);
         RequestContext::new(
             &self.db,
-            self.proof_cache.clone(),
             self.kafka_producer.clone(),
             auth.map(Identity),
         )
@@ -86,7 +78,6 @@ impl ServiceContext {
         let auth = authenticated_identity(request).ok_or_else(auth_error)?;
         RequestContext::new(
             &self.db,
-            self.proof_cache.clone(),
             self.kafka_producer.clone(),
             Identity(auth),
         )
@@ -101,7 +92,6 @@ impl ServiceContext {
         let auth = authenticated_identity(request).ok_or_else(auth_error)?;
         RequestContext::new(
             &self.db,
-            self.proof_cache.clone(),
             self.kafka_producer.clone(),
             Identity(auth),
         )
@@ -114,20 +104,19 @@ impl ServiceContext {
         request: &tonic::Request<T>,
     ) -> Result<RequestContext<AuthenticatedIdentity>, Status> {
         let auth = authenticated(request).ok_or_else(auth_error)?;
-        RequestContext::new(
-            &self.db,
-            self.proof_cache.clone(),
-            self.kafka_producer.clone(),
-            auth,
-        )
-        .await
+        RequestContext::new(&self.db, self.kafka_producer.clone(), auth).await
+    }
+
+    /// Create an unauthenticated context with read-write database access,
+    /// for the server's own writes.
+    pub(crate) async fn internal_rw(&self) -> Result<PublicContext, Status> {
+        RequestContext::new(&self.db, self.kafka_producer.clone(), None).await
     }
 
     /// Create a worker request context with read-write database access.
     pub(crate) async fn worker_rw(&self) -> Result<WorkerContext, Status> {
         RequestContext::new(
             &self.db,
-            self.proof_cache.clone(),
             self.kafka_producer.clone(),
             (), // No auth information.
         )
@@ -138,7 +127,6 @@ impl ServiceContext {
     pub(crate) async fn test_public(&self, identity: &str) -> PublicContext {
         RequestContext::new(
             &self.db,
-            self.proof_cache.clone(),
             self.kafka_producer.clone(),
             Some(Identity(identity.into())),
         )
@@ -150,7 +138,6 @@ impl ServiceContext {
     pub(crate) async fn test_auth(&self, identity: &str) -> AuthContext {
         RequestContext::new(
             &self.db,
-            self.proof_cache.clone(),
             self.kafka_producer.clone(),
             Identity(identity.into()),
         )
@@ -173,19 +160,6 @@ pub(crate) type AuthContext = RequestContext<Identity>;
 #[derive(Debug)]
 pub(crate) struct Identity(String);
 
-impl Identity {
-    #[cfg(test)]
-    pub(crate) fn with_public_key(
-        self,
-        public_key: polycentric_common::models::protos_v2::PublicKey,
-    ) -> AuthenticatedIdentity {
-        AuthenticatedIdentity {
-            identity: self.0,
-            public_key,
-        }
-    }
-}
-
 impl std::ops::Deref for Identity {
     type Target = str;
 
@@ -204,8 +178,6 @@ pub(crate) type WorkerContext = RequestContext<()>;
 pub(crate) struct RequestContext<Auth> {
     /// Read/write or read-only database connection.
     pub(crate) db: DbConn,
-    /// Cache for identities proofs.
-    pub(crate) proof_cache: Arc<ProofCache>,
     /// Message sending to kafka.
     pub(crate) kafka_producer: FutureProducer,
     /// Authentication information, see [`Auth`].
@@ -215,14 +187,12 @@ pub(crate) struct RequestContext<Auth> {
 impl<Auth> RequestContext<Auth> {
     async fn new(
         pool: &DatabaseConnection,
-        proof_cache: Arc<ProofCache>,
         kafka_producer: FutureProducer,
         auth: Auth,
     ) -> Result<RequestContext<Auth>, Status> {
         let db = DbConn::from_pool(pool).await?;
         Ok(RequestContext {
             db,
-            proof_cache,
             kafka_producer,
             auth,
         })

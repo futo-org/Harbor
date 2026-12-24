@@ -3,6 +3,8 @@
 use std::sync::OnceLock;
 use std::time::Duration;
 
+use crate::service::server::identity::ServerIdentity;
+
 pub struct Config {
     /// The canonical URL of this server (`HARBOR_SERVER_NAME`). Also
     /// stamped as the source on produced Kafka events.
@@ -24,6 +26,8 @@ pub struct Config {
     /// Hex identity string of the trusted moderation service
     /// (`HARBOR_MODERATION_IDENTITY`). `None` means no content labels.
     pub trusted_moderator: Option<String>,
+    /// This server's own identity. `None` means it has none.
+    pub identity: Option<ServerIdentity>,
     /// Valkey URL for live sync (`HARBOR_VALKEY_URL`). `None` turns it off.
     pub valkey_url: Option<String>,
     /// Whether `put_events` requires an auth token
@@ -64,13 +68,32 @@ pub struct Config {
     /// to true the blob that would be removed are not actually removed, but
     /// are logged if they were.
     ///
-    /// Defaults to true.
+    /// Defaults to false.
     pub blob_prune_dry_run: bool,
     /// Grace duration for when a deleted identity's data is not yet deleted.
     pub identity_prune_grace: Duration,
+    /// Whether or not identity pruning should actually delete any data.
+    ///
+    /// If set to false the data related to deleted identities will be removed
+    /// (events, content and blobs). If set to false the data that would be
+    /// removed is not actually removed, but is logged if they were.
+    ///
+    /// Defaults to false.
+    pub identity_prune_dry_run: bool,
+    /// Header the reverse proxy puts the client address in
+    /// (`HARBOR_CLIENT_IP_HEADER`).
+    pub client_ip_header: Option<String>,
     /// The commit this server was built from (`HARBOR_COMMIT`), set by the
     /// chart. Served on `/version`. `None` outside the cluster.
     pub commit: Option<String>,
+}
+
+/// An environment variable, trimmed. `None` when unset or empty.
+fn env_non_empty(name: &str) -> Option<String> {
+    std::env::var(name)
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
 }
 
 static CONFIG: OnceLock<Config> = OnceLock::new();
@@ -109,6 +132,11 @@ pub fn init() -> &'static Config {
                 .ok()
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty()),
+            identity: ServerIdentity::load(
+                env_non_empty("HARBOR_SERVER_IDENTITY_EVENTS_PATH"),
+                env_non_empty("HARBOR_SERVER_SIGNING_KEY"),
+            )
+            .unwrap_or_else(|err| panic!("{err}")),
             valkey_url: std::env::var("HARBOR_VALKEY_URL")
                 .ok()
                 .map(|s| s.trim().to_string())
@@ -162,6 +190,16 @@ pub fn init() -> &'static Config {
                     .and_then(|s| s.trim().parse().ok())
                     .unwrap_or(24), // 1 day.
             ),
+            identity_prune_dry_run: std::env::var(
+                "HARBOR_IDENTITY_PRUNE_DRY_RUN",
+            )
+            .ok()
+            .and_then(|s| s.trim().parse().ok())
+            .unwrap_or(false),
+            client_ip_header: std::env::var("HARBOR_CLIENT_IP_HEADER")
+                .ok()
+                .map(|s| s.trim().to_ascii_lowercase())
+                .filter(|s| !s.is_empty()),
             commit: std::env::var("HARBOR_COMMIT")
                 .ok()
                 .map(|s| s.trim().to_string())

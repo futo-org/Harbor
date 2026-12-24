@@ -20,7 +20,7 @@ function readPageMeta(): PageMeta {
 }
 
 /** A host with the `www.` that sites add or drop between addresses. */
-function bareHost(url: URL): string {
+export function bareHost(url: URL): string {
   return url.hostname.replace(/^www\./, '');
 }
 

@@ -1,47 +1,44 @@
+import {
+  COLLECTION,
+  FetchMode,
+  type PolycentricClient,
+  Query,
+  type types,
+  v2,
+} from '@polycentric/react-native-sdk';
+import { usePreventRemove } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from '@/src/common/components/toast/useToast';
-import { confirm } from '@/src/common/lib/dialogs';
+import { confirm } from '@/src/common/lib/dialogs/alert';
+import { formatImageImportErrorOrFallback } from '@/src/common/lib/images/ImageImportError';
 import { useImageAttachments } from '@/src/common/lib/images/useImageAttachments';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import {
+  decodePostBundle,
   eventKeyId,
+  getKeyFingerprint,
   hexToBytes,
-  truncateName,
-  useCurrentIdentity,
-  usePolycentric,
-  useUsername,
   type PostData,
-} from '@/src/common/lib/polycentric-hooks';
+} from '@/src/common/lib/polycentric-hooks/helpers';
+import { useUsername } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
+import { truncateText as truncateName } from '@/src/common/util/truncateText';
 import {
-  type PendingShareImage,
-  usePendingShareStore,
-} from '@/src/features/share-intake/usePendingShareStore';
-import {
-  alterPostReplyCount,
-  alterPostQuoteCount,
+  alterPostCount,
   feedQueryKeys,
   injectPostIntoFeedCache,
   injectReplyIntoThreadCache,
+  invalidatePostFeeds,
   threadQueryKey,
 } from '@/src/features/feed/hooks/feedCache';
 import { linkAttribution } from '@/src/features/feed/hooks/useAttributionFeed';
 import {
-  COLLECTION,
-  type types,
-  v2,
-  type PolycentricClient,
-  FetchMode,
-  Query,
-} from '@polycentric/react-native-sdk';
-import { usePreventRemove } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useComposerStore } from './useComposerStore';
+  type PendingShareImage,
+  usePendingShareStore,
+} from '@/src/features/share-intake/usePendingShareStore';
 import { spliceMentions } from '../utils/spliceMentions';
+import { useComposerStore } from './useComposerStore';
 import { useLinkPreview } from './useLinkPreview';
-import { formatImageImportErrorOrFallback } from '@/src/common/lib/images/ImageImportError';
-import {
-  decodePostBundle,
-  getKeyFingerprint,
-} from '@/src/common/lib/polycentric-hooks/helpers';
 
 export const MAX_POST_LENGTH = 2000;
 
@@ -78,10 +75,11 @@ export function useComposer({
   attachOnMount = false,
   onClose,
 }: UseComposerArgs) {
-  const client = usePolycentric();
-  const { identityKey: currentIdentityKey } = useCurrentIdentity();
+  const { client, actor, requireActor } = usePolycentric();
+  const currentIdentityKey = actor?.identity ?? null;
 
   const onPostCreatedRef = useRef(onPostCreated);
+
   onPostCreatedRef.current = onPostCreated;
 
   const replyToEventKey = v2.EventKey.create({
@@ -116,9 +114,10 @@ export function useComposer({
     handleAttachImage,
     handleCaptureImage,
     handleRemoveAttachment,
-    resolveImageSets,
+    resolveMedia,
     ingestAssets,
   } = useImageAttachments({
+    animated: true,
     getAttachments: getComposerAttachments,
     addAttachments,
     setAttachmentStatus,
@@ -154,6 +153,7 @@ export function useComposer({
     !linkPreviewLoading;
 
   const [posted, setPosted] = useState(false);
+
   useDiscardDraftConfirmation(hasDraft && !posted, isReply);
 
   // Reset composer state so nothing carries over to the next open.
@@ -189,6 +189,7 @@ export function useComposer({
   // Auto-open the image picker once when the caller requested it
   // (e.g. tapping the attach icon in the inline composer).
   const attachOnMountFiredRef = useRef(false);
+
   useEffect(() => {
     if (!attachOnMount || attachOnMountFiredRef.current) return;
     attachOnMountFiredRef.current = true;
@@ -197,13 +198,17 @@ export function useComposer({
 
   const handlePost = useCallback(async () => {
     if (submitting) return;
+
     if (text.trim().length === 0 && attachments.length === 0 && !textOptional)
       return;
 
     setError(null);
     setSubmitting(true);
+
     try {
-      const imageSets = await resolveImageSets();
+      const actor = requireActor();
+
+      const attachedMedia = await resolveMedia();
 
       // Embed the targeted url's preview in the signed post (best-effort —
       // null yields no card).
@@ -215,7 +220,8 @@ export function useComposer({
           text,
           useComposerStore.getState().mentionRanges,
         ).trim(),
-        images: imageSets,
+        images: [],
+        media: attachedMedia,
         links: link ? [link] : [],
         // Tag posts authored in Harbor with the client label (Post.labels).
         labels: ['harbor'],
@@ -238,7 +244,7 @@ export function useComposer({
         post,
       });
 
-      const { signedEvent, contentBytes } = await client.createEvent({
+      const { signedEvent, contentBytes } = await actor.createEvent({
         collection: COLLECTION.FEED,
         content,
       });
@@ -247,7 +253,7 @@ export function useComposer({
         signedEvent,
         serializedContent: { contentBytes },
       });
-      const identity = currentIdentityKey ?? '';
+      const identity = actor.identity;
 
       // Optimistically add the new event to feeds and threads
       injectLocally(
@@ -256,6 +262,7 @@ export function useComposer({
         replyTo ?? undefined,
         quotesPost ? quote : undefined,
       );
+
       if (attributedTo) {
         injectPostIntoFeedCache(
           feedQueryKeys.attribution(attributedTo.url),
@@ -263,15 +270,16 @@ export function useComposer({
         );
       }
 
-      setSubmitting(false);
       toast.success(isReply ? 'Reply posted' : 'Post published');
 
       // Don't close the composer here: the "Discard post?" guard is still on and
       // would show. Setting `posted` turns the guard off, and the effect below then
-      // closes the composer. Its draft is cleared when the composer unmounts.
+      // closes the composer. Keep the field read-only until unmount resets the
+      // draft. Re-enabling it during dismissal can lose the Ctrl release in
+      // Firefox on KDE Wayland after Ctrl+Enter.
       setPosted(true);
 
-      void client
+      void actor
         .sync()
         .then(() => refreshAfterPosting(client, identity, post))
         .catch((err) => {
@@ -285,7 +293,6 @@ export function useComposer({
           "Couldn't publish the post. Try again.",
         ),
       );
-    } finally {
       setSubmitting(false);
     }
   }, [
@@ -293,7 +300,7 @@ export function useComposer({
     attachments,
     submitting,
     client,
-    currentIdentityKey,
+    requireActor,
     isReply,
     quote,
     quotesPost,
@@ -302,7 +309,7 @@ export function useComposer({
     replyTo,
     replyToEventKey,
     replyRootEventKey,
-    resolveImageSets,
+    resolveMedia,
     resolveLinkForPost,
     setSubmitting,
     setError,
@@ -412,10 +419,6 @@ function useTakePendingShare({
   }, [pendingShare, hasDraft, resetAll, setText, ingestAssets]);
 }
 
-/**
- * Adjust some local feed/thread caches and counters to account for this new
- * post.
- */
 function injectLocally(
   identity: string,
   bundle: v2.EventBundle,
@@ -424,23 +427,14 @@ function injectLocally(
 ): void {
   if (replyTo) {
     injectReplyIntoThreadCache(bundle);
-    alterPostReplyCount(threadQueryKey(replyTo.id), replyTo.id, 1);
-    alterPostReplyCount(feedQueryKeys.following(identity), replyTo.id, 1);
-    alterPostReplyCount(
-      feedQueryKeys.identity(replyTo.identity),
-      replyTo.id,
-      1,
-    );
-    alterPostReplyCount(feedQueryKeys.explore(identity), replyTo.id, 1);
+    alterPostCount(replyTo.id, 'replyCount', 1);
   }
 
   if (quoted) {
     const quotedId = eventKeyId(quoted);
 
-    alterPostQuoteCount(threadQueryKey(quotedId), quotedId, 1);
-    alterPostQuoteCount(feedQueryKeys.following(identity), quotedId, 1);
-    alterPostQuoteCount(feedQueryKeys.identity(quoted.identity), quotedId, 1);
-    alterPostQuoteCount(feedQueryKeys.explore(identity), quotedId, 1);
+    alterPostCount(quotedId, 'quoteCount', 1);
+    injectPostIntoFeedCache(feedQueryKeys.postQuotes(quotedId), bundle);
   }
 
   injectPostIntoFeedCache(feedQueryKeys.following(identity), bundle);
@@ -448,26 +442,23 @@ function injectLocally(
   injectPostIntoFeedCache(feedQueryKeys.explore(identity), bundle);
 }
 
-/**
- * After the new post has been synced to servers, refresh queries
- * that could contain this post by fetching new server responses.
- */
 async function refreshAfterPosting(
   client: PolycentricClient,
   identity: string,
   post: v2.Post,
 ): Promise<void> {
-  // Feeds
-  invalidateQuery(client, feedQueryKeys.following(identity));
-  invalidateQuery(client, feedQueryKeys.identity(identity));
-  invalidateQuery(client, feedQueryKeys.explore(identity));
+  invalidatePostFeeds(client, identity);
+
   for (const { to } of post.attributedTo) {
     if (to.oneofKind === 'link') {
       invalidateQuery(client, feedQueryKeys.attribution(to.link.url));
     }
   }
 
-  // Threads
+  if (post.quote) {
+    invalidateQuery(client, feedQueryKeys.postQuotes(eventKeyId(post.quote)));
+  }
+
   const ancestors: Set<string> = new Set();
   const parent = post.reply?.parent;
   if (!parent) return;
@@ -512,7 +503,7 @@ async function getParentPost(
           sequence: key.sequence,
           signerKeyPrefix: getKeyFingerprint(key.signedBy),
         }),
-        { fetchMode: FetchMode.OfflineOnly },
+        { fetchMode: FetchMode.OfflineOnly, servers: [] },
       )
       .subscribe({
         next: (result) => {

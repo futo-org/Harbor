@@ -1,5 +1,5 @@
-import { hasPointerHover } from '@/src/common/util/platform';
 import { useCallback, useState } from 'react';
+import { hasPointerHover } from '@/src/common/util/platform';
 
 /**
  * Pointer hover for RN Web when the device reports fine-pointer + hover-capable

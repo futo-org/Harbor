@@ -1,3 +1,4 @@
+import { log } from '@polycentric/service-log';
 import { StatusCodes } from 'http-status-codes';
 // Named import: the default resolves to the module object under tsx's CJS
 // interop ("TwitterApi is not a constructor").
@@ -58,7 +59,7 @@ class XOAuthVerifier extends OAuthVerifier<XOAuthCallbackData> {
       });
 
       if (!oauthRequest.oauth_callback_confirmed) {
-        console.error('OAuth callback not confirmed by Twitter/X API.');
+        log.error('x', 'OAuth callback not confirmed by Twitter/X API', {});
         return Result.errMsg(
           'Failed to initiate OAuth flow: Callback not confirmed by provider.',
         );
@@ -70,7 +71,7 @@ class XOAuthVerifier extends OAuthVerifier<XOAuthCallbackData> {
         secret: oauthRequest.oauth_token_secret,
       });
     } catch (error: any) {
-      console.error('Twitter API error generating auth link:', error);
+      log.error('x', 'Twitter API error generating auth link', { error });
       if (error instanceof ApiResponseError) {
         return httpResponseToError(
           error.code,
@@ -90,7 +91,7 @@ class XOAuthVerifier extends OAuthVerifier<XOAuthCallbackData> {
     }
 
     if (!data.oauth_token || !data.oauth_verifier || !data.secret) {
-      console.error('getToken called with missing OAuth data:', data);
+      log.error('x', 'getToken called with missing OAuth data', { data });
       return Result.errMsg(
         'Internal error: Missing required data for token exchange.',
       );
@@ -114,7 +115,7 @@ class XOAuthVerifier extends OAuthVerifier<XOAuthCallbackData> {
         }),
       });
     } catch (err) {
-      console.error('X API login/token exchange error:', err);
+      log.error('x', 'X API login/token exchange error', { error: err });
       if (err instanceof ApiResponseError) {
         return httpResponseToError(
           err.code,
@@ -143,21 +144,15 @@ class XOAuthVerifier extends OAuthVerifier<XOAuthCallbackData> {
       const base64Token = decodeURIComponent(challengeResponseUrlEncodedBase64);
       const jsonToken = Buffer.from(base64Token, 'base64').toString('utf8');
       payload = JSON.parse(jsonToken);
-    } catch (e) {
-      console.error(
-        '[X.isTokenValid] Failed to decode/parse challenge response:',
-        e,
-      );
+    } catch (error) {
+      log.error('x', 'Failed to decode/parse challenge response', { error });
       return Result.err({
         message: 'Invalid token data format for X verification.',
       });
     }
 
     if (!payload || !payload.token || !payload.secret) {
-      console.error(
-        '[X.isTokenValid] Decoded X payload missing token or secret:',
-        payload,
-      );
+      log.error('x', 'Decoded X payload missing token or secret', { payload });
       return Result.err({
         message: 'Incomplete token data for X verification.',
       });
@@ -183,12 +178,8 @@ class XOAuthVerifier extends OAuthVerifier<XOAuthCallbackData> {
       }
       return Result.ok();
     } catch (err) {
-      console.error('[X.isTokenValid] X API verification error:', err);
+      log.error('x', 'X API verification error', { error: err });
       if (err instanceof ApiResponseError) {
-        console.error('[X.isTokenValid] X API ApiResponseError details:', {
-          code: err.code,
-          data: err.data,
-        });
         return httpResponseToError(
           err.code,
           JSON.stringify(err.data),

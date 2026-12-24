@@ -1,11 +1,11 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
+import { FetchMode, Query, v2 } from '@polycentric/react-native-sdk';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import {
   RefreshStrategy,
   setQueryCache,
   useQuery,
 } from '@/src/common/query/hooks/useQuery';
-import { FetchMode, Query, v2 } from '@polycentric/react-native-sdk';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export interface BanListState {
   // True while a page (for the current query) is loading.
@@ -39,7 +39,7 @@ export default function useBanList(
   query: string,
   enabled: boolean,
 ): BanListState {
-  const client = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const [pageIndex, setPageIndex] = useState<number>(0);
 
   // `after` cursor for each page index; index 0 is the unpaged first
@@ -96,7 +96,8 @@ export default function useBanList(
   }, [result.isLoading, hasNext, pageIndex]);
 
   const unban = async (identity: string) => {
-    await client.setBanStatus(server, identity, false);
+    const actor = requireActor();
+    await actor.setBanStatus(server, identity, false);
     // The rust-side cache for this page still holds the unbanned
     // identity; drop it so the next fan-out re-asks the server.
     client.core.invalidateQuery(queryKey);

@@ -1,14 +1,14 @@
+import { StatusCodes } from 'http-status-codes';
+import qs from 'qs';
+import type { ClaimField, Platform, TokenResponse } from '../models.js';
+import { Result } from '../result.js';
 import {
   createCookieEnabledAxios,
   getCallbackForPlatform,
   httpResponseToError,
   OAUTH_CALLBACK_DOMAIN,
 } from '../utility.js';
-import type { ClaimField, Platform, TokenResponse } from '../models.js';
-import { Result } from '../result.js';
-import qs from 'qs';
 import { OAuthVerifier } from '../verifier.js';
-import { StatusCodes } from 'http-status-codes';
 
 type SpotifyTokenRequest = {
   code: string;

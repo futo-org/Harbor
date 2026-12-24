@@ -328,7 +328,7 @@ impl Query {
         query = query.limit(limit);
 
         query.into_tuple().all(db).await.map_err(|err| {
-            tracing::error!("failed to search for users: {err}");
+            tracing::error!("failed to search for posts: {err}");
             Status::internal("internal server error")
         })
     }

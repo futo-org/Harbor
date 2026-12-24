@@ -15,6 +15,7 @@ use crate::store::{
     content_store::ContentStore, event_proofs_store::EventProofsStore, event_store::EventStore,
     identity_store::IdentityStore, keys::EventKey, label_store::LabelStore,
     merkle_tree_store::MerkleTreeStore, meta_store::MetaStore, pairing_store::PairingStore,
+    verifications_store::VerificationsStore,
 };
 use prost::Message;
 use std::collections::HashSet;
@@ -33,11 +34,19 @@ fn block_target(bundle: &EventBundle) -> Option<String> {
     }
 }
 
+/// A cache entry of blocked identities derived from our local knowledge
+/// of an identity's block events.
+struct CachedBlocks {
+    /// Identity whose blocks we've cached
+    for_identity: String,
+
+    /// The identity key of each blocked identity.
+    blocked_identities: Arc<HashSet<String>>,
+}
+
 #[derive(Default)]
 pub struct PolycentricClient {
-    servers: Mutex<Vec<String>>,
-    active_identity: Mutex<Option<String>>,
-    blocked_identities: Mutex<Option<Arc<HashSet<String>>>>,
+    blocked_identities: Mutex<Option<CachedBlocks>>,
     event_store: EventStore,
     event_proofs_store: EventProofsStore,
     content_store: ContentStore,
@@ -46,6 +55,7 @@ pub struct PolycentricClient {
     identity_store: IdentityStore,
     pairing_store: PairingStore,
     merkle_tree_store: MerkleTreeStore,
+    verifications_store: VerificationsStore,
 }
 
 impl PolycentricClient {
@@ -53,73 +63,79 @@ impl PolycentricClient {
         Self::default()
     }
 
-    /// Replace the list of gRPC servers this client knows about.
-    pub fn set_servers(&self, servers: Vec<String>) {
-        *self.servers.lock_recover() = servers;
-    }
-
-    /// Return a snapshot of the configured servers.
-    pub fn servers(&self) -> Vec<String> {
-        self.servers.lock_recover().clone()
-    }
-
-    /// Set the identity whose local state the client reads for viewer-specific
-    /// rules, such as blocking posts from the user's blocked list
-    pub fn set_active_identity(&self, identity: Option<String>) {
-        *self.active_identity.lock_recover() = identity;
-        self.blocked_identities.lock_recover().take();
-    }
-
-    pub fn active_identity(&self) -> Option<String> {
-        self.active_identity.lock_recover().clone()
-    }
-
-    /// Identities the active identity blocks, derived from its non-tombstoned
-    /// social graph events. Empty when there is no active identity. Memoized
-    /// until a copy into the event or content store invalidates it.
-    pub fn blocked_identities(&self) -> Arc<HashSet<String>> {
-        if let Some(cached) = self.blocked_identities.lock_recover().clone() {
-            return cached;
+    /// Identities that `identity` blocks, derived from its non-tombstoned
+    /// social graph events.
+    /// The ressult of the most-recent query is cached and reused when possible.
+    pub fn blocked_identities_for(&self, identity: &str) -> Arc<HashSet<String>> {
+        if let Some(cached) = self.blocked_identities.lock_recover().as_ref()
+            && cached.for_identity == identity
+        {
+            return Arc::clone(&cached.blocked_identities);
         }
 
-        let blocked = Arc::new(match self.active_identity() {
-            None => HashSet::new(),
-            Some(active) => match self.list_valid_events(&active, collections::SOCIAL_GRAPH) {
+        let blocked = Arc::new(
+            match self.list_valid_events(identity, collections::SOCIAL_GRAPH) {
                 Ok(bundles) => bundles.iter().filter_map(block_target).collect(),
                 Err(e) => {
-                    crate::logging::log_warn(|| format!("blocked identities unavailable: {e:?}"));
+                    crate::logging::log_warn(|| {
+                        format!("blocked identities for {identity} unavailable: {e:?}")
+                    });
                     HashSet::new()
                 }
             },
+        );
+
+        *self.blocked_identities.lock_recover() = Some(CachedBlocks {
+            for_identity: identity.to_owned(),
+            blocked_identities: Arc::clone(&blocked),
         });
 
-        *self.blocked_identities.lock_recover() = Some(Arc::clone(&blocked));
         blocked
     }
 
-    pub fn is_blocked(&self, identity: &str) -> bool {
-        self.blocked_identities().contains(identity)
+    pub fn is_blocked_by(&self, blocker: &str, target_identity: &str) -> bool {
+        self.blocked_identities_for(blocker)
+            .contains(target_identity)
+    }
+
+    /// Drop the cached blocks if they were derived for `identity`.
+    fn invalidate_blocks_for(&self, identity: &str) {
+        let mut cached = self.blocked_identities.lock_recover();
+        if cached.as_ref().is_some_and(|c| c.for_identity == identity) {
+            cached.take();
+        }
     }
 
     /// Copy a signed event into the event store.
     pub fn copy_event(&mut self, signed_event: SignedEvent) -> Result<(), CoreError> {
-        self.blocked_identities.lock_recover().take();
+        // Decode the event and extract fields we need.
+        let event = Event::decode(signed_event.event_bytes.as_slice())
+            .map_err(|e| CoreError::InvalidEvent(format!("Failed to decode event: {}", e)))?;
 
-        let event_key = EventKey::from_signed_event(&signed_event)?;
-        let identity =
-            (event_key.collection == collections::IDENTITY).then(|| event_key.identity.clone());
+        let event_key = EventKey::from_proto_key(
+            event
+                .key
+                .clone()
+                .ok_or_else(|| CoreError::InvalidEvent("Missing key".to_string()))?,
+        )?;
 
-        // Keep the Merkle tree in step with the store.
-        if self.event_store.get(&event_key).is_none() {
-            self.merkle_tree_store.insert(&event_key, &signed_event);
+        let digest = event
+            .content_digest
+            .as_ref()
+            .ok_or_else(|| CoreError::InvalidEvent("Missing content digest".to_string()))?;
+
+        // Short-circuit if we already have this event.
+        if self.event_store.get(&event_key).is_some() {
+            return Ok(());
         }
 
-        // Do the insertion
-        let inserted = self.event_store.insert_at(signed_event, event_key);
+        // Keep the Merkle tree in step with the store.
+        self.merkle_tree_store.insert(&event_key, &signed_event);
+        self.event_store.insert_with_decoded(signed_event, &event);
 
-        // If we inserted an identity event, invalidate the relevant identity chain
-        if inserted && let Some(identity) = identity {
-            self.identity_store.invalidate(&identity);
+        // The bundle is complete if its content was already stored.
+        if let Some(content) = self.content_store.get_decoded(digest) {
+            self.on_bundle_complete(&event_key, &content);
         }
 
         Ok(())
@@ -133,6 +149,7 @@ impl PolycentricClient {
         digest: &ContentDigest,
         content_bytes: Vec<u8>,
     ) -> Result<(), CoreError> {
+        // Verify content integrity
         if digest.verify_against(&content_bytes).is_err() {
             let digest_hex: String = hex::encode(digest.value.as_slice());
             return Err(CoreError::InvalidEvent(format!(
@@ -140,25 +157,66 @@ impl PolycentricClient {
             )));
         }
 
-        self.blocked_identities.lock_recover().take();
-
+        // Insert content and short-circuit if we already have it.
         if !self.content_store.insert(digest, content_bytes) {
             return Ok(());
         }
 
-        // Adding this content may make an identity chain resolve differently if
-        // it's an identity document.
-        let is_identity = self
-            .content_store
-            .get_decoded(digest)
-            .and_then(|content| content.content_body)
-            .is_some_and(|body| matches!(body, ContentBody::Identity(_)));
+        // Every stored event referencing this content now has a complete bundle.
+        let event_keys: Vec<EventKey> = self
+            .event_store
+            .list_events_with_content(digest)
+            .cloned()
+            .collect();
 
-        if is_identity {
-            self.identity_store.invalidate_all();
+        let Some(content) = self.content_store.get_decoded(digest) else {
+            return Ok(());
+        };
+
+        for event_key in &event_keys {
+            self.on_bundle_complete(event_key, &content);
         }
 
+        // Return success
         Ok(())
+    }
+
+    /// Update any caches that may be affected by the event+content provided.
+    /// This should be called an event and its matching content are both stored.
+    /// New event proofs may also require cache updates.
+    /// This function may be called multiple times for the same bundle.
+    fn on_bundle_complete(&mut self, key: &EventKey, content: &Content) {
+        match key.collection {
+            collections::IDENTITY => {
+                // The identity chain may resolve differently, which also
+                // affects which of the identity's events are valid.
+                self.identity_store.invalidate(&key.identity);
+                self.invalidate_blocks_for(&key.identity);
+            }
+            collections::SOCIAL_GRAPH => {
+                // Both block events and tombstones can affect the set of valid blocks.
+                self.invalidate_blocks_for(&key.identity);
+            }
+            collections::LABELS => {
+                if let Some(ContentBody::Labels(labels)) = &content.content_body
+                    && let Some(target) = labels.event_key.clone()
+                    && let Ok(target) = EventKey::from_proto_key(target)
+                {
+                    self.label_store.insert(target, key);
+                }
+            }
+            collections::VERIFICATIONS => {
+                // Include this event's identity as a potential verifier for the claim
+                // that this verification is targeting.
+                if let Some(ContentBody::VerificationVerify(verify)) = &content.content_body
+                    && let Some(claim) = verify.claim_event_key.clone()
+                    && let Ok(claim) = EventKey::from_proto_key(claim)
+                {
+                    self.verifications_store.insert(claim, &key.identity);
+                }
+            }
+            _ => {}
+        }
     }
 
     /// Copy event metadata into the meta store.
@@ -214,6 +272,12 @@ impl PolycentricClient {
             .collect()
     }
 
+    /// Identities that we have recorded as possibly verifying `claim`.
+    /// Callers should check their events to search for an actual verification.
+    pub fn candidate_verifiers_of(&self, claim: &EventKey) -> impl Iterator<Item = &str> {
+        self.verifications_store.get(claim)
+    }
+
     pub fn find_content_from_digest(&self, digest: &ContentDigest) -> Option<SerializedContent> {
         self.content_store
             .get(digest)
@@ -265,70 +329,56 @@ impl PolycentricClient {
         })
     }
 
-    /// Sig-check and insert each bundle. Identity events go first (by
-    /// sequence) so downstream validation can find the genesis. Any
-    /// `event_proofs` travelling with a bundle are persisted in the
-    /// proofs side-store so read-side validation can re-verify revoked
-    /// signers later.
+    /// Inserts each bundle that has a valid signature.
+    /// Bundles with clearly invalid data are skipped.
     pub fn copy_bundles(&mut self, bundles: Vec<EventBundle>) {
-        let mut prepared: Vec<(Event, EventBundle)> = bundles
+        // Extract fields that we will need and filter out bad bundles.
+        let mut prepared: Vec<(EventKey, ContentDigest, SignedEvent, EventBundle)> = bundles
             .into_iter()
-            .filter_map(|bundle| {
-                let event = bundle.signed_event.as_ref()?.open().ok()?;
-                Some((event, bundle))
+            .filter_map(|mut bundle| {
+                let signed_event = bundle.signed_event.take()?;
+                let event = signed_event.open().ok()?;
+                let digest = event.content_digest.clone()?;
+                let key = EventKey::from_event(event).ok()?;
+                Some((key, digest, signed_event, bundle))
             })
             .collect();
 
-        prepared.sort_by_key(|(event, _)| {
-            let collection = event.key.as_ref().map(|k| k.collection).unwrap_or(i32::MAX);
-            let identity_first = if collection == collections::IDENTITY {
-                0
-            } else {
-                1
-            };
-            let sequence = event.key.as_ref().map(|k| k.sequence).unwrap_or(0);
-            (identity_first, sequence)
-        });
+        // Ensure identity events are inserted first so that they can be used for validation.
+        prepared.sort_by_key(|(key, ..)| (key.collection != collections::IDENTITY, key.sequence));
 
-        for (event, bundle) in prepared {
-            let digest = event.content_digest.as_ref();
-            let serialized = bundle.serialized_content;
-            let proofs = bundle.event_proofs;
+        // Insert the bundles.
+        for (key, digest, signed_event, bundle) in prepared {
+            // Proofs go first so that an already-stored event
+            // receiving both completes its bundle only once.
+            if self
+                .event_proofs_store
+                .insert(key.clone(), bundle.event_proofs)
+            {
+                self.complete_bundle_if_stored(&key, &digest);
+            }
 
-            let decoded_content = serialized
-                .as_ref()
-                .and_then(|c| Content::decode(c.content_bytes.as_slice()).ok());
-
-            if let (Some(digest), Some(content)) = (digest, serialized)
-                && let Err(e) = self.copy_content(digest, content.content_bytes)
+            if let Some(content) = bundle.serialized_content
+                && let Err(e) = self.copy_content(&digest, content.content_bytes)
             {
                 // Keep the validly-signed event; just drop the bad content.
                 crate::logging::log_warn(|| format!("dropping content: {e}"));
             }
-            if let Ok(key) = EventKey::from_event(event) {
-                if !proofs.is_empty() {
-                    self.event_proofs_store.insert(key.clone(), proofs);
-                }
-                if key.collection == collections::LABELS {
-                    let target = decoded_content
-                        .and_then(|content| match content.content_body {
-                            Some(ContentBody::Labels(labels)) => Some(labels),
-                            _ => None,
-                        })
-                        .and_then(|labels| labels.event_key)
-                        .and_then(|target| EventKey::from_proto_key(target).ok());
 
-                    if let Some(target) = target {
-                        self.label_store.insert(target, &key);
-                    }
-                }
-                if let Some(meta) = bundle.meta {
-                    self.copy_meta(key, meta);
-                }
+            if let Some(meta) = bundle.meta {
+                self.copy_meta(key, meta);
             }
-            if let Some(signed_event) = bundle.signed_event {
-                let _ = self.copy_event(signed_event);
-            }
+
+            let _ = self.copy_event(signed_event);
+        }
+    }
+
+    /// Run `on_bundle_complete()` if both the event at `key` and its content are stored.
+    fn complete_bundle_if_stored(&mut self, key: &EventKey, digest: &ContentDigest) {
+        if self.event_store.get(key).is_some()
+            && let Some(content) = self.content_store.get_decoded(digest)
+        {
+            self.on_bundle_complete(key, &content);
         }
     }
 
@@ -1739,48 +1789,46 @@ mod tests {
         assert!(client.find_content_from_digest(&digest).is_none());
     }
 
+    /// A social graph bundle signed by `signer` at `sequence`, against the
+    /// genesis identity content of a single-key identity.
+    fn graph_bundle(signer: &Keypair, identity: &str, sequence: u64, body: Body) -> EventBundle {
+        use polycentric_common::models::protos_v2::SerializedContent;
+
+        let content_bytes = Content {
+            content_body: Some(body),
+        }
+        .encode_to_vec();
+        let signed_event = sign_event(
+            signer,
+            identity,
+            collections::SOCIAL_GRAPH,
+            sequence,
+            1,
+            vec![sequence],
+            sha256_digest(&content_bytes),
+        );
+        EventBundle {
+            signed_event: Some(signed_event),
+            serialized_content: Some(SerializedContent { content_bytes }),
+            event_proofs: Vec::new(),
+            meta: None,
+        }
+    }
+
     #[test]
     fn blocked_identities_follow_block_and_unblock_events() {
-        use polycentric_common::models::protos_v2::{Block, Delete, SerializedContent};
-
-        fn graph_bundle(
-            signer: &Keypair,
-            identity: &str,
-            sequence: u64,
-            body: Body,
-        ) -> EventBundle {
-            let content_bytes = Content {
-                content_body: Some(body),
-            }
-            .encode_to_vec();
-            let signed_event = sign_event(
-                signer,
-                identity,
-                collections::SOCIAL_GRAPH,
-                sequence,
-                1,
-                vec![sequence],
-                sha256_digest(&content_bytes),
-            );
-            EventBundle {
-                signed_event: Some(signed_event),
-                serialized_content: Some(SerializedContent { content_bytes }),
-                event_proofs: Vec::new(),
-                meta: None,
-            }
-        }
+        use polycentric_common::models::protos_v2::{Block, Delete};
 
         let mut client = PolycentricClient::new();
         let a = keypair(1);
         let identity = add_identity_event(&mut client, &a, None, 1, vec![a.public.clone()], vec![]);
-        client.set_active_identity(Some(identity.clone()));
-        assert!(client.blocked_identities().is_empty());
+        assert!(client.blocked_identities_for(&identity).is_empty());
 
         let block = Block {
             identity: "spammer".to_string(),
         };
         client.copy_bundles(vec![graph_bundle(&a, &identity, 1, Body::Block(block))]);
-        assert!(client.is_blocked("spammer"));
+        assert!(client.is_blocked_by(&identity, "spammer"));
 
         let unblock = Delete {
             event_key: Some(ProtoEventKey {
@@ -1791,7 +1839,7 @@ mod tests {
             }),
         };
         client.copy_bundles(vec![graph_bundle(&a, &identity, 2, Body::Delete(unblock))]);
-        assert!(!client.is_blocked("spammer"));
+        assert!(!client.is_blocked_by(&identity, "spammer"));
     }
 
     #[test]
@@ -1801,7 +1849,6 @@ mod tests {
         let mut client = PolycentricClient::new();
         let a = keypair(1);
         let identity = add_identity_event(&mut client, &a, None, 1, vec![a.public.clone()], vec![]);
-        client.set_active_identity(Some(identity.clone()));
 
         let content_bytes = Content {
             content_body: Some(Body::Block(Block {
@@ -1822,17 +1869,45 @@ mod tests {
                 digest.clone(),
             ))
             .expect("graph event should insert");
-        assert!(!client.is_blocked("spammer"));
+        assert!(!client.is_blocked_by(&identity, "spammer"));
 
         client
             .copy_content(&digest, content_bytes)
             .expect("content should insert");
-        assert!(client.is_blocked("spammer"));
+        assert!(client.is_blocked_by(&identity, "spammer"));
     }
 
     #[test]
-    fn blocked_identities_are_empty_without_an_active_identity() {
+    fn blocked_identities_are_empty_for_an_unknown_identity() {
         let client = PolycentricClient::new();
-        assert!(client.blocked_identities().is_empty());
+        assert!(client.blocked_identities_for("unknown").is_empty());
+    }
+
+    #[test]
+    fn blocked_identities_are_derived_per_requested_identity() {
+        use polycentric_common::models::protos_v2::Block;
+
+        let mut client = PolycentricClient::new();
+        let a = keypair(1);
+        let b = keypair(2);
+        let identity_a =
+            add_identity_event(&mut client, &a, None, 1, vec![a.public.clone()], vec![]);
+        let identity_b =
+            add_identity_event(&mut client, &b, None, 1, vec![b.public.clone()], vec![]);
+
+        let block = |identity: &str| {
+            Body::Block(Block {
+                identity: identity.to_string(),
+            })
+        };
+        client.copy_bundles(vec![
+            graph_bundle(&a, &identity_a, 1, block("x")),
+            graph_bundle(&b, &identity_b, 1, block("y")),
+        ]);
+
+        let expected = |identity: &str| HashSet::from([identity.to_string()]);
+        assert_eq!(*client.blocked_identities_for(&identity_a), expected("x"));
+        assert_eq!(*client.blocked_identities_for(&identity_b), expected("y"));
+        assert_eq!(*client.blocked_identities_for(&identity_a), expected("x"));
     }
 }

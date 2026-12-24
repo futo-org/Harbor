@@ -1,5 +1,20 @@
+diff --git a/ios/RNUITextView.mm b/ios/RNUITextView.mm
+index 7dabee7a6713aa56d19b6cde4357e748a2ec2b64..369793aa9e8c06fd4b77a804f4dea09b28eef7d7 100644
+--- a/ios/RNUITextView.mm
++++ b/ios/RNUITextView.mm
+@@ -252,7 +252,9 @@ - (void)drawRect:(CGRect)rect
+   const auto &props = *std::static_pointer_cast<RNUITextViewProps const>(_props);
+ 
+   const auto attrString = _state->getData().attributedString;
+-  const auto convertedAttrString = RCTNSAttributedStringFromAttributedString(attrString);
++  NSMutableAttributedString *convertedAttrString = [RCTNSAttributedStringFromAttributedString(attrString) mutableCopy];
++  // RN Text applies this before drawing to center glyphs within lineHeight
++  RCTApplyBaselineOffset(convertedAttrString);
+ 
+   // Setting attributedText clears any active text selection. Bail out entirely
+   // when neither the text nor its layout changed so a JS-side state update made
 diff --git a/ios/RNUITextViewManager.mm b/ios/RNUITextViewManager.mm
-index e2e062d4f7be71217ffe479182cff4e71d0cbaac..de049abe1cfb04a5b0ad00e0a1a1f5e7c1e1e1e1 100644
+index e2e062d4f7be71217ffe479182cff4e71d0cbaac..de049ab19049544c9f86d814a10506364228f30f 100644
 --- a/ios/RNUITextViewManager.mm
 +++ b/ios/RNUITextViewManager.mm
 @@ -1,6 +1,5 @@
@@ -9,3 +24,20 @@ index e2e062d4f7be71217ffe479182cff4e71d0cbaac..de049abe1cfb04a5b0ad00e0a1a1f5e7
  
  @interface RNUITextViewManager : RCTViewManager
  @end
+diff --git a/ios/RNUITextViewShadowNode.cpp b/ios/RNUITextViewShadowNode.cpp
+index 88843d86d592006a2bf562d952796a0fbcdbf777..5d588a69be66e37a89c0a8d7e0893c7587bbc072 100644
+--- a/ios/RNUITextViewShadowNode.cpp
++++ b/ios/RNUITextViewShadowNode.cpp
+@@ -135,7 +135,11 @@ AttributedString RNUITextViewShadowNode::getAttributedString(
+         textAttributes.textShadowColor = props.shadowColor;
+         textAttributes.textShadowOffset = props.shadowOffset;
+         textAttributes.textShadowRadius = props.shadowRadius;
+-        textAttributes.letterSpacing = props.letterSpacing;
++        // Codegen defaults the optional prop to 0 instead of NaN, and
++        // NSKern = 0 turns off the font's kerning pairs that RN Text keeps
++        if (props.letterSpacing != 0) {
++          textAttributes.letterSpacing = props.letterSpacing;
++        }
+         textAttributes.textDecorationColor = props.textDecorationColor;
+         textAttributes.fontFamily = props.fontFamily;
+         

@@ -1,5 +1,3 @@
-import { LinkButton, Text } from '@/src/common/components/primitives';
-import { Atoms, useTheme } from '@/src/common/theme';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import {
@@ -7,6 +5,10 @@ import {
   useCameraDevice,
   useCameraPermission,
 } from 'react-native-vision-camera';
+import { LinkButton } from '@/src/common/components/primitives/LinkButton';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import {
   PAIRING_SCAN_COPY,
   type PairIdentityCameraComponent,

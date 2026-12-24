@@ -1,3 +1,4 @@
+import { v2 } from '@polycentric/react-native-sdk';
 import { hasModerationLabel, toHeadImage } from '@/src/common/lib/head/content';
 import { unaryCall } from '@/src/common/lib/head/unary-call.server';
 import {
@@ -5,10 +6,9 @@ import {
   shortenIdentityId,
 } from '@/src/common/lib/polycentric-hooks/helpers';
 import { isIdentityKey } from '@/src/common/util/isIdentityKey';
-import { v2 } from '@polycentric/react-native-sdk';
 import { normalizeAlias } from '@/src/features/profile/alias/helpers';
-import type { Author } from './index';
 import { resolveAlias } from '@/src/features/profile/alias/resolve-alias.server';
+import type { Author } from './index';
 
 /** `identityId` is the URL's identity key or alias. Null if there's no such profile */
 export async function loadAuthor(

@@ -1,19 +1,17 @@
-import { Routes } from '@/src/common/constants';
-import { replacePath } from '@/src/common/lib/navigation/replacePath';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
 import {
   createContext,
+  type ReactNode,
   useCallback,
   useContext,
   useMemo,
   useState,
-  type ReactNode,
 } from 'react';
+import { Routes } from '@/src/common/constants/routes';
+import { replacePath } from '@/src/common/lib/navigation/replacePath';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 
 export type ActiveFeed =
-  | 'posts'
-  | 'verification-claims'
-  | 'verification-verifies';
+  'posts' | 'verification-claims' | 'verification-verifies';
 
 interface ProfileContextValue {
   identityKey: string | null;

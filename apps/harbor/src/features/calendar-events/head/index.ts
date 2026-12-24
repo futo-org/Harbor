@@ -1,9 +1,9 @@
+import type { v2 } from '@polycentric/react-native-sdk';
+import { type Head, singleLine, toDescription } from '@/src/common/lib/head';
 import type { HeadImage } from '@/src/common/lib/head/content';
 import { toHeadImage } from '@/src/common/lib/head/content';
-import { type Head, singleLine, toDescription } from '@/src/common/lib/head';
 import { truncateText } from '@/src/common/util/truncateText';
 import type { Author } from '@/src/features/profile/head';
-import type { v2 } from '@polycentric/react-native-sdk';
 
 export type CalendarEventHeadInput = {
   /** The event's creator */

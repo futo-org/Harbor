@@ -95,8 +95,17 @@ mod m20261120_000001_deleted_events_table;
 mod m20261120_000002_identity_audit_log;
 mod m20261124_000001_relax_identity_fixing_checks;
 mod m20261124_000002_add_calendar_tables;
+mod m20261124_000002_identity_document_tables;
 mod m20261125_000001_add_calendar_event_columns;
 mod m20261127_000001_identity_audit_log_by_column;
+mod m20261203_000001_profile_identity_index;
+mod m20261207_000001_content_media_tables;
+mod m20261209_000001_attributed_to_reaction_table;
+mod m20261211_000001_backfill_attributed_to_reaction_table;
+mod m20261211_000002_attribute_to_post_table;
+mod m20261211_000003_backfill_attributed_to_post_table;
+mod m20261223_000002_post_cache_table;
+mod m20261223_000010_drop_unused_events_indices;
 
 mod old_entity;
 
@@ -202,7 +211,16 @@ impl MigratorTrait for Migrator {
             Box::new(m20261124_000001_relax_identity_fixing_checks::Migration),
             Box::new(m20261124_000002_add_calendar_tables::Migration),
             Box::new(m20261125_000001_add_calendar_event_columns::Migration),
+            Box::new(m20261124_000002_identity_document_tables::Migration),
             Box::new(m20261127_000001_identity_audit_log_by_column::Migration),
+            Box::new(m20261203_000001_profile_identity_index::Migration),
+            Box::new(m20261207_000001_content_media_tables::Migration),
+            Box::new(m20261209_000001_attributed_to_reaction_table::Migration),
+            Box::new(m20261211_000001_backfill_attributed_to_reaction_table::Migration),
+            Box::new(m20261211_000002_attribute_to_post_table::Migration),
+            Box::new(m20261211_000003_backfill_attributed_to_post_table::Migration),
+            Box::new(m20261223_000002_post_cache_table::Migration),
+            Box::new(m20261223_000010_drop_unused_events_indices::Migration),
         ]
     }
 }

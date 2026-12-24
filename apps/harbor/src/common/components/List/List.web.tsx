@@ -7,8 +7,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { View, type LayoutChangeEvent } from 'react-native';
-import { Atoms, ZIndex } from '../../theme';
+import { type LayoutChangeEvent, View } from 'react-native';
+import { Atoms, ZIndex } from '../../theme/tokens';
 import { renderNode } from '../HidingHeader';
 import { useWindowListScroll } from './hooks/useWindowListScroll';
 import type { ListProps, ListRef } from './types';

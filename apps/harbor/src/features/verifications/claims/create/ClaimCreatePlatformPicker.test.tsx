@@ -5,7 +5,7 @@
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/provider', () => ({
   useTheme: () => ({
     theme: {
       scheme: 'light',
@@ -20,6 +20,8 @@ jest.mock('@/src/common/theme', () => ({
       },
     },
   }),
+}));
+jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
 }));
 
@@ -27,12 +29,18 @@ jest.mock('@/src/common/theme', () => ({
 // internal act() overlaps with the one in renderPicker and breaks later tests.
 let mockPress: Record<string, (() => void) | undefined> = {};
 
-jest.mock('@/src/common/components', () => {
+jest.mock('@/src/common/components/primitives/Text', () => {
   const react = require('react');
   const { Text } = require('react-native');
   return {
     Text: ({ children }: { children?: unknown }) =>
       react.createElement(Text, null, children),
+  };
+});
+jest.mock('@/src/common/components/primitives/Button', () => {
+  const react = require('react');
+  const { Text } = require('react-native');
+  return {
     Button: ({ title, onPress }: { title: string; onPress?: () => void }) => {
       mockPress[title] = onPress;
       return react.createElement(Text, null, title);

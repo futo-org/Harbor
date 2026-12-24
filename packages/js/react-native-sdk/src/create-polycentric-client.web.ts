@@ -1,20 +1,19 @@
+import { IndexedDBStorageDriver } from '@polycentric/js-datastore-indexeddb';
+import { OpfsFileStoreDriver } from '@polycentric/js-filestore-opfs';
 import {
   MemoryFileStoreDriver,
   MemoryStorageDriver,
   PolycentricClient,
 } from '@polycentric/js-sdk';
-import { IndexedDBStorageDriver } from '@polycentric/js-datastore-indexeddb';
-import { OpfsFileStoreDriver } from '@polycentric/js-filestore-opfs';
 import {
   PolycentricCore,
   setLogger,
   uniffiInitAsync,
 } from '@polycentric/js-wasm/web';
 import {
-  createBatchingLogSink,
-  createIdentity,
-  normalizeDatabaseName,
   type CreatePolycentricClientConfig,
+  createBatchingLogSink,
+  normalizeDatabaseName,
 } from './create-polycentric-client.shared';
 
 let loggerInstalled = false;
@@ -36,6 +35,7 @@ export async function createPolycentricClient(
   // Ask the browser to exempt our storage from quota eviction.
   try {
     const persisted = await navigator.storage?.persist?.();
+
     if (!persisted) {
       console.warn('Persistent storage not granted; data may be evicted');
     }
@@ -49,6 +49,7 @@ export async function createPolycentricClient(
     Parameters<typeof PolycentricClient.create>[0],
     'storageDriver' | 'filestoreDriver' | 'persistentStorage'
   >;
+
   try {
     drivers = {
       storageDriver: await IndexedDBStorageDriver.create(databaseName),
@@ -73,6 +74,3 @@ export async function createPolycentricClient(
     application: config.application,
   });
 }
-
-export { createIdentity };
-export type { CreatePolycentricClientConfig };

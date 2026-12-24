@@ -1,21 +1,4 @@
-import { AVATAR_SIZE_MAP } from '@/src/common/components/Avatar/Avatar';
-import {
-  Button,
-  ProfileAvatar,
-  Text,
-} from '@/src/common/components/primitives';
-import { Block, useShimmerOpacity } from '@/src/common/components/skeletons';
-import {
-  publicKeyToString,
-  usePolycentricContext,
-} from '@/src/common/lib/polycentric-hooks';
-import { Atoms, useTheme } from '@/src/common/theme';
-import { isWeb } from '@/src/common/util/platform';
-import { PairIdentityCamera } from '@/src/features/identity-pairing/components/PairIdentityCamera';
-import { usePairIdentityClaimer } from '@/src/features/identity-pairing/hooks/usePairIdentityClaimer';
-import { EmojiFingerprint } from '@/src/features/identity-pairing/components/EmojiFingerprint';
-import { useOnboardingLinks } from '@/src/features/onboarding/hooks/useOnboardingLinks';
-import { PAIRING_CODE_PARAM, Routes } from '@/src/common/constants';
+import { FetchMode, type v2 } from '@polycentric/react-native-sdk';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   type ReactNode,
@@ -25,15 +8,32 @@ import {
   useState,
 } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { AVATAR_SIZE_MAP } from '@/src/common/components/Avatar/Avatar';
+import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Block } from '@/src/common/components/skeletons/Block';
+import { useShimmerOpacity } from '@/src/common/components/skeletons/useShimmerOpacity';
+import { PAIRING_CODE_PARAM, Routes } from '@/src/common/constants/routes';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { publicKeyToString } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
+import { EmojiFingerprint } from '@/src/features/identity-pairing/components/EmojiFingerprint';
+import { PairIdentityCamera } from '@/src/features/identity-pairing/components/PairIdentityCamera';
+import { usePairIdentityClaimer } from '@/src/features/identity-pairing/hooks/usePairIdentityClaimer';
 import { extractPairingInfo } from '@/src/features/identity-pairing/pairingCode';
+import { useOnboardingLinks } from '@/src/features/onboarding/hooks/useOnboardingLinks';
+import { useRedirectWhenLoggedInAs } from '@/src/features/onboarding/hooks/useRedirectWhenLoggedInAs';
+import { TermsAgreement } from '@/src/features/onboarding/TermsAgreement';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';
 import { Username } from '@/src/features/profile/Username';
-import { FetchMode, type v2 } from '@polycentric/react-native-sdk';
-import Animated from 'react-native-reanimated';
 
 export default function PairIdentityClaimerScreen() {
   const { theme } = useTheme();
-  const { refreshCurrentIdentity } = usePolycentricContext();
+  const { client } = usePolycentric();
   const { to } = useOnboardingLinks();
   const code = useLocalSearchParams()[PAIRING_CODE_PARAM];
 
@@ -50,17 +50,26 @@ export default function PairIdentityClaimerScreen() {
     router.setParams({ [PAIRING_CODE_PARAM]: scanned });
   }, []);
 
-  const { error, approved, stage, issuerIdentity, myPublicKey, join } =
+  const { error, approved, stage, issuerIdentity, pendingLogin, join } =
     usePairIdentityClaimer(pairingInfo);
 
+  // Bail before joining if this device already has a login for the identity
+  useRedirectWhenLoggedInAs(issuerIdentity);
+
+  // Handle pairing completion
   useEffect(() => {
-    if (!approved) return;
+    if (!approved || !pendingLogin) return;
     void (async () => {
-      await refreshCurrentIdentity();
-      // Carry the origin route through to the success screen.
-      router.replace(to('/login/pair/success'));
+      try {
+        await client.loginAs(pendingLogin.actor);
+        router.replace(to('/login/pair/success'));
+      } catch (e) {
+        console.error('Login failed:', e);
+      }
     })();
-  }, [approved, refreshCurrentIdentity, to]);
+  }, [approved, pendingLogin, client, to]);
+
+  const myPublicKey = pendingLogin?.publicKey;
 
   let body: ReactNode;
   if (stage === 'unstarted' && pairingInfo !== undefined) {
@@ -111,9 +120,7 @@ export default function PairIdentityClaimerScreen() {
         ) : (
           <>
             <PairingEmojiCard publicKey={myPublicKey} />
-            <Text variant="secondary" style={{ textAlign: 'center' }}>
-              Check your other device
-            </Text>
+            <Text style={{ textAlign: 'center' }}>Check your other device</Text>
           </>
         )}
       </View>
@@ -157,7 +164,7 @@ function PairingEmojiCard({
       ]}
     >
       <Text variant="subtitle" style={{ textAlign: 'center' }}>
-        Your matching code
+        Your matching code emojis
       </Text>
 
       <EmojiFingerprint publicKey={pubKeyStr} />
@@ -242,7 +249,7 @@ function ConfirmationBody({
           </View>
           <View style={Atoms.flex_1}>
             <Button
-              title="Pair"
+              title="Continue"
               variant="primary"
               fullWidth
               disabled={!allowPair}
@@ -250,6 +257,8 @@ function ConfirmationBody({
             />
           </View>
         </View>
+        {/* A pairing link lands here without passing the login screen. */}
+        <TermsAgreement action="Continue" />
       </View>
     </View>
   );
@@ -266,7 +275,6 @@ function IssuerProfile({ identityKey }: { identityKey: string }) {
         style={{ textAlign: 'center' }}
       />
       <Text
-        variant="secondary"
         color="muted"
         selectable
         monospace

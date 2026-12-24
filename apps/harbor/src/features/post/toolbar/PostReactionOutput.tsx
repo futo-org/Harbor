@@ -1,16 +1,18 @@
+import { FetchMode } from '@polycentric/react-native-sdk';
+import type { TriggerRef } from '@rn-primitives/hover-card';
+import { useMemo, useRef, useState } from 'react';
+import { Pressable, View } from 'react-native';
 import { EmojiImage } from '@/src/common/components/EmojiImage';
-import HoverCard, { type TriggerRef } from '@/src/common/components/HoverCard';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
-import { Atoms } from '@/src/common/theme';
+import HoverCard from '@/src/common/components/HoverCard';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useInsideScreenshot } from '@/src/common/lib/useInsideScreenshot';
 import { useTutorialHintsStore } from '@/src/common/lib/useTutorialHintsStore';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { hasPointerHover } from '@/src/common/util/platform';
 import { useReactionDetailsSheetStore } from '@/src/features/reaction/ReactionDetailsSheet';
 import { ReactionSummaryCard } from '@/src/features/reaction/ReactionSummaryCard';
 import usePostReactions from '@/src/features/reaction/usePostReactions';
 import { previewOtherReactions } from '@/src/features/reaction/util';
-import { FetchMode } from '@polycentric/react-native-sdk';
-import { useMemo, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
 import useReactions from '../../reaction/useReactions';
 
 /** Max number of stacked emojis, and of emoji lines in the summary card. */
@@ -27,9 +29,12 @@ type PostReactionOutputProps = {
 };
 
 export default function PostReactionOutput({ post }: PostReactionOutputProps) {
+  const { insideScreenshot } = useInsideScreenshot();
   const myReaction = useReactions((s) => s.reactions.get(post.id));
   const myEmoji =
-    myReaction?.positive && myReaction.emoji ? myReaction.emoji : undefined;
+    !insideScreenshot && myReaction?.positive && myReaction.emoji
+      ? myReaction.emoji
+      : undefined;
 
   const others = useMemo(
     () => previewOtherReactions(post, myEmoji, MAX_STACKED),
@@ -114,6 +119,7 @@ export default function PostReactionOutput({ post }: PostReactionOutputProps) {
       <HoverCard.Content
         side="top"
         align="end"
+        sideOffset={Spacing.xs}
         ready={!summaryReactions.isLoading && !summaryReactions.isError}
       >
         <ReactionSummaryCard

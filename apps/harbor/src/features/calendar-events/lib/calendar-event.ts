@@ -1,18 +1,20 @@
+import type { v2 } from '@polycentric/react-native-sdk';
+import {
+  DATE_FORMAT,
+  DATE_PATTERN,
+  fromDate,
+  TIME_FORMAT,
+  TIME_PATTERN,
+} from '@/src/common/components/form/DateTimeField/lib/date-time-value';
+import { HARBOR_APP_URL } from '@/src/common/constants/constants';
+import { Routes } from '@/src/common/constants/routes';
 import {
   bytesToHex,
   decodeBundle,
   eventKeyId,
   getKeyFingerprint,
 } from '@/src/common/lib/polycentric-hooks/helpers';
-import {
-  DATE_FORMAT,
-  DATE_PATTERN,
-  TIME_FORMAT,
-  TIME_PATTERN,
-} from '@/src/common/components/form/DateTimeField/lib/date-time-value';
-import { HARBOR_APP_URL, Routes } from '@/src/common/constants';
-import type { v2 } from '@polycentric/react-native-sdk';
-import type { Place } from './geocoder-api';
+import { type Place, placeLabel } from './geocoder-api';
 
 /** Decoded calendar event. Times are UTC ms */
 export type CalendarEventData = {
@@ -324,6 +326,38 @@ export function calendarEventFromForm(
       hosts: form.isHost ? [creator] : form.hosts,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || undefined,
     },
+  };
+}
+
+/** Fill the form from an event, to make a copy of it */
+export function calendarEventToForm(
+  event: CalendarEventData,
+  creator: string,
+): CalendarEventForm {
+  const start = new Date(event.startAt);
+  const end = event.endAt === undefined ? undefined : new Date(event.endAt);
+  const date = event.allDay
+    ? start.toISOString().slice(0, 10)
+    : fromDate('date', start);
+  // The form has one date, so an end on another day is dropped
+  const endsSameDay = !!end && fromDate('date', end) === date;
+
+  const { name = '', address = '', point, url = '' } = event.location ?? {};
+  const place = point ? { id: event.id, name, address, ...point } : undefined;
+  const isHost = event.hosts.length === 1 && event.hosts[0] === creator;
+
+  return {
+    title: event.title,
+    description: event.description ?? '',
+    date,
+    startTime: event.allDay ? '' : fromDate('time', start),
+    endTime: !event.allDay && end && endsSameDay ? fromDate('time', end) : '',
+    allDay: event.allDay,
+    location: place ? placeLabel(place) : name,
+    locationPlace: place,
+    locationUrl: url,
+    isHost,
+    hosts: isHost ? [] : event.hosts,
   };
 }
 

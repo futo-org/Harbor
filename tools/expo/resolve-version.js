@@ -4,6 +4,7 @@
 //
 //   * On a SemVer release tag (e.g. v2.0.0-alpha.1) -> that version
 //     (2.0.0-alpha.1).
+//   * On a release branch (release/v2.30.0) -> the version in its name.
 //   * Otherwise -> the latest GitLab release version with the patch bumped
 //     (e.g. latest 2.0.0 -> 2.0.1), so develop/MR builds sit one patch ahead
 //     of the last release.
@@ -38,8 +39,15 @@ const apply = (version) => {
 const tag = process.env.CI_COMMIT_TAG || '';
 const tagMatch = tag.match(/^v(\d+\.\d+\.\d+.*)$/);
 
+// A release branch is named for the version it releases.
+const branchMatch = (process.env.GITHUB_REF_NAME || '').match(
+  /^release\/v(\d+\.\d+\.\d+)$/,
+);
+
 if (tagMatch) {
   apply(tagMatch[1]);
+} else if (branchMatch) {
+  apply(branchMatch[1]);
 } else {
   const api = process.env.CI_API_V4_URL;
   const projectId = process.env.CI_PROJECT_ID;

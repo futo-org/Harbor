@@ -3,8 +3,8 @@ import { describe, test } from 'node:test';
 import { runHealthCheck } from './health.js';
 import {
   healthCheckLastSuccess,
-  healthCheckUp,
   healthChecks,
+  healthCheckUp,
   register,
   routeLabels,
 } from './metrics.js';

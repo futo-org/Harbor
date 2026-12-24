@@ -1,5 +1,5 @@
-import { useDebouncedValue } from '@/src/features/search/hooks/useDebouncedValue';
 import { useEffect, useState } from 'react';
+import { useDebouncedValue } from '@/src/features/search/hooks/useDebouncedValue';
 import { type Place, searchPlaces } from '../lib/geocoder-api';
 
 const MIN_QUERY_LENGTH = 3;

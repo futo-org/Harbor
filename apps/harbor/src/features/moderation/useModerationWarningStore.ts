@@ -1,4 +1,4 @@
-import type { PostLabel } from '@/src/common/lib/polycentric-hooks/helpers';
+import type { PostLabel } from '@polycentric/react-native-sdk';
 import { create } from 'zustand';
 
 export type ModerationWarningRequest = {

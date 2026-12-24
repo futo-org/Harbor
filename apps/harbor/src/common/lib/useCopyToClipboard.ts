@@ -1,6 +1,6 @@
-import { toast } from '@/src/common/components/toast';
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { toast } from '@/src/common/components/toast/useToast';
 
 const COPIED_INDICATOR_DURATION_MS = 2000;
 

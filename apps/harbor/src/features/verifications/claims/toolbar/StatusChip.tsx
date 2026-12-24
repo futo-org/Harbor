@@ -1,5 +1,6 @@
-import { Text } from '@/src/common/components';
-import { Atoms, useTheme } from '@/src/common/theme';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { Chip } from './Chip';
 import { ChipIcon } from './ChipIcon';
 

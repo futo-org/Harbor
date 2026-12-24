@@ -1,4 +1,4 @@
-//! `get_info`: returns server version + CDN URL.
+//! `get_info`: returns server version, CDN URL and identity.
 
 use crate::service::proto::{
     GetServerInfoRequest, GetServerInfoResponse, ServerInfo, ServerVersion,
@@ -16,6 +16,7 @@ pub async fn handle(
                 version: config.version.clone(),
             }),
             cdn_url: config.cdn_url.clone(),
+            identity: config.identity.clone(),
         }),
     })
 }

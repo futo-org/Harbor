@@ -1,10 +1,10 @@
 import { isWeb } from '@/src/common/util/platform';
 import { type ErrorEntry, useErrorQueue } from '../hooks/useErrorQueue';
+import { loadPersistedLogs } from '../hooks/useLogStore';
 import { useTelemetrySettings } from '../hooks/useTelemetrySettings';
 import { toErrorEntry } from '../utils/error-entry';
-import { emitLog } from './logging';
-import { loadPersistedLogs } from '../hooks/useLogStore';
 import { formatLogValue } from '../utils/format';
+import { emitLog } from './logging';
 import {
   flushTraces,
   getTracer,

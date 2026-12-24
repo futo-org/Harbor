@@ -1,8 +1,8 @@
 import type { ApiField, TypeRef } from '@site/plugins/grpc-api/types';
 import clsx from 'clsx';
 import { type ReactNode, useState } from 'react';
-import { model, shortName } from './api';
 import styles from './ApiReference.module.css';
+import { model, shortName } from './api';
 import { Comment } from './Comment';
 
 const MAX_DEPTH = 6;

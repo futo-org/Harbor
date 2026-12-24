@@ -1,8 +1,8 @@
-import { applyHead } from './apply-head';
-import type { Head } from './index';
-import { isWeb } from '@/src/common/util/platform';
 import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
+import { isWeb } from '@/src/common/util/platform';
+import { applyHead } from './apply-head';
+import type { Head } from './index';
 
 /**
  * Gives the document the title and tags of `head` when the screen gains

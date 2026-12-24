@@ -1,15 +1,16 @@
-import { Routes } from '@/src/common/constants';
+import { v2 } from '@polycentric/react-native-sdk';
+import { Routes } from '@/src/common/constants/routes';
+import type { Head } from '@/src/common/lib/head';
 import {
-  MODERATION_LABELS,
   findByKey,
   hasModerationLabel,
+  MODERATION_LABELS,
   toHeadImage,
 } from '@/src/common/lib/head/content';
-import type { Head } from '@/src/common/lib/head';
 import { unaryCall } from '@/src/common/lib/head/unary-call.server';
-import { createAuthoredMetadata } from '@/src/features/profile/head/create-authored-metadata.server';
+import { postMedia } from '@/src/common/lib/polycentric-hooks/post-media';
 import type { Author } from '@/src/features/profile/head';
-import { v2 } from '@polycentric/react-native-sdk';
+import { createAuthoredMetadata } from '@/src/features/profile/head/create-authored-metadata.server';
 import { postHead } from './index';
 
 /** Null if the post is gone or has a moderation label */
@@ -43,7 +44,9 @@ async function loadPostHead(
     author,
     path,
     text: post.text,
-    images: post.images.map(toHeadImage).filter((image) => image !== null),
+    images: postMedia(post)
+      .images.map(toHeadImage)
+      .filter((image) => image !== null),
     createdAt: Number(found.event.createdAt),
   });
 }

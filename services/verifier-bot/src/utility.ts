@@ -1,3 +1,4 @@
+import { log } from '@polycentric/service-log';
 import axios, { type AxiosInstance } from 'axios';
 import bodyParser from 'body-parser';
 import type { NextFunction, Request, Response } from 'express';
@@ -90,7 +91,9 @@ export function handleBinaryOrJson(
   } else if (contentType === 'application/json') {
     jsonParser(req, res, next);
   } else {
-    console.info('requestVerify(400): Invalid Content-Type.', contentType);
+    log.info('handleBinaryOrJson', 'requestVerify(400): Invalid Content-Type', {
+      contentType,
+    });
     res.status(StatusCodes.BAD_REQUEST).send('Invalid Content-Type');
   }
 }

@@ -1,3 +1,5 @@
+import { log } from '@polycentric/service-log';
+
 export type ResultError = {
   message: string;
   extendedMessage?: string;
@@ -45,12 +47,14 @@ export class Result<T = void> {
   }
 
   static err<T>(err: ResultError): Result<T> {
-    console.error(`${err.message} (${err.extendedMessage})`);
+    // TODO: move the logging to the caller, they have more context.
+    log.error('result', `${err.message} (${err.extendedMessage})`);
     return new Result<T>(false, err, undefined);
   }
 
   static errMsg<T>(errMsg: string): Result<T> {
-    console.error(errMsg);
+    // TODO: move the logging to the caller, they have more context.
+    log.error('result', errMsg);
     return new Result<T>(false, { message: errMsg }, undefined);
   }
 }

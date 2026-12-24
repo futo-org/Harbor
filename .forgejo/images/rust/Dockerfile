@@ -1,4 +1,4 @@
-FROM rust:1.100-slim-trixie@sha256:86993c97389ebb5487eb09e88168e2a00b0de29aa08dff9ae896049b9be96ed9
+FROM rust:1.100-slim-trixie@sha256:bdf548b9314415469f081d13981d641e7720fb716ca288af2006993cdf8fd819
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
@@ -28,9 +28,14 @@ RUN curl -fsSL -o binaryen.tar.gz "https://github.com/WebAssembly/binaryen/relea
     && rm binaryen.tar.gz
 
 # sccache
-RUN curl -L "https://github.com/mozilla/sccache/releases/download/v0.10.0/sccache-v0.10.0-x86_64-unknown-linux-musl.tar.gz" \
-    | tar xz --strip-components=1 -C /usr/local/bin --wildcards "*/sccache" \
-    && chmod +x /usr/local/bin/sccache
+# renovate-sccache: updates SCCACHE_VERSION and SCCACHE_SHA256 together
+ARG SCCACHE_VERSION=0.22.0
+ARG SCCACHE_SHA256=4b3f16ecc0fb2062961848ec79443fe1a925be80b9d1f9a6985a4fbd839e357c
+RUN curl -fsSL -o sccache.tar.gz "https://github.com/mozilla/sccache/releases/download/v${SCCACHE_VERSION}/sccache-v${SCCACHE_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
+    && echo "${SCCACHE_SHA256}  sccache.tar.gz" | sha256sum -c \
+    && tar xzf sccache.tar.gz --strip-components=1 -C /usr/local/bin "sccache-v${SCCACHE_VERSION}-x86_64-unknown-linux-musl/sccache" \
+    && chmod +x /usr/local/bin/sccache \
+    && rm sccache.tar.gz
 
 # Nodejs
 RUN curl -fsSL https://deb.nodesource.com/setup_26.x | bash - \

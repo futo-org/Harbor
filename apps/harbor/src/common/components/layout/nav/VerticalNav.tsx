@@ -1,15 +1,14 @@
-import { Atoms } from '@/src/common/theme';
 import type { ComponentProps } from 'react';
-
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
+import { View } from 'react-native';
 import Icon from '@/src/common/components/Icon';
-import { Routes } from '@/src/common/constants';
-import { useFeatureFlag } from '@/src/common/feature-flags';
+import { Routes } from '@/src/common/constants/routes';
+import { useFeatureFlag } from '@/src/common/feature-flags/hooks/useFeatureFlag';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import useUnreadNotificationCount, {
   unreadNotificationsBadgeLabel,
 } from '@/src/features/notifications/hooks/useUnreadNotificationCount';
-import { View } from 'react-native';
 import { NavItem } from './NavItem';
 
 type VerticalNavProps = {

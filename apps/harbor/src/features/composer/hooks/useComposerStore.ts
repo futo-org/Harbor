@@ -15,6 +15,7 @@ export type ComposerAttachment = {
   uri: string;
   width: number;
   height: number;
+  mimeType?: string;
   status: AttachmentStatus;
 };
 

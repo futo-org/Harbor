@@ -1,8 +1,9 @@
-import { Atoms, createThemedStyles } from '@/src/common/theme';
+import { type StyleProp, View, type ViewStyle } from 'react-native';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
+import { Atoms } from '@/src/common/theme/tokens';
 import { useIdentityHandle } from '@/src/features/profile/hooks/useIdentityHandle';
 import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
 import { Username } from '@/src/features/profile/Username';
-import { type StyleProp, View, type ViewStyle } from 'react-native';
 
 type PostAuthorProps = {
   identity: string | null;
@@ -62,12 +63,7 @@ function AuthorName({
 }) {
   return (
     <View style={style}>
-      <Username
-        identity={identity}
-        linkToProfile
-        variant="secondary"
-        fontWeight="bold"
-      />
+      <Username identity={identity} linkToProfile fontWeight="bold" />
     </View>
   );
 }

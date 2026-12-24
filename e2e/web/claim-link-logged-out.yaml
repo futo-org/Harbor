@@ -1,0 +1,40 @@
+url: ${MAESTRO_WEB_URL}
+name: Logged out, a claim link prompts to sign up and opens its form after
+---
+- runFlow: ../elements/load.yaml
+- runFlow: ../steps/fresh-start.yaml
+- openLink: ${MAESTRO_WEB_URL}/verifications/create?claim=Skill&skill=Sailing
+- extendedWaitUntil:
+    visible: ${output.onboarding.createIdentity}
+    timeout: 30000
+# The link stays put instead of redirecting to explore
+- evalBrowserScript:
+    script: return location.pathname + location.search
+    output: href
+- assertTrue: ${href === '/verifications/create?claim=Skill&skill=Sailing'}
+# The prompt covers the sidebar's signup button, which is the one the next
+# step taps, so close it first
+- evalBrowserScript:
+    script: |
+      window.signupLinks = document.querySelectorAll('a[href^="/signup"]').length;
+      return true;
+- pressKey: Escape
+- evalBrowserScript:
+    script: |
+      const count = () => document.querySelectorAll('a[href^="/signup"]').length;
+      for (let i = 0; i < 50 && count() >= window.signupLinks; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      return count() === window.signupLinks - 1;
+    output: promptClosed
+- assertTrue: ${promptClosed}
+- runFlow: ../steps/create-identity.yaml
+# Signing up lands back on the link, with its form prefilled
+- extendedWaitUntil:
+    visible:
+      css: 'input[placeholder="${output.verifications.skillType}"]'
+    timeout: 30000
+- evalBrowserScript:
+    script: return document.querySelector('input[placeholder="Skill"]').value
+    output: skill
+- assertTrue: ${skill === 'Sailing'}

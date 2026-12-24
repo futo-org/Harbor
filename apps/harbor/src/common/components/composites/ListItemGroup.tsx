@@ -1,7 +1,8 @@
-import { Text } from '@/src/common/components/primitives';
-import { Atoms, useTheme } from '@/src/common/theme';
 import { Children, Fragment, isValidElement } from 'react';
 import { View } from 'react-native';
+import { Text } from '@/src/common/components/primitives/Text';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 
 interface ListItemGroupProps {
   label?: string;
@@ -20,11 +21,7 @@ export function ListItemGroup({ label, children }: ListItemGroupProps) {
 
   return (
     <View style={Atoms.gap_sm}>
-      {label && (
-        <Text variant="secondary" color="muted">
-          {label}
-        </Text>
-      )}
+      {label && <Text color="muted">{label}</Text>}
       <View style={[Atoms.rounded_md, Atoms.overflow_hidden, surface]}>
         {items.map((item, index) => (
           <Fragment key={isValidElement(item) ? item.key : index}>

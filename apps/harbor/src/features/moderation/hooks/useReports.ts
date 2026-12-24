@@ -1,5 +1,3 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { setQueryCache, useQuery } from '@/src/common/query/hooks/useQuery';
 import {
   COLLECTION,
   decodeBytesByServer,
@@ -9,31 +7,27 @@ import {
   v2,
 } from '@polycentric/react-native-sdk';
 import { useMemo } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { setQueryCache, useQuery } from '@/src/common/query/hooks/useQuery';
+import { combineReports, type ReportEntry } from '../lib/combine-reports';
+import { publishReport } from '../lib/publish-report';
 import useModerationStatus from './useModerationStatus';
 
 export const REPORTS_PER_SERVER = 50;
 
-export type ServerReport = {
-  key: string;
-  server: string;
-  report: v2.ReportSummary;
-};
-
 export interface ReportsState {
   isLoading: boolean;
-  reports: ServerReport[];
+  reports: ReportEntry[];
   truncated: boolean;
-  deletePost: (report: ServerReport) => Promise<void>;
-  banAuthor: (report: ServerReport) => Promise<void>;
-  setStatus: (report: ServerReport, status: v2.ReportStatus) => Promise<void>;
+  deletePost: (report: ReportEntry) => Promise<void>;
+  banAuthor: (report: ReportEntry) => Promise<void>;
+  label: (report: ReportEntry, category: v2.ReportCategory) => Promise<void>;
+  setStatus: (report: ReportEntry, status: v2.ReportStatus) => Promise<void>;
 }
 
-/**
- * Reports from every moderated server, one entry per report per server.
- * Each action goes to the server the report came from.
- */
+/** Reported events across the moderated servers, one entry per event. */
 export default function useReports(status: v2.ReportStatus): ReportsState {
-  const client = usePolycentric();
+  const { client, actor, requireActor } = usePolycentric();
   const { moderatedServers: servers, isLoading: serversLoading } =
     useModerationStatus();
 
@@ -54,17 +48,7 @@ export default function useReports(status: v2.ReportStatus): ReportsState {
     return decoded;
   }, [result.data]);
 
-  const reports = useMemo(() => {
-    const rows: ServerReport[] = [];
-    for (const [server, response] of byServer) {
-      for (const report of response.reports) {
-        rows.push({ key: `${server}|${report.reportId}`, server, report });
-      }
-    }
-    return rows.sort((a, b) =>
-      Number(a.report.latestReportedAt - b.report.latestReportedAt),
-    );
-  }, [byServer]);
+  const reports = useMemo(() => combineReports(byServer), [byServer]);
   const truncated = [...byServer.values()].some(
     (response) => response.pageInfo?.hasNextPage,
   );
@@ -72,7 +56,7 @@ export default function useReports(status: v2.ReportStatus): ReportsState {
   // Update the cached page so the row moves at once, then drop the
   // rust-side entry so the next fetch re-asks the servers.
   const patchCache = (
-    server: string,
+    done: string[],
     affected: (row: v2.ReportSummary) => boolean,
     newStatus: v2.ReportStatus,
   ) => {
@@ -80,14 +64,14 @@ export default function useReports(status: v2.ReportStatus): ReportsState {
     const patched = new Map<string, Uint8Array>();
     for (const [s, response] of byServer) {
       let rows = response.reports;
-      if (s === server) {
+      if (done.includes(s)) {
         rows = keepRow
           ? rows.map((row) =>
               affected(row)
                 ? {
                     ...row,
                     status: newStatus,
-                    resolvedBy: client.activeIdentityKey ?? '',
+                    resolvedBy: actor?.identity ?? '',
                     resolvedAt: BigInt(Date.now()),
                   }
                 : row,
@@ -105,39 +89,63 @@ export default function useReports(status: v2.ReportStatus): ReportsState {
     client.core.invalidateQuery(queryKey);
   };
 
-  const deletePost = async ({ server, report }: ServerReport) => {
-    if (!report.target || report.target.collection === COLLECTION.IDENTITY) {
-      return;
-    }
-    const target = report.target;
-    await client.deleteContent(server, target);
-    patchCache(
-      server,
-      (row) =>
-        row.target
-          ? v2.EventKey.equals(row.target, target)
-          : row.reportId === report.reportId,
+  // Patches the cache for the servers that succeeded, then rethrows.
+  const onEachServer = async (
+    report: ReportEntry,
+    action: (server: string) => Promise<void>,
+    affected: (row: v2.ReportSummary) => boolean,
+    newStatus: v2.ReportStatus,
+  ) => {
+    const results = await Promise.allSettled(report.servers.map(action));
+    const done = report.servers.filter(
+      (_, index) => results[index].status === 'fulfilled',
+    );
+    if (done.length > 0) patchCache(done, affected, newStatus);
+    const failed = results.find((result) => result.status === 'rejected');
+    if (failed) throw failed.reason;
+  };
+
+  const onTarget = (target: v2.EventKey) => (row: v2.ReportSummary) =>
+    row.target !== undefined && v2.EventKey.equals(row.target, target);
+
+  const deletePost = async (report: ReportEntry) => {
+    const { target } = report;
+    if (target.collection === COLLECTION.IDENTITY) return;
+    const actor = requireActor();
+    await onEachServer(
+      report,
+      (server) => actor.deleteContent(server, target),
+      onTarget(target),
       v2.ReportStatus.RESOLVED,
     );
   };
 
-  const banAuthor = async ({ server, report }: ServerReport) => {
-    if (!report.target) return;
+  const banAuthor = async (report: ReportEntry) => {
     const author = report.target.identity;
-    await client.setBanStatus(server, author, true);
-    patchCache(
-      server,
+    const actor = requireActor();
+    await onEachServer(
+      report,
+      (server) => actor.setBanStatus(server, author, true),
       (row) => row.target?.identity === author,
       v2.ReportStatus.RESOLVED,
     );
   };
 
-  const setStatus = async (
-    { server, report }: ServerReport,
-    newStatus: v2.ReportStatus,
-  ) => {
-    await client.resolveReport(server, report.reportId, newStatus);
-    patchCache(server, (row) => row.reportId === report.reportId, newStatus);
+  const setStatus = async (report: ReportEntry, newStatus: v2.ReportStatus) => {
+    const { target } = report;
+    const actor = requireActor();
+    await onEachServer(
+      report,
+      (server) => actor.resolveReport(server, target, newStatus),
+      onTarget(target),
+      newStatus,
+    );
+  };
+
+  // A moderator's report is republished as a label by the moderation service.
+  const label = async (report: ReportEntry, category: v2.ReportCategory) => {
+    await publishReport(requireActor(), report.target, category, '');
+    await setStatus(report, v2.ReportStatus.RESOLVED);
   };
 
   return {
@@ -149,6 +157,7 @@ export default function useReports(status: v2.ReportStatus): ReportsState {
     truncated,
     deletePost,
     banAuthor,
+    label,
     setStatus,
   };
 }

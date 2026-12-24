@@ -1,13 +1,13 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, type ReactNode, useContext, useState } from 'react';
 import type { LayoutRectangle, TextInputInstance } from 'react-native';
 import { useStore } from 'zustand';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { TOKEN_PRECEDER } from '@/src/common/util/parseTextLinks';
+import { useComposerStore } from '@/src/features/composer/hooks/useComposerStore';
+import type { MentionRange } from '@/src/features/composer/utils/applyTextChange';
 import { normalizeAlias } from '@/src/features/profile/alias/helpers';
 import { isAliasVerificationFailed } from '@/src/features/profile/alias/useAliasResolutionStore';
 import type { ProfileHookResult } from '@/src/features/profile/hooks/useProfile';
-import { useComposerStore } from '@/src/features/composer/hooks/useComposerStore';
-import type { MentionRange } from '@/src/features/composer/utils/applyTextChange';
 
 // A word char: unicode letter, number, or underscore.
 const WORD = '[\\p{L}\\p{N}_]';

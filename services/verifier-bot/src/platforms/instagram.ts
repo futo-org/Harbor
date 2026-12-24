@@ -1,12 +1,12 @@
+import { StatusCodes } from 'http-status-codes';
 import type { ClaimField, Platform, TokenResponse } from '../models.js';
+import { Result } from '../result.js';
 import {
   createCookieEnabledAxios,
   getCallbackForPlatform,
   httpResponseToError,
   OAUTH_CALLBACK_DOMAIN,
 } from '../utility.js';
-import { Result } from '../result.js';
-import { StatusCodes } from 'http-status-codes';
 import { OAuthVerifier } from '../verifier.js';
 
 type InstagramTokenRequest = {

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Waits until staging runs develop: first the latest server and web staging
-// deploys, then the Flux rollout, until server and web serve on /version the
+// Waits until staging runs master: first the latest staging deploy
+// (deploy.yml), then the Flux rollout, until server and web serve on /version the
 // commit their chart's `staging` tag pins.
 // Env: GITHUB_SERVER_URL, GITHUB_REPOSITORY (set by Forgejo), and what
 // post-e2e-staging-outcome.mjs needs to post a failure.
@@ -21,10 +21,7 @@ const ROLLOUT_POLL_MS = 10 * SECOND;
 // Old and new pods both answer for a while during a rolling update.
 const ROLLOUT_MATCHES_NEEDED = 3;
 
-const DEPLOY_WORKFLOWS = [
-  'deploy-server-staging.yml',
-  'deploy-web-staging.yml',
-];
+const DEPLOY_WORKFLOWS = ['deploy.yml'];
 const STAGING_VERSION_URL_BY_CHART = {
   'harbor-server': 'https://srv.staging.harbor.social/version',
   'harbor-web': 'https://staging.harbor.social/version',
@@ -108,7 +105,7 @@ async function waitForRollout() {
 // which cancels this run anyway.
 async function findLatestRun(workflowId) {
   const response = await fetch(
-    `${env.GITHUB_SERVER_URL}/api/v1/repos/${env.GITHUB_REPOSITORY}/actions/runs?workflow_id=${workflowId}&ref=refs/heads/develop&event=push&limit=1&page=1`,
+    `${env.GITHUB_SERVER_URL}/api/v1/repos/${env.GITHUB_REPOSITORY}/actions/runs?workflow_id=${workflowId}&ref=${env.GITHUB_REF}&event=push&limit=1&page=1`,
   );
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return (await response.json()).workflow_runs[0];

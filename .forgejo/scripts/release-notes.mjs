@@ -9,24 +9,50 @@
 // builds between releases: everything since the last `v*` tag, so a build's
 // notes grow through the cycle and restart at each release.
 //
-// Env: GITHUB_SHA, GITHUB_REF_NAME, OPEN_ROUTER_API_TOKEN (required),
-// OPEN_ROUTER_MODEL (optional override). The version comes from the tag,
-// else from apps/harbor/eas-build.json when present.
+// A release tag with a draft release gets the draft's notes.
+//
+// Env: GITHUB_SHA, GITHUB_REF_NAME, for a tag's draft GITHUB_REPOSITORY and
+// what git-tools' forgejo.js needs, OPEN_ROUTER_API_TOKEN (required unless the release has the notes),
+// OPEN_ROUTER_MODEL (optional override). The
+// version is RELEASE_VERSION, else the tag's, else from
+// apps/harbor/eas-build.json when present.
 
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { releaseOf } from '../../tools/git-tools/forgejo.js';
+import { git } from '../../tools/git-tools/git.js';
+import { notesOf } from './release/lib/description.mjs';
 
 const head = process.env.GITHUB_SHA || 'HEAD';
 const tag = process.env.GITHUB_REF_NAME?.match(/^v(\d.*)$/)?.[1];
 const openRouterToken = process.env.OPEN_ROUTER_API_TOKEN;
 const model = process.env.OPEN_ROUTER_MODEL || 'anthropic/claude-sonnet-5.5';
 
+const written = tag && (await draftedNotes());
+if (written) {
+  writeFileSync(process.argv[2] ?? 'release_notes.md', `${written}\n`);
+  process.stdout.write(`${written}\n`);
+  process.exit(0);
+}
+
 if (!openRouterToken) {
   console.error('OPEN_ROUTER_API_TOKEN is not set; cannot write release notes');
   process.exit(1);
 }
 
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
+// The notes of the tag's release, under today's date. It is a draft until
+// the release is out, which only the bot can read.
+async function draftedNotes() {
+  if (!process.env.BOT_TOKEN) return null;
+
+  const release = await releaseOf(process.env.GITHUB_REPOSITORY, `v${tag}`);
+  const notes = notesOf(release?.body ?? '');
+
+  if (!notes) return null;
+
+  const today = new Date().toISOString().slice(0, 10);
+
+  return `## ${tag} (${today})\n\n${notes.replace(/^## .*\n+/, '')}`;
+}
 
 // The next version down, as a release may be tagged off develop.
 const tags = git('tag', '-l', 'v[0-9]*', '--sort=-v:refname')
@@ -69,7 +95,8 @@ function buildVersion() {
     : build.appVersion;
 }
 
-const version = tag ?? buildVersion() ?? head.slice(0, 8);
+const version =
+  process.env.RELEASE_VERSION ?? tag ?? buildVersion() ?? head.slice(0, 8);
 const date = new Date().toISOString().slice(0, 10);
 const header = `## ${version} (${date})\n\n`;
 console.error(`notes for ${version} since ${previous || 'the first commit'}`);

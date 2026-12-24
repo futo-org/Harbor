@@ -31,6 +31,12 @@ import org.futo.polycentric.sdk.getIdentityFeed
 // #region read-event
 import org.futo.polycentric.sdk.getEvent
 // #endregion read-event
+// #region query-options
+import org.futo.polycentric.ffi.GetProfileArgs
+import org.futo.polycentric.ffi.Query
+import org.futo.polycentric.ffi.QueryOpts
+import polycentric.v2.GetProfileResponse
+// #endregion query-options
 // #region application
 import polycentric.v2.Application
 // #endregion application
@@ -57,6 +63,7 @@ suspend fun createClientWithApplication(context: Context): PolycentricClient {
             core = PolycentricCore(),
             storageDriver = SqliteStorageDriver(context),
             filestore = AndroidFileStoreDriver(File(context.filesDir, "blobs")),
+            seedServers = listOf("http://localhost:3000"),
             application =
                 Application(
                     name = "My App",
@@ -72,7 +79,7 @@ suspend fun createClientWithApplication(context: Context): PolycentricClient {
 
 suspend fun ensureIdentity(client: PolycentricClient) {
     // #region identity
-    if (client.activeIdentityKey == null) {
+    if (client.currentLogin == null) {
         client.identityManager.publish(
             identityKey = null,
             rotationKeys = listOf(client.currentSystem),
@@ -109,7 +116,8 @@ suspend fun readProfile(
     identityKey: String,
 ) {
     // #region read-profile
-    val profile = client.getProfile(identityKey)
+    // Use authAs = null to fetch a public profile without authenticating as an identity.
+    val profile = client.getProfile(identityKey, authAs = null)
     if (profile != null) {
         println("${profile.followers_count} followers")
         profile.event_bundles.forEach { bundle ->
@@ -126,7 +134,7 @@ suspend fun readIdentityFeed(
     identityKey: String,
 ) {
     // #region read-feed
-    val feed = client.getIdentityFeed(identityKey, limit = 20)
+    val feed = client.getIdentityFeed(identityKey, limit = 20, authAs = client.currentLogin)
     feed?.event_bundles?.forEach { bundle ->
         val bytes = bundle.serialized_content?.content_bytes ?: return@forEach
         val content = Content.ADAPTER.decode(bytes)
@@ -145,7 +153,29 @@ suspend fun readEvent(
             identity = postKey.identity,
             collection = postKey.collection,
             sequence = postKey.sequence,
+            authAs = client.currentLogin,
         )
     // #endregion read-event
     return bundle
+}
+
+suspend fun readProfileViaCore(
+    client: PolycentricClient,
+    identityKey: String,
+): GetProfileResponse? {
+    // #region query-options
+    // Direct core calls require passing options as follows:
+    val opts =
+        QueryOpts(
+            fetchMode = null,
+            updateMode = null,
+            servers = client.servers,
+            authAs = client.currentLogin,
+            emitMode = null,
+            serverTimeoutMs = null,
+        )
+    val bytes = client.core.awaitQuery(Query.GetProfile(GetProfileArgs(identityKey)), queryKey = null, opts = opts)
+    val profile = bytes?.let { GetProfileResponse.ADAPTER.decode(it) }
+    // #endregion query-options
+    return profile
 }

@@ -1,4 +1,4 @@
-import { Spacing } from '@/src/common/theme';
+import { Spacing } from '@/src/common/theme/tokens';
 import { placeMentionOverlay } from './placeMentionOverlay';
 
 const win = { width: 1000, height: 800 };

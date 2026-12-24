@@ -1,9 +1,9 @@
+export {
+  type CreatePolycentricNodeClientConfig,
+  createPolycentricNodeClient,
+} from './create-polycentric-client.js';
 export { createNodeStorageDriver } from './datastore/better-sqlite3/index.js';
 export {
-  NodeFileStoreDriver,
   createNodeFileStoreDriver,
+  NodeFileStoreDriver,
 } from './filestore/fs/index.js';
-export {
-  createPolycentricNodeClient,
-  type CreatePolycentricNodeClientConfig,
-} from './create-polycentric-client.js';

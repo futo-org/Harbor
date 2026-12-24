@@ -1,4 +1,4 @@
-import { APP_NAME } from '@/src/common/constants';
+import { APP_NAME } from '@/src/common/constants/constants';
 import { APP_DESCRIPTION, type Head } from '@/src/common/lib/head';
 
 /** `/`, which shows the explore feed to visitors */

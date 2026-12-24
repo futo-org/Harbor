@@ -1,17 +1,14 @@
-import {
-  useCurrentIdentity,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
+import { COLLECTION, SyncStrategy, v2 } from '@polycentric/react-native-sdk';
+import { useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import {
   eventKeyId,
   getKeyFingerprint,
 } from '@/src/common/lib/polycentric-hooks/helpers';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
-import { COLLECTION, SyncStrategy, v2 } from '@polycentric/react-native-sdk';
-import { useState } from 'react';
 import { useClaimCreateOptions } from '../claims/create/ClaimCreateContext';
 import { encodeFieldValue, serializeSchema } from '../utils/schemas';
-import { publishVerificationTarget } from './useRequestVerification';
+import { addVerificationTargets } from './useRequestVerification';
 
 // Identifies a created claim event for routing to its view.
 export interface ClaimRef {
@@ -23,8 +20,7 @@ export interface ClaimRef {
 }
 
 export default function useCreateClaim() {
-  const client = usePolycentric();
-  const { identityKey } = useCurrentIdentity();
+  const { client, requireActor } = usePolycentric();
   // When set, the fresh claim is targeted at this identity for verification.
   const { requestFrom } = useClaimCreateOptions();
 
@@ -37,16 +33,21 @@ export default function useCreateClaim() {
       values,
       images = [],
       alsoRequestFrom = [],
+      syncAfter = true,
     }: {
       schema: v2.VerificationSchema;
       values: Record<string, string>;
       images?: v2.ImageSet[];
       // More identities to request verification from, e.g. an event's hosts.
       alsoRequestFrom?: string[];
+      // Push the new events to servers and refresh the creator's claim list.
+      // Callers should sync and invalidate queries manually when set to false.
+      syncAfter?: boolean;
     }): Promise<ClaimRef> => {
       if (isPending) {
         throw 'Already pending';
       }
+      const actor = requireActor();
       setPending(true);
 
       try {
@@ -64,23 +65,18 @@ export default function useCreateClaim() {
             verificationClaim: {
               schema: serializeSchema(schema),
               fields,
+              // TODO: switch to `media` once media display is implemented
               images,
+              media: [],
             },
           },
         });
 
-        const { eventKey, signer } = await client.createEvent({
+        const { eventKey, signer } = await actor.createEvent({
           collection: COLLECTION.VERIFICATIONS,
           content,
         });
 
-        try {
-          await client.sync(SyncStrategy.PARTIAL_PUSH);
-        } catch (err) {
-          console.error(err);
-        }
-
-        // The same sync below delivers both events.
         const targets = [
           ...new Set([
             ...(requestFrom ? [requestFrom] : []),
@@ -89,20 +85,20 @@ export default function useCreateClaim() {
         ];
 
         if (targets.length > 0) {
-          await publishVerificationTarget(client, eventKey, targets);
+          await addVerificationTargets(actor, eventKey, targets);
         }
 
-        // Delivery to servers is best-effort — the claim is already saved
-        // locally and will be pushed on the next sync if this fails.
-        try {
-          await client.sync(SyncStrategy.PARTIAL_PUSH);
-        } catch (e) {
-          console.warn('Failed to push claim to servers:', e);
-        }
+        if (syncAfter) {
+          // Refresh the creator's claim list concurrently with the sync since
+          // the new events are already available locally in rs-core.
+          invalidateQuery(client, ['claims-list', actor.identity]);
 
-        // Refresh the creator's claim list so the new claim shows up.
-        if (identityKey) {
-          invalidateQuery(client, ['claims-list', identityKey]);
+          // Push the claim and verification requests to servers.
+          try {
+            await actor.sync(SyncStrategy.PARTIAL_PUSH);
+          } catch (e) {
+            console.warn('Failed to push claim to servers:', e);
+          }
         }
 
         return {

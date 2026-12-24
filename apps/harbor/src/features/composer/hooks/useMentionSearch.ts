@@ -1,9 +1,9 @@
 import { useRef } from 'react';
-import {
-  useSearchUsers,
-  type UserSearchEntry,
-} from '@/src/features/search/hooks/useSearchUsers';
 import { useDebouncedValue } from '@/src/features/search/hooks/useDebouncedValue';
+import {
+  type UserSearchEntry,
+  useSearchUsers,
+} from '@/src/features/search/hooks/useSearchUsers';
 import { selectMentionQuery, useMentionStore } from './useMentionStore';
 
 /**

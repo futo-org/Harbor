@@ -5,9 +5,9 @@ import { writeFileSync } from 'node:fs';
 import emojibaseEmojis from 'emojibase-data/en/compact.json' with {
   type: 'json',
 };
-import versions from './versions.json' with { type: 'json' };
 import { listUnicodeEmojis } from './shared/listUnicodeEmojis.ts';
 import { mergeCustomEmojis } from './shared/mergeCustomEmojis.ts';
+import versions from './versions.json' with { type: 'json' };
 
 const outFile = new URL(
   '../../apps/harbor/src/common/emoji/pickerEmojis.json',

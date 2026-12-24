@@ -9,6 +9,12 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
+// The transcoder has no native module under Jest.
+jest.mock('@polycentric/video-transcoding', () => ({
+  TranscodeError: class TranscodeError extends Error {},
+  transcode: jest.fn(),
+}));
+
 // `expo-font` requires `expo-asset` even though it is not declared as a
 // dependency. We set this mock to provide a placeholder icon component when
 // required.

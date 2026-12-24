@@ -1,3 +1,4 @@
+// Run by harbor-infra's CI (ci/web-assets.sh there) before a rollout.
 // Upload an exported web bundle to the static bucket:
 //   node publish-web-assets.mjs <srcDir> <destPrefix> [baseUrl]
 // Filenames are content-hashed, so uploads are additive and immutable; files
@@ -9,7 +10,7 @@
 // server.js applies the same rewrite to the HTML it serves.
 
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { createStaticBucket } from '../../tools/static-bucket/index.js';
 

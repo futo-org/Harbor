@@ -1,25 +1,26 @@
-import { usePressAnimation } from '@/src/common/lib/animation';
-import { useWebHover } from '@/src/common/lib/useWebHover';
-import {
-  Atoms,
-  BorderRadius,
-  useTheme,
-  type BorderRadiusToken,
-  type TextColor,
-} from '@/src/common/theme';
-import { isWeb } from '@/src/common/util/platform';
-import { type IconName, type IconRenderFn, renderIcon } from '../Icon';
 import {
   Animated,
   Pressable,
+  type PressableProps,
   type StyleProp,
   StyleSheet,
   View,
   type ViewStyle,
 } from 'react-native';
+import { usePressAnimation } from '@/src/common/lib/animation/usePressAnimation';
+import { useWebHover } from '@/src/common/lib/useWebHover';
+import type { TextColor } from '@/src/common/theme/colors';
+import { useTheme } from '@/src/common/theme/provider';
+import {
+  Atoms,
+  BorderRadius,
+  type BorderRadiusToken,
+} from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
+import { type IconName, type IconRenderFn, renderIcon } from '../Icon';
 
 type IconButtonSize = 'sm' | 'md' | 'lg';
-type IconButtonVariant = 'filled' | 'ghost';
+type IconButtonVariant = 'filled' | 'ghost' | 'overlay';
 
 interface IconButtonProps {
   icon: IconName | IconRenderFn;
@@ -33,6 +34,7 @@ interface IconButtonProps {
   /** Remove container padding (ghost variant only) */
   compact?: boolean;
   accessibilityLabel?: string;
+  hitSlop?: PressableProps['hitSlop'];
 }
 
 const SIZE_CONFIG: Record<
@@ -50,7 +52,7 @@ export function IconButton({
   disabled = false,
   size = 'md',
   variant = 'filled',
-  iconColor = 'primary',
+  iconColor = variant === 'overlay' ? 'light' : 'primary',
   borderRadius,
   style,
   compact = false,
@@ -73,11 +75,13 @@ export function IconButton({
   const { box } = theme.atoms;
   const showChrome = !(variant === 'ghost' && compact);
   const surfaceFill =
-    variant === 'ghost'
-      ? hovered && box.raised.bg
-      : hovered
-        ? box.raised.bg_hover
-        : box.raised.bg;
+    variant === 'overlay'
+      ? theme.atoms.backdrop.modal
+      : variant === 'ghost'
+        ? hovered && box.raised.bg
+        : hovered
+          ? box.raised.bg_hover
+          : box.raised.bg;
 
   return (
     <Animated.View pointerEvents="box-none" style={[animatedStyle, style]}>
@@ -106,8 +110,7 @@ export function IconButton({
           <View
             style={[
               styles.surface,
-              box.raised.border,
-              Atoms.border,
+              variant !== 'overlay' && [box.raised.border, Atoms.border],
               { borderRadius: resolvedBorderRadius },
               surfaceFill,
             ]}

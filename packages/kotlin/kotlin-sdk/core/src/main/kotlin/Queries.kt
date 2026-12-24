@@ -6,7 +6,9 @@ import org.futo.polycentric.ffi.GetIdentityFeedArgs
 import org.futo.polycentric.ffi.GetPostThreadArgs
 import org.futo.polycentric.ffi.GetProfileArgs
 import org.futo.polycentric.ffi.ListVerificationClaimsArgs
+import org.futo.polycentric.ffi.Login
 import org.futo.polycentric.ffi.Query
+import org.futo.polycentric.ffi.QueryOpts
 import org.futo.polycentric.ffi.ResolveVerifiedClaimsArgs
 import polycentric.v2.AttributedTo
 import polycentric.v2.EventBundle
@@ -23,9 +25,24 @@ import polycentric.v2.ResolveVerifiedClaimsResponse
  * status via [awaitQuery].
  */
 
-suspend fun PolycentricClient.getProfile(identity: String): GetProfileResponse? =
-    coreCall { core.awaitQuery(Query.GetProfile(GetProfileArgs(identity)), null, null) }
-        ?.let { GetProfileResponse.ADAPTER.decode(it) }
+suspend fun PolycentricClient.getProfile(
+    identity: String,
+    authAs: Login? = currentLogin,
+): GetProfileResponse? =
+    coreCall {
+        core.awaitQuery(
+            Query.GetProfile(GetProfileArgs(identity)),
+            null,
+            QueryOpts(
+                fetchMode = null,
+                updateMode = null,
+                servers = servers,
+                authAs = authAs,
+                emitMode = null,
+                serverTimeoutMs = null,
+            ),
+        )
+    }?.let { GetProfileResponse.ADAPTER.decode(it) }
 
 /** Returns the single event bundle for a key, or null when no server has it. */
 suspend fun PolycentricClient.getEvent(
@@ -34,12 +51,20 @@ suspend fun PolycentricClient.getEvent(
     sequence: Long,
     /** Hex prefix of the signing key, to disambiguate same-sequence events. */
     signerKeyPrefix: String? = null,
+    authAs: Login? = currentLogin,
 ): EventBundle? =
     coreCall {
         core.awaitQuery(
             Query.GetEvent(GetEventArgs(identity, collection, sequence.toULong(), signerKeyPrefix)),
             null,
-            null,
+            QueryOpts(
+                fetchMode = null,
+                updateMode = null,
+                servers = servers,
+                authAs = authAs,
+                emitMode = null,
+                serverTimeoutMs = null,
+            ),
         )
     }?.let { EventBundle.ADAPTER.decode(it) }
 
@@ -47,9 +72,22 @@ suspend fun PolycentricClient.getPostThread(
     postKey: EventKey,
     limit: Int = 50,
     omitLabels: List<String> = emptyList(),
+    authAs: Login? = currentLogin,
 ): GetPostThreadResponse? =
-    coreCall { core.awaitQuery(Query.GetPostThread(GetPostThreadArgs(postKey.toFfiOrThrow(), limit, omitLabels)), null, null) }
-        ?.let { GetPostThreadResponse.ADAPTER.decode(it) }
+    coreCall {
+        core.awaitQuery(
+            Query.GetPostThread(GetPostThreadArgs(postKey.toFfiOrThrow(), limit, omitLabels)),
+            null,
+            QueryOpts(
+                fetchMode = null,
+                updateMode = null,
+                servers = servers,
+                authAs = authAs,
+                emitMode = null,
+                serverTimeoutMs = null,
+            ),
+        )
+    }?.let { GetPostThreadResponse.ADAPTER.decode(it) }
 
 suspend fun PolycentricClient.getIdentityFeed(
     identity: String,
@@ -58,6 +96,7 @@ suspend fun PolycentricClient.getIdentityFeed(
     forwardToken: String? = null,
     omitLabels: List<String> = emptyList(),
     windowSize: Int? = null,
+    authAs: Login? = currentLogin,
 ): GetFeedResponse? =
     coreCall {
         core.awaitQuery(
@@ -65,7 +104,14 @@ suspend fun PolycentricClient.getIdentityFeed(
                 GetIdentityFeedArgs(identity, limit, backwardToken, forwardToken, omitLabels, windowSize),
             ),
             null,
-            null,
+            QueryOpts(
+                fetchMode = null,
+                updateMode = null,
+                servers = servers,
+                authAs = authAs,
+                emitMode = null,
+                serverTimeoutMs = null,
+            ),
         )
     }?.let { GetFeedResponse.ADAPTER.decode(it) }
 
@@ -82,6 +128,7 @@ suspend fun PolycentricClient.getAttributionFeed(
     forwardToken: String? = null,
     omitLabels: List<String> = emptyList(),
     windowSize: Int? = null,
+    authAs: Login? = currentLogin,
 ): GetFeedResponse? =
     coreCall {
         core.awaitQuery(
@@ -96,19 +143,34 @@ suspend fun PolycentricClient.getAttributionFeed(
                 ),
             ),
             null,
-            null,
+            QueryOpts(
+                fetchMode = null,
+                updateMode = null,
+                servers = servers,
+                authAs = authAs,
+                emitMode = null,
+                serverTimeoutMs = null,
+            ),
         )
     }?.let { GetFeedResponse.ADAPTER.decode(it) }
 
 suspend fun PolycentricClient.listVerificationClaims(
     claimedByIdentity: String,
     omitLabels: List<String> = emptyList(),
+    authAs: Login? = currentLogin,
 ): ListVerificationClaimsResponse? =
     coreCall {
         core.awaitQuery(
             Query.ListVerificationClaims(ListVerificationClaimsArgs(claimedByIdentity, omitLabels)),
             null,
-            null,
+            QueryOpts(
+                fetchMode = null,
+                updateMode = null,
+                servers = servers,
+                authAs = authAs,
+                emitMode = null,
+                serverTimeoutMs = null,
+            ),
         )
     }?.let { ListVerificationClaimsResponse.ADAPTER.decode(it) }
 
@@ -123,6 +185,7 @@ suspend fun PolycentricClient.resolveVerifiedClaims(
     fields: Map<String, String>,
     verifiedByIdentities: List<String>,
     schemaDigest: ByteArray? = null,
+    authAs: Login? = currentLogin,
 ): ResolveVerifiedClaimsResponse? =
     coreCall {
         core.awaitQuery(
@@ -134,6 +197,13 @@ suspend fun PolycentricClient.resolveVerifiedClaims(
                 ),
             ),
             null,
-            null,
+            QueryOpts(
+                fetchMode = null,
+                updateMode = null,
+                servers = servers,
+                authAs = authAs,
+                emitMode = null,
+                serverTimeoutMs = null,
+            ),
         )
     }?.let { ResolveVerifiedClaimsResponse.ADAPTER.decode(it) }

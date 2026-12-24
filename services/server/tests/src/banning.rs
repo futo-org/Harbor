@@ -3,9 +3,11 @@
 use std::time::Duration;
 
 use tokio::time::sleep;
+use tonic::Code;
 
 use crate::blobs::{get_blob, random_image, test_blob_upload};
 use crate::calendar::{counts, get_event, list_attendees};
+use crate::feeds::post_thread;
 use crate::search_users::expect_searched_users;
 use crate::*;
 
@@ -161,9 +163,7 @@ async fn banning_removes_posts_with_images() {
     let mut banned_client = TestClient::new().await;
     let post = Post {
         text: "Hello, World!".to_owned(),
-        images: vec![ImageSet {
-            images: vec![banned_post_image],
-        }],
+        media: vec![media_image_set(vec![banned_post_image])],
         ..Default::default()
     };
     banned_client.post(post, current_timestamp());
@@ -172,7 +172,7 @@ async fn banning_removes_posts_with_images() {
     let banned_identity = banned_client.identity().to_owned();
 
     set_ban_status(&banned_identity, true).await;
-    prune_blob(&[banned_post_image_blob]).await;
+    prune_blob(vec![banned_post_image_blob]).await;
 }
 
 #[tokio::test]
@@ -184,9 +184,7 @@ async fn banning_removes_verification_claims_with_images() {
 
     let mut banned_client = TestClient::new().await;
     let mut claim = github_verification_claim("test");
-    claim.images = vec![ImageSet {
-        images: vec![banned_verification_image],
-    }];
+    claim.media = vec![media_image_set(vec![banned_verification_image])];
     banned_client.verification_claim(claim, current_timestamp());
     banned_client.submit_events().await;
     test_blob_upload(
@@ -197,7 +195,7 @@ async fn banning_removes_verification_claims_with_images() {
     let banned_identity = banned_client.identity().to_owned();
 
     set_ban_status(&banned_identity, true).await;
-    prune_blob(&[banned_verification_image_blob]).await;
+    prune_blob(vec![banned_verification_image_blob]).await;
 }
 
 #[tokio::test]
@@ -227,7 +225,7 @@ async fn banning_removes_profile_updates_with_avatars_and_banners() {
     let banned_identity = banned_client.identity().to_owned();
 
     set_ban_status(&banned_identity, true).await;
-    prune_blob(&[banned_avatar_blob, banned_banner_blob]).await;
+    prune_blob(vec![banned_avatar_blob, banned_banner_blob]).await;
 
     expect_searched_users(
         SearchUsersRequest {
@@ -337,7 +335,102 @@ async fn banning_removes_calendar_events_and_rsvps() {
 // pairing session ?
 // pairing session claimer?
 
-async fn set_ban_status(identity: &str, banned: bool) {
+#[tokio::test]
+async fn banning_by_non_moderator_fails() {
+    let mut client = TestClient::new().await;
+    client.submit_events().await;
+
+    let mut not_moderator = TestClient::new().await;
+    not_moderator.submit_events().await;
+
+    // Banning should fail.
+    let mut request = tonic::Request::new(SetBanStatusRequest {
+        target_identity: client.identity().to_owned(),
+        banned: true,
+    });
+    request.metadata_mut().insert(
+        "authorization",
+        not_moderator.create_auth_token().try_into().unwrap(),
+    );
+
+    let status = identity_service()
+        .await
+        .set_ban_status(request)
+        .await
+        .unwrap_err();
+    assert_eq!(status.code(), Code::PermissionDenied);
+    assert_eq!(status.message(), "not a moderator");
+
+    // Client should not be banned.
+    let text = "Am I banned?";
+    client.post_text(text, current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+    post_thread(
+        post_key.clone(),
+        &[ExpectEvent {
+            key: post_key,
+            kind: ExpectEventKind::Post {
+                text: text.into(),
+                quote: None,
+                reply: None,
+            },
+        }],
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+        ],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn banning_without_auth_fails() {
+    let mut client = TestClient::new().await;
+    client.submit_events().await;
+
+    let mut not_moderator = TestClient::new().await;
+    not_moderator.submit_events().await;
+
+    // Banning should fail.
+    let request = tonic::Request::new(SetBanStatusRequest {
+        target_identity: client.identity().to_owned(),
+        banned: true,
+    });
+    // NOTE: missing auth.
+
+    let status = identity_service()
+        .await
+        .set_ban_status(request)
+        .await
+        .unwrap_err();
+    assert_eq!(status.code(), Code::Unauthenticated);
+    assert_eq!(status.message(), "authentication required");
+
+    // Client should not be banned.
+    let text = "Am I banned?";
+    client.post_text(text, current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.submit_events().await;
+    post_thread(
+        post_key.clone(),
+        &[ExpectEvent {
+            key: post_key,
+            kind: ExpectEventKind::Post {
+                text: text.into(),
+                quote: None,
+                reply: None,
+            },
+        }],
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+        ],
+    )
+    .await;
+}
+
+pub(crate) async fn set_ban_status(identity: &str, banned: bool) {
     let (mut moderator, guard) = TestClient::trusted_moderator().await;
     moderator.submit_events().await;
     drop(guard);
@@ -377,19 +470,9 @@ async fn set_ban_status(identity: &str, banned: bool) {
     }
 }
 
-async fn prune_blob(blobs: &[Blob]) {
-    let mut i = 0;
-    loop {
-        i += 1;
-
-        let mut blob_exists = false;
-        for blob in blobs {
-            if get_blob(blob).await.is_some() {
-                blob_exists = true;
-                break;
-            }
-        }
-        if !blob_exists {
+pub(crate) async fn prune_blob(mut blobs: Vec<Blob>) {
+    for _ in 0..=5 {
+        if remove_deleted_blobs(&mut blobs).await {
             // Another prune call already removed the blob(s).
             return;
         }
@@ -403,27 +486,23 @@ async fn prune_blob(blobs: &[Blob]) {
             // the lock) we need to try again to ensure the blob(s) the caller
             // cares about are pruned.
             sleep(Duration::from_millis(50)).await;
-            continue;
-        }
-
-        if stdout.contains("WARN") || stdout.contains("ERROR") {
-            break;
-        }
-
-        if output.status.success() {
-            for blob in blobs {
-                if get_blob(blob).await.is_some() {
-                    panic!("blob still existing after pruning {blob:?}");
-                }
-            }
-
-            return;
-        }
-
-        if i >= 3 {
-            break;
         }
     }
 
-    panic!("running admin CLI to prune blobs failed");
+    panic!("running admin CLI to prune blobs failed to remove all blobs");
+}
+
+/// Remove blobs from `blobs` that are deleted from the content file store.
+///
+/// Returns true if all blobs in `blobs` are deleted, false otherwise.
+async fn remove_deleted_blobs(blobs: &mut Vec<Blob>) -> bool {
+    let mut blob_iter = blobs.iter().enumerate().skip(0);
+    while let Some((idx, blob)) = blob_iter.next() {
+        if get_blob(&blob).await.is_none() {
+            drop(blob_iter);
+            blobs.swap_remove(idx);
+            blob_iter = blobs.iter().enumerate().skip(idx);
+        }
+    }
+    blobs.is_empty()
 }

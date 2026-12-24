@@ -4,7 +4,7 @@
 use crate::query::event::merge::EventDedupKey;
 use polycentric_common::models::protos_v2 as proto;
 
-#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, uniffi::Record)]
 pub struct PublicKey {
     pub key_type: i32,
     pub key: Vec<u8>,
@@ -70,6 +70,18 @@ impl From<EventKey> for proto::EventKey {
             collection: k.collection,
             identity: k.identity,
             signed_by: Some(k.signed_by.into()),
+            sequence: k.sequence,
+        }
+    }
+}
+
+impl From<EventKey> for crate::store::keys::EventKey {
+    fn from(k: EventKey) -> Self {
+        Self {
+            identity: k.identity,
+            collection: k.collection,
+            signed_by_key_type: k.signed_by.key_type,
+            signed_by_key: k.signed_by.key,
             sequence: k.sequence,
         }
     }

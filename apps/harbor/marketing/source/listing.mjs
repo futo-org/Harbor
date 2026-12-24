@@ -65,7 +65,7 @@ export const releaseNotes = `${tagline} You hold the keys, and your posts go to 
 
 export const signInInstructions = [
   'An identity is required to use the app. It is created on the device, with no email, phone or password.',
-  'On the welcome screen tap "Create new identity", enter a display name and tap "Continue". No demo account or credentials are needed.',
+  'On the welcome screen tap "Create new identity", enter a display name and tap "Agree and continue". No demo account or credentials are needed.',
 ].join(' ');
 
 export const appStore = {
@@ -120,7 +120,8 @@ export const appStore = {
     violenceCartoonOrFantasy: 'NONE',
     violenceRealistic: 'NONE',
     violenceRealisticProlongedGraphicOrSadistic: 'NONE',
-    ageRatingOverrideV2: 'NONE',
+    // App Review requires 18+ of apps with user-generated content.
+    ageRatingOverrideV2: 'EIGHTEEN_PLUS',
     koreaAgeRatingOverride: 'NONE',
   },
   price: { baseTerritory: 'USA', customerPrice: '0.0' },

@@ -1,14 +1,15 @@
-import { Routes } from '@/src/common/constants';
-import { Atoms, createThemedStyles } from '@/src/common/theme';
+import { router } from 'expo-router';
+import { Pressable, View } from 'react-native';
+import { Routes } from '@/src/common/constants/routes';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
+import { Atoms } from '@/src/common/theme/tokens';
 import { ClaimTypeChip } from '@/src/features/verifications/claims/toolbar/ClaimTypeChip';
+import { useClaimsList } from '@/src/features/verifications/hooks/useClaimsList';
 import type { ClaimWithStatus } from '@/src/features/verifications/utils/claim-status';
 import {
   getPlatformFromClaim,
   type Platform,
 } from '@/src/features/verifications/utils/platforms';
-import { useClaimsList } from '@/src/features/verifications/hooks/useClaimsList';
-import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
 
 // The identity's verified platform accounts as a wrapping list of "<logo> <platform>: <account>" pills.
 export function ProfileVerifiedPlatforms({

@@ -1,10 +1,10 @@
-import Database from 'better-sqlite3';
-import { drizzle } from 'drizzle-orm/better-sqlite3';
 import {
   DrizzleStorageDriver,
   migrate as migrateSqlite,
   type SqliteDb,
 } from '@polycentric/js-datastore-sqlite';
+import Database from 'better-sqlite3';
+import { drizzle } from 'drizzle-orm/better-sqlite3';
 
 export interface NodeStorage {
   driver: DrizzleStorageDriver;

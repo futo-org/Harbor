@@ -1,8 +1,3 @@
-import { Button, Text } from '@/src/common/components';
-import { Sheet } from '@/src/common/components/sheet';
-import { useToast } from '@/src/common/components/toast';
-import { Routes } from '@/src/common/constants';
-import { Atoms, useTheme } from '@/src/common/theme';
 import { router } from 'expo-router';
 import { useRef } from 'react';
 import {
@@ -10,18 +5,29 @@ import {
   ScrollView,
   type TextInputInstance,
 } from 'react-native';
-import { CalendarEventFormFields } from './CalendarEventFormFields';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { useToast } from '@/src/common/components/toast/useToast';
+import { Routes } from '@/src/common/constants/routes';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { useCalendarEventCreateForm } from '../hooks/useCalendarEventCreateForm';
+import type { CalendarEventData } from '../lib/calendar-event';
+import { CalendarEventFormFields } from './CalendarEventFormFields';
 
 type CalendarEventCreateSheetProps = {
   open: boolean;
   onClose: () => void;
+  /** Event to copy into the form */
+  source?: CalendarEventData;
 };
 
 /** Sheet for creating an event */
 export function CalendarEventCreateSheet({
   open,
   onClose,
+  source,
 }: CalendarEventCreateSheetProps) {
   const { theme } = useTheme();
   const toast = useToast();
@@ -35,7 +41,7 @@ export function CalendarEventCreateSheet({
     canSubmit,
     submit,
     reset,
-  } = useCalendarEventCreateForm();
+  } = useCalendarEventCreateForm(source);
 
   const titleRef = useRef<TextInputInstance>(null);
 
@@ -69,7 +75,7 @@ export function CalendarEventCreateSheet({
       onPresented={() => titleRef.current?.focus()}
       header={
         <Sheet.Header
-          title="New event"
+          title={source ? 'Clone event' : 'New event'}
           onClose={close}
           disabled={isPending}
           right={

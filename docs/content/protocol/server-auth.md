@@ -53,10 +53,10 @@ authorization: Bearer <jwt>
 ```ts file=docs/examples/src/server-auth.ts#create-jwt
 ```
 
-The app does not call this directly. `PolycentricClient` registers a token
-provider with the rust core, which attaches the header to every outgoing
-request and caches one token per server, asking for a new one only when the
-cached token is about to expire. Switching identity drops the cache.
+The app does not call this directly. Each `PolycentricActor` registers a token
+minter for its login with the rust core. Requests made as that login get the
+header attached, with one cached token per server and login, minted again only
+when it is about to expire.
 
 ## Server side
 

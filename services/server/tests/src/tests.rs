@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::cmp::min;
 use std::mem::take;
 use std::sync::Once;
@@ -400,12 +401,7 @@ impl TestClient {
     pub fn post_text(&mut self, text: &str, created_at: u64) -> Vec<u8> {
         let post = Post {
             text: text.to_owned(),
-            reply: None,
-            images: Vec::new(),
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            ..Default::default()
         };
         self.post(post, created_at)
     }
@@ -418,12 +414,8 @@ impl TestClient {
     ) -> Vec<u8> {
         let post = Post {
             text: text.to_owned(),
-            reply: None,
-            images: Vec::new(),
             quote: Some(post),
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            ..Default::default()
         };
         self.post(post, created_at)
     }
@@ -440,11 +432,7 @@ impl TestClient {
                 root: Some(post.clone()),
                 parent: Some(post),
             }),
-            images: Vec::new(),
-            quote: None,
-            links: Vec::new(),
-            labels: Vec::new(),
-            attributed_to: Vec::new(),
+            ..Default::default()
         };
         self.post(post, created_at)
     }
@@ -478,6 +466,18 @@ impl TestClient {
         created_at: u64,
     ) -> Vec<u8> {
         self.follow(Follow { identity }, created_at)
+    }
+
+    pub fn block(&mut self, block: Block, created_at: u64) -> Vec<u8> {
+        self.push_event_bundle(ContentBody::Block(block), created_at)
+    }
+
+    pub fn block_identity(
+        &mut self,
+        identity: String,
+        created_at: u64,
+    ) -> Vec<u8> {
+        self.block(Block { identity }, created_at)
     }
 
     pub fn react(&mut self, reaction: Reaction, created_at: u64) -> Vec<u8> {
@@ -652,12 +652,7 @@ impl TestClient {
     }
 
     pub async fn delete_self(&self) {
-        let auth_token = self.create_auth_token();
-        let mut request = tonic::Request::new(DeleteIdentityRequest {});
-        request
-            .metadata_mut()
-            .insert("authorization", auth_token.try_into().unwrap());
-
+        let request = self.request_with_auth(DeleteIdentityRequest {});
         identity_service()
             .await
             .delete_identity(request)
@@ -838,8 +833,19 @@ impl TestClient {
         }
     }
 
+    /// Also see [`TestClient::request_with_auth`].
     pub fn create_auth_token(&self) -> String {
         auth_token(&self.identity, &self.key)
+    }
+
+    /// Wrap `request` with authorisation of the client.
+    pub fn request_with_auth<T>(&self, request: T) -> tonic::Request<T> {
+        let auth_token = self.create_auth_token();
+        let mut request = tonic::Request::new(request);
+        request
+            .metadata_mut()
+            .insert("authorization", auth_token.try_into().unwrap());
+        request
     }
 
     pub fn signing_key(&self) -> &SigningKey {
@@ -882,7 +888,7 @@ fn github_verification_claim(login: &str) -> VerificationClaim {
     VerificationClaim {
         schema: Some(schema),
         fields,
-        images: Vec::new(),
+        ..Default::default()
     }
 }
 
@@ -941,7 +947,9 @@ pub struct ExpectEvent<'a> {
 #[derive(Debug)]
 pub enum ExpectEventKind<'a> {
     Post {
-        text: &'a str,
+        text: Cow<'a, str>,
+        quote: Option<EventKey>,
+        reply: Option<PostReply>,
         // TODO: add other fields as needed.
     },
     Repost {
@@ -977,8 +985,13 @@ pub fn expect_events(got: &[EventBundle], expected: &[ExpectEvent<'_>]) {
         let content = content.content_body.as_ref().unwrap();
 
         match (content, &expected.kind) {
-            (ContentBody::Post(post), ExpectEventKind::Post { text }) => {
+            (
+                ContentBody::Post(post),
+                ExpectEventKind::Post { text, quote, reply },
+            ) => {
                 assert_eq!(post.text, *text);
+                assert_eq!(post.quote.as_ref(), quote.as_ref());
+                assert_eq!(post.reply.as_ref(), reply.as_ref());
             }
             (ContentBody::Repost(repost), ExpectEventKind::Repost { post }) => {
                 let got = repost.post.as_ref().expect("repost is missing key");
@@ -1307,12 +1320,8 @@ pub fn make_post_bundle(
     let content = Content {
         content_body: Some(ContentBody::Post(Post {
             text: text.to_string(),
-            reply: None,
-            images: vec![],
-            quote: None,
-            links: vec![],
-            labels: vec![],
             attributed_to,
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -1370,7 +1379,7 @@ pub fn make_verification_claim_bundle(
                 digest: Some(schema_digest),
             }),
             fields,
-            images: Vec::new(),
+            ..Default::default()
         })),
     };
     let (content_bytes, digest) = content_with_digest(content);
@@ -1545,6 +1554,12 @@ fn assert_is_labels_bundle(
     }
 }
 
+fn media_image_set(images: Vec<Image>) -> Media {
+    Media {
+        media: Some(media::Media::ImageSet(ImageSet { images })),
+    }
+}
+
 async fn run_admin_cli(args: &[&str]) -> std::process::Output {
     // Build the admin CLI tool once and use the created binary below. This
     // avoids Cargo checking all the files and contention on the build lock.
@@ -1557,6 +1572,10 @@ async fn run_admin_cli(args: &[&str]) -> std::process::Output {
             .expect("failed to build server");
     });
 
+    static RUN: Mutex<()> = Mutex::const_new(());
+
+    let run_guard = RUN.lock().await;
+
     let output = tokio::process::Command::new("../../target/debug/server")
         .args(args)
         .current_dir("..")
@@ -1564,6 +1583,8 @@ async fn run_admin_cli(args: &[&str]) -> std::process::Output {
         .output()
         .await
         .expect("failed to prune blobs via admin CLI");
+
+    drop(run_guard);
 
     for line in String::from_utf8_lossy(&output.stdout).lines() {
         println!("admin CLI: {line}");

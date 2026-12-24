@@ -1,4 +1,4 @@
-import { useComposerStore, type ComposerAttachment } from './useComposerStore';
+import { type ComposerAttachment, useComposerStore } from './useComposerStore';
 
 // The store is a plain zustand store, so we can drive it via getState()/
 // setState() without rendering any React.

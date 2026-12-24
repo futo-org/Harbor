@@ -1,13 +1,12 @@
-import { List } from '@/src/common/components/List';
-import { ListEmpty } from '@/src/common/components/ListEmpty';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
-import { isWeb } from '@/src/common/util/platform';
-import { ProfileRow } from '@/src/features/profile/ProfileRow';
 import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, RefreshControl, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import FollowButton from './FollowButton';
+import { List } from '@/src/common/components/List/List';
+import { ListEmpty } from '@/src/common/components/ListEmpty';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
+import { FollowableProfileRow } from '@/src/features/profile/FollowableProfileRow';
 import {
   type FollowEntry,
   type FollowListMode,
@@ -33,7 +32,9 @@ export default function FollowList({
     <List<FollowEntry>
       data={list.entries}
       keyExtractor={(entry) => entry.identity}
-      renderItem={({ item }) => <IdentityRow identity={item.identity} />}
+      renderItem={({ item }) => (
+        <FollowableProfileRow identity={item.identity} />
+      )}
       ListEmptyComponent={
         // A page nobody has opened has nothing to show and is not fetching, so
         // it holds its peace rather than claiming the list is empty.
@@ -68,22 +69,6 @@ export default function FollowList({
         )
       }
       showsVerticalScrollIndicator={false}
-    />
-  );
-}
-
-// Avatar + name row linking to the identity's profile.
-function IdentityRow({ identity }: { identity: string }) {
-  const { theme } = useTheme();
-  const { identityKey } = useCurrentIdentity();
-  const isSelf = identityKey === identity;
-
-  return (
-    <ProfileRow
-      identity={identity}
-      linkToProfile
-      style={[theme.atoms.box.primary.border, Atoms.border_b]}
-      trailing={!isSelf ? <FollowButton identity={identity} /> : undefined}
     />
   );
 }

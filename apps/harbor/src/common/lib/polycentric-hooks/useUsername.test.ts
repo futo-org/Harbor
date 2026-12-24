@@ -12,7 +12,7 @@ jest.mock('@/src/features/profile/hooks/useProfile', () => ({
 }));
 
 import { renderHook } from '@testing-library/react-native';
-import { DEFAULT_IDENTITY_NAME } from '@/src/common/constants';
+import { DEFAULT_IDENTITY_NAME } from '@/src/common/constants/constants';
 import { useProfile } from '@/src/features/profile/hooks/useProfile';
 import { useUsername } from './PolycentricProvider';
 

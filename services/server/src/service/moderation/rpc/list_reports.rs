@@ -1,4 +1,6 @@
-//! `list_reports`: a page of this server's reports, oldest first.
+//! `list_reports`: a page of this server's reported events, oldest first.
+
+use std::collections::HashSet;
 
 use tonic::Status;
 
@@ -9,7 +11,8 @@ use crate::service::moderation::rpc::common::{
     decode_cursor, event_key, page_info, page_limit,
 };
 use crate::service::proto::{
-    ListReportsRequest, ListReportsResponse, ReportStatus, ReportSummary,
+    ListReportsRequest, ListReportsResponse, ReportReason, ReportStatus,
+    ReportSummary,
 };
 
 pub async fn handle(
@@ -49,9 +52,33 @@ pub async fn handle(
     })
 }
 
+/// Reporters listed per entry.
+const REPORTERS_SHOWN: usize = 5;
+
 fn summary(row: ReportRow) -> ReportSummary {
+    let mut reasons: Vec<ReportReason> = Vec::new();
+    for (category, additional_info) in
+        row.categories.into_iter().zip(row.additional_infos)
+    {
+        let category = category as i32;
+        match reasons.iter_mut().find(|reason| {
+            reason.category == category
+                && reason.additional_info == additional_info
+        }) {
+            Some(reason) => reason.report_count += 1,
+            None => reasons.push(ReportReason {
+                category,
+                additional_info,
+                report_count: 1,
+            }),
+        }
+    }
+    let mut reporters = row.reporters;
+    let mut seen = HashSet::new();
+    reporters.retain(|reporter| seen.insert(reporter.clone()));
+    reporters.truncate(REPORTERS_SHOWN);
+
     ReportSummary {
-        report_id: row.content_id,
         target: Some(event_key(
             row.event_key_collection,
             &row.event_key_identity,
@@ -59,10 +86,9 @@ fn summary(row: ReportRow) -> ReportSummary {
             &row.event_key_public_key,
             row.event_key_sequence,
         )),
-        category: row.category as i32,
-        additional_info: row.additional_info,
+        reasons,
         report_count: row.report_count as u32,
-        reporters: row.reporters,
+        reporters,
         latest_reported_at: row.latest_reported_at.timestamp_millis(),
         status: row.status.unwrap_or(ReportStatus::Open as i16) as i32,
         resolved_by: row.resolved_by.unwrap_or_default(),

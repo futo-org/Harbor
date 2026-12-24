@@ -1,6 +1,6 @@
 //! Ed25519 keypairs and the roles they play in an identity.
 
-use ed25519_dalek::{Signer, SigningKey};
+use ed25519_dalek::SigningKey;
 use polycentric_common::models::protos_v2::{KeyType, PublicKey};
 
 /// Length of an Ed25519 private key, in bytes.
@@ -68,13 +68,5 @@ impl KeyPair {
 
     pub fn public_hex(&self) -> String {
         hex::encode(&self.public_key)
-    }
-
-    /// Sign `message` with this keypair's private key (64-byte Ed25519 signature).
-    pub fn sign(&self, message: &[u8]) -> Vec<u8> {
-        SigningKey::from_bytes(&self.private_key)
-            .sign(message)
-            .to_bytes()
-            .to_vec()
     }
 }

@@ -1,11 +1,6 @@
 import { Query, QueryStatus, UpdateMode } from '@polycentric/react-native-sdk';
-import {
-  extractFeedToken,
-  useCurrentIdentity,
-} from '@/src/common/lib/polycentric-hooks';
-import { useChainedExtend } from './useChainedExtend';
-import { useFeedWindow } from './useFeedWindow';
-import type { FeedHookResult } from './types';
+import { extractFeedToken } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 import { useOmitLabels } from '@/src/common/settings/useOmitLabels';
 import {
@@ -15,6 +10,9 @@ import {
   useFeedPageInfo,
   useFeedWithOverlays,
 } from './feedCache';
+import type { FeedHookResult } from './types';
+import { useChainedExtend } from './useChainedExtend';
+import { useFeedWindow } from './useFeedWindow';
 
 /**
  * The "For you" feed: posts the follower or the identities they follow created,

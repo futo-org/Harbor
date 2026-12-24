@@ -18,6 +18,10 @@ declare module 'react-native' {
     onMouseLeave?: (event: MouseEvent) => void;
   }
 
+  interface ViewStyle {
+    WebkitTouchCallout?: 'default' | 'none';
+  }
+
   interface TextStyle {
     caretColor?: ColorValue;
     resize?: 'none' | 'both' | 'horizontal' | 'vertical';

@@ -174,6 +174,7 @@ mod tests {
         let layer = layer(Config {
             url: format!("http://127.0.0.1:{port}/"),
             service_name: "telemetry-test".to_owned(),
+            schedule_delay: Some(Duration::from_millis(10)),
         })
         .unwrap();
         let subscriber = crate::subscriber(EnvFilter::new("warn"), false, Some(layer));

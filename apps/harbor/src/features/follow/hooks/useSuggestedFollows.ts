@@ -1,16 +1,14 @@
 import {
-  shouldExtend,
-  useCurrentIdentity,
-} from '@/src/common/lib/polycentric-hooks';
-import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
-import {
+  type FetchMode,
   Query,
   QueryStatus,
   UpdateMode,
   v2,
-  type FetchMode,
 } from '@polycentric/react-native-sdk';
 import { useMemo } from 'react';
+import { shouldExtend } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 
 export interface FollowSuggestionEntry {
   /** The suggested identity. */

@@ -1,9 +1,9 @@
-import { Atoms } from '@/src/common/theme';
-import { EmojiImage } from '@/src/common/components/EmojiImage';
-import { isWeb } from '@/src/common/util/platform';
-import { memo, useCallback, type ReactNode } from 'react';
+import { memo, type ReactNode, useCallback } from 'react';
 import type { Insets, ViewStyle } from 'react-native';
 import { Pressable, View } from 'react-native';
+import { EmojiImage } from '@/src/common/components/EmojiImage';
+import { Atoms } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
 import { EmojiGridImage } from './EmojiGridImage';
 
 // Scale/timing for the hover (on web) and press (on native) animations.

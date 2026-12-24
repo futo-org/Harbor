@@ -1,4 +1,4 @@
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 
 /**
  * Stores the overlay for one counter.
@@ -55,6 +55,7 @@ export class CounterOverlay {
    */
   remoteUpdate(count: number | undefined): CounterOverlay | undefined {
     if (count === undefined) return this;
+
     const newOffset = this.get() - count;
 
     // Check whether the server has reached or exceeded our offset
@@ -121,16 +122,12 @@ function reactionOffsets(
   };
 }
 
-/**
- * Create the tally counter overlay for `reaction`, with the count shifted by `change`.
- */
 function tallyOverlay(
   post: PostData,
   reaction: Reaction | undefined,
-  shouldOverlayTallies: boolean,
   change: number,
 ): CounterOverlay | undefined {
-  if (!shouldOverlayTallies || reaction?.emoji === undefined) return undefined;
+  if (reaction?.emoji === undefined) return undefined;
   return reactionCounter(postTallyCount(post, reaction) ?? 0, change);
 }
 
@@ -164,18 +161,10 @@ export class ReactionOverlay {
     readonly downvoteCount: CounterOverlay | undefined,
   ) {}
 
-  /**
-   * Create an overlay for the user's new reaction state.
-   * To seamlessly handle additions, swaps, and changes, we track the previous
-   * and new reaction.
-   * For feeds that don't receive tallies, we should keep the overlay undefined
-   * from the beginning.
-   */
   static create(
     previous: Reaction | undefined,
     next: Reaction | undefined,
     post: PostData,
-    shouldOverlayTallies: boolean,
   ): ReactionOverlay | undefined {
     if (reactionsEqual(previous, next)) return undefined;
 
@@ -185,14 +174,9 @@ export class ReactionOverlay {
     const upvote = reactionCounter(post.upvoteCount ?? 0, offsets.upvote);
     const downvote = reactionCounter(post.downvoteCount ?? 0, offsets.downvote);
 
-    const previousTally = tallyOverlay(
-      post,
-      previous,
-      shouldOverlayTallies,
-      -1,
-    );
+    const previousTally = tallyOverlay(post, previous, -1);
 
-    const nextTally = tallyOverlay(post, next, shouldOverlayTallies, 1);
+    const nextTally = tallyOverlay(post, next, 1);
 
     return ReactionOverlay.assemble(
       previous,
@@ -233,15 +217,10 @@ export class ReactionOverlay {
     );
   }
 
-  /**
-   * Return a new overlay based on the client's requested `prev` and `next` and
-   * the current one.
-   */
   localUpdate(
     prev: Reaction | undefined,
     next: Reaction | undefined,
     post: PostData,
-    shouldOverlayTallies: boolean,
   ): ReactionOverlay | undefined {
     const offsets = reactionOffsets(prev, next);
 
@@ -272,14 +251,9 @@ export class ReactionOverlay {
     const resolvedPrevious = cancel ? undefined : previous;
     const resolvedNext = cancel ? undefined : next;
 
-    const previousTally = tallyOverlay(
-      post,
-      resolvedPrevious,
-      shouldOverlayTallies,
-      -1,
-    );
+    const previousTally = tallyOverlay(post, resolvedPrevious, -1);
 
-    const nextTally = tallyOverlay(post, resolvedNext, shouldOverlayTallies, 1);
+    const nextTally = tallyOverlay(post, resolvedNext, 1);
 
     return ReactionOverlay.assemble(
       resolvedPrevious,
@@ -306,7 +280,9 @@ export class ReactionOverlay {
       const capped = Math.max(amount, -existing.get());
       return existing.localUpdate(capped, true);
     }
+
     if (postValue === undefined) return undefined;
+
     return reactionCounter(postValue, amount);
   }
 

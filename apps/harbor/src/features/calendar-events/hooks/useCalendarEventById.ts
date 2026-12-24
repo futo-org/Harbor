@@ -1,4 +1,3 @@
-import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 import {
   COLLECTION,
   type FetchMode,
@@ -6,14 +5,15 @@ import {
   v2,
 } from '@polycentric/react-native-sdk';
 import { useMemo } from 'react';
+import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 import {
   type CalendarEventData,
   decodeCalendarEventBundle,
   decodeCalendarEventServerBundle,
 } from '../lib/calendar-event';
 import {
-  NO_EVENT_KEY,
   calendarQueryKeys,
+  NO_EVENT_KEY,
   queryEventKey,
 } from '../lib/calendar-queries';
 

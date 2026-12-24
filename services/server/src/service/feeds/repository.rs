@@ -1,4 +1,10 @@
-use polycentric_common::models::protos_v2::SortPostsBy;
+use ::entity::{
+    application, attributed_to_post, attributed_to_reaction_summary, content,
+    content_delete, content_label, content_post_attributed_url,
+    content_reaction, event, follow, interaction_tally, profile, quote,
+    reaction, reply, repost,
+};
+use polycentric_common::models::protos_v2::{SortAttributedToBy, SortPostsBy};
 use polycentric_common::models::{collections, content_types};
 use sea_orm::{
     Condition, FromQueryResult,
@@ -17,11 +23,6 @@ use crate::data::{Cursor, CursorFilter};
 use crate::db::Connection;
 use crate::service::events::TargetEventKey;
 use crate::util::db::{CONTENT_PREFIX, EVENT_PREFIX, select_model_columns};
-use ::entity::{
-    application, content, content_delete, content_label,
-    content_post_attributed_url, content_reaction as Contentreaction, event,
-    follow, interaction_tally, profile, quote, reaction, reply, repost,
-};
 
 /// Application identifiers hidden from the global Explore feed.
 ///
@@ -373,7 +374,15 @@ impl Query {
         query.inner_join(relation.to_tbl.clone(), relation);
 
         match sort_by {
-            SortPostsBy::Default | SortPostsBy::Latest => {}
+            SortPostsBy::Default | SortPostsBy::Latest => {
+                // For posts with a timestamp in the future we don't show them
+                // in the feed as it can be exploited to always show at the top
+                // of the latest feed.
+                query.and_where(
+                    Expr::col(event::Column::CreatedAt.as_column_ref())
+                        .lte(Expr::current_timestamp()),
+                );
+            }
             SortPostsBy::Top => {
                 query
                     .inner_join(
@@ -547,6 +556,15 @@ impl Query {
                 .filter(content_post_attributed_url::Column::Url.eq(url));
         }
 
+        Self::paginate_feed_events(db, query, cursor_filter, limit).await
+    }
+
+    async fn paginate_feed_events<C: Connection>(
+        db: &mut C,
+        query: SelectTwo<event::Entity, content::Entity>,
+        cursor_filter: &CursorFilter<EventCreatedAt>,
+        limit: u64,
+    ) -> Result<Vec<EventWithContentRow>, DbErr> {
         let columns = (event::Column::CreatedAt, event::Column::Id);
         let mut sea_cursor = query.cursor_by(columns);
         sea_cursor.desc();
@@ -578,13 +596,13 @@ impl Query {
     }
 
     /// The URLs recent Feed posts are attributed to: most commenters first
-    /// for `SortPostsBy::Top`, with older commenters counting for less,
-    /// otherwise latest post first.
+    /// for `TopComments`, most net votes first for `TopVotes`, both decayed
+    /// by age, otherwise latest post first.
     #[tracing::instrument(skip_all)]
     pub async fn attributed_urls<C: Connection>(
         db: &mut C,
         filter: AttributedUrlsFilter,
-        sort_by: SortPostsBy,
+        sort_by: SortAttributedToBy,
         limit: u64,
         cursor_filter: &CursorFilter<AttributedUrlSortKey>,
     ) -> Result<Vec<AttributedUrl>, DbErr> {
@@ -594,21 +612,49 @@ impl Query {
             omit_applications,
         } = filter;
         let latest = Expr::from(Func::max(Expr::col("latest_event_id")));
-        let url = Expr::col("url");
+        let url = Expr::col(("commenters", "url"));
         // Each commenter counts once, however much they post, and for less
         // as their latest post ages, as posts do on Explore.
         let decayed_commenter_count = match sort_by {
-            SortPostsBy::Top => Some(Expr::from(Func::sum(
+            SortAttributedToBy::TopComments => Some(Expr::from(Func::sum(
                 Func::cust("decay_interaction_count")
                     .arg(Expr::Constant(0_i64.into()))
                     .arg(Expr::col("latest_at")),
             ))),
-            SortPostsBy::Default | SortPostsBy::Latest => None,
+            SortAttributedToBy::Default
+            | SortAttributedToBy::Latest
+            | SortAttributedToBy::TopVotes => None,
+        };
+        // Net votes, decayed by the age of the URL's latest post.
+        let decayed_vote_count = match sort_by {
+            SortAttributedToBy::TopVotes => {
+                let summary = attributed_to_reaction_summary::Entity;
+                let net_votes = Expr::col((
+                    summary,
+                    attributed_to_reaction_summary::Column::UpvoteCount,
+                ))
+                .sub(Expr::col((
+                    summary,
+                    attributed_to_reaction_summary::Column::DownvoteCount,
+                )));
+                Some(Expr::from(
+                    Func::cust("decay_interaction_count")
+                        .arg(Func::coalesce([
+                            Expr::from(Func::max(net_votes)),
+                            Expr::Constant(0_i64.into()),
+                        ]))
+                        .arg(Func::max(Expr::col("latest_at"))),
+                ))
+            }
+            SortAttributedToBy::Default
+            | SortAttributedToBy::Latest
+            | SortAttributedToBy::TopComments => None,
         };
         // A post can be attributed to several URLs, which then share their
         // latest event, so the URL is what makes the order unique.
         let key = decayed_commenter_count
             .iter()
+            .chain(&decayed_vote_count)
             .cloned()
             .chain([latest.clone(), url.clone()]);
         let (forward, marker) = match cursor_filter {
@@ -626,10 +672,17 @@ impl Query {
         let application = application_join();
         // One row for each identity posting about each URL.
         let attributed_url =
-            Expr::col(content_post_attributed_url::Column::Url.as_column_ref());
+            Expr::col(attributed_to_post::Column::Url.as_column_ref());
         let created_at = Expr::col(event::Column::CreatedAt.as_column_ref());
-        let mut commenters = attributed_posts();
+        let mut commenters = SelectStatement::new();
         commenters
+            .from(attributed_to_post::Entity)
+            .inner_join(
+                event::Entity,
+                Expr::col(event::Column::Id.as_column_ref()).equals(
+                    attributed_to_post::Column::EventId.as_column_ref(),
+                ),
+            )
             .expr_as(attributed_url.clone(), "url")
             .expr_as(Func::count(Expr::col(Asterisk)), "post_count")
             .expr_as(
@@ -675,15 +728,37 @@ impl Query {
                 },
                 "decayed_commenter_count",
             )
+            .expr_as(
+                match &decayed_vote_count {
+                    Some(count) => {
+                        Expr::from(Func::cast_as(count.clone(), "TEXT"))
+                    }
+                    None => Expr::Constant(None::<String>.into()),
+                },
+                "decayed_vote_count",
+            )
             .from_subquery(commenters, "commenters")
             .add_group_by([url]);
+        if decayed_vote_count.is_some() {
+            query.left_join(
+                attributed_to_reaction_summary::Entity,
+                Expr::col((
+                    attributed_to_reaction_summary::Entity,
+                    attributed_to_reaction_summary::Column::Url,
+                ))
+                .equals(("commenters", "url")),
+            );
+        }
 
         if let Some(marker) = marker {
             let AttributedUrlSortKey {
                 decayed_commenter_count: count_at,
+                decayed_vote_count: votes_at,
                 url: url_at,
             } = &marker.sorted_by;
-            if count_at.is_some() != decayed_commenter_count.is_some() {
+            if count_at.is_some() != decayed_commenter_count.is_some()
+                || votes_at.is_some() != decayed_vote_count.is_some()
+            {
                 return Err(DbErr::Custom(
                     "wrong combination of sort_by and pagination parameters"
                         .to_owned(),
@@ -691,6 +766,7 @@ impl Query {
             }
             let count_at = count_at
                 .iter()
+                .chain(votes_at)
                 .map(|count| Expr::cust_with_values("($1)::NUMERIC", [count]));
             let at = Expr::tuple(count_at.chain([
                 Expr::from(marker.event_id),
@@ -719,11 +795,14 @@ impl Query {
         db: &mut C,
         url: String,
     ) -> Result<i64, DbErr> {
-        let mut query = attributed_posts();
-        query.expr(Func::count(Expr::col(Asterisk))).and_where(
-            Expr::col(content_post_attributed_url::Column::Url.as_column_ref())
-                .eq(url),
-        );
+        let mut query = SelectStatement::new();
+        query
+            .expr(Func::count(Expr::col(Asterisk)))
+            .from(attributed_to_post::Entity)
+            .and_where(
+                Expr::col(attributed_to_post::Column::Url.as_column_ref())
+                    .eq(url),
+            );
         let row = db.query_one(&query).await?;
         row.map_or(Ok(0), |row| row.try_get_by(0))
     }
@@ -886,7 +965,7 @@ impl Query {
     pub async fn find_event_by_key<C: Connection>(
         db: &mut C,
         collection: i16,
-        identity: &str,
+        identity: String,
         public_key_type: i16,
         public_key: Vec<u8>,
         sequence: i64,
@@ -927,7 +1006,7 @@ impl Query {
         query = query
             .inner_join(event::Entity)
             .join(JoinType::InnerJoin, content_join())
-            .filter(event::Column::Identity.eq_any(identities));
+            .filter(profile::Column::Identity.eq_any(identities));
 
         let mut typed_query =
             event::Entity::find().select_also(content::Entity);
@@ -978,6 +1057,8 @@ impl Query {
                     AND pe.public_key = sub_cp.reply_parent_public_key
                     AND pe.sequence = sub_cp.reply_parent_sequence
                 WHERE sub_e.id = $1
+                    -- Filter out self-referencing events (see #2705).
+                    AND pe.id != $1
 
                 UNION ALL
 
@@ -996,8 +1077,12 @@ impl Query {
                     AND npe.public_key = acp.reply_parent_public_key
                     AND npe.sequence = acp.reply_parent_sequence
                 WHERE a.height < $2
+                    -- Filter out self-referencing events (see #2705).
+                    AND npe.id != $1
             )
-            SELECT event_id, height FROM ancestor ORDER BY height DESC
+            SELECT DISTINCT ON (event_id) event_id, height
+            FROM ancestor
+            ORDER BY event_id, height DESC
             "#,
             vec![subject_event_id.into(), max_height.into()],
         );
@@ -1031,6 +1116,8 @@ impl Query {
                         reply.content_digest_type = content.digest_type
                     AND reply.content_digest_bytes = content.digest_bytes
                 WHERE events.id = $1
+                    -- Filter out self-referencing events (see #2705).
+                    AND reply.id != $1
 
                 UNION ALL
 
@@ -1048,10 +1135,12 @@ impl Query {
                         reply.content_digest_type = content.digest_type
                     AND reply.content_digest_bytes = content.digest_bytes
                 WHERE descendant.depth < $2
+                    -- Filter out self-referencing events (see #2705).
+                    AND reply.id != $1
             )
-            SELECT event_id, parent_event_id
+            SELECT DISTINCT ON (event_id) event_id, parent_event_id
             FROM descendant
-            ORDER BY depth ASC, created_at DESC
+            ORDER BY event_id, depth ASC, created_at DESC
             LIMIT $3
             "#,
             vec![
@@ -1103,30 +1192,30 @@ impl Query {
             .join(JoinType::InnerJoin, content_join())
             .join(
                 JoinType::InnerJoin,
-                content::Entity::belongs_to(Contentreaction::Entity)
+                content::Entity::belongs_to(content_reaction::Entity)
                     .from(content::Column::Id)
-                    .to(Contentreaction::Column::ContentId)
+                    .to(content_reaction::Column::ContentId)
                     .into(),
             )
             // Keep only reactions targetting the requested post:
             .filter(
-                Contentreaction::Column::EventKeyCollection
+                content_reaction::Column::EventKeyCollection
                     .eq(target.collection),
             )
             .filter(
-                Contentreaction::Column::EventKeyIdentity
+                content_reaction::Column::EventKeyIdentity
                     .eq(target.identity.clone()),
             )
             .filter(
-                Contentreaction::Column::EventKeyPublicKeyType
+                content_reaction::Column::EventKeyPublicKeyType
                     .eq(target.public_key_type),
             )
             .filter(
-                Contentreaction::Column::EventKeyPublicKey
+                content_reaction::Column::EventKeyPublicKey
                     .eq(target.public_key.clone()),
             )
             .filter(
-                Contentreaction::Column::EventKeySequence.eq(target.sequence),
+                content_reaction::Column::EventKeySequence.eq(target.sequence),
             )
             // Deterministically sort by newest
             .order_by_desc(event::Column::CreatedAt)
@@ -1137,10 +1226,94 @@ impl Query {
         // We may filter out the newest reaction and send back an outdated reaction.
         // With no tombstone, it will be rendered as active.
         if let Some(emoji) = emoji {
-            query = query.filter(Contentreaction::Column::Emoji.eq(emoji));
+            query = query.filter(content_reaction::Column::Emoji.eq(emoji));
         }
 
         query.limit(limit).all(db).await
+    }
+
+    #[tracing::instrument(skip_all)]
+    pub async fn quotes<C: Connection>(
+        db: &mut C,
+        post: &TargetEventKey,
+        cursor: &CursorFilter<EventCreatedAt>,
+        limit: u64,
+    ) -> Result<Vec<EventWithContentRow>, DbErr> {
+        let query = event::Entity::find()
+            .select_also(content::Entity)
+            .join(JoinType::InnerJoin, content_join())
+            .join(
+                JoinType::InnerJoin,
+                event::Entity::belongs_to(quote::Entity)
+                    .from(event::Column::Id)
+                    .to(quote::Column::EventId)
+                    .into(),
+            )
+            // Filter quote to the specific post.
+            .filter(
+                Expr::col(quote::Column::Post.as_column_ref()).eq(
+                    Expr::SubQuery(
+                        None,
+                        Box::new(
+                            event::Entity::find_by_event_key((
+                                post.collection,
+                                post.identity.clone(),
+                                post.public_key_type,
+                                post.public_key.clone(),
+                                post.sequence,
+                            ))
+                            .select_only()
+                            .column(event::Column::Id)
+                            .into_query()
+                            .into(),
+                        ),
+                    ),
+                ),
+            );
+
+        Self::paginate_feed_events(db, query, cursor, limit).await
+    }
+
+    #[tracing::instrument(skip_all)]
+    pub async fn reposts<C: Connection>(
+        db: &mut C,
+        post: &TargetEventKey,
+        cursor: &CursorFilter<EventCreatedAt>,
+        limit: u64,
+    ) -> Result<Vec<EventWithContentRow>, DbErr> {
+        let query = event::Entity::find()
+            .select_also(content::Entity)
+            .join(JoinType::InnerJoin, content_join())
+            .join(
+                JoinType::InnerJoin,
+                event::Entity::belongs_to(repost::Entity)
+                    .from(event::Column::Id)
+                    .to(repost::Column::EventId)
+                    .into(),
+            )
+            // Filter repost to the specific post.
+            .filter(
+                Expr::col(repost::Column::Post.as_column_ref()).eq(
+                    Expr::SubQuery(
+                        None,
+                        Box::new(
+                            event::Entity::find_by_event_key((
+                                post.collection,
+                                post.identity.clone(),
+                                post.public_key_type,
+                                post.public_key.clone(),
+                                post.sequence,
+                            ))
+                            .select_only()
+                            .column(event::Column::Id)
+                            .into_query()
+                            .into(),
+                        ),
+                    ),
+                ),
+            );
+
+        Self::paginate_feed_events(db, query, cursor, limit).await
     }
 }
 
@@ -1185,30 +1358,6 @@ fn sort_posts_by_column(sort_by: SortPostsBy) -> Expr {
     }
 }
 
-/// Feed posts joined to the URLs they are attributed to, without those
-/// deleted by their author.
-fn attributed_posts() -> SelectStatement {
-    let content = content_join();
-    let attributed = attributed_url_join();
-
-    let mut query = SelectStatement::new();
-    query
-        .from(event::Entity)
-        .inner_join(content.to_tbl.clone(), content)
-        .inner_join(attributed.to_tbl.clone(), attributed)
-        // Only posts. Matches the `events_feed_posts_idx` index.
-        .and_where(
-            Expr::col(event::Column::Collection.as_column_ref())
-                .eq(Expr::Constant(FEED_COLLECTION.into())),
-        )
-        .and_where(
-            Expr::col(event::Column::ContentType.as_column_ref())
-                .eq(Expr::Constant(content_types::POST.into())),
-        )
-        .and_where(Expr::exists(deletes_by_author()).not());
-    query
-}
-
 /// Subquery of the deletes of the outer query's event by its own identity.
 pub(crate) fn deletes_by_author() -> SelectStatement {
     let delete_content = Alias::new("delete_content");
@@ -1216,7 +1365,7 @@ pub(crate) fn deletes_by_author() -> SelectStatement {
 
     let mut query = SelectStatement::new();
     query
-        .expr(Expr::value(1))
+        .expr(Expr::Constant(true.into()))
         .from(content_delete::Entity)
         .join_as(
             JoinType::InnerJoin,
@@ -1279,8 +1428,11 @@ pub(crate) fn deletes_by_author() -> SelectStatement {
 /// URL's latest post.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct AttributedUrlSortKey {
-    /// Only when sorted by `SortPostsBy::Top`.
+    /// Only when sorted by `SortAttributedToBy::TopComments`.
     pub decayed_commenter_count: Option<DecayedReactionCount>,
+    /// Only when sorted by `SortAttributedToBy::TopVotes`.
+    #[serde(default)]
+    pub decayed_vote_count: Option<DecayedReactionCount>,
     pub url: String,
 }
 
@@ -1300,8 +1452,10 @@ pub struct AttributedUrl {
     pub post_count: i64,
     /// The latest post attributed to the URL.
     pub latest_event_id: i64,
-    /// Only when sorted by `SortPostsBy::Top`.
+    /// Only when sorted by `SortAttributedToBy::TopComments`.
     pub decayed_commenter_count: Option<DecayedReactionCount>,
+    /// Only when sorted by `SortAttributedToBy::TopVotes`.
+    pub decayed_vote_count: Option<DecayedReactionCount>,
 }
 
 #[derive(Debug, FromQueryResult)]

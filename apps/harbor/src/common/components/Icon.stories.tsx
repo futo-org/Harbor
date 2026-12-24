@@ -1,6 +1,8 @@
-import { Atoms, createThemedStyles, type TextColor } from '@/src/common/theme';
 import type { Meta, StoryObj } from '@storybook/react-native';
 import { View } from 'react-native';
+import type { TextColor } from '@/src/common/theme/colors';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
+import { Atoms } from '@/src/common/theme/tokens';
 import Icon, { type IconName, IconsMap } from './Icon';
 import { Text } from './primitives/Text';
 

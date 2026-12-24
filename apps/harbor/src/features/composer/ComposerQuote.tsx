@@ -1,7 +1,7 @@
+import { COLLECTION, type v2 } from '@polycentric/react-native-sdk';
 import { getKeyFingerprint } from '@/src/common/lib/polycentric-hooks/helpers';
 import { CalendarEventEmbed } from '@/src/features/calendar-events/card/CalendarEventEmbed';
 import { usePostById } from '@/src/features/post/hooks/usePostById';
-import { COLLECTION, type v2 } from '@polycentric/react-native-sdk';
 import ComposerPostEmbed from './ComposerPostEmbed';
 
 type ComposerQuoteProps = { eventKey: v2.EventKey };

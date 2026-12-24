@@ -1,4 +1,4 @@
-import type { ThemeScheme } from '@/src/common/theme';
+import type { ThemeScheme } from '@/src/common/theme/themes';
 
 // An icon's color and its bubble's faint fill.
 export interface TintColors {

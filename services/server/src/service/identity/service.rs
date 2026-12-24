@@ -2,7 +2,6 @@
 //! feed/list/thread responses. Split into per-data-source functions
 //! so the pipeline's hydrate stage can fan them out in parallel.
 
-use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use entity::identity_audit_log;
@@ -11,67 +10,101 @@ use sea_orm::{DbErr, RuntimeErr};
 use tonic::Status;
 
 use crate::data::EventWithContentRow;
-use crate::db::{Connection, DbConn};
+use crate::db::{AdvisoryLock, Connection, DbConn};
 use crate::service::content::content_filestore::ContentFilestore;
 use crate::service::context::RequestContext;
 use crate::service::events::TargetEventKey;
 use crate::service::feeds::repository::{self as FeedsRepository};
-use crate::service::identity::chain;
 use crate::service::identity::repository::{
     Erased, Mutation as IdentityMutation, Query as IdentityRepo,
 };
-use crate::service::proofs::cache::ProofCache;
-use crate::service::proto::{ContentDigest, PublicKey};
+use crate::service::proto::{ContentDigest, Identity, PublicKey};
 
 pub(crate) use crate::service::identity::repository::PerformedBy;
-
-const ALL_COLLECTIONS: [i32; 8] = [
-    collections::IDENTITY,
-    collections::FEED,
-    collections::PROFILE,
-    collections::INTERACTIONS,
-    collections::SOCIAL_GRAPH,
-    collections::REPORTS,
-    collections::LABELS,
-    collections::VERIFICATIONS,
-];
 
 /// Events erased per transaction. Keeps each transaction short so a deadlock
 /// with the tally cron or a worker only costs one batch.
 const ERASE_BATCH: u64 = 100;
 
-/// Erases an identity's events, deletes blobs nothing references any more,
-/// and drops its cached chain state. Used by bans and the operator command.
+/// Erases an identity's events, derived data (e.g. cache tables), its identity
+/// document and deletes blobs that are no longer referenced.
 ///
-/// The `by_identity` and `by_public_key` fields are stored in the identity
-/// audit log. One of them must be `Some`.
+/// Returns `None` if the identity erase lock is being held and `force_lock` is
+/// false.
 pub async fn erase_identity(
     db: &mut DbConn,
-    filestore: Option<&ContentFilestore>,
-    proof_cache: Option<&ProofCache>,
+    filestore: &ContentFilestore,
     identity: &str,
     by: PerformedBy,
     dry_run: bool,
-) -> Result<Erased, DbErr> {
+    force_lock: bool,
+) -> Result<Option<Erased>, DbErr> {
+    let start = Instant::now();
+
+    let mut tx = match db.begin().await {
+        Ok(tx) => tx,
+        Err(error) => {
+            tracing::warn!(%error, "failed to start transaction");
+            return Err(error);
+        }
+    };
+
+    let lock = AdvisoryLock::identity_erase(identity);
+    match lock.try_lock(&mut tx).await {
+        Ok(true) => {}
+        Ok(false) if force_lock => match lock.lock(&mut tx).await {
+            Ok(()) => {}
+            Err(error) => {
+                tracing::warn!(%error, identity, "failed to acquire identity erase lock");
+                if let Err(error) = tx.rollback().await {
+                    tracing::warn!(%error, "failed to abort transaction");
+                }
+                return Err(error);
+            }
+        },
+        Ok(false) => {
+            tracing::debug!(
+                identity,
+                "identity erase lock is locked for identity, skipping"
+            );
+            if let Err(error) = tx.rollback().await {
+                tracing::warn!(%error, "failed to abort transaction");
+            }
+            return Ok(None);
+        }
+        Err(error) => {
+            tracing::warn!(%error, identity, "failed to acquire identity erase lock");
+            if let Err(error) = tx.rollback().await {
+                tracing::warn!(%error, "failed to abort transaction");
+            }
+            return Err(error);
+        }
+    };
+
+    // Main events and blobs.
     let mut total = Erased::default();
-    let mut tx = db.begin().await?;
     loop {
         let started = Instant::now();
         let mut run = async || {
-            let batch = IdentityMutation::erase_events_batch(
-                &mut tx,
-                identity,
-                ERASE_BATCH,
-            )
-            .await?;
-            if !dry_run {
-                tx.commit_and_chain().await?;
-            }
-            Ok(batch)
+            IdentityMutation::erase_events_batch(&mut tx, identity, ERASE_BATCH)
+                .await
         };
-        let batch = retry_deadlocks_inline!(run);
+        let batch = match retry_deadlocks_inline!(run) {
+            Ok(batch) => batch,
+            Err(error) => {
+                tracing::warn!(%error, identity, "failed erase batch of events");
+                if let Err(error) = tx.rollback().await {
+                    tracing::warn!(%error, "failed to abort transaction");
+                }
+                return Err(error);
+            }
+        };
 
-        delete_blobs(filestore, &batch.blobs).await;
+        if !dry_run {
+            delete_blobs(filestore, &batch.blobs).await;
+            tx.commit_and_chain().await?;
+        }
+
         total.events += batch.erased.events;
         total.content += batch.erased.content;
         total.blobs += batch.erased.blobs;
@@ -91,68 +124,94 @@ pub async fn erase_identity(
 
     if dry_run {
         tx.rollback().await?;
-        return Ok(total);
-    } else {
-        tx.commit().await?;
+        return Ok(Some(total));
     }
 
+    // Derived data (such as the cache tables).
     let mut run = async || {
-        let mut tx = db.begin().await?;
-        IdentityMutation::erase_derived(&mut tx, &[identity.to_string()])
-            .await?;
-        tx.commit().await
+        IdentityMutation::erase_derived(&mut tx, &[identity.to_string()]).await
     };
-    retry_deadlocks_inline!(run);
-
-    if let Some(cache) = proof_cache {
-        cache.invalidate_identity(identity).await;
-        for collection in ALL_COLLECTIONS {
-            cache.invalidate_canonical(identity, collection).await;
+    match retry_deadlocks_inline!(run) {
+        Ok(()) => {}
+        Err(error) => {
+            tracing::warn!(%error, identity, "failed erase derived data for identity");
+            if let Err(error) = tx.rollback().await {
+                tracing::warn!(%error, "failed to abort transaction");
+            }
+            return Err(error);
         }
     }
+    if let Err(error) = tx.commit_and_chain().await {
+        tracing::warn!(%error, %identity, "failed to commit erasing of derived data for identity");
+        return Err(error);
+    }
 
+    // Identity document.
+    let mut run = async || {
+        IdentityMutation::delete_identity_document(&mut tx, identity).await
+    };
+    match retry_deadlocks_inline!(run) {
+        Ok(()) => {}
+        Err(error) => {
+            tracing::warn!(%error, identity, "failed erase identity document");
+            if let Err(error) = tx.rollback().await {
+                tracing::warn!(%error, "failed to abort transaction");
+            }
+            return Err(error);
+        }
+    }
+    if let Err(error) = tx.commit_and_chain().await {
+        tracing::warn!(%error, %identity, "failed to commit erasing of identity document");
+        return Err(error);
+    }
+
+    // Update audit log.
     if total.events + total.content + total.blobs != 0 {
         IdentityMutation::audit_action(
-            db,
+            &mut tx,
             identity.to_owned(),
             identity_audit_log::Action::DataRemoved,
             by,
         )
         .await?;
     }
+    if let Err(error) = tx.commit().await {
+        tracing::warn!(%error, %identity, "failed to commit identity audito log");
+        return Err(error);
+    }
 
-    Ok(total)
+    let elapsed = start.elapsed();
+    tracing::info!(%identity, num_events = %total.events, num_content = %total.content, num_blobs = %total.blobs, ?elapsed, "erased identity");
+
+    Ok(Some(total))
 }
 
 /// Erases one event and the content only it used. Blobs are left, as with
 /// bans.
 pub async fn erase_event(
     db: &mut DbConn,
-    proof_cache: Option<&ProofCache>,
     key: &TargetEventKey,
 ) -> Result<Erased, DbErr> {
     let mut run = async || {
         let mut tx = db.begin().await?;
         let batch = IdentityMutation::erase_event(&mut tx, key).await?;
+        if key.collection as i32 == collections::IDENTITY {
+            IdentityMutation::rebuild_identity_document(&mut tx, &key.identity)
+                .await?;
+        }
         tx.commit().await?;
         Ok(batch)
     };
-    let batch = retry_deadlocks_inline!(run);
-
-    if let Some(cache) = proof_cache {
-        cache
-            .invalidate_canonical(&key.identity, key.collection as i32)
-            .await;
-    }
+    let batch = retry_deadlocks_inline!(run)?;
     Ok(batch.erased)
 }
 
 /// Erases every event `public_key` signed and the rows derived from
 /// `identities` (the ones it signed for), in one transaction. For the
-/// operator command; a running server's caches are not invalidated.
+/// operator command.
 pub async fn erase_signed_by(
     db: &mut DbConn,
-    filestore: Option<&ContentFilestore>,
+    filestore: &ContentFilestore,
     public_key: &[u8],
     identities: &[String],
 ) -> Result<Erased, DbErr> {
@@ -162,6 +221,10 @@ pub async fn erase_signed_by(
             IdentityMutation::erase_events_signed_by(&mut tx, public_key)
                 .await?;
         IdentityMutation::erase_derived(&mut tx, identities).await?;
+        for identity in identities {
+            IdentityMutation::rebuild_identity_document(&mut tx, identity)
+                .await?;
+        }
         tx.commit().await?;
         Ok(batch)
     })
@@ -173,7 +236,7 @@ pub async fn erase_signed_by(
 /// Deletes content rows no event references, and their blob bodies.
 pub async fn prune_content(
     db: &mut DbConn,
-    filestore: Option<&ContentFilestore>,
+    filestore: &ContentFilestore,
 ) -> Result<Erased, DbErr> {
     let (content, blobs) = retry_deadlocks(async || {
         let mut tx = db.begin().await?;
@@ -231,14 +294,14 @@ macro_rules! retry_deadlocks_inline {
         let mut attempt = 0;
         loop {
             match $run().await {
-                Ok(ok) => break ok,
+                Ok(ok) => break Ok(ok),
                 Err(err) if attempt < DEADLOCK_RETRIES && is_deadlock(&err) => {
                     attempt += 1;
                     tracing::warn!(attempt, "deadlock detected, retrying");
                     tokio::time::sleep(Duration::from_secs(u64::from(attempt)))
                         .await;
                 }
-                Err(err) => return Err(err),
+                Err(err) => break Err(err),
             }
         }
     }};
@@ -257,11 +320,7 @@ fn is_deadlock(err: &DbErr) -> bool {
         .is_some_and(|code| code == "40P01" || code == "40001")
 }
 
-async fn delete_blobs(
-    filestore: Option<&ContentFilestore>,
-    blobs: &[ContentDigest],
-) {
-    let Some(filestore) = filestore else { return };
+async fn delete_blobs(filestore: &ContentFilestore, blobs: &[ContentDigest]) {
     for digest in blobs {
         if let Err(error) = filestore.delete_blob(digest).await {
             tracing::warn!(
@@ -289,20 +348,17 @@ pub async fn list_identity_and_profile_events<A>(
 }
 
 /// Fetch the latest identity events (rotation/signing key chain) for
-/// each identity in `identities`, and warm the proof cache from
-/// whichever Identity content payload is freshest per identity.
+/// each identity in `identities`.
 pub async fn list_identity_events<A>(
     ctx: &mut RequestContext<A>,
     identities: Vec<String>,
 ) -> Result<Vec<EventWithContentRow>, Status> {
-    let rows = IdentityRepo::list_identity_events_for_identities(
-        &mut ctx.db,
-        identities,
-    )
-    .await
-    .map_err(map_db_err)?;
-    warm_identity_cache(ctx, &rows).await;
-    Ok(rows)
+    IdentityRepo::list_identity_events_for_identities(&mut ctx.db, identities)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "error listing identity events");
+            Status::internal("internal server error")
+        })
 }
 
 /// Fetch the latest profile event (display name, avatar, banner)
@@ -316,56 +372,18 @@ pub async fn list_profile_events<A>(
         identities,
     )
     .await
-    .map_err(map_db_err)
+    .map_err(|error| {
+        tracing::error!(%error, "error listing profile events");
+        Status::internal("internal server error")
+    })
 }
 
-/// Pass our the identity events through to the proof cache
-/// probably a better place for this
-///
-/// `rows` from `list_identity_events_for_identities` are an identity's
-/// complete IDENTITY-collection chain, so each identity's chain is
-/// validated in memory (no extra queries) and only the validated head is
-/// cached. Caching raw events instead would let a forged, unauthorized
-/// IDENTITY event poison the cache and impersonate the identity for
-/// everything that reads it (auth, event-write authorization, proofs).
-async fn warm_identity_cache<A>(
-    ctx: &RequestContext<A>,
-    rows: &[EventWithContentRow],
-) {
-    let mut by_identity: HashMap<&str, Vec<&EventWithContentRow>> =
-        HashMap::new();
-    for row in rows {
-        by_identity
-            .entry(row.0.identity.as_str())
-            .or_default()
-            .push(row);
-    }
-    for (identity, identity_rows) in by_identity {
-        if let Some(content) =
-            chain::validated_chain_head(identity, identity_rows)
-        {
-            ctx.proof_cache
-                .warm_identity_content(identity, content)
-                .await;
-        }
-    }
-}
-
-fn map_db_err(e: sea_orm::DbErr) -> Status {
-    tracing::error!(error = %e, "identity hints db error");
-    Status::internal("internal server error")
-}
-
-/// The latest valid identity document for `identity`, via the proof cache.
-pub async fn cached_identity_content<C: Connection>(
+/// The latest valid identity document for `identity`.
+pub async fn identity_content<C: Connection>(
     db: &mut C,
-    proof_cache: &ProofCache,
     identity: &str,
-) -> Result<polycentric_common::models::protos_v2::Identity, Status> {
-    if let Some(content) = proof_cache.identity_content(identity).await {
-        return Ok(content);
-    }
-    let loaded = IdentityRepo::latest_valid_identity_content(db, identity)
+) -> Result<Identity, Status> {
+    IdentityRepo::latest_valid_identity_content(db, identity)
         .await
         .map_err(|e| {
             tracing::error!(error = %e, "identity content db error");
@@ -375,11 +393,7 @@ pub async fn cached_identity_content<C: Connection>(
             Status::failed_precondition(
                 "no identity content for target — sync identity events first",
             )
-        })?;
-    proof_cache
-        .warm_identity_content(identity, loaded.clone())
-        .await;
-    Ok(loaded)
+        })
 }
 
 /// Verify that `signer` is permitted to sign an event in
@@ -388,42 +402,34 @@ pub async fn cached_identity_content<C: Connection>(
 /// TODO: share this rule set with `rs-core::client::validate_event`.
 pub async fn authorize_event_signer<C: Connection>(
     db: &mut C,
-    proof_cache: &ProofCache,
     target_identity: &str,
     signer: &PublicKey,
     collection: i32,
     signature: &[u8],
 ) -> Result<(), Status> {
-    let identity_content =
-        cached_identity_content(db, proof_cache, target_identity).await?;
+    let identity_content = identity_content(db, target_identity).await?;
 
     if identity_content.authorizes_signer(signer) {
         return Ok(());
     }
 
-    let target = identity_content
+    if identity_content
         .revocation_target_for(signer, collection)
-        .ok_or_else(|| {
-            Status::permission_denied(
-                "signer is revoked or not authorized by target identity",
-            )
-        })?;
+        .is_none()
+    {
+        return Err(Status::permission_denied(
+            "signer is revoked or not authorized by target identity",
+        ));
+    }
 
-    let canonical =
-        proof_cache
-        .canonical(db, target_identity, collection)
+    // Events within the committed bound have a stored proof.
+    let within_bound = IdentityRepo::has_event_proof(db, signature)
         .await
         .map_err(|e| {
-            tracing::error!(error = %e, "authorize_event_signer canonical error");
+            tracing::error!(error = %e, "authorize_event_signer proof error");
             Status::internal("internal server error")
         })?;
-
-    let leaf_count = target.leaf_count as usize;
-    if canonical.len() < leaf_count
-        || !canonical[..leaf_count]
-            .iter()
-            .any(|s| s.as_slice() == signature)
-    {
+    if !within_bound {
         return Err(Status::permission_denied(
             "signer revoked and signature is not within the committed bound",
         ));

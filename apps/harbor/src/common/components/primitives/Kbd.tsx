@@ -1,5 +1,6 @@
-import { Atoms, useTheme } from '@/src/common/theme';
 import { View } from 'react-native';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
 import { Text } from './Text';
 
 // Lowercase-heavy labels make a centered box look slightly too high

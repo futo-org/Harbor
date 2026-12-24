@@ -1,6 +1,10 @@
-import { Text, TextInput } from '@/src/common/components';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import Icon from '@/src/common/components/Icon';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
+import { Text } from '@/src/common/components/primitives/Text';
+import { TextInput } from '@/src/common/components/primitives/TextInput';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { useCalendarEvents } from '@/src/features/calendar-events/hooks/useCalendarEvents';
 import { useSearchCalendarEvents } from '@/src/features/calendar-events/hooks/useSearchCalendarEvents';
 import {
@@ -8,8 +12,6 @@ import {
   calendarEventLocationLine,
   formatCalendarEventTime,
 } from '@/src/features/calendar-events/lib/calendar-event';
-import { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
 
 type ClaimCreateEventPickerProps = {
   onSelect: (event: CalendarEventData) => void;
@@ -80,7 +82,7 @@ export function ClaimCreateEventPicker({
       </View>
 
       {!isLoading && events.length === 0 ? (
-        <Text variant="secondary" color="muted" style={Atoms.px_lg}>
+        <Text color="muted" style={Atoms.px_lg}>
           {search.isSearching ? 'No events found.' : 'No events yet.'}
         </Text>
       ) : null}
@@ -116,7 +118,7 @@ function EventRow({ icon, title, detail, testID, onPress }: EventRowProps) {
       <Icon name={icon} size={22} color="secondary" />
 
       <View style={Atoms.flex_1}>
-        <Text variant="secondary" numberOfLines={1} selectable={false}>
+        <Text numberOfLines={1} selectable={false}>
           {title}
         </Text>
         <Text

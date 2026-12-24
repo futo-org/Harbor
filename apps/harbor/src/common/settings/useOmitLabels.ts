@@ -1,5 +1,5 @@
-import { useSettings } from './index';
 import { getModerationLabels } from './moderationLabels';
+import { useSettings } from './useSettings';
 
 /**
  * Returns the list of label values the user has chosen to hide in their

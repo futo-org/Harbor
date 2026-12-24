@@ -30,8 +30,8 @@ pub struct Model {
     pub reaction: HasOne<super::content_reaction::Entity>,
     #[sea_orm(has_one)]
     pub profile_update: HasOne<super::content_profile_update::Entity>,
-    #[sea_orm(has_one)]
-    pub image: HasOne<super::content_image::Entity>,
+    #[sea_orm(has_many)]
+    pub media: HasMany<super::content_media::Entity>,
     #[sea_orm(has_one)]
     pub blob: HasOne<super::content_blob::Entity>,
     #[sea_orm(has_one)]

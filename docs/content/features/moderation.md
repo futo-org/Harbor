@@ -31,15 +31,21 @@ trusted by your servers.
 
 Moderators of a server get a Moderation section in Settings:
 
-- **Reports** lists the reports on every server they moderate, oldest
-  first, with the post inline and the server it was filed on, under Open,
-  Resolved, Dismissed and All tabs. An open report is handled by **Delete
-  post**, which removes that post from that server, or **Ban user**, which
-  removes everything the author published there. Either resolves the
-  report on that server; the same post reported on another server is
-  handled there. **Dismiss** records that no action was needed and **Mark
-  as resolved** covers action taken elsewhere. Resolved and dismissed
-  reports can be reopened.
+- **Reports** lists the reported posts on every server they moderate,
+  oldest first, under Open, Resolved, Dismissed and All tabs. Each post
+  appears once, with every category and comment reported against it and
+  the servers it was reported on. Actions apply to all of those servers.
+  An open entry is handled by **Delete post**, which removes that post
+  from those servers, **Ban user**, which removes everything the author
+  published there, or **Label**, which applies one of the content labels
+  above. Each resolves the reports on the post. **Dismiss** records that
+  no action was needed and **Mark as resolved** covers action taken
+  elsewhere. Resolved and dismissed entries can be reopened, and a new
+  report on a handled post reopens it.
+
+  **Label** files a report from the moderator in the matching category.
+  The moderation service republishes reports from the moderators it
+  lists as labels, so it has no effect for a moderator it doesn't list.
 - **Ban list** per server.
 
 ## Your servers, your rules

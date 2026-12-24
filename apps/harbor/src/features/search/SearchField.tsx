@@ -1,6 +1,7 @@
-import { Atoms, BorderRadius, useTheme } from '@/src/common/theme';
 import type { ReactNode } from 'react';
 import { Pressable } from 'react-native';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
 
 type SearchFieldProps = {
   children: ReactNode;

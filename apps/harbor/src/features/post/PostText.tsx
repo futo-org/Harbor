@@ -1,18 +1,21 @@
-import { Text } from '@/src/common/components/primitives';
-import { Routes } from '@/src/common/constants/routes';
-import { useWebHover } from '@/src/common/lib/useWebHover';
-import { Atoms, useTheme } from '@/src/common/theme';
-import {
-  parseTextLinks,
-  truncateSegments,
-  type TextSegment,
-} from '@/src/common/util/parseTextLinks';
-import { isWeb } from '@/src/common/util/platform';
 import { type Href, Link, router } from 'expo-router';
 import { memo, type ReactNode, useMemo, useState } from 'react';
-import { Pressable } from 'react-native';
+import { useExternalLinkPress } from '@/src/common/components/ExternalLinkPressable';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Routes } from '@/src/common/constants/routes';
+import { useInsideScreenshot } from '@/src/common/lib/useInsideScreenshot';
+import { useWebHover } from '@/src/common/lib/useWebHover';
+import { useTheme } from '@/src/common/theme/provider';
+import {
+  parseTextLinks,
+  type TextSegment,
+  truncateSegments,
+} from '@/src/common/util/parseTextLinks';
+import { isWeb } from '@/src/common/util/platform';
+import { playLongPressHaptic } from '@/src/common/util/playLongPressHaptic';
 
 const PREVIEW_LIMIT = 240;
+const PREVIEW_MAX_LINES = 8;
 const MAX_DISPLAY_LIMIT = 2000;
 
 type PostTextSize = { fontSize?: 'lg'; lineHeight?: 'lg' };
@@ -37,16 +40,16 @@ export const PostText = memo(function PostText({
   /** Rendered inline after the last line of text. */
   trailing?: ReactNode;
 }) {
+  const { insideScreenshot } = useInsideScreenshot();
   const [expanded, setExpanded] = useState(false);
-  const truncateToPreview = expandable && !expanded;
+  const truncateToPreview = expandable && !expanded && !insideScreenshot;
 
   const parsedSegments = useMemo(() => parseTextLinks(content), [content]);
   const { segments, truncated } = useMemo(
     () =>
-      truncateSegments(
-        parsedSegments,
-        truncateToPreview ? PREVIEW_LIMIT : MAX_DISPLAY_LIMIT,
-      ),
+      truncateToPreview
+        ? truncateSegments(parsedSegments, PREVIEW_LIMIT, PREVIEW_MAX_LINES)
+        : truncateSegments(parsedSegments, MAX_DISPLAY_LIMIT),
     [parsedSegments, truncateToPreview],
   );
 
@@ -62,51 +65,56 @@ export const PostText = memo(function PostText({
   );
 
   return (
-    <>
-      <Text
-        variant="secondary"
-        selectable={selectable}
-        accessibilityLabel={accessibilityLabel}
-        {...size}
-      >
-        {segments.map((segment) =>
-          // Plain text stays a direct string child: the selectable
-          // UITextView only turns direct strings into native text.
-          segment.type === 'text' ? (
-            segment.value
-          ) : (
-            <Segment key={segment.start} segment={segment} size={size} />
-          ),
-        )}
-        {truncated ? '…' : ''}
-        {trailing ? ' ' : null}
-        {trailing}
-      </Text>
+    <Text
+      selectable={selectable}
+      accessibilityLabel={accessibilityLabel}
+      {...size}
+    >
+      {segments.map((segment) =>
+        // Plain text stays a direct string child: the selectable
+        // UITextView only turns direct strings into native text.
+        segment.type === 'text' ? (
+          segment.value
+        ) : (
+          <Segment key={segment.start} segment={segment} size={size} />
+        ),
+      )}
+      {truncated ? '…' : ''}
+      {truncateToPreview && truncated ? ' ' : null}
       {truncateToPreview && truncated ? (
-        <ShowMoreToggle onPress={() => setExpanded(true)} />
+        <ShowMoreToggle size={size} onPress={() => setExpanded(true)} />
       ) : null}
-    </>
+      {trailing ? ' ' : null}
+      {trailing}
+    </Text>
   );
 });
 
-function ShowMoreToggle({ onPress }: { onPress: () => void }) {
+function ShowMoreToggle({
+  size,
+  onPress,
+}: {
+  size: PostTextSize;
+  onPress: () => void;
+}) {
   const { hovered, onHoverIn, onHoverOut } = useWebHover();
 
   return (
-    <Pressable
-      onPress={onPress}
-      onHoverIn={onHoverIn}
-      onHoverOut={onHoverOut}
-      style={[Atoms.self_start]}
+    <Text
+      color="accent"
+      fontWeight="regular"
+      accessibilityRole="button"
+      {...size}
+      style={hovered ? { textDecorationLine: 'underline' } : undefined}
+      onPointerEnter={onHoverIn}
+      onPointerLeave={onHoverOut}
+      onPress={(e) => {
+        e.stopPropagation?.();
+        onPress();
+      }}
     >
-      <Text
-        variant="body"
-        color="accent"
-        style={hovered ? { textDecorationLine: 'underline' } : undefined}
-      >
-        Show more
-      </Text>
-    </Pressable>
+      Show more
+    </Text>
   );
 }
 
@@ -141,21 +149,57 @@ function Segment({
     );
   }
 
+  if (segment.type === 'link') {
+    return (
+      <ExternalLinkSegment
+        url={segment.url}
+        value={segment.value}
+        size={size}
+      />
+    );
+  }
+
   return (
     <Text
-      variant="secondary"
       color="accent"
       fontWeight="regular"
       {...size}
       onPress={(e) => {
         // Don't open the surrounding post card.
         e.stopPropagation?.();
-        // expo-router hands URLs (anything with a scheme) to Linking.openURL
-        // and navigates in-app otherwise.
         router.navigate(href);
       }}
     >
       {segment.value}
+    </Text>
+  );
+}
+
+function ExternalLinkSegment({
+  url,
+  value,
+  size,
+}: {
+  url: string;
+  value: string;
+  size: PostTextSize;
+}) {
+  const { onPress, onLongPress } = useExternalLinkPress(url);
+
+  // No LongPressable here: RN can't scale a Text nested in a Text, so this
+  // only plays its haptic
+  return (
+    <Text
+      color="accent"
+      fontWeight="regular"
+      {...size}
+      onPress={onPress}
+      onLongPress={() => {
+        playLongPressHaptic();
+        onLongPress();
+      }}
+    >
+      {value}
     </Text>
   );
 }

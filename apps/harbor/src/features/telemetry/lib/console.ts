@@ -1,7 +1,7 @@
 import { isWeb } from '@/src/common/util/platform';
-import { emitLog } from './logging';
 import type { LogLevel } from '../hooks/useLogStore';
 import { formatLogArgs } from '../utils/format';
+import { emitLog } from './logging';
 
 const CONSOLE_LEVELS: Record<
   'debug' | 'log' | 'info' | 'warn' | 'error',

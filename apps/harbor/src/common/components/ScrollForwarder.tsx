@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, type ReactNode, useContext, useMemo } from 'react';
 import type { useAnimatedScrollHandler } from 'react-native-reanimated';
 
 /** A scrollable's handle for whoever coordinates it. */

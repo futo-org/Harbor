@@ -1,9 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
-import { useSettings } from '@/src/common/settings';
-import { LinkPreviewsProvider, useLinkPreviews } from './';
+import { useSettings } from '@/src/common/settings/useSettings';
+import { LinkPreviewsProvider, useLinkPreviews } from './provider';
 
 const SETTINGS_KEY = 'polycentric:settings';
 

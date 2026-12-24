@@ -1,5 +1,5 @@
-import { isWeb } from '@/src/common/util/platform';
 import { useEffect } from 'react';
+import { isWeb } from '@/src/common/util/platform';
 
 /**
  * Navigations that pop and then change the URL (e.g. the sidebar's

@@ -15,13 +15,20 @@ const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 
 const event = env.GITHUB_EVENT_NAME;
 const pr = event === 'pull_request';
+// Already built and tested where it comes from: a release branch coming back
+// to develop, and develop being promoted to master.
+const head = env.GITHUB_HEAD_REF ?? '';
+const shipped =
+  pr &&
+  (/^release\/v/.test(head) ||
+    (head === 'develop' && env.GITHUB_BASE_REF === 'master'));
 const isTag = env.GITHUB_REF.startsWith('refs/tags/');
 
 // Changed files -------------------------------------------------------------
 // null = every path matches (manual runs, GitLab web pipelines); [] = none.
 
 const changedFiles = () => {
-  if (isTag) return [];
+  if (isTag || shipped) return [];
   if (pr) {
     const base = git('merge-base', `origin/${env.GITHUB_BASE_REF}`, 'HEAD');
     return git('diff', '--name-only', base, 'HEAD').split('\n');
@@ -76,6 +83,8 @@ const SERVER_STACK = [
 const JS_SDK =
   /^packages\/js\/(js-sdk|node-sdk|drivers\/js-(datastore|filestore)-[^/]+)\//;
 
+const jsServiceLog = 'services/common/';
+
 const rsCore = touches(
   CARGO,
   /^packages\/rust\//,
@@ -99,6 +108,7 @@ const moderation = touches(
   CHARTS,
 );
 const moderationIntegration = touches(
+  CARGO,
   'services/moderation/',
   'services/server/',
   /^compose\.yml$/,
@@ -107,10 +117,17 @@ const moderationIntegration = touches(
 const pushNotifications = touches(
   CARGO,
   'services/push-notifications/',
+  'packages/rust/rs-sdk/',
   'services/common/',
   CHARTS,
 );
-const otlp = touches(CARGO, 'services/otlp/', 'services/common/', CHARTS);
+const otlp = touches(
+  CARGO,
+  'services/otlp/',
+  'packages/rust/rs-sdk/',
+  'services/common/',
+  CHARTS,
+);
 const grayjayMigrator = touches(
   CARGO,
   'services/grayjay-migrator/',
@@ -118,15 +135,20 @@ const grayjayMigrator = touches(
   'services/common/',
   CHARTS,
 );
-const scraper = touches(NODE_ROOT, 'services/scraper/', CHARTS);
+const scraper = touches(NODE_ROOT, 'services/scraper/', jsServiceLog, CHARTS);
 const verifierBot = touches(
   NODE_ROOT,
   JS_SDK,
   'packages/js/drivers/js-wasm/',
   'services/verifier-bot/',
+  jsServiceLog,
   CHARTS,
 );
 const app = touches(LOCK, 'apps/harbor/', CHARTS);
+const videoTranscoding = touches(
+  LOCK,
+  'packages/js/drivers/video-transcoding/',
+);
 // Packages the app's web export, so it is rebuilt with the app as well.
 const browserExtension = touches(LOCK, 'apps/harbor-browser-extension/');
 // What the web image is built from.
@@ -197,23 +219,27 @@ const withCi = (flags) =>
 const flags = {
   ...withCi({
     workflows: touches('.forgejo/'),
-    scan: pr,
+    scan: pr && !shipped,
     rs_core_lint: rsCore,
     rust_services_lint:
       server || moderation || pushNotifications || otlp || grayjayMigrator,
-    services_db_schema: server || moderation || pushNotifications,
-    js_sdk_lint: jsSdk,
+    js_packages_lint: touches(LOCK, 'packages/js/'),
     js_services_lint: scraper || verifierBot,
     charts_lint: charts,
     docs_lint: docs,
     app_lint: app || browserExtension,
-    generated_code: jsSdk || touches('protos/', /^buf\.gen\.yaml$/),
     rs_core: rsCore,
     js_sdk: jsSdk || rsCore,
     rust_services:
       server || moderation || pushNotifications || otlp || grayjayMigrator,
+    server,
+    moderation,
+    pushNotifications,
+    otlp,
+    grayjayMigrator,
     scraper,
     app,
+    video_transcoding: videoTranscoding,
     app_typecheck: app || jsSdk || rnSdk || rsCore,
     build_sdks: rsCore || jsSdk || rnSdk || app || verifierBot,
     build_rn_sdk: rnSdk || rsCore || app,
@@ -227,8 +253,9 @@ const flags = {
     moderation_integration: moderationIntegration,
     scraper_integration: scraper,
     verifier_bot_tests: verifierBot,
-    // Every PR, on staging's web and server images where it builds none.
-    web_e2e: pr,
+    // Every PR that brings new code, on dev's web and server images where it
+    // builds none.
+    web_e2e: pr && !shipped,
     docs,
     docs_examples: docs || jsSdk || rnSdk || rsCore,
     docs_preview: docs && pr,
@@ -243,7 +270,7 @@ const rustServices = [
     image: 'server',
     label: 'server',
     dockerfile: 'services/server',
-    packages: 'server server-migration',
+    packages: 'server server-migration polycentric-identity',
     changed: server,
   },
   {
@@ -285,6 +312,13 @@ const matrix = {
       dockerfile,
       packages,
     })),
+  db_schema: [
+    { service: 'server', changed: server },
+    { service: 'push-notifications', changed: pushNotifications },
+    { service: 'moderation', changed: moderation },
+  ]
+    .filter((s) => s.changed || ciChanged('db_schema'))
+    .map(({ service }) => ({ service })),
 };
 for (const [name, rows] of Object.entries(matrix)) {
   flags[name] = rows.length > 0;
@@ -295,8 +329,12 @@ for (const [name, rows] of Object.entries(matrix)) {
 if (!flags.service_images) {
   matrix.service_images.include.push({ label: 'Build service images' });
 }
-// The tags web e2e runs: this run's image where it builds one, else staging's.
-const built = (build) => (build ? env.GITHUB_SHA : 'staging');
+// Same for the DB schema check, which the complete job needs.
+if (!flags.db_schema) {
+  matrix.db_schema.include.push({ service: 'services' });
+}
+// The tags web e2e runs: this run's image where it builds one, else dev's.
+const built = (build) => (build ? env.GITHUB_SHA : 'dev');
 const images = {
   web: built(flags.web_image),
   server: built(

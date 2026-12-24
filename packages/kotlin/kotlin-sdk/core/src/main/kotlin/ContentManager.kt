@@ -10,6 +10,7 @@ import polycentric.v2.Content
 import polycentric.v2.ContentDigest
 import polycentric.v2.ContentDigestType
 import polycentric.v2.ImageSet
+import polycentric.v2.Video
 import java.security.MessageDigest
 
 /**
@@ -28,13 +29,36 @@ class ContentManager(
         fun collectBlobs(content: Content): List<Blob> {
             val out = mutableListOf<Blob>()
 
-            fun pushSet(set: ImageSet?) {
-                set?.images?.forEach { img -> img.blob?.let { out.add(it) } }
+            fun pushBlob(blob: Blob?) {
+                blob?.let { out.add(it) }
             }
-            content.post?.images?.forEach { pushSet(it) }
+
+            fun pushImageSet(set: ImageSet?) {
+                set?.images?.forEach { pushBlob(it.blob) }
+            }
+
+            fun pushVideo(video: Video?) {
+                if (video == null) return
+                pushBlob(video.blob)
+                pushImageSet(video.thumbnails)
+            }
+
+            content.post?.let { post ->
+                // We still want to collect the blobs from the deprecated images field
+                @Suppress("DEPRECATION")
+                post.images.forEach { pushImageSet(it) }
+                post.media.forEach { media ->
+                    pushImageSet(media.image_set)
+                    media.video_set?.videos?.forEach { pushVideo(it) }
+                    media.animated_image_set?.images?.forEach {
+                        pushBlob(it.image?.blob)
+                        pushVideo(it.transcoded)
+                    }
+                }
+            }
             content.profile_update?.let {
-                pushSet(it.avatar)
-                pushSet(it.banner)
+                pushImageSet(it.avatar)
+                pushImageSet(it.banner)
             }
             return out
         }

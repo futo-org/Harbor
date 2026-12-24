@@ -34,6 +34,15 @@ fn sdk_err<E: Error>(e: E) -> io::Error {
     io::Error::other(err_chain(&e))
 }
 
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(1);
+
+const OPERATION_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// Write timeout: the default plus a second per MiB.
+fn write_timeout(size: usize) -> Duration {
+    OPERATION_TIMEOUT + Duration::from_secs((size / (1024 * 1024)) as u64)
+}
+
 /// Storage key for a blob in the object store. Layout:
 /// `{digest_type}_{hex(digest_value)}`.
 pub fn blob_key(digest: &ContentDigest) -> String {
@@ -52,6 +61,8 @@ pub struct ObjectStoreConfig {
     pub force_path_style: bool,
     pub access_key: Option<String>,
     pub secret_key: Option<String>,
+    /// Prepended to every blob key (used for CSAM quarantine store). May be empty.
+    pub key_prefix: String,
 }
 
 impl ObjectStoreConfig {
@@ -73,7 +84,63 @@ impl ObjectStoreConfig {
             force_path_style,
             access_key,
             secret_key,
+            key_prefix: String::new(),
         })
+    }
+
+    /// Creates a separate object store which keeps blobs flagged as CSAM
+    /// such that they can be retained for a year after reporting to NCMEC,
+    /// as required by US federal law. Uses the same environment variables as
+    /// a normal object store, except replacing the
+    /// `HARBOR_CONTENT_BLOB_OS_*` prefix with `HARBOR_CSAM_QUARANTINE_OS_*`.
+    ///
+    /// `HARBOR_CSAM_QUARANTINE_OS_KEY_PREFIX` puts quarantined blobs under a
+    /// "folder" by using a key prefix. The prefix should end with `/`. A
+    /// prefix is required required when both the quarantine store and the
+    /// normal store share a bucket.
+    pub fn csam_quarantine_from_env() -> Result<Self, String> {
+        let bucket = env::var("HARBOR_CSAM_QUARANTINE_OS_BUCKET")
+            .map_err(|_| "HARBOR_CSAM_QUARANTINE_OS_BUCKET is required".to_string())?;
+        let default = Self::from_env()?;
+        let region =
+            env::var("HARBOR_CSAM_QUARANTINE_OS_REGION").unwrap_or_else(|_| default.region.clone());
+        let endpoint = env::var("HARBOR_CSAM_QUARANTINE_OS_ENDPOINT")
+            .ok()
+            .or_else(|| default.endpoint.clone());
+        let force_path_style = env::var("HARBOR_CSAM_QUARANTINE_OS_FORCE_PATH_STYLE")
+            .map(|v| matches!(v.as_str(), "true" | "1"))
+            .unwrap_or(default.force_path_style);
+        let access_key = env::var("HARBOR_CSAM_QUARANTINE_OS_ACCESS_KEY")
+            .ok()
+            .or_else(|| default.access_key.clone());
+        let secret_key = env::var("HARBOR_CSAM_QUARANTINE_OS_SECRET_KEY")
+            .ok()
+            .or_else(|| default.secret_key.clone());
+        let key_prefix = env::var("HARBOR_CSAM_QUARANTINE_OS_KEY_PREFIX").unwrap_or_default();
+        if !key_prefix.is_empty() && !key_prefix.ends_with('/') {
+            return Err("HARBOR_CSAM_QUARANTINE_OS_KEY_PREFIX must end in '/'".to_string());
+        }
+        let cfg = Self {
+            bucket,
+            region,
+            endpoint,
+            force_path_style,
+            access_key,
+            secret_key,
+            key_prefix,
+        };
+        if cfg.bucket == default.bucket
+            && cfg.endpoint == default.endpoint
+            && cfg.key_prefix.is_empty()
+        {
+            return Err(
+                "CSAM quarantine store shares keys with the content blob store: set \
+                 HARBOR_CSAM_QUARANTINE_OS_KEY_PREFIX or use a different \
+                 HARBOR_CSAM_QUARANTINE_OS_BUCKET"
+                    .to_string(),
+            );
+        }
+        Ok(cfg)
     }
 }
 
@@ -83,6 +150,7 @@ impl ObjectStoreConfig {
 pub struct ObjectStore {
     client: Client,
     bucket: String,
+    key_prefix: String,
 }
 
 impl ObjectStore {
@@ -105,8 +173,8 @@ impl ObjectStore {
         let aws = loader.load().await;
 
         let timeout_config = TimeoutConfig::builder()
-            .connect_timeout(Duration::from_secs(1))
-            .operation_timeout(Duration::from_secs(5))
+            .connect_timeout(CONNECT_TIMEOUT)
+            .operation_timeout(OPERATION_TIMEOUT)
             .build();
         let s3_cfg = aws_sdk_s3::config::Builder::from(&aws)
             .force_path_style(cfg.force_path_style)
@@ -116,19 +184,30 @@ impl ObjectStore {
         Self {
             client: Client::from_conf(s3_cfg),
             bucket: cfg.bucket,
+            key_prefix: cfg.key_prefix,
         }
+    }
+
+    fn key(&self, digest: &ContentDigest) -> String {
+        format!("{}{}", self.key_prefix, blob_key(digest))
     }
 
     /// Upload `body` under the digest's key. Re-uploading the same
     /// body overwrites the existing object.
     #[tracing::instrument(name = "object_store.write_blob", skip_all)]
     pub async fn write_blob(&self, digest: &ContentDigest, body: Vec<u8>) -> io::Result<()> {
-        let key = blob_key(digest);
+        let key = self.key(digest);
+        let timeout_config = TimeoutConfig::builder()
+            .connect_timeout(CONNECT_TIMEOUT)
+            .operation_timeout(write_timeout(body.len()))
+            .build();
         self.client
             .put_object()
             .bucket(&self.bucket)
             .key(key)
             .body(ByteStream::from(body))
+            .customize()
+            .config_override(aws_sdk_s3::config::Config::builder().timeout_config(timeout_config))
             .send()
             .await
             .map_err(sdk_err)?;
@@ -138,7 +217,7 @@ impl ObjectStore {
     /// Delete a blob by its digest. Deleting an absent blob is a no-op.
     #[tracing::instrument(name = "object_store.delete_blob", skip_all)]
     pub async fn delete_blob(&self, digest: &ContentDigest) -> io::Result<()> {
-        let key = blob_key(digest);
+        let key = self.key(digest);
         self.client
             .delete_object()
             .bucket(&self.bucket)
@@ -153,7 +232,7 @@ impl ObjectStore {
     /// object does not exist in the bucket.
     #[tracing::instrument(name = "object_store.read_blob", skip_all)]
     pub async fn read_blob(&self, digest: &ContentDigest) -> io::Result<Vec<u8>> {
-        let key = blob_key(digest);
+        let key = self.key(digest);
         let resp = self
             .client
             .get_object()
@@ -177,13 +256,16 @@ impl ObjectStore {
         Ok(bytes)
     }
 
-    /// List objects in the bucket.
+    /// List objects in the bucket. Skip any blobs that are in a "subdirectory", meaning a
+    /// a prefix followed by a `/`--used for the CSAM quarantine store).
     #[tracing::instrument(name = "object_store.list_objects", skip_all)]
     pub fn list_objects(&self) -> impl Stream<Item = io::Result<Object>> + Unpin {
         let mut stream = self
             .client
             .list_objects_v2()
             .bucket(&self.bucket)
+            .prefix(&self.key_prefix)
+            .delimiter("/")
             .into_paginator()
             .send();
         let mut page_objects = Vec::new();

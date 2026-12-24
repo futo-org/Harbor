@@ -1,19 +1,22 @@
 import {
+  COLLECTION,
+  type PolycentricActor,
+  SyncStrategy,
+  v2,
+} from '@polycentric/react-native-sdk';
+import { useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import {
   type DecodedBundle,
   decodeBundle,
   eventKeyId,
-  usePolycentric,
-} from '@/src/common/lib/polycentric-hooks';
+} from '@/src/common/lib/polycentric-hooks/helpers';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
-import { COLLECTION, SyncStrategy, v2 } from '@polycentric/react-native-sdk';
-import { useState } from 'react';
 import type { DecodedClaim } from './useClaimById';
-
-type Client = ReturnType<typeof usePolycentric>;
 
 // Remove a requested verifier from the current identity's own claim.
 export default function useRemoveVerifier(claim: DecodedClaim) {
-  const client = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const [isPending, setPending] = useState(false);
 
   return {
@@ -22,12 +25,24 @@ export default function useRemoveVerifier(claim: DecodedClaim) {
       if (isPending) {
         throw 'Already pending';
       }
+      const actor = requireActor();
       setPending(true);
       try {
-        await removeVerifier(client, claim.id, verifier);
+        await removeVerifier(actor, claim.id, verifier);
 
+        // Refresh the claim's requested verifiers and the claim list
+        // concurrently with the sync since the removal is already available
+        // locally in rs-core.
         invalidateQuery(client, ['verification-targets', claim.id]);
         invalidateQuery(client, ['claims-list', claim.identity]);
+
+        try {
+          await actor.sync(SyncStrategy.PARTIAL_PUSH);
+        } catch (e) {
+          console.warn('Failed to push verifier removal to servers:', e);
+        }
+
+        // Refresh the verifier's inbox from servers.
         invalidateQuery(client, ['targeted-verification-claims', verifier]);
       } finally {
         setPending(false);
@@ -38,17 +53,17 @@ export default function useRemoveVerifier(claim: DecodedClaim) {
 
 /**
  * Tombstone every VerificationTarget the active identity wrote for `claimId`
- * that names `verifier`. Pushed to servers best-effort.
+ * that names `verifier`.
+ * The caller must push to servers for the removal to be shared with others.
  */
 export async function removeVerifier(
-  client: Client,
+  actor: PolycentricActor,
   claimId: string,
   verifier: string,
 ): Promise<void> {
-  const self = client.activeIdentityKey;
-  if (!self) return;
+  const self = actor.identity;
 
-  const targets = client
+  const targets = actor.client
     .listValidEvents(self, COLLECTION.VERIFICATIONS)
     .map((bundle) => decodeBundle(bundle, 'verificationTarget'))
     .filter(
@@ -67,15 +82,9 @@ export async function removeVerifier(
     const deleteContent = v2.Content.create({
       contentBody: { oneofKind: 'delete', delete: { eventKey: event.key } },
     });
-    await client.createEvent({
+    await actor.createEvent({
       collection: COLLECTION.VERIFICATIONS,
       content: deleteContent,
     });
-  }
-
-  try {
-    await client.sync(SyncStrategy.PARTIAL_PUSH);
-  } catch (e) {
-    console.warn('Failed to push verifier removal to servers:', e);
   }
 }

@@ -1,4 +1,3 @@
-import { publicEnv } from '@/src/common/util/env';
 import {
   type Attributes,
   SpanStatusCode,
@@ -25,14 +24,15 @@ import {
   ATTR_OS_NAME,
   ATTR_OS_VERSION,
 } from '@opentelemetry/semantic-conventions/incubating';
+import { publicEnv } from '@/src/common/util/env';
 import type { ErrorEntry } from '../hooks/useErrorQueue';
 import type { LogEntry } from '../hooks/useLogStore';
+import { collectDiagnostics, type Diagnostics } from './diagnostics';
 import {
   identityAttributes,
   onTelemetryIdentityChange,
   telemetryAuthToken,
 } from './identity';
-import { type Diagnostics, collectDiagnostics } from './diagnostics';
 
 /** Base URL of the otlp service; also the audience of the auth token. */
 export const OTLP_URL = publicEnv(

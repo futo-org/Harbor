@@ -37,22 +37,26 @@ pub fn subscribe_heads(
     query_client: &QueryClient<Vec<u8>>,
     query_key: Option<QueryKey>,
     _args: SubscribeHeadsArgs,
-    opts: Option<QueryOpts>,
+    opts: QueryOpts,
 ) -> Arc<dyn QueryObservable> {
-    let stream_fn = move |server_url: String| async move {
-        let opened = EventSyncServiceClient::new(channel(&server_url).await?)
-            .subscribe_heads(SubscribeHeadsRequest {})
-            .await;
-        let error = move |e: tonic::Status| format!("subscribe_heads [{server_url}]: {e}");
-        match opened {
-            Ok(response) => Ok(Either::Left(response.into_inner().map(move |item| {
-                item.map(|response| response.encode_to_vec())
-                    .map_err(&error)
-            }))),
-            Err(status) if status.code() == tonic::Code::Unimplemented => {
-                Ok(Either::Right(stream::pending()))
+    let auth_as = opts.auth_as.clone();
+    let stream_fn = move |server_url: String| {
+        let auth_as = auth_as.clone();
+        async move {
+            let opened = EventSyncServiceClient::new(channel(&server_url, auth_as.as_ref()).await?)
+                .subscribe_heads(SubscribeHeadsRequest {})
+                .await;
+            let error = move |e: tonic::Status| format!("subscribe_heads [{server_url}]: {e}");
+            match opened {
+                Ok(response) => Ok(Either::Left(response.into_inner().map(move |item| {
+                    item.map(|response| response.encode_to_vec())
+                        .map_err(&error)
+                }))),
+                Err(status) if status.code() == tonic::Code::Unimplemented => {
+                    Ok(Either::Right(stream::pending()))
+                }
+                Err(status) => Err(error(status)),
             }
-            Err(status) => Err(error(status)),
         }
     };
     Arc::new(query_client.subscribe(query_key, stream_fn, merge_heads, opts))

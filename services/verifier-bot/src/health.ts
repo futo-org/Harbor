@@ -2,11 +2,13 @@
 // profile (text) or confirms its credentials (OAuth); the results feed the
 // per-platform gauges on the dashboard. The loop runs the checks one after
 // another so the headless-browser verifiers never overlap.
+
+import { log } from '@polycentric/service-log';
 import {
   healthCheckDuration,
   healthCheckLastSuccess,
-  healthCheckUp,
   healthChecks,
+  healthCheckUp,
 } from './metrics.js';
 import { Result } from './result.js';
 import { slug } from './utility.js';
@@ -58,10 +60,10 @@ export function startHealthCheckLoop(
     for (const verifier of verifiers) {
       if (stopped) return;
       const result = await runHealthCheck(verifier);
-      console.log(
-        `Health check ${slug(verifier.platform)}/${verifier.verifierType}: ${
-          result.success ? 'ok' : result.error.message
-        }`,
+      log.info(
+        'health',
+        `Health check ${slug(verifier.platform)}/${verifier.verifierType}`,
+        { result: result.success ? 'ok' : result.error.message },
       );
     }
     if (!stopped) {

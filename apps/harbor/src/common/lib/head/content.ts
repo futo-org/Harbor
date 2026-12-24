@@ -1,12 +1,12 @@
-import { DEFAULT_SERVER } from '@/src/common/lib/polycentric-hooks';
+import type { v2 } from '@polycentric/react-native-sdk';
 import {
-  type ContentKind,
   bytesToHex,
+  type ContentKind,
   decodeBundle,
   getKeyFingerprint,
 } from '@/src/common/lib/polycentric-hooks/helpers';
+import { DEFAULT_SERVER } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import type { ModerationLabel } from '@/src/common/settings/moderationLabels';
-import type { v2 } from '@polycentric/react-native-sdk';
 
 // Listed here because `getModerationLabels` needs the wasm core
 export const MODERATION_LABELS: ModerationLabel[] = [

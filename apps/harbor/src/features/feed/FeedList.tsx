@@ -1,21 +1,19 @@
+import type { ListRenderItem } from '@shopify/flash-list';
 import { forwardRef, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import {
-  List,
-  type ListProps,
-  type ListRef,
-  type ListRenderItem,
-} from '../../common/components/List';
-import type { FeedHookResult } from './hooks/types';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
-import { isWeb } from '@/src/common/util/platform';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ListEmpty } from '@/src/common/components/ListEmpty';
 import { PullRefreshControl } from '@/src/common/components/PullRefreshControl';
-import { FeedError } from './FeedError';
-import { Atoms, useTheme } from '@/src/common/theme';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms } from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
+import { List } from '../../common/components/List/List';
+import type { ListProps, ListRef } from '../../common/components/List/types';
 import { Post } from '../post/Post';
 import { PostSkeletonList } from '../post/PostSkeleton';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FeedError } from './FeedError';
+import type { FeedHookResult } from './hooks/types';
 
 export type FeedListProps = Omit<ListProps<PostData>, 'data' | 'renderItem'> & {
   feed: FeedHookResult;

@@ -1,7 +1,7 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { useQuery } from '@/src/common/query/hooks/useQuery';
 import { decodeStatusByServer, Query } from '@polycentric/react-native-sdk';
 import { useMemo } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { useQuery } from '@/src/common/query/hooks/useQuery';
 
 export type ModerationStatus = {
   // True while the IsModerator fan-out is in flight (including the first
@@ -23,8 +23,8 @@ export type ModerationStatus = {
  * re-queries on its own.
  */
 export default function useModerationStatus(): ModerationStatus {
-  const client = usePolycentric();
-  const identity = client.activeIdentityKey ?? '';
+  const { actor } = usePolycentric();
+  const identity = actor?.identity ?? '';
 
   const query = useQuery(
     ['is_moderator', identity],

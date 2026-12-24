@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useSettings } from '@/src/common/settings';
+import { useSettings } from '@/src/common/settings/useSettings';
 
 const SETTINGS_KEY = 'polycentric:settings';
 

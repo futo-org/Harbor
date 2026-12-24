@@ -5,23 +5,33 @@ jest.mock('@/src/common/util/platform', () => ({
   },
 }));
 
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/provider', () => ({
   useTheme: () => ({
     theme: {
       atoms: new Proxy({}, { get: () => new Proxy({}, { get: () => ({}) }) }),
     },
   }),
+}));
+jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
 }));
 
 // Plain RN Texts; the link stand-in exposes its href.
-jest.mock('@/src/common/components/primitives', () => {
+jest.mock('@/src/common/components/Avatar/ProfileAvatar', () => ({
+  ProfileAvatar: () => null,
+}));
+jest.mock('@/src/common/components/primitives/Text', () => {
   const react = require('react');
   const { Text } = require('react-native');
   return {
-    ProfileAvatar: () => null,
     Text: (props: { children?: unknown }) =>
       react.createElement(Text, null, props.children),
+  };
+});
+jest.mock('@/src/common/components/primitives/InlineLink', () => {
+  const react = require('react');
+  const { Text } = require('react-native');
+  return {
     InlineLink: (props: { href: string; children?: unknown }) =>
       react.createElement(Text, { href: props.href }, props.children),
   };
@@ -47,7 +57,7 @@ jest.mock('@/src/features/moderation/LabelWarnOverlay', () => ({
 jest.mock('@polycentric/react-native-sdk', () => ({ COLLECTION: { FEED: 1 } }));
 
 import { render } from '@testing-library/react-native';
-import type { PostData } from '@/src/common/lib/polycentric-hooks';
+import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { Post } from './Post';
 
 const post = { identity: 'alice-id', createdAt: 1 } as unknown as PostData;

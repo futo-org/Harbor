@@ -7,7 +7,7 @@ import {
   parseClaimLinkUrl,
 } from './claim-link';
 
-jest.mock('@/src/common/constants', () => ({
+jest.mock('@/src/common/constants/constants', () => ({
   HARBOR_APP_URL: 'https://harbor.test',
 }));
 

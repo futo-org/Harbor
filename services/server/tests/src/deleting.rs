@@ -227,12 +227,7 @@ async fn search_posts_excludes_posts_from_deleted_identites() {
         },
         vec![Post {
             text: post_text.to_owned(),
-            reply: None,
-            images: vec![],
-            quote: None,
-            links: vec![],
-            labels: vec![],
-            attributed_to: vec![],
+            ..Default::default()
         }],
     )
     .await;
@@ -315,7 +310,11 @@ async fn identity_feed_excludes_posts_from_deleted_identities() {
         to_delete_identity.clone(),
         &[ExpectEvent {
             key: post_key,
-            kind: ExpectEventKind::Post { text: &post_text },
+            kind: ExpectEventKind::Post {
+                text: post_text.into(),
+                quote: None,
+                reply: None,
+            },
         }],
         vec![
             ExpectHint::Identity(to_delete_identity.clone()),
@@ -374,7 +373,11 @@ async fn get_post_thread_excludes_posts_from_deleted_identities() {
         post_key.clone(),
         &[ExpectEvent {
             key: post_key.clone(),
-            kind: ExpectEventKind::Post { text: &post_text },
+            kind: ExpectEventKind::Post {
+                text: post_text.into(),
+                quote: None,
+                reply: None,
+            },
         }],
         vec![
             ExpectHint::moderator_identity(),
@@ -655,13 +658,14 @@ async fn no_events(client: &mut TestClient) {
 }
 
 async fn prune_identities() {
-    let mut i = 0;
-    loop {
-        i += 1;
-
+    for _ in 0..=5 {
         let output =
             run_admin_cli(&["prune-identities", "--grace-period-secs", "0"])
                 .await;
+
+        if output.status.success() {
+            return;
+        }
 
         let stdout = String::from_utf8_lossy(&output.stdout);
         if stdout.contains("skip") {
@@ -669,19 +673,6 @@ async fn prune_identities() {
             // the lock) we need to try again to ensure the blob(s) the caller
             // cares about are pruned.
             sleep(Duration::from_millis(50)).await;
-            continue;
-        }
-
-        if stdout.contains("WARN") || stdout.contains("ERROR") {
-            break;
-        }
-
-        if output.status.success() {
-            return;
-        }
-
-        if i >= 3 {
-            break;
         }
     }
 

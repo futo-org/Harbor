@@ -42,7 +42,7 @@ impl Validate for Link {
                 errors,
                 |err| map_err(ValidationError::Image(err)),
                 StringConfig {
-                    max_len: Some(200),
+                    max_len: Some(1000),
                     ..Default::default()
                 },
             );

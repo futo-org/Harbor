@@ -4,7 +4,11 @@
     "strict": true,
     "jsx": "react-jsx",
     "types": ["node"],
-    "paths": { "@/*": ["./*"] }
+    "paths": {
+      "@/*": ["./*"],
+      // For `import type` only: Metro and Jest don't resolve it.
+      "harbor-browser-extension/*": ["../harbor-browser-extension/src/*"]
+    }
   },
   "include": [
     "**/*.ts",

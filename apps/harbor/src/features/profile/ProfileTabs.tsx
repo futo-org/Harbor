@@ -1,12 +1,13 @@
-import { Button } from '@/src/common/components';
-import { TabFilterSheet, Tabs } from '@/src/common/components/tabs';
-import { Atoms } from '@/src/common/theme';
-import { ClaimCreateSheet } from '@/src/features/verifications/claims/create/ClaimCreateSheet';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
+import { Button } from '@/src/common/components/primitives/Button';
+import { TabFilterSheet } from '@/src/common/components/tabs/TabFilterSheet';
+import { Tabs } from '@/src/common/components/tabs/Tabs';
+import { Atoms } from '@/src/common/theme/tokens';
+import { ClaimCreateSheet } from '@/src/features/verifications/claims/create/ClaimCreateSheet';
 import { useProfile } from './hooks/useProfile';
-import { useProfileContext, type ActiveFeed } from './ProfileContext';
+import { type ActiveFeed, useProfileContext } from './ProfileContext';
 
 type VerificationFeed = Extract<
   ActiveFeed,

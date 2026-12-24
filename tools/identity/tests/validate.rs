@@ -26,6 +26,11 @@ fn generated_identity_chain_validates_against_core() {
 
     let exported = store.export().unwrap();
     assert_eq!(exported.len(), 6, "genesis + 3 adds + 1 revoke + 1 profile");
+    assert_eq!(
+        store.encoded_events().unwrap().lines().count(),
+        6,
+        "the encoded events carry the profile event too"
+    );
 
     // Feed the chain (events + content) into a fresh validator.
     let bundles: Vec<EventBundle> = exported
@@ -73,6 +78,53 @@ fn generated_identity_chain_validates_against_core() {
     let revoked = hex::decode(signing.public_hex()).unwrap();
     assert!(!doc.signing_keys.iter().any(|k| k.key == revoked));
     assert_eq!(doc.revocation_bounds.len(), 1);
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn named_identities_are_kept_apart() {
+    use polycentric_identity::{identity_dir, identity_names, open_identity};
+
+    let dir = std::env::temp_dir().join(format!("polyid-named-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+
+    let mut created = Vec::new();
+    for name in ["default", "server", "moderation"] {
+        created.push(open_identity(&dir, name).unwrap().create_identity().unwrap());
+    }
+    assert_eq!(identity_names(&dir).unwrap(), ["default", "moderation", "server"]);
+    assert_eq!(open_identity(&dir, "server").unwrap().identity().unwrap(), created[1]);
+    created.dedup();
+    assert_eq!(created.len(), 3, "each name has its own identity");
+
+    for name in ["", "..", "a/b"] {
+        assert!(identity_dir(&dir, name).is_err());
+    }
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn identity_in_the_old_layout_becomes_the_default() {
+    use polycentric_identity::{identity_names, open_identity};
+
+    let dir = std::env::temp_dir().join(format!("polyid-migrate-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+
+    // The old layout: one identity directly in the storage directory.
+    let mut old = IdentityStore::open(&dir).unwrap();
+    let identity = old.create_identity().unwrap();
+    let signing = old.add_key(KeyKind::Signing).unwrap();
+
+    let store = open_identity(&dir, "default").unwrap();
+    assert_eq!(store.identity().unwrap(), identity);
+    assert_eq!(store.chain().unwrap().len(), 2);
+    assert!(store.private_key(Some(&signing.public_hex())).is_ok());
+    assert_eq!(identity_names(&dir).unwrap(), ["default"]);
+    for moved in ["identity", "keys", "events"] {
+        assert!(!dir.join(moved).exists(), "{moved} was left behind");
+    }
 
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -31,7 +31,8 @@
 //!  * [`content_calendar_event_host`]
 //!  * [`content_calendar_event_rsvp`]
 //!  * [`content_blob`]
-//!  * [`content_image`]
+//!  * [`content_media`], with per type fields in [`content_media_image`],
+//!    [`content_media_video`] and [`content_media_animated_image`]
 //!
 //! These content tables allow for easy acces to the content of the event. Note
 //! that only a single content row (plus one row in sub-table) is created for
@@ -52,16 +53,20 @@
 //!  * [`interaction_tally`] contains counters for interactions on posts, such
 //!    as reactions, reposts and quotes.
 //!  * [`repost`] contains the reposts of posts made.
+//!  * [`post`] contains the posts.
 //!  * [`quote`] contains the posts that are quoted by another post.
 //!  * [`reply`] contains the posts that are replied by another post.
 //!  * [`profile`] contains the latest profile information for an identity.
 //!  * [`calendar_event_rsvp`] contains the current RSVPs to calendar events.
+//!  * [`attributed_to_post`] contains the posts attributed to URLs.
 //!
 //! The cache tables represent the current state, meaning that a delete event
 //! will remove it from the cache table, but the original event remains in the
 //! `events` table.
 
 pub mod application;
+pub mod attributed_to_post;
+pub mod attributed_to_reaction;
 pub mod attributed_to_reaction_summary;
 pub mod ban;
 pub mod blob_index;
@@ -77,8 +82,11 @@ pub mod content_calendar_event_rsvp;
 pub mod content_delete;
 pub mod content_follow;
 pub mod content_identity;
-pub mod content_image;
 pub mod content_label;
+pub mod content_media;
+pub mod content_media_animated_image;
+pub mod content_media_image;
+pub mod content_media_video;
 pub mod content_post;
 pub mod content_post_attributed_url;
 pub mod content_profile_update;
@@ -91,15 +99,18 @@ pub mod content_verification_verify;
 pub mod default_follow_suggestion;
 pub mod deleted_event;
 pub mod event;
+pub mod event_proof;
 pub mod follow;
 pub mod gravity;
 pub mod identity_audit_log;
+pub mod identity_document;
 pub mod interaction_tally;
 pub mod moderator;
 pub mod notification;
 pub mod notification_read_marker;
 pub mod pairing_session;
 pub mod pairing_session_claimer;
+pub mod post;
 pub mod profile;
 pub mod quote;
 pub mod reaction;

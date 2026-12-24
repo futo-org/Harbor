@@ -1,13 +1,13 @@
 import {
   createContext,
+  type PropsWithChildren,
   useCallback,
   useContext,
   useEffect,
   useMemo,
   useState,
-  type PropsWithChildren,
 } from 'react';
-import { useSettings } from '@/src/common/settings';
+import { useSettings } from '@/src/common/settings/useSettings';
 
 export type LinkPreviewsContextValue = {
   /** Whether to generate a link preview for URLs in the user's own posts. */

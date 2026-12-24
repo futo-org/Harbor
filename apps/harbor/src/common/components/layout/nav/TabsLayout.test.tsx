@@ -28,15 +28,17 @@ jest.mock('expo-router/native-tabs', () => {
   return { NativeTabs };
 });
 
-jest.mock('@/src/common/constants', () => ({ openCompose: jest.fn() }));
-jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+jest.mock('@/src/common/constants/routes', () => ({
+  openCompose: jest.fn(),
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentricContext: () => ({
     currentIdentity: { identityKey: 'me' },
     isLoading: false,
     isReady: true,
   }),
 }));
-jest.mock('@/src/common/theme', () => ({
+jest.mock('@/src/common/theme/provider', () => ({
   useTheme: () => ({
     theme: {
       colors: new Proxy(

@@ -1,17 +1,10 @@
-import {
-  Atoms,
-  BorderRadius,
-  Breakpoints,
-  Spacing,
-  useTheme,
-  ZIndex,
-} from '@/src/common/theme';
-import { isWeb } from '@/src/common/util/platform';
-import { TrueSheet, type SheetDetent } from '@lodev09/react-native-true-sheet';
+import { type SheetDetent, TrueSheet } from '@lodev09/react-native-true-sheet';
 import { Portal, PortalHost } from '@rn-primitives/portal';
 import { router, useNavigation, usePreventRemove } from 'expo-router';
 import {
   createContext,
+  type ReactElement,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
@@ -19,8 +12,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactElement,
-  type ReactNode,
 } from 'react';
 import {
   Pressable,
@@ -31,12 +22,21 @@ import {
   type ViewInstance,
   type ViewProps,
 } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import Reanimated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { RemoveScroll } from 'react-remove-scroll';
+import { useTheme } from '@/src/common/theme/provider';
+import {
+  Atoms,
+  BorderRadius,
+  Breakpoints,
+  Spacing,
+  ZIndex,
+} from '@/src/common/theme/tokens';
+import { isWeb } from '@/src/common/util/platform';
 import Icon, { type IconProps } from '../Icon';
 import Topbar from '../layout/Topbar';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SheetPortalHostContext } from './useSheetPortalHost';
 
 const FADE_IN_MS = 150;
@@ -306,10 +306,15 @@ function NativeSheet({
   const isInline = open !== undefined;
 
   const [mounted, setMounted] = useState(!!open);
+  const [sheetKey, setSheetKey] = useState(0);
+  const sheetKeyRef = useRef(0);
   const openRef = useRef(open);
   openRef.current = open;
   // TrueSheet warns when asked to present or dismiss redundantly, so we track state
   const presentedRef = useRef(!!open);
+  const dismissingRef = useRef<Promise<void> | null>(null);
+  // Set from dismiss() until onDidDismiss, which can arrive after dismiss() resolves
+  const dismissRequestedRef = useRef(false);
 
   // Inline mode: drive the native sheet from the `open` prop.
   useEffect(() => {
@@ -324,7 +329,16 @@ function NativeSheet({
       if (presentedRef.current) return;
       // Mounted but down (reopened while dismiss was still running).
       presentedRef.current = true;
-      void sheetRef.current?.present().catch(() => {});
+      // Remounted after the dismiss instead of present(), which can hang on
+      // Android: a new TrueSheet presents itself
+      void (dismissingRef.current ?? Promise.resolve()).then(() => {
+        // The old sheet's onDidDismiss is ignored, so it won't reset this
+        dismissRequestedRef.current = false;
+        // Bumped right away: the old sheet's late events arrive before the rerender
+        sheetKeyRef.current += 1;
+        setSheetKey(sheetKeyRef.current);
+      });
+
       return;
     }
     if (!mounted) return;
@@ -335,12 +349,18 @@ function NativeSheet({
     }
     // Otherwise stay mounted until the dismiss animation finishes.
     presentedRef.current = false;
-    void sheetRef.current
-      ?.dismiss()
-      .catch(() => {})
-      .finally(() => {
-        if (!openRef.current) setMounted(false);
-      });
+    dismissRequestedRef.current = true;
+    dismissingRef.current =
+      sheetRef.current
+        ?.dismiss()
+        .catch(() => {})
+        .finally(() => {
+          dismissingRef.current = null;
+          if (openRef.current) return;
+          // Unmounted, so onDidDismiss won't arrive to reset it
+          dismissRequestedRef.current = false;
+          setMounted(false);
+        }) ?? null;
   }, [isInline, open, mounted, sheetRef]);
 
   const [detentIndex, setDetentIndex] = useState(0);
@@ -368,6 +388,7 @@ function NativeSheet({
 
   return (
     <TrueSheet
+      key={sheetKey}
       ref={sheetRef}
       dimmed={dimmed}
       backgroundColor={theme.colors.box.primary.bg}
@@ -382,11 +403,17 @@ function NativeSheet({
         props.onPresented?.();
       }}
       onDidDismiss={() => {
+        // A replaced sheet's late dismissal
+        if (sheetKey !== sheetKeyRef.current) return;
+
+        const dismissRequested = dismissRequestedRef.current;
+
         presentedRef.current = false;
+        dismissRequestedRef.current = false;
         if (isInline) {
           // Report only a dismissal the caller doesn't already know about: if
-          // `open` is still true this was the user swiping the sheet away.
-          if (openRef.current) onClose?.();
+          // the sheet wasn't asked to dismiss, this was the user swiping it away.
+          if (openRef.current && !dismissRequested) onClose?.();
           return;
         }
         if (animatedDismissRef.current) return;

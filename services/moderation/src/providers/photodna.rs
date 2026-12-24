@@ -134,7 +134,7 @@ impl PhotoDnaClient {
     /// Resolve the HTTP `Content-Type` to send to PhotoDNA's `Match` endpoint. Note that PhotoDNA
     /// will usually verify the content type from the image itself, so this step is somewhat of a
     /// formality.
-    fn resolve_content_type(mime_hint: Option<&str>, image: &[u8]) -> &'static str {
+    pub fn resolve_content_type(mime_hint: Option<&str>, image: &[u8]) -> &'static str {
         if let Some(hint) = mime_hint {
             match hint.trim().to_ascii_lowercase().as_str() {
                 "image/jpeg" | "image/jpg" => return "image/jpeg",
@@ -194,12 +194,11 @@ mod tests {
             let path = entry.path();
             if path.is_dir() {
                 images.extend(collect_images(&path));
-            } else if path.is_file() {
-                if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
-                    if IMAGE_EXTENSIONS.iter().any(|v| ext.eq_ignore_ascii_case(v)) {
-                        images.push(path);
-                    }
-                }
+            } else if path.is_file()
+                && let Some(ext) = path.extension().and_then(|e| e.to_str())
+                && IMAGE_EXTENSIONS.iter().any(|v| ext.eq_ignore_ascii_case(v))
+            {
+                images.push(path);
             }
         }
         images.sort();

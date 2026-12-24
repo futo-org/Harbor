@@ -1,12 +1,14 @@
-import { Button, Text } from '@/src/common/components/primitives';
-import { Sheet } from '@/src/common/components/sheet';
-import { Atoms, Spacing, useTheme } from '@/src/common/theme';
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { cancelApkDownload, downloadAndInstallApk } from './downloadApk';
-import { ReleaseNotes } from './ReleaseNotes';
-import { useUpdateStore } from './hooks/useUpdateStore';
+import { Button } from '@/src/common/components/primitives/Button';
+import { Text } from '@/src/common/components/primitives/Text';
+import { Sheet } from '@/src/common/components/sheet/Sheet';
+import { useTheme } from '@/src/common/theme/provider';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
+import { cancelApkDownload, downloadAndInstallApk } from './downloadApk';
+import { useUpdateStore } from './hooks/useUpdateStore';
+import { ReleaseNotes } from './ReleaseNotes';
 
 function ProgressBar({ progress }: { progress: number | null }) {
   const { theme } = useTheme();
@@ -76,9 +78,7 @@ export function UpdateSheet() {
             ) : phase === 'installing' ? (
               <View style={[Atoms.gap_md, Atoms.items_center]}>
                 <ActivityIndicator size="small" color={theme.colors.muted} />
-                <Text variant="secondary" color="secondary">
-                  Waiting for the installer…
-                </Text>
+                <Text color="secondary">Waiting for the installer…</Text>
               </View>
             ) : (
               <View style={Atoms.gap_sm}>
@@ -120,9 +120,7 @@ export function UpdateSheet() {
           </Text>
           {available.notes ? <ReleaseNotes notes={available.notes} /> : null}
           {phase === 'error' && error ? (
-            <Text variant="secondary" color="danger">
-              {error}
-            </Text>
+            <Text color="danger">{error}</Text>
           ) : null}
         </View>
       </Sheet.Content>

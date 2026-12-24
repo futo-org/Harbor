@@ -1,6 +1,6 @@
-import { APP_NAME } from '@/src/common/constants';
-import type { HeadImage } from '@/src/common/lib/head/content';
+import { APP_NAME } from '@/src/common/constants/constants';
 import { type Head, plural, toDescription } from '@/src/common/lib/head';
+import type { HeadImage } from '@/src/common/lib/head/content';
 import { truncateText } from '@/src/common/util/truncateText';
 
 /** A profile, as document heads name it: on its own screens and on its content's */
@@ -48,8 +48,9 @@ export function profileHead(author: Author, view: ProfileView): Head {
 
 export const PROFILE_VIEWS = {
   profile: {},
-  // The photo viewer and identity sheet open over the profile
+  // The photo and banner viewers and identity sheet open over the profile
   photo: { noindex: true },
+  banner: { noindex: true },
   identity: { noindex: true },
   followers: { label: 'Followers', noindex: true },
   following: { label: 'Following', noindex: true },

@@ -1,11 +1,11 @@
-import { Atoms, Spacing } from '@/src/common/theme';
-import { isIOS } from '@/src/common/util/platform';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Atoms, Spacing } from '@/src/common/theme/tokens';
+import { isIOS } from '@/src/common/util/platform';
 import { AppFooter } from '../../AppFooter';
+import { VerticalNav } from '../VerticalNav';
 import { NavDrawerDivider } from './NavDrawerDivider';
 import { NavDrawerHeader } from './NavDrawerHeader';
-import { VerticalNav } from '../VerticalNav';
 
 export function NavDrawerContent() {
   const insets = useSafeAreaInsets();

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
-import { type HtmlFetcher, createBrowserlessFetcher } from './fetch.js';
+import { createBrowserlessFetcher, type HtmlFetcher } from './fetch.js';
 import { scrape } from './scrape.js';
 
 // Live smoke test for every referenced platform, through a real headless

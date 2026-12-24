@@ -58,6 +58,12 @@ Your app needs `compileSdk` >= 35, `minSdk` >= 24, Kotlin >= 2.2, and JDK >= 17 
 The AAR declares no minimum Gradle or AGP version. Library classes are Java 17 bytecode,
 but your app's `jvmTarget` need not match (Java 8 is fine): `d8` compiles both to DEX.
 
+### Authenticate as an identity
+
+All query helpers that the SDK exposes use `client.servers` and `client.currentLogin` when
+to perform actions as a specific identity on specific servers. You can pass `authAs = null`
+for unauthenticated queries. See our [examples docs](https://join.harbor.social/docs/developer/examples) to see how these fields are passed in.
+
 ## Build
 
 The toolchain is pinned in `gradle/libs.versions.toml` and the Gradle wrapper (system

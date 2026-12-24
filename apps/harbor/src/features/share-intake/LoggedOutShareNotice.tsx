@@ -1,6 +1,6 @@
-import { toast } from '@/src/common/components/toast';
-import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks';
 import { useEffect } from 'react';
+import { toast } from '@/src/common/components/toast/useToast';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { usePendingShareStore } from './usePendingShareStore';
 
 /**

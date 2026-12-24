@@ -31,6 +31,7 @@ const SHARED_COLORS = {
   },
   media_control: {
     bg: withOpacity(palette.black, 0.69),
+    bg_subtle: withOpacity(palette.black, 0.45),
   },
 };
 
@@ -154,6 +155,7 @@ function buildAtoms(
     },
     media_control: {
       bg: { backgroundColor: colors.media_control.bg },
+      bg_subtle: { backgroundColor: colors.media_control.bg_subtle },
     },
     outline: { borderColor: colors.outline },
     outline_strong: { borderColor: colors.outline_strong },

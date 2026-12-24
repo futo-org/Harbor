@@ -1,7 +1,7 @@
-import { createFixedMetadata } from '@/src/common/lib/head/create-fixed-metadata.server';
-import { toMetadata } from '@/src/common/lib/head';
-import { routeParam } from '@/src/common/lib/head/route-param.server';
 import type { GenerateMetadataFunction } from 'expo-router/server';
+import { toMetadata } from '@/src/common/lib/head';
+import { createFixedMetadata } from '@/src/common/lib/head/create-fixed-metadata.server';
+import { routeParam } from '@/src/common/lib/head/route-param.server';
 import {
   anywhereBrowserExtensionHead,
   anywhereHead,

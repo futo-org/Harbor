@@ -1,5 +1,5 @@
 import { useIsFocused } from 'expo-router';
-import { useEffect, type ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,

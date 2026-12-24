@@ -1,10 +1,10 @@
-import { useToast } from '@/src/common/components/toast';
-import { Atoms } from '@/src/common/theme';
+import { useState } from 'react';
+import { View } from 'react-native';
+import { useToast } from '@/src/common/components/toast/useToast';
+import { Atoms } from '@/src/common/theme/tokens';
 import { isWeb } from '@/src/common/util/platform';
 import { PairIdentityCamera } from '@/src/features/identity-pairing/components/PairIdentityCamera';
 import type { ScanCopy } from '@/src/features/identity-pairing/components/PairIdentityCamera.types';
-import { useState } from 'react';
-import { View } from 'react-native';
 import { type ClaimLink, parseClaimLinkUrl } from '../link/lib/claim-link';
 
 const SCAN_HEIGHT = 420;

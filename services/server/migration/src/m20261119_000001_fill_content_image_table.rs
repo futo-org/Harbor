@@ -56,7 +56,11 @@ impl MigrationTrait for Migration {
                 }) = Content::decode(&*serialized_bytes)
                 {
                     let images = match body {
-                        ContentBody::Post(post) => post.images,
+                        ContentBody::Post(post) => {
+                            #[allow(deprecated)]
+                            // We should still populate database with images from deprecated field
+                            post.images
+                        }
                         ContentBody::ProfileUpdate(update) => {
                             match (update.avatar, update.banner) {
                                 (Some(a), Some(b)) => vec![a, b],
@@ -65,7 +69,11 @@ impl MigrationTrait for Migration {
                                 (None, None) => continue,
                             }
                         }
-                        ContentBody::VerificationClaim(claim) => claim.images,
+                        ContentBody::VerificationClaim(claim) => {
+                            #[allow(deprecated)]
+                            // We should still populate database with images from deprecated field
+                            claim.images
+                        }
                         _ => continue,
                     };
 

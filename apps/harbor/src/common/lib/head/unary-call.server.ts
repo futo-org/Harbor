@@ -1,4 +1,4 @@
-import { DEFAULT_SERVER } from '@/src/common/lib/polycentric-hooks';
+import { DEFAULT_SERVER } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 
 type MessageType<T> = {
   create(value?: object): T;

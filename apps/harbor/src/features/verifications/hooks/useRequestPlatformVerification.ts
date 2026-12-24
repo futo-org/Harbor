@@ -1,17 +1,18 @@
-import { usePolycentric } from '@/src/common/lib/polycentric-hooks';
-import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
+import { SyncStrategy } from '@polycentric/react-native-sdk';
 import { useState } from 'react';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import type { Platform } from '../utils/platforms';
 import { verifierApi } from '../utils/verifier-api';
 import { oauthSignIn } from './useOAuthVerifyPlatformClaim';
-import { publishVerifierBotTargets } from './useRequestVerification';
+import { addVerifierBotTargets } from './useRequestVerification';
 
 /**
  * (Re-)verify an existing platform claim. Text platforms re-check the
  * profile; OAuth platforms run the sign-in again.
  */
 export default function useRequestPlatformVerification() {
-  const client = usePolycentric();
+  const { client, requireActor } = usePolycentric();
   const [isPending, setPending] = useState(false);
 
   return {
@@ -26,12 +27,23 @@ export default function useRequestPlatformVerification() {
       if (isPending) {
         throw 'Already pending';
       }
+      const actor = requireActor();
       setPending(true);
       try {
         const types = (await verifierApi.platformVerifiers()).get(
           platform.slug,
         );
-        await publishVerifierBotTargets(client, claimId);
+        await addVerifierBotTargets(actor, claimId);
+        invalidateQuery(client, ['verification-targets', claimId]);
+
+        // Let's push the verification request event before requesting the
+        // verification from the bot.
+        try {
+          await actor.sync(SyncStrategy.PARTIAL_PUSH);
+        } catch (e) {
+          console.warn('Failed to push verification targets to servers:', e);
+        }
+
         if (types?.has('text')) {
           await verifierApi.requestTextVerify(platform.slug, claimId);
         } else if (types?.has('oauth')) {
@@ -46,7 +58,8 @@ export default function useRequestPlatformVerification() {
           throw new Error(`No verifier available for ${platform.name}`);
         }
 
-        // The bot's verify is now on the servers; refresh the claim's status.
+        // Ensure the new verification is shown.
+        invalidateQuery(client, ['claims-list', actor.identity]);
         invalidateQuery(client, ['verification-verifies', claimId]);
       } finally {
         setPending(false);

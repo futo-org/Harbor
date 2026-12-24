@@ -14,9 +14,9 @@ import { Spreadshop } from './spreadshop.js';
 import { Substack } from './substack.js';
 import { Twitch } from './twitch.js';
 import { Vimeo } from './vimeo.js';
+import { Website } from './website.js';
 import { X } from './x.js';
 import { Youtube } from './youtube.js';
-import { Website } from './website.js';
 
 export const platforms = [
   Discord,

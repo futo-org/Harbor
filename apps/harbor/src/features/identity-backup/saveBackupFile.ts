@@ -1,13 +1,13 @@
 import {
-  BACKUP_MIME,
-  type SaveBackupFile,
-} from '@/src/features/identity-backup/saveBackupFile.types';
-import {
   errorCodes,
   isErrorWithCode,
   saveDocuments,
 } from '@react-native-documents/picker';
 import { File, Paths } from 'expo-file-system';
+import {
+  BACKUP_MIME,
+  type SaveBackupFile,
+} from '@/src/features/identity-backup/saveBackupFile.types';
 
 /**
  * Hand the backup to the system save dialog.
