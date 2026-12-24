@@ -13,9 +13,9 @@ import { httpFetchGroup, runScheduledTask } from './scheduler.js';
 import { hostOf } from './server.js';
 
 export type LinkMetadata = {
-  title?: string | null;
-  description?: string | null;
-  image?: string | null;
+  title?: string;
+  description?: string;
+  image?: string;
   url?: string;
 };
 
@@ -118,7 +118,7 @@ export const scrape = async (
 
       if (metadata) {
         const present = Object.entries(metadata)
-          .filter(([, value]) => value != null)
+          .filter(([, value]) => value !== undefined)
           .map(([field]) => field);
 
         for (const field of present) metadataFields.inc({ field });

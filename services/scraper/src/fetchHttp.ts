@@ -41,8 +41,7 @@ export const fetchHttp: PageFetcher = async (targetUrl, signal) => {
       metadata: {
         title: filename,
         url: url.href,
-        image: mime.startsWith('image/') ? url.href : null,
-        description: null,
+        image: mime.startsWith('image/') ? url.href : undefined,
       },
     };
   }
@@ -57,8 +56,8 @@ export const fetchHttp: PageFetcher = async (targetUrl, signal) => {
       statusCode,
       metadata: {
         title: pdf?.title || filename,
-        description: pdf?.description ?? null,
-        image: pdf?.image ?? null,
+        description: pdf?.description ?? undefined,
+        image: pdf?.image ?? undefined,
         url: url.href,
       },
     };

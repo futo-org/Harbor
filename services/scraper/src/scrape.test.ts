@@ -64,8 +64,8 @@ test('follows relative redirects, preserves fragments and decodes the target cha
 
   assert.equal(meta.title, 'Café');
   assert.equal(meta.url, `${url}/page?x=1#post`);
-  assert.equal(meta.description, null);
-  assert.equal(meta.image, null);
+  assert.equal(meta.description, undefined);
+  assert.equal(meta.image, undefined);
 });
 
 test('bounds redirect loops and rejects non-web redirects', async (t) => {
@@ -111,6 +111,8 @@ test('media links use the filename without downloading the whole file', async (t
   );
 
   assert.equal(meta.title, 'video.mp4');
+  assert.equal(meta.description, undefined);
+  assert.equal(meta.image, undefined);
 });
 
 test('reads embedded PDF metadata and falls back to the filename for unreadable PDFs', async (t) => {
@@ -133,10 +135,12 @@ trailer << /Root 1 0 R /Info 4 0 R /Size 5 >>
     (await scrape(`${url}/paper.pdf`, unexpectedRender, t.signal)).title,
     'A sample document',
   );
-  assert.equal(
-    (await scrape(`${url}/bad.pdf`, unexpectedRender, t.signal)).title,
-    'bad.pdf',
-  );
+
+  const fallback = await scrape(`${url}/bad.pdf`, unexpectedRender, t.signal);
+
+  assert.equal(fallback.title, 'bad.pdf');
+  assert.equal(fallback.description, undefined);
+  assert.equal(fallback.image, undefined);
 });
 
 test('releases the HTTP slot before rendering a missing title or challenge', async (t) => {
