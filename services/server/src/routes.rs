@@ -110,6 +110,8 @@ async fn image_proxy(
 ) -> Result<Response, StatusCode> {
     let url = params.get("url").ok_or(StatusCode::BAD_REQUEST)?;
 
+    // Keep untrusted URLs behind the scraper's SSRF protections. Proxying also
+    // hides readers' IPs from image hosts and avoids mixed-content and CORS issues.
     let resp = http_client::client()
         .get(scraper::image_url())
         .query(&[("url", url.as_str())])

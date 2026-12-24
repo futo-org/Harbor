@@ -5,6 +5,8 @@ import { Agent, fetch, type Response } from 'undici';
 import { extractMetadata } from './extractMetadata.js';
 import type { PageFetcher } from './scrape.js';
 
+// Some sites serve Open Graph tags to link-preview crawlers but show regular
+// browsers a consent or unsupported-browser page.
 export const CRAWLER_USER_AGENT =
   'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)';
 

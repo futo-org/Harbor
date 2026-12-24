@@ -170,6 +170,7 @@ const streamImage = async (
 
   if (upstream.body) {
     for await (const chunk of upstream.body) {
+      // Content-Length can be missing, incorrect or smaller than the decoded image.
       total += chunk.byteLength;
 
       if (total > MAX_IMAGE_BYTES) {
