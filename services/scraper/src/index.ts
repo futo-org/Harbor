@@ -1,14 +1,14 @@
 import { fileURLToPath } from 'node:url';
 import { log } from '@polycentric/service-log';
-import { createBrowserlessFetcher } from './fetch.js';
+import { createRenderer } from './createRenderer.js';
 import { scrape } from './scrape.js';
 import { buildServer } from './server.js';
 
 const PORT = Number(process.env.PORT ?? 8855);
 
-const main = async (): Promise<void> => {
-  const { fetchHtml, close } = await createBrowserlessFetcher();
-  const server = buildServer((url) => scrape(url, fetchHtml));
+const main = (): void => {
+  const { render, close } = createRenderer();
+  const server = buildServer((url, signal) => scrape(url, render, signal));
 
   server.listen(PORT, () => {
     log.info('server', 'listening', { port: PORT, node: process.version });
@@ -20,11 +20,9 @@ const main = async (): Promise<void> => {
       void close().finally(() => process.exit(0));
     });
   };
+
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   process.on('SIGINT', () => shutdown('SIGINT'));
-  process.on('exit', () => {
-    void close();
-  });
   process.on('unhandledRejection', (reason) => {
     log.error('server', 'unhandled rejection', { error: reason });
   });
@@ -32,5 +30,5 @@ const main = async (): Promise<void> => {
 
 // Bootstrap only when run directly, so tests can import the modules cleanly.
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  void main();
+  main();
 }

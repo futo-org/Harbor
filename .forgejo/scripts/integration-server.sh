@@ -175,6 +175,7 @@ if [ "$CI_MODE" = true ]; then
   export HARBOR_MODERATION_IDENTITY="$MODERATOR_IDENTITY"
   export HARBOR_TRACES_URL="${HARBOR_TRACES_URL:-http://127.0.0.1:4318}"
   export HARBOR_TRACES_SCHEDULE_DELAY_MS="${HARBOR_TRACES_SCHEDULE_DELAY_MS:-100}"
+  export OTEL_BSP_MAX_QUEUE_SIZE="${OTEL_BSP_MAX_QUEUE_SIZE:-65536}"
   # server-workers materializes notifications (the mention/reply integration
   # tests poll for them); it is behind the `push` profile in compose.yml.
   export COMPOSE_PROFILES=push
@@ -238,6 +239,7 @@ else
   export HARBOR_TEST_SERVER="${HARBOR_TEST_SERVER:-http://localhost:3000}"
   export HARBOR_TRACES_URL="${HARBOR_TRACES_URL:-http://127.0.0.1:4318}"
   export HARBOR_TRACES_SCHEDULE_DELAY_MS="${HARBOR_TRACES_SCHEDULE_DELAY_MS:-100}"
+  export OTEL_BSP_MAX_QUEUE_SIZE="${OTEL_BSP_MAX_QUEUE_SIZE:-65536}"
 
   cargo run -p server &
   SERVER_PID=$!
