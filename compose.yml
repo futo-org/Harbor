@@ -258,7 +258,7 @@ services:
       rc mb -p rustfs/csam-quarantine"
 
   kafka:
-    image: apache/kafka:latest@sha256:77e3df9054047a88b520d0cc46e16696d3b22022e1d580aeccd2632df6532837
+    image: apache/kafka:latest@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f
     container_name: harbor-kafka
     environment:
       KAFKA_NODE_ID: 1
