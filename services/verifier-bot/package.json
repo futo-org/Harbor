@@ -20,7 +20,7 @@
     "@polycentric/service-log": "workspace:*",
     "axios": "^1.18.1",
     "body-parser": "^2.3.0",
-    "bson": "^7.3.1",
+    "bson": "^8.0.0",
     "cors": "^2.8.6",
     "dotenv": "^18.0.0",
     "prom-client": "catalog:",
