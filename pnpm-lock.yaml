@@ -185,7 +185,7 @@ catalogs:
   default:
     '@noble/curves':
       specifier: ^2.2.0
-      version: 2.5.1
+      version: 2.5.2
     '@noble/hashes':
       specifier: ^2.2.0
       version: 2.5.1
@@ -291,7 +291,7 @@ importers:
         version: 3.11.18(b101d20d1dce2f9e4f9eaf6323c428b3)
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.1
+        version: 2.5.2
       '@noble/hashes':
         specifier: 'catalog:'
         version: 2.5.1
@@ -721,7 +721,7 @@ importers:
     dependencies:
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.1
+        version: 2.5.2
       '@noble/hashes':
         specifier: 'catalog:'
         version: 2.5.1
@@ -926,7 +926,7 @@ importers:
     dependencies:
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.1
+        version: 2.5.2
       '@noble/hashes':
         specifier: 'catalog:'
         version: 2.5.1
@@ -981,7 +981,7 @@ importers:
     dependencies:
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.1
+        version: 2.5.2
       '@polycentric/js-datastore-postgres':
         specifier: workspace:*
         version: link:../drivers/js-datastore-postgres
@@ -1052,7 +1052,7 @@ importers:
         version: 7.29.20
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.1
+        version: 2.5.2
       '@polycentric/js-datastore-indexeddb':
         specifier: workspace:*
         version: link:../drivers/js-datastore-indexeddb
@@ -3859,10 +3859,12 @@ packages:
   '@kikobeats/cacheable-request@7.0.7':
     resolution: {integrity: sha512-bEA02SGb+nb6DZUWBA5gTifY5S8f6ZiJcFw0LIs1D+jeYtC9EEbF9DUsqFcsQjv6ZL76WPXciLofOcIzdFFtJA==}
     engines: {node: '>=18'}
+    deprecated: 'No longer maintained. Use cacheable-request instead: https://github.com/jaredwray/cacheable'
 
   '@kikobeats/got@11.8.15':
     resolution: {integrity: sha512-djA9GmrRmd1gjtW0LqwFaH0ym2oZGiAs0tFqaqhW5PUvInjMJrYV3HnoozwfYZ/Z6wSdk/ye85VowLekVX0+xQ==}
     engines: {node: '>=10.19.0'}
+    deprecated: 'No longer maintained. Use got instead: https://github.com/sindresorhus/got'
 
   '@kikobeats/time-span@1.0.13':
     resolution: {integrity: sha512-CfBK4/EZ73uN/6b5/wOfvWju1Ev/6H+uXqS2Vqd7/dEQTyOsvv4BdOHDqESp4Efa9YyrPPvN3IHU+C4z9FAo3Q==}
@@ -3952,8 +3954,8 @@ packages:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
 
-  '@noble/curves@2.5.1':
-    resolution: {integrity: sha512-1FShlPp+nntgIrpGmAShGLiF/hOJGFV7oP99Wckc1VQEXnt9NURZQqXwdAe9f/1lC3tbYs30ca3tiGI/Kg0wdQ==}
+  '@noble/curves@2.5.2':
+    resolution: {integrity: sha512-3bU/EFdhd0MOqZOtnbY3LleUMT4ZFoGJxSWo8vZkmDnsxcQ3iUPHJ0F9PV6nQHo3RAaAG9VGy/OJYQUCk93meQ==}
     engines: {node: '>= 20.19.0'}
 
   '@noble/hashes@1.4.0':
@@ -18470,7 +18472,7 @@ snapshots:
       '@tybys/wasm-util': 0.10.5
     optional: true
 
-  '@noble/curves@2.5.1':
+  '@noble/curves@2.5.2':
     dependencies:
       '@noble/hashes': 2.5.1
 
