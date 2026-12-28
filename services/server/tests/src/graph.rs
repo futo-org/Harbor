@@ -37,6 +37,42 @@ async fn following() {
 }
 
 #[tokio::test]
+async fn follow_is_counted_once() {
+    let mut graph = graph_service().await;
+
+    let mut followee = TestClient::new().await;
+    followee.submit_events().await;
+    let followee_identity = followee.identity().to_owned();
+
+    let mut follower = TestClient::new().await;
+    follower.follow_identity(followee_identity.clone(), current_timestamp());
+    // Do it again!
+    follower.follow_identity(followee_identity.clone(), current_timestamp());
+    let last_follow = follower.get_last_event_key();
+    follower.submit_events().await;
+    let follower_identity = follower.identity().to_owned();
+
+    check_following(
+        &mut graph,
+        follower_identity.clone(),
+        std::slice::from_ref(&followee_identity),
+    )
+    .await;
+    check_followers(
+        &mut graph,
+        followee_identity.clone(),
+        &[&follower_identity],
+    )
+    .await;
+
+    // Single delete should be enough to delete the follow.
+    follower.delete_key(last_follow, current_timestamp());
+    follower.submit_events().await;
+    check_following(&mut graph, follower_identity, &[]).await;
+    check_followers(&mut graph, followee_identity, &[]).await;
+}
+
+#[tokio::test]
 async fn block_is_counted_once() {
     let mut blocked = TestClient::new().await;
     blocked.post_text("Post", current_timestamp());
