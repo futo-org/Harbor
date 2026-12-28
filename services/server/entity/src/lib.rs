@@ -49,15 +49,20 @@
 //! We also have cache tables that contain various pre-computed values to make
 //! it easier and cheapier to query for them. These include the following tables:
 //!  * [`follow`] contains a list of which identities are following which.
+//!  * [`block`] contains a list of which identities are blocking which.
 //!  * [`reaction`] contains the reaction made on posts.
 //!  * [`interaction_tally`] contains counters for interactions on posts, such
 //!    as reactions, reposts and quotes.
 //!  * [`repost`] contains the reposts of posts made.
+//!  * [`post`] contains the posts.
 //!  * [`quote`] contains the posts that are quoted by another post.
 //!  * [`reply`] contains the posts that are replied by another post.
 //!  * [`profile`] contains the latest profile information for an identity.
 //!  * [`calendar_event_rsvp`] contains the current RSVPs to calendar events.
 //!  * [`attributed_to_post`] contains the posts attributed to URLs.
+//!  * [`attributed_to_reaction`] contains the reactions attributed to URLs.
+//!  * [`attributed_to_reaction_summary`] contains counters for the reactions
+//!    attributed to URLs.
 //!
 //! The cache tables represent the current state, meaning that a delete event
 //! will remove it from the cache table, but the original event remains in the
@@ -109,6 +114,7 @@ pub mod notification;
 pub mod notification_read_marker;
 pub mod pairing_session;
 pub mod pairing_session_claimer;
+pub mod post;
 pub mod profile;
 pub mod quote;
 pub mod reaction;

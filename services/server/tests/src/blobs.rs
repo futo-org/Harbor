@@ -33,22 +33,48 @@ async fn upload(blob: &Blob, body: &[u8]) -> Result<(), tonic::Status> {
 }
 
 #[tokio::test]
-async fn upload_blob_is_served_by_blob_route() {
-    let (blob, body) = random_blob();
-    upload(&blob, &body).await.expect("upload_blob failed");
+async fn blob_route_serves_media_inline() {
+    let (image, png) = post0();
+    assert_blob_response(image.blob.unwrap(), png, "image/png", "inline").await;
+
+    let (video, mp4) = random_video(16);
+    assert_blob_response(video.blob.unwrap(), &mp4, "video/mp4", "inline")
+        .await;
+}
+
+#[tokio::test]
+async fn blob_route_downloads_untrusted_types() {
+    for mime_type in ["text/html", "image/svg+xml", "text/plain"] {
+        let (mut blob, body) = random_blob();
+        blob.mime_type = mime_type.to_owned();
+        assert_blob_response(
+            blob,
+            &body,
+            "application/octet-stream",
+            "attachment",
+        )
+        .await;
+    }
+}
+
+async fn assert_blob_response(
+    blob: Blob,
+    body: &[u8],
+    content_type: &str,
+    disposition: &str,
+) {
+    upload(&blob, body).await.expect("upload_blob failed");
 
     let response = reqwest::get(blob_url(blob.digest.as_ref().unwrap()))
         .await
         .expect("GET /blob failed");
     assert_eq!(response.status(), reqwest::StatusCode::OK);
-    let content_type = response
-        .headers()
-        .get("content-type")
-        .and_then(|v| v.to_str().ok())
-        .map(str::to_owned);
-    assert_eq!(content_type.as_deref(), Some("text/plain"));
+    let headers = response.headers();
+    assert_eq!(headers["content-type"], content_type);
+    assert_eq!(headers["content-disposition"], disposition);
+    assert_eq!(headers["x-content-type-options"], "nosniff");
     let got = response.bytes().await.expect("failed to read body");
-    assert_eq!(got.as_ref(), body.as_slice());
+    assert_eq!(got.as_ref(), body);
 }
 
 #[tokio::test]

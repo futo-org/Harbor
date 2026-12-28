@@ -95,12 +95,16 @@ describe('text pre-check', () => {
     assert.ok(result.success);
   });
 
-  test('fails when the token is missing', async () => {
+  test('fails without revealing the profile text when the token is missing', async () => {
     const result = await verifier.checkFields(
       [{ key: 0, value: 'someuser' }],
       'other-token',
     );
+
     assert.equal(result.success, false);
+    assert.deepEqual(result.error, {
+      message: 'Unable to find token in your profile description',
+    });
   });
 });
 

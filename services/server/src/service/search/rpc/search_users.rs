@@ -57,9 +57,9 @@ async fn fetch(
         |row| Marker {
             sorted_by: match params.sort_by {
                 SortUsersBy::Default => SortedUsersBy::Rank(row.search_rank),
-                SortUsersBy::Alpha => {
-                    SortedUsersBy::Name(row.profile_name.clone())
-                }
+                SortUsersBy::Alpha => SortedUsersBy::Name(
+                    row.profile_name.as_deref().unwrap_or("").to_owned(),
+                ),
             },
             event_id: row.event.id,
         },

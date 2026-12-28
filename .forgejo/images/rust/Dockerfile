@@ -1,4 +1,4 @@
-FROM rust:1.100-slim-trixie@sha256:bdf548b9314415469f081d13981d641e7720fb716ca288af2006993cdf8fd819
+FROM rust:1.100-slim-trixie@sha256:ad7ede69a91f2774ba938f9beeb7971568f056854f269b7be7b27cfb4d72062e
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
@@ -18,7 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN rustup component add clippy rustfmt && rustup target add wasm32-unknown-unknown
 # wasm-bindgen-cli must match the `wasm-bindgen` pin in packages/rust/rs-core/Cargo.toml.
 # renovate: datasource=crate depName=wasm-bindgen-cli
-ARG WASM_BINDGEN_CLI_VERSION=0.2.130
+ARG WASM_BINDGEN_CLI_VERSION=0.2.131
 RUN cargo install just wasm-bindgen-cli@${WASM_BINDGEN_CLI_VERSION} && rm -rf /usr/local/cargo/registry
 
 # binaryen's wasm-opt, for .forgejo/actions/wasm-build (statically linked).
@@ -28,9 +28,9 @@ RUN curl -fsSL -o binaryen.tar.gz "https://github.com/WebAssembly/binaryen/relea
     && rm binaryen.tar.gz
 
 # sccache
-# renovate: datasource=github-releases depName=mozilla/sccache
-ARG SCCACHE_VERSION=0.21.0
-ARG SCCACHE_SHA256=178e37c0b0d48f8f95f72b6ea9e1f2c1327be93822dc98de36d25c851dc65c80
+# renovate-sccache: updates SCCACHE_VERSION and SCCACHE_SHA256 together
+ARG SCCACHE_VERSION=0.23.0
+ARG SCCACHE_SHA256=14a7dbbc66390341a5107c442d01e2c79b384d9730eaa5e480c7fbb75133fecb
 RUN curl -fsSL -o sccache.tar.gz "https://github.com/mozilla/sccache/releases/download/v${SCCACHE_VERSION}/sccache-v${SCCACHE_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
     && echo "${SCCACHE_SHA256}  sccache.tar.gz" | sha256sum -c \
     && tar xzf sccache.tar.gz --strip-components=1 -C /usr/local/bin "sccache-v${SCCACHE_VERSION}-x86_64-unknown-linux-musl/sccache" \

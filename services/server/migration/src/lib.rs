@@ -105,6 +105,9 @@ mod m20261211_000001_backfill_attributed_to_reaction_table;
 mod m20261211_000002_attribute_to_post_table;
 mod m20261211_000003_backfill_attributed_to_post_table;
 mod m20261223_000001_local_matches_production;
+mod m20261223_000002_post_cache_table;
+mod m20261223_000003_backfill_post_table;
+mod m20261223_000010_drop_unused_events_indices;
 
 mod old_entity;
 
@@ -219,6 +222,9 @@ impl MigratorTrait for Migrator {
             Box::new(m20261211_000002_attribute_to_post_table::Migration),
             Box::new(m20261211_000003_backfill_attributed_to_post_table::Migration),
             Box::new(m20261223_000001_local_matches_production::Migration),
+            Box::new(m20261223_000002_post_cache_table::Migration),
+            Box::new(m20261223_000003_backfill_post_table::Migration),
+            Box::new(m20261223_000010_drop_unused_events_indices::Migration),
         ]
     }
 }

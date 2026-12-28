@@ -21,7 +21,7 @@ use crate::key_pair::{KeyPair, Minter};
 pub struct PolycentricClient {
     /// The Rust core. It holds a copy of every stored event in memory.
     pub core: Arc<PolycentricCore>,
-    pub(crate) events: Arc<dyn EventRepository>,
+    pub(crate) events: Box<dyn EventRepository>,
     /// Stamped on the events actors create. `None` leaves it out.
     pub application: Option<Application>,
 }
@@ -37,7 +37,7 @@ impl PolycentricClient {
     ) -> Arc<Self> {
         Arc::new(Self {
             core: PolycentricCore::new(),
-            events: Arc::new(events),
+            events: Box::new(events),
             application,
         })
     }
