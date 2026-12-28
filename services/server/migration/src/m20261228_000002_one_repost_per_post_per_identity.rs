@@ -58,7 +58,7 @@ impl MigrationTrait for Migration {
         let tx = manager.get_connection();
 
         tx.execute_unprepared(
-              "CREATE INDEX IF NOT EXIST repost_identity_post ON repost USING btree (identity, post)"
+              "CREATE INDEX IF NOT EXISTS repost_identity_post ON repost USING btree (identity, post)"
           )
           .await?;
 
