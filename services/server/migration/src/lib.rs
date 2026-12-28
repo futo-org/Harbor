@@ -109,6 +109,7 @@ mod m20261223_000002_post_cache_table;
 mod m20261223_000003_backfill_post_table;
 mod m20261223_000010_drop_unused_events_indices;
 mod m20261228_000001_notification_trigger_unique_index;
+mod m20261228_000003_one_block_per_identity_pair;
 mod m20261228_000004_one_follow_per_identity_pair;
 
 mod old_entity;
@@ -228,6 +229,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261223_000003_backfill_post_table::Migration),
             Box::new(m20261223_000010_drop_unused_events_indices::Migration),
             Box::new(m20261228_000001_notification_trigger_unique_index::Migration),
+            Box::new(m20261228_000003_one_block_per_identity_pair::Migration),
             Box::new(m20261228_000004_one_follow_per_identity_pair::Migration),
         ]
     }
