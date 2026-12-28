@@ -873,6 +873,16 @@ CREATE TABLE public.pairing_session_claimer (
 
 
 --
+-- Name: post; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.post (
+    event_id bigint NOT NULL,
+    search_data tsvector NOT NULL
+);
+
+
+--
 -- Name: profile; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1349,6 +1359,14 @@ ALTER TABLE ONLY public.content_post_attributed_url
 
 
 --
+-- Name: post post_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.post
+    ADD CONSTRAINT post_pkey PRIMARY KEY (event_id);
+
+
+--
 -- Name: profile profile_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1582,13 +1600,6 @@ CREATE INDEX event_proof_signature_idx ON public.event_proof USING btree (signat
 
 
 --
--- Name: events_collection_created_at_id_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX events_collection_created_at_id_idx ON public.events USING btree (collection, created_at, id);
-
-
---
 -- Name: events_content_digest_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1600,20 +1611,6 @@ CREATE INDEX events_content_digest_idx ON public.events USING btree (content_dig
 --
 
 CREATE INDEX events_feed_posts_idx ON public.events USING btree (created_at DESC, id DESC) WHERE ((collection = 2) AND (content_type = 2));
-
-
---
--- Name: events_identity_heads_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX events_identity_heads_idx ON public.events USING btree (identity, public_key_type, public_key, collection, sequence);
-
-
---
--- Name: events_identity_sequence; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX events_identity_sequence ON public.events USING btree (identity, sequence DESC);
 
 
 --
@@ -1712,6 +1709,13 @@ CREATE INDEX pairing_session_claimer_issuer_identity_idx ON public.pairing_sessi
 --
 
 CREATE UNIQUE INDEX pairing_session_digest_sha256_idx ON public.pairing_session USING btree (digest_sha256);
+
+
+--
+-- Name: post_search_data; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX post_search_data ON public.post USING gin (search_data);
 
 
 --

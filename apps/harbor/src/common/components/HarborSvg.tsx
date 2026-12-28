@@ -8,8 +8,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
  * different built-in padding per family.
  */
 type GlyphPart =
-  | { d: string; filled?: boolean }
-  | { cx: number; cy: number; r: number };
+  { d: string; filled?: boolean } | { cx: number; cy: number; r: number };
 type Glyph = GlyphPart[];
 
 const GLYPHS = {

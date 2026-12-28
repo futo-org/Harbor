@@ -33,7 +33,7 @@ polycentric-common.workspace = true
 prost.workspace = true
 prost-types.workspace = true
 rdkafka.workspace = true
-reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "query"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "query", "stream"] }
 sea-orm = { workspace = true, features = ["sqlx-postgres", "runtime-tokio", "postgres-array"] }
 sea-query-sqlx = { version = "0.9", default-features = false }
 sqlx = { version = "0.9", default-features = false, features = ["postgres"] }

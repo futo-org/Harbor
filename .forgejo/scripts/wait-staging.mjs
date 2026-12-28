@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Waits until staging runs the pushed release branch: first the latest server and web staging
-// deploys, then the Flux rollout, until server and web serve on /version the
+// Waits until staging runs master: first the latest staging deploy
+// (deploy.yml), then the Flux rollout, until server and web serve on /version the
 // commit their chart's `staging` tag pins.
 // Env: GITHUB_SERVER_URL, GITHUB_REPOSITORY (set by Forgejo), and what
 // post-e2e-staging-outcome.mjs needs to post a failure.
@@ -21,7 +21,7 @@ const ROLLOUT_POLL_MS = 10 * SECOND;
 // Old and new pods both answer for a while during a rolling update.
 const ROLLOUT_MATCHES_NEEDED = 3;
 
-const DEPLOY_WORKFLOWS = ['deploy-server.yml', 'deploy-web.yml'];
+const DEPLOY_WORKFLOWS = ['deploy.yml'];
 const STAGING_VERSION_URL_BY_CHART = {
   'harbor-server': 'https://srv.staging.harbor.social/version',
   'harbor-web': 'https://staging.harbor.social/version',

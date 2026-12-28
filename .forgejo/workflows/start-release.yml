@@ -1,8 +1,8 @@
 name: Start release
 
 # The button for a release: pushes its release/v<version> branch, which
-# deploys it to staging and has release-branch.yml write its notes and open
-# its pull request. The version is the last release's, bumped, unless one is
+# deploys it to staging and has release-branch.yml write its notes and draft
+# its release. The version is the last release's, bumped, unless one is
 # given.
 
 on:

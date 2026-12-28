@@ -1,9 +1,6 @@
 //! Create and manage Polycentric identities.
 
-mod event;
-mod identity;
 pub mod key;
-mod polycentric;
 pub mod store;
 
 use std::path::{Path, PathBuf};

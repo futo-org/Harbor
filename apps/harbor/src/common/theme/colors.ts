@@ -126,8 +126,6 @@ function buildAtoms(
   scheme: ThemeScheme,
   colors: ReturnType<typeof buildLightColors>,
 ) {
-  // shadows need more opacity to show on a dark background
-  const shadowOpacity = scheme === 'dark' ? 0.25 : 0.16;
   const shadowGeometry = '0 6px 16px';
 
   return {
@@ -165,10 +163,17 @@ function buildAtoms(
     },
     shadow: {
       accent: {
-        boxShadow: `${shadowGeometry} ${withOpacity(palette.primary_550, shadowOpacity)}`,
+        boxShadow: `${shadowGeometry} ${withOpacity(
+          palette.primary_550,
+          scheme === 'dark' ? 0.25 : 0.16,
+        )}`,
       },
       neutral: {
-        boxShadow: `${shadowGeometry} ${withOpacity(palette.black, shadowOpacity)}`,
+        boxShadow: `${shadowGeometry} ${
+          scheme === 'dark'
+            ? withOpacity(palette.white, 0.11)
+            : withOpacity(palette.black, 0.16)
+        }`,
       },
     },
   };

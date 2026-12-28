@@ -7,21 +7,14 @@
 // Built is when the chart was packaged, not when the tag moved.
 // Env: REGISTRY (default oci.futo.org/harbor).
 
-import { readdirSync, readFileSync } from 'node:fs';
-import { chartAt, digest, registry } from './registry-helpers.mjs';
+import { readdirSync } from 'node:fs';
+import { chartAt, digest, imageOf } from './registry-helpers.mjs';
 
 const environments = ['dev', 'staging'];
 
 const charts = readdirSync('deploy/charts')
   .sort()
-  .map((name) => {
-    const values = readFileSync(`deploy/charts/${name}/values.yaml`, 'utf8');
-    const repository = values.match(/^\s*repository:\s*(\S+)/m)?.[1] ?? '';
-    const image = repository.startsWith(`${registry}/`)
-      ? repository.slice(registry.length + 1)
-      : null;
-    return { name, image };
-  });
+  .map((name) => ({ name, image: imageOf(name) }));
 
 const row = async ({ name, image }, environment) => {
   const chart = await chartAt(name, environment);
