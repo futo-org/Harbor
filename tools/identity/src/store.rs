@@ -17,23 +17,20 @@
 //! is a simple linear sequence 1, 2, 3, … Adding or revoking a key appends a
 //! new event whose content is the updated identity document.
 
-use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{anyhow, bail, Context, Result};
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
 use polycentric_common::models::collections::{IDENTITY, PROFILE};
 use polycentric_common::models::protos_v2::{
-    content::ContentBody, Content, Event, Identity, ProfileUpdate, PublicKey, RevocationBound,
-    SignedEvent,
+    content::ContentBody, Content, Event, EventBundle, Identity, ProfileUpdate, PublicKey,
+    RevocationBound, SerializedContent, SignedEvent,
 };
+use polycentric_sdk::{EventRepository, EventRow, PolycentricClient, SyncStrategy};
 use prost::Message;
 
-use crate::event::{self, EventParams};
-use crate::identity;
 use crate::key::{KeyKind, KeyPair, PRIVATE_KEY_LEN};
 
 const IDENTITY_FILE: &str = "identity";
@@ -70,6 +67,7 @@ pub struct ExportedEvent {
 }
 
 /// File-backed identity keystore + event chain, rooted at a directory.
+#[derive(Clone)]
 pub struct IdentityStore {
     dir: PathBuf,
 }
@@ -107,11 +105,14 @@ impl IdentityStore {
         let primary = KeyPair::generate();
         self.store_private_key(&primary)?;
 
-        let doc = identity::genesis(primary.to_public_key());
+        let doc = Identity {
+            rotation_keys: vec![primary.to_public_key()],
+            ..Default::default()
+        };
         let identity_string = doc.derive_hex_key();
 
-        // Genesis: sequence 1, identity_sequence 1 (self-reference).
-        self.append_event(&identity_string, &primary, 1, 1, &doc)?;
+        let genesis = ContentBody::Identity(doc);
+        self.create_event(&identity_string, &primary, IDENTITY, genesis)?;
         write_private(
             &self.identity_path(),
             format!("{identity_string}\n").as_bytes(),
@@ -188,50 +189,11 @@ impl IdentityStore {
         let identity = self.identity()?;
         let signer = self.genesis_keypair(&chain)?;
 
-        let content_bytes = Content {
-            content_body: Some(ContentBody::ProfileUpdate(ProfileUpdate {
-                name: Some(name.to_string()),
-                ..Default::default()
-            })),
-        }
-        .encode_to_vec();
-        let content_digest = identity::content_digest(&content_bytes);
-
-        // Profile events have their own sequence space and anchor only over
-        // prior events in the PROFILE collection.
-        let prior = self.load_profile_events_seq()?;
-        let sequence = prior.last().map_or(1, |(seq, _)| seq + 1);
-        let prior_events: Vec<SignedEvent> = prior.into_iter().map(|(_, se)| se).collect();
-        let prior_max = max_sequence_by_signer(&prior_events);
-        let vector_clock = event::vector_clock(
-            &head(&chain).doc,
-            &signer.to_public_key(),
-            sequence,
-            &prior_max,
-        );
-        let (previous_signature, previous_root) = event::merkle_anchor(&prior_events);
-
-        let signed = event::sign(EventParams {
-            signer: &signer,
-            identity: &identity,
-            collection: PROFILE,
-            sequence,
-            // Governed by the current identity document (the chain head).
-            identity_sequence: head(&chain).sequence,
-            vector_clock,
-            content_digest,
-            previous_signature,
-            previous_root,
-            created_at: now_ms(),
+        let profile = ContentBody::ProfileUpdate(ProfileUpdate {
+            name: Some(name.to_string()),
+            ..Default::default()
         });
-
-        self.write_event_files(
-            &self.profile_event_path(sequence),
-            &self.profile_content_path(sequence),
-            &signed,
-            &content_bytes,
-        )?;
-        Ok(sequence)
+        self.create_event(&identity, &signer, PROFILE, profile)
     }
 
     /// The current profile (the latest profile event's content), if any.
@@ -273,11 +235,26 @@ impl IdentityStore {
         self.load_private_key(&public)
     }
 
-    /// Publish the identity event chain and any profile events to `server`
-    /// via gRPC PutEvents. Returns the number of events sent.
+    /// Publish the identity event chain and any profile events to `server`,
+    /// as the identity. Returns the number of events in the chain.
     pub fn publish(&self, server: &str) -> Result<usize> {
-        let key = ed25519_dalek::SigningKey::from_bytes(&self.private_key(None)?);
-        crate::polycentric::publish(server, self.export()?, &self.identity()?, &key)
+        let identity = self.identity()?;
+        let key = self.genesis_keypair(&self.require_chain()?)?;
+        let pushed = runtime()?.block_on(async {
+            let actor = self
+                .actor(&identity, &key, vec![server.to_string()])
+                .await?;
+            actor.sync(SyncStrategy::Push).await
+        })?;
+        for result in pushed {
+            if let Some(error) = result.error {
+                bail!("publishing to {server}: {error}");
+            }
+            if let Some(issues) = result.event_issues.iter().find(|i| !i.errors.is_empty()) {
+                bail!("{server} rejected an event: {}", issues.errors.join("; "));
+            }
+        }
+        Ok(self.export()?.len())
     }
 
     /// Every signed event paired with its content — the identity chain
@@ -310,7 +287,13 @@ impl IdentityStore {
     pub fn encoded_events(&self) -> Result<String> {
         let mut events = String::new();
         for event in self.export()? {
-            let bundle = crate::polycentric::bundle(event);
+            let bundle = EventBundle {
+                signed_event: Some(event.signed_event),
+                serialized_content: Some(SerializedContent {
+                    content_bytes: event.content,
+                }),
+                ..Default::default()
+            };
             events.push_str(&STANDARD.encode(bundle.encode_to_vec()));
             events.push('\n');
         }
@@ -319,51 +302,44 @@ impl IdentityStore {
 
     // ----- internals -----
 
-    /// Append the next sequential event (signed by the genesis key) carrying
+    /// Append the next identity event (signed by the genesis key) carrying
     /// `doc` as its content.
     fn append_next(&self, chain: &[ChainEntry], doc: &Identity) -> Result<()> {
-        let identity = self.identity()?;
         let signer = self.genesis_keypair(chain)?;
-        let sequence = head(chain).sequence + 1;
-        // Rotations are governed by the prior identity content.
-        self.append_event(&identity, &signer, sequence, sequence - 1, doc)
+        let doc = ContentBody::Identity(doc.clone());
+        self.create_event(&self.identity()?, &signer, IDENTITY, doc)?;
+        Ok(())
     }
 
-    fn append_event(
+    /// Act as `identity` with `key`, on the events stored here.
+    async fn actor(
+        &self,
+        identity: &str,
+        key: &KeyPair,
+        servers: Vec<String>,
+    ) -> Result<polycentric_sdk::PolycentricActor, polycentric_sdk::Error> {
+        let key = polycentric_sdk::KeyPair::from_seed(key.private_key);
+        let client = PolycentricClient::new(self.clone());
+        client.actor(identity, key, servers).await
+    }
+
+    /// Create an event as `identity`, signed by `signer`, and store it.
+    /// Returns its sequence.
+    fn create_event(
         &self,
         identity: &str,
         signer: &KeyPair,
-        sequence: u64,
-        identity_sequence: u64,
-        doc: &Identity,
-    ) -> Result<()> {
-        let content_bytes = identity::content_bytes(doc);
-        let content_digest = identity::content_digest(&content_bytes);
-
-        let prior = self.load_signed_events()?;
-        let prior_max = max_sequence_by_signer(&prior);
-        let vector_clock = event::vector_clock(doc, &signer.to_public_key(), sequence, &prior_max);
-        let (previous_signature, previous_root) = event::merkle_anchor(&prior);
-
-        let signed = event::sign(EventParams {
-            signer,
-            identity,
-            collection: IDENTITY,
-            sequence,
-            identity_sequence,
-            vector_clock,
-            content_digest,
-            previous_signature,
-            previous_root,
-            created_at: now_ms(),
-        });
-
-        self.write_event_files(
-            &self.event_path(sequence),
-            &self.content_path(sequence),
-            &signed,
-            &content_bytes,
-        )
+        collection: i32,
+        body: ContentBody,
+    ) -> Result<u64> {
+        let content = Content {
+            content_body: Some(body),
+        };
+        let created = runtime()?.block_on(async {
+            let actor = self.actor(identity, signer, vec![]).await?;
+            actor.create_event(collection, &content).await
+        })?;
+        Ok(created.event_key.sequence)
     }
 
     fn write_event_files(
@@ -408,14 +384,6 @@ impl IdentityStore {
             });
         }
         Ok(entries)
-    }
-
-    fn load_signed_events(&self) -> Result<Vec<SignedEvent>> {
-        Ok(self
-            .load_signed_events_seq()?
-            .into_iter()
-            .map(|(_, se)| se)
-            .collect())
     }
 
     /// Load identity `(sequence, SignedEvent)` pairs, ordered by sequence.
@@ -558,28 +526,47 @@ fn remove_key(keys: &mut Vec<PublicKey>, target: &[u8]) -> bool {
     keys.len() != before
 }
 
-/// Highest sequence each signer reached, keyed by public-key bytes.
-fn max_sequence_by_signer(events: &[SignedEvent]) -> HashMap<Vec<u8>, u64> {
-    let mut max = HashMap::new();
-    for signed in events {
-        let Ok(event) = Event::decode(signed.event_bytes.as_slice()) else {
-            continue;
-        };
-        let Some(key) = event.key else { continue };
-        let Some(signer) = key.signed_by else {
-            continue;
-        };
-        let entry = max.entry(signer.key).or_insert(0);
-        *entry = (*entry).max(key.sequence);
-    }
-    max
+fn runtime() -> Result<tokio::runtime::Runtime> {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .context("building async runtime")
 }
 
-fn now_ms() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(0)
+/// The identity's events as the SDK keeps them: the files of this store.
+#[async_trait::async_trait]
+impl EventRepository for IdentityStore {
+    async fn insert(&self, row: EventRow) -> Result<(), String> {
+        let key = Event::decode(row.signed_event.event_bytes.as_slice())
+            .ok()
+            .and_then(|event| event.key)
+            .ok_or("event has no key")?;
+        let (event_path, content_path) = match key.collection {
+            IDENTITY => (
+                self.event_path(key.sequence),
+                self.content_path(key.sequence),
+            ),
+            PROFILE => (
+                self.profile_event_path(key.sequence),
+                self.profile_content_path(key.sequence),
+            ),
+            other => return Err(format!("collection {other} is not kept in this store")),
+        };
+        let content = row.content_bytes.ok_or("event has no content")?;
+        self.write_event_files(&event_path, &content_path, &row.signed_event, &content)
+            .map_err(|err| err.to_string())
+    }
+
+    async fn get_all(&self, _owner: &str) -> Result<Vec<EventRow>, String> {
+        let exported = self.export().map_err(|err| err.to_string())?;
+        Ok(exported
+            .into_iter()
+            .map(|event| EventRow {
+                signed_event: event.signed_event,
+                content_bytes: Some(event.content),
+            })
+            .collect())
+    }
 }
 
 /// Write `contents` to `path`, restricting it to the owner on Unix.

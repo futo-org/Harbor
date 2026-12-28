@@ -149,7 +149,6 @@ describe('removeVerifier', () => {
     await removeVerifier(mockActor as never, CLAIM_ID, 'them');
 
     expect(deletedKeys()).toEqual([expect.objectContaining({ sequence: 10n })]);
-    expect(mockActor.sync).toHaveBeenCalledWith('partial-push');
   });
 
   it('tombstones every matching target', async () => {
@@ -167,20 +166,6 @@ describe('removeVerifier', () => {
     await removeVerifier(mockActor as never, CLAIM_ID, 'nobody');
 
     expect(mockActor.createEvent).not.toHaveBeenCalled();
-    expect(mockActor.sync).not.toHaveBeenCalled();
-  });
-
-  it('does not throw when the push fails', async () => {
-    mockActor.sync.mockRejectedValueOnce(new Error('offline'));
-    // Suppress the console warning that we expect from cluttering the output
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-
-    await expect(
-      removeVerifier(mockActor as never, CLAIM_ID, 'them'),
-    ).resolves.toBeUndefined();
-    expect(mockActor.createEvent).toHaveBeenCalled();
-
-    warn.mockRestore();
   });
 });
 
@@ -201,6 +186,7 @@ describe('useRemoveVerifier', () => {
     await act(() => hook.current.submit('them'));
 
     expect(deletedKeys()).toHaveLength(1);
+    expect(mockActor.sync).toHaveBeenCalledWith('partial-push');
     expect(invalidateQuery).toHaveBeenCalledWith(mockClient, [
       'verification-targets',
       CLAIM_ID,
@@ -213,6 +199,19 @@ describe('useRemoveVerifier', () => {
       'targeted-verification-claims',
       'them',
     ]);
+  });
+
+  it('does not throw when the push fails', async () => {
+    mockActor.sync.mockRejectedValueOnce(new Error('offline'));
+    // Suppress the console warning that we expect from cluttering the output
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const hook = renderHook();
+    // Rejects the test if the failed push propagates.
+    await act(() => hook.current.submit('them'));
+    expect(mockActor.createEvent).toHaveBeenCalled();
+
+    warn.mockRestore();
   });
 
   it('reports pending while the removal runs', async () => {

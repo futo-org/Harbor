@@ -28,6 +28,7 @@ import { ensureProfile } from './profile.js';
 import {
   decodeObject,
   handleBinaryOrJson,
+  OAUTH_CALLBACK_DOMAIN,
   slug,
   writeResult,
 } from './utility.js';
@@ -57,22 +58,34 @@ function retrieveOAuthSecret(token: string): string | undefined {
   return undefined;
 }
 
-// Callback URLs clients may ask to be redirected to (comma-delimited
-// prefixes). Native apps pass their deep-link URL — an https redirect can't
-// close a mobile auth session.
-const allowedCallbacks = (
-  process.env.HARBOR_VERIFIER_BOT_ALLOWED_CALLBACKS ||
-  'harbor://,harbor.staging://,harbor.dev://,exp://,exps://,http://localhost:8081,https://harbor.social,https://staging.harbor.social'
-)
-  .split(',')
-  .map((s) => s.trim())
-  .filter((s) => s.length > 0);
+const defaultCallbacksByBotDomain: Record<string, string[]> = {
+  'https://verifier-bot.harbor.social': [
+    'https://harbor.social/oauth/callback',
+    'harbor://oauth/callback',
+  ],
+  'https://verifier-bot.staging.harbor.social': [
+    'https://staging.harbor.social/oauth/callback',
+    'harbor.staging://oauth/callback',
+  ],
+  'https://verifier-bot.dev.harbor.social': [
+    'https://dev.harbor.social/oauth/callback',
+    'harbor.dev://oauth/callback',
+  ],
+  'http://localhost:3002': [
+    'http://localhost:8081/oauth/callback',
+    'harbor.local://oauth/callback',
+  ],
+};
+
+const allowedCallbacks =
+  process.env.HARBOR_VERIFIER_BOT_ALLOWED_CALLBACKS?.split(',')
+    .map((url) => url.trim())
+    .filter(Boolean) ??
+  defaultCallbacksByBotDomain[OAUTH_CALLBACK_DOMAIN ?? ''] ??
+  [];
 
 function isAllowedCallback(redirect: unknown): redirect is string {
-  return (
-    typeof redirect === 'string' &&
-    allowedCallbacks.some((prefix) => redirect.startsWith(prefix))
-  );
+  return typeof redirect === 'string' && allowedCallbacks.includes(redirect);
 }
 
 // Per-session redirect, keyed by `state` (OAuth2) or request token (OAuth1).
@@ -402,8 +415,6 @@ async function main(): Promise<void> {
           `/platforms/${name}/${verifier.verifierType}/url`,
           async (req, res) => {
             try {
-              // Where the callback sends the browser afterwards. Must be on
-              // the ALLOWED_CALLBACKS list.
               const redirect = req.query.redirect;
               if (!isAllowedCallback(redirect)) {
                 res.status(StatusCodes.BAD_REQUEST).json({

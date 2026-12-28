@@ -888,7 +888,7 @@ jobs:
     needs: [ changes, service-images ]
     if: >-
       ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.server_integration &&
-      (fromJSON(needs.changes.outputs.plan).images.server == 'staging' || needs.service-images.result == 'success') }}
+      (fromJSON(needs.changes.outputs.plan).images.server == 'dev' || needs.service-images.result == 'success') }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 15
     container:
@@ -896,7 +896,7 @@ jobs:
     env:
       HARBOR_SERVER_IMAGE: ${{ needs.changes.outputs.registry }}/server:${{ fromJSON(needs.changes.outputs.plan).images.server }}
       RUST_LOG: warn
-      HARBOR_SERVER_FALLBACK_IMAGE: ${{ needs.changes.outputs.registry }}/server:staging
+      HARBOR_SERVER_FALLBACK_IMAGE: ${{ needs.changes.outputs.registry }}/server:dev
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
@@ -921,7 +921,7 @@ jobs:
     needs: [ changes, service-images ]
     if: >-
       ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.moderation_integration &&
-      (fromJSON(needs.changes.outputs.plan).images.server == 'staging' || needs.service-images.result == 'success') }}
+      (fromJSON(needs.changes.outputs.plan).images.server == 'dev' || needs.service-images.result == 'success') }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 15
     container:
@@ -929,7 +929,7 @@ jobs:
     env:
       HARBOR_SERVER_IMAGE: ${{ needs.changes.outputs.registry }}/server:${{ fromJSON(needs.changes.outputs.plan).images.server }}
       RUST_LOG: warn
-      HARBOR_SERVER_FALLBACK_IMAGE: ${{ needs.changes.outputs.registry }}/server:staging
+      HARBOR_SERVER_FALLBACK_IMAGE: ${{ needs.changes.outputs.registry }}/server:dev
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/infisical-secrets
@@ -1009,11 +1009,11 @@ jobs:
   web-e2e:
     name: Test web e2e
     needs: [ changes, sdks, web-image, service-images ]
-    # An image this run does not build is staging's (plan `images`).
+    # An image this run does not build is dev's (plan `images`).
     if: >-
       ${{ !cancelled() && fromJSON(needs.changes.outputs.plan).flags.web_e2e && needs.sdks.result == 'success' &&
-      (fromJSON(needs.changes.outputs.plan).images.web == 'staging' || needs.web-image.result == 'success') &&
-      (fromJSON(needs.changes.outputs.plan).images.server == 'staging' || needs.service-images.result == 'success') }}
+      (fromJSON(needs.changes.outputs.plan).images.web == 'dev' || needs.web-image.result == 'success') &&
+      (fromJSON(needs.changes.outputs.plan).images.server == 'dev' || needs.service-images.result == 'success') }}
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     timeout-minutes: 15
     container:

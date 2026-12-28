@@ -30,8 +30,19 @@ export default function useRemoveVerifier(claim: DecodedClaim) {
       try {
         await removeVerifier(actor, claim.id, verifier);
 
+        // Refresh the claim's requested verifiers and the claim list
+        // concurrently with the sync since the removal is already available
+        // locally in rs-core.
         invalidateQuery(client, ['verification-targets', claim.id]);
         invalidateQuery(client, ['claims-list', claim.identity]);
+
+        try {
+          await actor.sync(SyncStrategy.PARTIAL_PUSH);
+        } catch (e) {
+          console.warn('Failed to push verifier removal to servers:', e);
+        }
+
+        // Refresh the verifier's inbox from servers.
         invalidateQuery(client, ['targeted-verification-claims', verifier]);
       } finally {
         setPending(false);
@@ -42,7 +53,8 @@ export default function useRemoveVerifier(claim: DecodedClaim) {
 
 /**
  * Tombstone every VerificationTarget the active identity wrote for `claimId`
- * that names `verifier`. Pushed to servers best-effort.
+ * that names `verifier`.
+ * The caller must push to servers for the removal to be shared with others.
  */
 export async function removeVerifier(
   actor: PolycentricActor,
@@ -74,11 +86,5 @@ export async function removeVerifier(
       collection: COLLECTION.VERIFICATIONS,
       content: deleteContent,
     });
-  }
-
-  try {
-    await actor.sync(SyncStrategy.PARTIAL_PUSH);
-  } catch (e) {
-    console.warn('Failed to push verifier removal to servers:', e);
   }
 }

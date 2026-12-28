@@ -1,3 +1,4 @@
+// Run by harbor-infra's CI (ci/web-assets.sh there) before a rollout.
 // Upload an exported web bundle to the static bucket:
 //   node publish-web-assets.mjs <srcDir> <destPrefix> [baseUrl]
 // Filenames are content-hashed, so uploads are additive and immutable; files

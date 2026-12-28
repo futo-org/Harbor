@@ -24,11 +24,11 @@ import { useUsername } from '@/src/common/lib/polycentric-hooks/PolycentricProvi
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { truncateText as truncateName } from '@/src/common/util/truncateText';
 import {
-  alterPostQuoteCount,
-  alterPostReplyCount,
+  alterPostCount,
   feedQueryKeys,
   injectPostIntoFeedCache,
   injectReplyIntoThreadCache,
+  invalidatePostFeeds,
   threadQueryKey,
 } from '@/src/features/feed/hooks/feedCache';
 import { linkAttribution } from '@/src/features/feed/hooks/useAttributionFeed';
@@ -79,6 +79,7 @@ export function useComposer({
   const currentIdentityKey = actor?.identity ?? null;
 
   const onPostCreatedRef = useRef(onPostCreated);
+
   onPostCreatedRef.current = onPostCreated;
 
   const replyToEventKey = v2.EventKey.create({
@@ -152,6 +153,7 @@ export function useComposer({
     !linkPreviewLoading;
 
   const [posted, setPosted] = useState(false);
+
   useDiscardDraftConfirmation(hasDraft && !posted, isReply);
 
   // Reset composer state so nothing carries over to the next open.
@@ -187,6 +189,7 @@ export function useComposer({
   // Auto-open the image picker once when the caller requested it
   // (e.g. tapping the attach icon in the inline composer).
   const attachOnMountFiredRef = useRef(false);
+
   useEffect(() => {
     if (!attachOnMount || attachOnMountFiredRef.current) return;
     attachOnMountFiredRef.current = true;
@@ -195,11 +198,13 @@ export function useComposer({
 
   const handlePost = useCallback(async () => {
     if (submitting) return;
+
     if (text.trim().length === 0 && attachments.length === 0 && !textOptional)
       return;
 
     setError(null);
     setSubmitting(true);
+
     try {
       const actor = requireActor();
 
@@ -257,6 +262,7 @@ export function useComposer({
         replyTo ?? undefined,
         quotesPost ? quote : undefined,
       );
+
       if (attributedTo) {
         injectPostIntoFeedCache(
           feedQueryKeys.attribution(attributedTo.url),
@@ -413,10 +419,6 @@ function useTakePendingShare({
   }, [pendingShare, hasDraft, resetAll, setText, ingestAssets]);
 }
 
-/**
- * Adjust some local feed/thread caches and counters to account for this new
- * post.
- */
 function injectLocally(
   identity: string,
   bundle: v2.EventBundle,
@@ -425,23 +427,14 @@ function injectLocally(
 ): void {
   if (replyTo) {
     injectReplyIntoThreadCache(bundle);
-    alterPostReplyCount(threadQueryKey(replyTo.id), replyTo.id, 1);
-    alterPostReplyCount(feedQueryKeys.following(identity), replyTo.id, 1);
-    alterPostReplyCount(
-      feedQueryKeys.identity(replyTo.identity),
-      replyTo.id,
-      1,
-    );
-    alterPostReplyCount(feedQueryKeys.explore(identity), replyTo.id, 1);
+    alterPostCount(replyTo.id, 'replyCount', 1);
   }
 
   if (quoted) {
     const quotedId = eventKeyId(quoted);
 
-    alterPostQuoteCount(threadQueryKey(quotedId), quotedId, 1);
-    alterPostQuoteCount(feedQueryKeys.following(identity), quotedId, 1);
-    alterPostQuoteCount(feedQueryKeys.identity(quoted.identity), quotedId, 1);
-    alterPostQuoteCount(feedQueryKeys.explore(identity), quotedId, 1);
+    alterPostCount(quotedId, 'quoteCount', 1);
+    injectPostIntoFeedCache(feedQueryKeys.postQuotes(quotedId), bundle);
   }
 
   injectPostIntoFeedCache(feedQueryKeys.following(identity), bundle);
@@ -449,26 +442,23 @@ function injectLocally(
   injectPostIntoFeedCache(feedQueryKeys.explore(identity), bundle);
 }
 
-/**
- * After the new post has been synced to servers, refresh queries
- * that could contain this post by fetching new server responses.
- */
 async function refreshAfterPosting(
   client: PolycentricClient,
   identity: string,
   post: v2.Post,
 ): Promise<void> {
-  // Feeds
-  invalidateQuery(client, feedQueryKeys.following(identity));
-  invalidateQuery(client, feedQueryKeys.identity(identity));
-  invalidateQuery(client, feedQueryKeys.explore(identity));
+  invalidatePostFeeds(client, identity);
+
   for (const { to } of post.attributedTo) {
     if (to.oneofKind === 'link') {
       invalidateQuery(client, feedQueryKeys.attribution(to.link.url));
     }
   }
 
-  // Threads
+  if (post.quote) {
+    invalidateQuery(client, feedQueryKeys.postQuotes(eventKeyId(post.quote)));
+  }
+
   const ancestors: Set<string> = new Set();
   const parent = post.reply?.parent;
   if (!parent) return;

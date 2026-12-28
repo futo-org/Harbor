@@ -1,27 +1,26 @@
 import { defineConfig } from 'wxt';
 
-// 'dev' | 'staging' | 'production', as in apps/harbor/app.config.ts.
+// 'local' | 'dev' | 'staging' | 'production', as in apps/harbor/app.config.ts.
 const VARIANT = process.env.APP_VARIANT ?? 'production';
-const IS_DEV = VARIANT === 'dev';
-const IS_STAGING = VARIANT === 'staging';
+const IS_LOCAL = VARIANT === 'local';
 
-const NAME = IS_DEV
-  ? 'Harbor Anywhere Dev'
-  : IS_STAGING
-    ? 'Harbor Anywhere Staging'
-    : 'Harbor Anywhere';
-const GECKO_ID = IS_DEV
-  ? 'anywhere-dev@harbor.social'
-  : IS_STAGING
-    ? 'anywhere-staging@harbor.social'
-    : 'anywhere@harbor.social';
+// Unknown variants fall back to production
+const { name: NAME, suffix: SUFFIX } = IS_LOCAL
+  ? { name: 'Harbor Anywhere Local', suffix: '-local' }
+  : VARIANT === 'dev'
+    ? { name: 'Harbor Anywhere Dev', suffix: '-dev' }
+    : VARIANT === 'staging'
+      ? { name: 'Harbor Anywhere Staging', suffix: '-staging' }
+      : { name: 'Harbor Anywhere', suffix: '' };
+
+const GECKO_ID = `anywhere${SUFFIX}@harbor.social`;
 // Written by tools/icons/generate-icons.ts from icons.yaml
-const ICON_SUFFIX = IS_DEV ? '-dev' : IS_STAGING ? '-staging' : '';
+const ICON_SUFFIX = SUFFIX;
 
 // The Harbor site whose signed-in identity the extension signs in as.
 const HARBOR_APP_URL = (
   process.env.EXPO_PUBLIC_HARBOR_APP_URL ??
-  (IS_DEV ? 'http://localhost:8081' : 'https://harbor.social')
+  (IS_LOCAL ? 'http://localhost:8081' : 'https://harbor.social')
 ).replace(/\/+$/, '');
 
 export default defineConfig({

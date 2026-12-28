@@ -26,7 +26,7 @@ import { useLinkPreviews } from '@/src/common/link-previews/provider';
 import { useTheme } from '@/src/common/theme/provider';
 import { THEME_PREFERENCE_OPTIONS } from '@/src/common/theme/themePreferenceOptions';
 import { Atoms } from '@/src/common/theme/tokens';
-import { APP_VARIANT } from '@/src/common/util/application';
+import { HAS_STORYBOOK } from '@/src/common/util/application';
 import { isWeb } from '@/src/common/util/platform';
 import {
   canSelfUpdate,
@@ -258,7 +258,7 @@ export default function SettingsTabScreen() {
                 >
                   <Text variant="body">Feature flags</Text>
                 </ListItemWrapper>
-                {APP_VARIANT === 'dev' ? (
+                {HAS_STORYBOOK ? (
                   <ListItemWrapper
                     onPress={() => router.navigate(Routes.storybook)}
                   >

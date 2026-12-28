@@ -11,6 +11,9 @@ pub(crate) fn decay_interaction_count(
     created_at: Expr,
 ) -> Expr {
     decay_interaction_count1(
+        // NOTE: if this ever changes to something other than a sum of all
+        // values and we need accurate individual values update
+        // the `update_interaction_tally_query` query.
         reaction_positive_count
             .add(reply_count)
             .add(repost_count)

@@ -1,4 +1,5 @@
 ---
+
 title: End-to-End Testing
 sidebar_label: End-to-End Testing
 sidebar_position: 8
@@ -79,7 +80,7 @@ pnpm -C apps/harbor ios:e2e
 pnpm test:e2e:ios
 ```
 
-`ios:e2e` builds Harbor Dev in Release configuration and installs it on an
+`ios:e2e` builds Harbor Local in Release configuration and installs it on an
 attached device, signed with the team profile Xcode manages, so no certificate
 or profile setup is involved. Rebuild after changing app code, since the bundle
 is baked in. First compile is a full one; later ones are incremental.
@@ -213,11 +214,11 @@ ad-hoc profile on disk.
 `EXPO_TOKEN`, already set for the build jobs, is what lets the job download the
 archive. The runner then needs only:
 
-| Variable | |
-| --- | --- |
+| Variable            |                                                     |
+| ------------------- | --------------------------------------------------- |
 | `IOS_ADHOC_PROFILE` | path to the ad-hoc `.mobileprovision` on the runner |
-| `APPLE_TEAM_ID` | `2W7AC6T8T5`, for signing the on-device test runner |
-| `MAESTRO_DEVICE` | only if more than one device is attached |
+| `APPLE_TEAM_ID`     | `2W7AC6T8T5`, for signing the on-device test runner |
+| `MAESTRO_DEVICE`    | only if more than one device is attached            |
 
 ## If an iOS build will not install
 
@@ -239,5 +240,5 @@ app is identical; only the signature differs.
 device, uninstall it first:
 
 ```bash
-xcrun devicectl device uninstall app --device <device-udid> org.futo.polycentric.dev
+xcrun devicectl device uninstall app --device <device-udid> org.futo.polycentric.local
 ```

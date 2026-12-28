@@ -6,8 +6,8 @@ import accentByVariant from './src/common/assets/images/app-icons/variant-accent
 const { version: PKG_VERSION } = require('./package.json');
 const { appLinks } = require('./appLinks');
 
-// 'dev' | 'staging' | 'production'. Staging comes from the eas.json
-// profile env; dev from the local scripts.
+// 'local' | 'dev' | 'staging' | 'production'. Dev and staging come from the
+// eas.json profile env; local from the local scripts.
 const VARIANT = process.env.APP_VARIANT ?? 'production';
 
 // 'apk' | 'store'. Store builds (Play/App Store) must not self-update —
@@ -17,32 +17,36 @@ const DISTRIBUTION = process.env.APP_DISTRIBUTION ?? 'apk';
 // 'server' | 'static'. See `web.output` below.
 const WEB_OUTPUT =
   process.env.HARBOR_WEB_OUTPUT === 'static' ? 'static' : 'server';
+const IS_LOCAL = VARIANT === 'local';
 const IS_DEV = VARIANT === 'dev';
 const IS_STAGING = VARIANT === 'staging';
 
-const NAME = IS_DEV ? 'Harbor Dev' : IS_STAGING ? 'Harbor Staging' : 'Harbor';
-const ID = IS_DEV
-  ? 'org.futo.polycentric.dev'
-  : IS_STAGING
-    ? 'org.futo.polycentric.staging'
-    : 'org.futo.polycentric';
+// Unknown variants fall back to production
+const { name: NAME, suffix: SUFFIX } = IS_LOCAL
+  ? { name: 'Harbor Local', suffix: 'local' }
+  : IS_DEV
+    ? { name: 'Harbor Dev', suffix: 'dev' }
+    : IS_STAGING
+      ? { name: 'Harbor Staging', suffix: 'staging' }
+      : { name: 'Harbor', suffix: '' };
 
-const SCHEME = IS_DEV ? 'harbor.dev' : IS_STAGING ? 'harbor.staging' : 'harbor';
-
-const ICON_SUFFIX = IS_DEV ? '-dev' : IS_STAGING ? '-staging' : '';
+const ID = SUFFIX ? `org.futo.polycentric.${SUFFIX}` : 'org.futo.polycentric';
+const SCHEME = SUFFIX ? `harbor.${SUFFIX}` : 'harbor';
+const ICON_SUFFIX = SUFFIX ? `-${SUFFIX}` : '';
 // Unknown variants fall back to production, like the values above
 const ACCENT =
   (accentByVariant as Record<string, string | undefined>)[VARIANT] ??
   accentByVariant.production;
 
-// Web host whose links open this app (none for dev: verification needs a
+// Web host whose links open this app (none for local: verification needs a
 // public HTTPS domain). Claims the whole host; appLinks.js excludes paths.
 const APP_LINK_HOST: string | undefined = appLinks[VARIANT]?.host;
 
 // Play builds get their own package so the store channel can never
 // entangle with sideloaded installs (versionCodes and signatures stay
 // fully independent). iOS keeps `ID` — the App Store app is bound to it.
-const ANDROID_ID = !IS_DEV && DISTRIBUTION === 'store' ? `${ID}.store` : ID;
+const ANDROID_ID =
+  !IS_LOCAL && !IS_DEV && DISTRIBUTION === 'store' ? `${ID}.store` : ID;
 
 const GOOGLE_SERVICES_FILE =
   process.env.GOOGLE_SERVICES_JSON ?? './google-services.json';
@@ -235,7 +239,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           buildArchs: ['arm64-v8a'],
           // Needed for local Release builds to be able to talk to
           // http:// local servers on a LAN IP (e.g. for running e2e tests locally)
-          usesCleartextTraffic: IS_DEV,
+          usesCleartextTraffic: IS_LOCAL,
         },
         ios: {
           ccacheEnabled: true,

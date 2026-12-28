@@ -38,6 +38,10 @@ export default function useVerifyClaim() {
           content,
         });
 
+        // Refresh the claim's verifier list concurrently with the sync since
+        // the new verify is already available locally in rs-core.
+        invalidateQuery(client, ['verification-verifies', claimId]);
+
         toast.success('Verified!');
 
         // Delivery to servers is best-effort — the verify is already saved
@@ -48,9 +52,7 @@ export default function useVerifyClaim() {
           console.warn('Failed to push verification to servers:', e);
         }
 
-        // Refresh the claim's verifiers list and this verifier's inbox of
-        // verification requests.
-        invalidateQuery(client, ['verification-verifies', claimId]);
+        // Refresh our verification inbox from servers.
         invalidateQuery(client, [
           'targeted-verification-claims',
           actor.identity,

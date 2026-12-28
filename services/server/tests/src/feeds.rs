@@ -522,7 +522,7 @@ fn attribution_feed_request(
 }
 
 /// A post attributed to `url`, described by `title`.
-fn post_about(url: &str, title: &str, text: &str) -> Post {
+pub(crate) fn post_about(url: &str, title: &str, text: &str) -> Post {
     Post {
         text: text.to_owned(),
         attributed_to: vec![AttributedTo {
@@ -935,8 +935,26 @@ async fn top_attributions_skips_deleted_posts() {
     assert_eq!(attributed_to_stats(&url).await.post_count, 1);
 }
 
+#[tokio::test]
+async fn post_attributed_to_same_url_twice_is_counted_once() {
+    let url = format!("https://example.com/{}", random_string());
+
+    let mut client = TestClient::new().await;
+    let now = current_timestamp();
+    let mut post = post_about(&url, "First", "First post");
+    post.attributed_to
+        .extend(post_about(&url, "Second", "").attributed_to);
+    client.post(post, now);
+    client.post(post_about(&url, "Third", "Second post"), now + 1);
+    client.submit_events().await;
+
+    assert_eq!(attributed_to_stats(&url).await.post_count, 2);
+}
+
 /// The stats of the posts and reactions attributed to `url`.
-async fn attributed_to_stats(url: &str) -> GetAttributedToStatsResponse {
+pub(crate) async fn attributed_to_stats(
+    url: &str,
+) -> GetAttributedToStatsResponse {
     connect_feeds()
         .await
         .get_attributed_to_stats(GetAttributedToStatsRequest {
@@ -1200,6 +1218,76 @@ async fn omit_labels_untrusted_label_does_not_hide() {
             .unwrap_or(false)),
         "untrusted label must not be filterable via omit_labels — post should still appear",
     );
+}
+
+#[tokio::test]
+async fn profile_and_following_feeds_include_counts_on_reposted_posts() {
+    let mut author = TestClient::new().await;
+    let post_signature = author.post_text("Original post", current_timestamp());
+    let post_key = author.get_last_event_key();
+    author.thumbs_up(post_key.clone(), current_timestamp());
+    author.submit_events().await;
+
+    let mut reposter = TestClient::new().await;
+    reposter.thumbs_up(post_key.clone(), current_timestamp());
+    let repost_signature = reposter.repost_key(post_key, current_timestamp());
+    reposter.submit_events().await;
+
+    let mut follower = TestClient::new().await;
+    follower
+        .follow_identity(reposter.identity().to_owned(), current_timestamp());
+    follower.submit_events().await;
+
+    let mut feeds = connect_feeds().await;
+    let profile = feeds
+        .get_identity_feed(GetIdentityFeedRequest {
+            identity: reposter.identity().to_owned(),
+            ..Default::default()
+        })
+        .await
+        .expect("get_identity_feed failed")
+        .into_inner();
+    let following = feeds
+        .get_following_feed(GetFollowingFeedRequest {
+            follower_identity: follower.identity().to_owned(),
+            sort_by: Some(SortPostsBy::Latest.into()),
+            ..Default::default()
+        })
+        .await
+        .expect("get_following_feed failed")
+        .into_inner();
+
+    for (name, feed) in [("profile", profile), ("following", following)] {
+        assert_eq!(feed.event_bundles.len(), 1, "{name}");
+        assert_eq!(
+            bundle_signature(&feed.event_bundles[0]),
+            repost_signature,
+            "{name}"
+        );
+
+        let original = feed
+            .event_hints
+            .iter()
+            .filter_map(|hint| hint.event_bundle.as_ref())
+            .find(|bundle| bundle_signature(bundle) == post_signature)
+            .unwrap_or_else(|| panic!("{name}: missing original post"));
+        let meta = original
+            .meta
+            .as_ref()
+            .unwrap_or_else(|| panic!("{name}: missing original post counts"));
+        assert_eq!(meta.reaction_count, Some(2), "{name}");
+        assert_eq!(meta.upvote_count, Some(2), "{name}");
+        assert_eq!(meta.repost_count, Some(1), "{name}");
+        assert_eq!(
+            meta.emoji_reactions,
+            [ReactionTally {
+                emoji: "👍".to_owned(),
+                positive: true,
+                count: 2,
+            }],
+            "{name}"
+        );
+    }
 }
 
 #[tokio::test] // Regression test for #1492.
@@ -2082,6 +2170,7 @@ async fn get_post_quotes_multiple_quotes() {
         });
         expected_hints.push(ExpectHint::Identity(identity));
     }
+    expected_events.reverse();
 
     post_quotes(
         post_key,
@@ -2386,21 +2475,22 @@ async fn get_post_quotes_quote_author_banned() {
 #[tokio::test]
 async fn get_post_quotes_pagination() {
     let mut client = TestClient::new().await;
-    client.post_text("Text", current_timestamp());
+    let now = current_timestamp();
+    client.post_text("Text", now - 3_000);
     let post_key = client.get_last_event_key();
-    client.quote(post_key.clone(), "Quote 1", current_timestamp());
-    let quote1_key = client.get_last_event_key();
-    client.quote(post_key.clone(), "Quote 2", current_timestamp());
+    client.quote(post_key.clone(), "Quote 2", now - 1_000);
     let quote2_key = client.get_last_event_key();
-    client.quote(post_key.clone(), "Quote 3", current_timestamp());
+    client.quote(post_key.clone(), "Quote 1", now - 2_000);
+    let quote1_key = client.get_last_event_key();
+    client.quote(post_key.clone(), "Quote 3", now);
     let quote3_key = client.get_last_event_key();
-    client.quote(post_key.clone(), "Quote 4", current_timestamp());
+    client.quote(post_key.clone(), "Quote 4", now);
     let quote4_key = client.get_last_event_key();
-    client.quote(post_key.clone(), "Quote 5", current_timestamp());
+    client.quote(post_key.clone(), "Quote 5", now);
     let quote5_key = client.get_last_event_key();
     client.submit_events().await;
 
-    let expected_events = vec![
+    let mut expected_events = vec![
         ExpectEvent {
             key: quote1_key.clone(),
             kind: ExpectEventKind::Post {
@@ -2442,6 +2532,7 @@ async fn get_post_quotes_pagination() {
             },
         },
     ];
+    expected_events.reverse();
 
     post_quotes(
         post_key.clone(),
@@ -2625,6 +2716,7 @@ async fn get_post_reposts_multiple_reposts() {
         });
         expected_hints.push(ExpectHint::Identity(identity));
     }
+    expected_events.reverse();
 
     post_reposts(post_key, &expected_events, expected_hints).await;
 }
@@ -2845,7 +2937,8 @@ async fn get_post_reposts_repost_author_banned() {
 #[tokio::test]
 async fn get_post_reposts_pagination() {
     let mut client = TestClient::new().await;
-    client.post_text("Text", current_timestamp());
+    let now = current_timestamp();
+    client.post_text("Text", now - 5_000);
     let post_key = client.get_last_event_key();
     client.submit_events().await;
 
@@ -2853,11 +2946,9 @@ async fn get_post_reposts_pagination() {
     let mut expected_hints = Vec::with_capacity(expected_events.len() + 2);
     expected_hints.push(ExpectHint::moderator_identity());
     expected_hints.push(ExpectHint::Identity(client.identity().to_owned()));
-    // Each repost by a different identity, as an identity can only have one
-    // active repost of a post.
-    for _ in 0..5 {
+    for age_seconds in 0..5 {
         let mut other_client = TestClient::new().await;
-        other_client.repost_key(post_key.clone(), current_timestamp());
+        other_client.repost_key(post_key.clone(), now - age_seconds * 1_000);
         let repost_key = other_client.get_last_event_key();
         other_client.submit_events().await;
         expected_events.push(ExpectEvent {

@@ -7,6 +7,7 @@ pub mod label_store;
 pub mod merkle_tree_store;
 pub mod meta_store;
 pub mod pairing_store;
+pub mod verifications_store;
 
 use polycentric_common::models::protos_v2::ContentDigest;
 

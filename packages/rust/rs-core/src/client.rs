@@ -15,6 +15,7 @@ use crate::store::{
     content_store::ContentStore, event_proofs_store::EventProofsStore, event_store::EventStore,
     identity_store::IdentityStore, keys::EventKey, label_store::LabelStore,
     merkle_tree_store::MerkleTreeStore, meta_store::MetaStore, pairing_store::PairingStore,
+    verifications_store::VerificationsStore,
 };
 use prost::Message;
 use std::collections::HashSet;
@@ -54,6 +55,7 @@ pub struct PolycentricClient {
     identity_store: IdentityStore,
     pairing_store: PairingStore,
     merkle_tree_store: MerkleTreeStore,
+    verifications_store: VerificationsStore,
 }
 
 impl PolycentricClient {
@@ -203,6 +205,16 @@ impl PolycentricClient {
                     self.label_store.insert(target, key);
                 }
             }
+            collections::VERIFICATIONS => {
+                // Include this event's identity as a potential verifier for the claim
+                // that this verification is targeting.
+                if let Some(ContentBody::VerificationVerify(verify)) = &content.content_body
+                    && let Some(claim) = verify.claim_event_key.clone()
+                    && let Ok(claim) = EventKey::from_proto_key(claim)
+                {
+                    self.verifications_store.insert(claim, &key.identity);
+                }
+            }
             _ => {}
         }
     }
@@ -258,6 +270,12 @@ impl PolycentricClient {
                 self.bundle_for(key, signed_event, true).ok()
             })
             .collect()
+    }
+
+    /// Identities that we have recorded as possibly verifying `claim`.
+    /// Callers should check their events to search for an actual verification.
+    pub fn candidate_verifiers_of(&self, claim: &EventKey) -> impl Iterator<Item = &str> {
+        self.verifications_store.get(claim)
     }
 
     pub fn find_content_from_digest(&self, digest: &ContentDigest) -> Option<SerializedContent> {

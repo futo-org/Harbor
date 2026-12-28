@@ -9,4 +9,5 @@ output.post = {
   reposted: 'reposted',
   // Prompt of the inline reply composer under an opened post.
   replyPrompt: 'Post your reply',
+  quotesTab: 'Quotes',
 };

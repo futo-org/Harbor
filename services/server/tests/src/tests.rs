@@ -42,7 +42,6 @@ mod reactions;
 mod search_posts;
 mod search_users;
 mod traces;
-mod traces_receiver;
 mod verifications;
 
 /// gRPC server address. Override with `HARBOR_TEST_SERVER` env var.
@@ -968,13 +967,13 @@ pub struct SubmitError {
     bundle: EventBundle,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct ExpectEvent<'a> {
     key: EventKey,
     kind: ExpectEventKind<'a>,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub enum ExpectEventKind<'a> {
     Post {
         text: Cow<'a, str>,
@@ -1067,7 +1066,7 @@ pub fn expect_events(got: &[EventBundle], expected: &[ExpectEvent<'_>]) {
     }
 }
 
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ExpectHint {
     Identity(String),
     Profile(EventKey),

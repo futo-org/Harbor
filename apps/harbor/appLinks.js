@@ -43,6 +43,18 @@ const appLinks = {
       },
     ],
   },
+  dev: {
+    host: 'dev.harbor.social',
+    iosBundleId: 'org.futo.polycentric.dev',
+    androidApps: [
+      {
+        packageName: 'org.futo.polycentric.dev',
+        sha256CertFingerprints: [
+          '93:3B:F4:A4:0E:4F:B8:6D:56:D2:4A:63:90:C3:83:53:C2:D0:75:FD:F6:3E:1D:B7:FE:DD:2C:99:25:A6:2E:D7',
+        ],
+      },
+    ],
+  },
 };
 
 function buildAppleAppSiteAssociation(host) {

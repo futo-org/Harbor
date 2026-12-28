@@ -2,7 +2,7 @@ use ::entity::{
     application, attributed_to_post, attributed_to_reaction,
     attributed_to_reaction_summary, block, calendar_event_rsvp, content,
     content_calendar_event, content_calendar_event_host, content_delete, event,
-    follow, interaction_tally, profile, quote, reaction, reply, repost,
+    follow, interaction_tally, post, profile, quote, reaction, reply, repost,
 };
 use polycentric_common::models::protos_v2::attributed_to::To;
 use polycentric_common::models::protos_v2::content::ContentBody;
@@ -309,10 +309,7 @@ impl Mutation {
                     &mut with,
                     &content_body,
                     event_id_identity,
-                ).map_err(|err| {
-                    tracing::error!(error = %err, "failed to create query to update cache tables");
-                    Status::internal("internal server error")
-                })?;
+                )?;
                 if let Some(query) = maybe_query {
                     let mut cte = CommonTableExpression::new();
                     cte.table_name("inserted_cache").query(query);
@@ -366,7 +363,7 @@ impl Mutation {
         with: &mut WithClause,
         content_body: &ContentBody,
         event_id_identity: (DynIden, DynIden, DynIden),
-    ) -> Result<Option<SubQueryStatement>, DbErr> {
+    ) -> Result<Option<SubQueryStatement>, Status> {
         match content_body {
             ContentBody::Post(post) => {
                 Mutation::post_query(with, post, event_id_identity)
@@ -374,10 +371,18 @@ impl Mutation {
             }
             ContentBody::Follow(follow) => {
                 Mutation::follow_query(follow, event_id_identity)
+                    .map_err(|err| {
+                        tracing::error!(error = %err, "failed to create query to insert follow");
+                        Status::internal("internal server error")
+                    })
                     .map(|q| Some(q.into()))
             }
             ContentBody::Block(block) => {
                 Mutation::block_query(block, event_id_identity)
+                    .map_err(|err| {
+                        tracing::error!(error = %err, "failed to create query to insert block");
+                        Status::internal("internal server error")
+                    })
                     .map(|q| Some(q.into()))
             }
             ContentBody::Reaction(reaction) => {
@@ -391,9 +396,17 @@ impl Mutation {
                     event_id_identity,
                 )
                 .map(|q| q.map(Into::into))
+                .map_err(|err| {
+                    tracing::error!(error = %err, "failed to create query to insert attributed to reaction");
+                    Status::internal("internal server error")
+                })
             }
             ContentBody::ProfileUpdate(update) => {
                 Mutation::profile_update_query(with, update, event_id_identity)
+                    .map_err(|err| {
+                        tracing::error!(error = %err, "failed to create query to update profile");
+                        Status::internal("internal server error")
+                    })
                     .map(|q| Some(q.into()))
             }
             ContentBody::Repost(repost) => {
@@ -413,6 +426,134 @@ impl Mutation {
         with: &mut WithClause,
         post: &Post,
         (event_table, event_id, identity): (DynIden, DynIden, DynIden),
+    ) -> Result<InsertStatement, Status> {
+        if let Some(quote) = post.quote.as_ref() {
+            let quoted_post =
+                TargetEventKey::from_proto(quote.clone(), "quote")?;
+            let insert_quote = Mutation::insert_quote_query(
+                (event_table.clone(), event_id.clone(), identity.clone()),
+                quoted_post,
+            )
+            .map_err(|err| {
+                tracing::error!(error = %err, "failed to create query to insert quote");
+                Status::internal("internal server error")
+            })?;
+            let mut cte = CommonTableExpression::new();
+            const INSERTED_QUOTE: &str = "inserted_quote";
+            cte.table_name(INSERTED_QUOTE).query(insert_quote);
+            with.cte(cte);
+
+            let update_interaction_tally =
+                Mutation::update_interaction_tally_query(
+                    {
+                        let mut q = SelectStatement::new();
+                        q.column(quote::Column::Post).from(INSERTED_QUOTE);
+                        Expr::from(q)
+                    },
+                    interaction_tally::Column::QuoteCount,
+                );
+            let mut cte = CommonTableExpression::new();
+            cte.table_name("updated_interaction_tally_quote")
+                .query(update_interaction_tally);
+            with.cte(cte);
+        }
+
+        if let Some(reply) = post.reply.as_ref()
+            && let Some(reply) = &reply.parent
+        {
+            // NOTE: only adding a reply to the parent, not for the root.
+            let replied_to_post =
+                TargetEventKey::from_proto(reply.clone(), "reply")?;
+            let insert_reply = Mutation::insert_reply_query(
+                (event_table.clone(), event_id.clone(), identity.clone()),
+                replied_to_post,
+            )
+            .map_err(|err| {
+                tracing::error!(error = %err, "failed to create query to insert reply");
+                Status::internal("internal server error")
+            })?;
+            let mut cte = CommonTableExpression::new();
+            const INSERTED_REPLY: &str = "inserted_reply";
+            cte.table_name(INSERTED_REPLY).query(insert_reply);
+            with.cte(cte);
+
+            let update_interaction_tally =
+                Mutation::update_interaction_tally_query(
+                    {
+                        let mut q = SelectStatement::new();
+                        q.column(reply::Column::Post).from(INSERTED_REPLY);
+                        Expr::from(q)
+                    },
+                    interaction_tally::Column::ReplyCount,
+                );
+            let mut cte = CommonTableExpression::new();
+            cte.table_name("update_interaction_tally_reply")
+                .query(update_interaction_tally);
+            with.cte(cte);
+        }
+
+        if let Some(insert_attributed_to_post) =
+            Mutation::insert_attributed_to_post(
+                (event_table.clone(), event_id.clone()),
+                &post.attributed_to,
+            )
+            .map_err(|error| {
+                tracing::error!(%error, "failed to create query to insert attributed to post");
+                Status::internal("internal server error")
+            })?
+        {
+            let mut cte = CommonTableExpression::new();
+            cte.table_name("inserted_attributed_to_post")
+                .query(insert_attributed_to_post);
+            with.cte(cte);
+        }
+
+        let insert_post = Mutation::insert_post_query(
+            (event_table.clone(), event_id.clone()),
+            &post.text,
+        )
+        .map_err(|error| {
+            tracing::error!(%error, "failed to create query to insert post");
+            Status::internal("internal server error")
+        })?;
+        let mut cte = CommonTableExpression::new();
+        cte.table_name("inserted_post").query(insert_post);
+        with.cte(cte);
+
+        Mutation::insert_into_interaction_tally_query((event_table, event_id))
+            .map_err(|err| {
+                tracing::error!(error = %err, "failed to create query to insert interaction tally");
+                Status::internal("internal server error")
+            })
+    }
+
+    fn insert_post_query(
+        (event_table, event_id): (DynIden, DynIden),
+        text: &str,
+    ) -> Result<InsertStatement, DbErr> {
+        let mut query = InsertStatement::new();
+        query
+            .into_table(post::Entity)
+            .columns([post::Column::EventId.unquoted(), "search_data"])
+            .select_from({
+                let mut q = SelectStatement::new();
+                q.from(event_table.clone())
+                    .expr(Expr::col((event_table, event_id)))
+                    .expr(Func::cust("create_tsvector").arg(Expr::from(text)));
+                q
+            })
+            .map_err(|err| {
+                DbErr::Custom(format!(
+                    "failed to create query to insert post: {err}"
+                ))
+            })?;
+        Ok(query)
+    }
+
+    /// Inserts an empty (all zero) row into the [`interaction_tally`] for a
+    /// post event.
+    fn insert_into_interaction_tally_query(
+        (event_table, event_id): (DynIden, DynIden),
     ) -> Result<InsertStatement, DbErr> {
         let mut query = InsertStatement::new();
         query
@@ -429,7 +570,7 @@ impl Mutation {
             .select_from({
                 let mut q = SelectStatement::new();
                 q.from(event_table.clone())
-                    .expr(Expr::col((event_table.clone(), event_id.clone())))
+                    .expr(Expr::col((event_table.clone(), event_id)))
                     .expr(Expr::Constant(0.into())) // Reaction positive.
                     .expr(Expr::Constant(0.into())) // Reaction negative.
                     .expr(Expr::Constant(0.into())) // Reply.
@@ -437,236 +578,154 @@ impl Mutation {
                     .expr(Expr::Constant(0.into())) // Quote.
                     .expr(decay_interaction_count1(
                         Expr::Constant(0.into()), // Total interaction count.
-                        Expr::col((
-                            event_table.clone(),
-                            event::Column::CreatedAt,
-                        )),
+                        Expr::col((event_table, event::Column::CreatedAt)),
                     ));
                 q
             })
             .map_err(|err| {
                 DbErr::Custom(format!("incorrect amount of values: {err}"))
             })?;
+        Ok(query)
+    }
 
-        if let Some(quote) = post.quote.as_ref() {
-            let key = TargetEventKey::from_proto(quote.clone(), "quote")
-                .map_err(|err| DbErr::Custom(err.message().into()))?;
-            let mut post_event_id = select_not_deleted_event_id(key);
-
-            let mut insert_quote = InsertStatement::new();
-            insert_quote
-                .into_table(quote::Entity)
-                .columns([
-                    quote::Column::EventId,
-                    quote::Column::Identity,
-                    quote::Column::Post,
-                ])
-                .select_from({
-                    post_event_id
-                        .clear_selects() // Need to rename.
-                        .from(event_table.clone())
-                        .expr(SelectExpr {
-                            expr: Expr::col((
-                                event_table.clone(),
-                                event_id.clone(),
-                            )),
-                            alias: Some(quote::Column::EventId.into()),
-                            window: None,
-                        })
-                        .expr(SelectExpr {
-                            expr: Expr::col((
-                                event_table.clone(),
-                                identity.clone(),
-                            )),
-                            alias: Some(quote::Column::Identity.into()),
-                            window: None,
-                        })
-                        .expr(SelectExpr {
-                            expr: Expr::col(event::Column::Id.as_column_ref()),
-                            alias: Some(quote::Column::Post.into()),
-                            window: None,
-                        });
-                    post_event_id
-                })
-                .map_err(|err| {
-                    DbErr::Custom(format!("incorrect amount of values: {err}"))
-                })?
-                .returning_col(quote::Column::Post);
-
-            let mut cte = CommonTableExpression::new();
-            const INSERTED_QUOTE: &str = "inserted_quote";
-            cte.table_name(INSERTED_QUOTE).query(insert_quote);
-            with.cte(cte);
-
-            let mut update_interaction_tally = UpdateStatement::new();
-            update_interaction_tally
-                .table(interaction_tally::Entity)
-                .value(
-                    interaction_tally::Column::QuoteCount,
-                    Expr::col(interaction_tally::Column::QuoteCount)
-                        .add(Expr::Constant(1.into())),
-                )
-                .value(
-                    interaction_tally::Column::DecayedCount,
-                    decay_interaction_count(
-                        Expr::col(
-                            interaction_tally::Column::ReactionPositiveCount
-                                .as_column_ref(),
-                        ),
-                        Expr::col(
-                            interaction_tally::Column::ReplyCount
-                                .as_column_ref(),
-                        ),
-                        Expr::col(
-                            interaction_tally::Column::RepostCount
-                                .as_column_ref(),
-                        ),
-                        Expr::col(
-                            interaction_tally::Column::QuoteCount
-                                .as_column_ref(),
-                        )
-                        .add(Expr::Constant(1.into())),
-                        Expr::col(event::Column::CreatedAt.as_column_ref()),
-                    ),
-                )
-                .value(
-                    interaction_tally::Column::UpdatedAt,
-                    Expr::current_timestamp(),
-                )
-                // This should be an inner join, but SeaORM doesn't support this,
-                // see <https://github.com/SeaQL/sea-query/issues/608>.
-                .from(event::Entity)
-                .and_where(Expr::col(event::Column::Id.as_column_ref()).eq(
+    /// Query to update the [`interaction_tally`] table's `column` by 1.
+    fn update_interaction_tally_query(
+        event_id: Expr,
+        column: interaction_tally::Column,
+    ) -> UpdateStatement {
+        let mut query = UpdateStatement::new();
+        query
+            .table(interaction_tally::Entity)
+            .value(column, Expr::col(column).add(Expr::Constant(1.into())))
+            .value(
+                interaction_tally::Column::DecayedCount,
+                decay_interaction_count(
                     Expr::col(
-                        interaction_tally::Column::EventId.as_column_ref(),
+                        interaction_tally::Column::ReactionPositiveCount
+                            .as_column_ref(),
                     ),
-                ))
-                .cond_where(Expr::col(interaction_tally::Column::EventId).eq(
-                    {
-                        let mut q = SelectStatement::new();
-                        q.column(quote::Column::Post).from(INSERTED_QUOTE);
-                        Expr::from(q)
-                    },
-                ));
-
-            let mut cte = CommonTableExpression::new();
-            cte.table_name("update_interaction_tally_quote")
-                .query(update_interaction_tally);
-            with.cte(cte);
-        }
-
-        if let Some(reply) = post.reply.as_ref()
-            && let Some(reply) = &reply.parent
-        {
-            // NOTE: only adding a reply to the parent, not for the root.
-            let key = TargetEventKey::from_proto(reply.clone(), "reply")
-                .map_err(|err| DbErr::Custom(err.message().into()))?;
-            let mut post_event_id = select_not_deleted_event_id(key);
-
-            let mut insert_reply = InsertStatement::new();
-            insert_reply
-                .into_table(reply::Entity)
-                .columns([
-                    reply::Column::EventId,
-                    reply::Column::Identity,
-                    reply::Column::Post,
-                ])
-                .select_from({
-                    post_event_id
-                        .clear_selects()
-                        .from(event_table.clone())
-                        .expr(SelectExpr {
-                            expr: Expr::col((
-                                event_table.clone(),
-                                event_id.clone(),
-                            )),
-                            alias: Some(reply::Column::EventId.into()),
-                            window: None,
-                        })
-                        .expr(SelectExpr {
-                            expr: Expr::col((
-                                event_table.clone(),
-                                identity.clone(),
-                            )),
-                            alias: Some(reply::Column::Identity.into()),
-                            window: None,
-                        })
-                        .expr(SelectExpr {
-                            expr: Expr::col(event::Column::Id.as_column_ref()),
-                            alias: Some(reply::Column::Post.into()),
-                            window: None,
-                        });
-                    post_event_id
-                })
-                .map_err(|err| {
-                    DbErr::Custom(format!("incorrect amount of values: {err}"))
-                })?
-                .returning_col(reply::Column::Post);
-
-            let mut cte = CommonTableExpression::new();
-            const INSERTED_REPLY: &str = "inserted_reply";
-            cte.table_name(INSERTED_REPLY).query(insert_reply);
-            with.cte(cte);
-
-            let mut update_interaction_tally = UpdateStatement::new();
-            update_interaction_tally
-                .table(interaction_tally::Entity)
-                .value(
-                    interaction_tally::Column::ReplyCount,
-                    Expr::col(interaction_tally::Column::ReplyCount)
-                        .add(Expr::Constant(1.into())),
-                )
-                .value(
-                    interaction_tally::Column::DecayedCount,
-                    decay_interaction_count(
-                        Expr::col(
-                            interaction_tally::Column::ReactionPositiveCount
-                                .as_column_ref(),
-                        ),
-                        Expr::col(
-                            interaction_tally::Column::ReplyCount
-                                .as_column_ref(),
-                        )
-                        .add(Expr::Constant(1.into())),
-                        Expr::col(
-                            interaction_tally::Column::RepostCount
-                                .as_column_ref(),
-                        ),
-                        Expr::col(
-                            interaction_tally::Column::QuoteCount
-                                .as_column_ref(),
-                        ),
-                        Expr::col(event::Column::CreatedAt.as_column_ref()),
-                    ),
-                )
-                .value(
-                    interaction_tally::Column::UpdatedAt,
-                    Expr::current_timestamp(),
-                )
-                // This should be an inner join, but SeaORM doesn't support this,
-                // see <https://github.com/SeaQL/sea-query/issues/608>.
-                .from(event::Entity)
-                .and_where(Expr::col(event::Column::Id.as_column_ref()).eq(
                     Expr::col(
-                        interaction_tally::Column::EventId.as_column_ref(),
+                        interaction_tally::Column::ReplyCount.as_column_ref(),
                     ),
+                    Expr::col(
+                        interaction_tally::Column::RepostCount.as_column_ref(),
+                    ),
+                    Expr::col(
+                        interaction_tally::Column::QuoteCount.as_column_ref(),
+                    )
+                    // NOTE: we're adding 1 to the quote here, which is
+                    // technically incorrect. However, internally
+                    // `decay_interaction_count` sums all the counts, so the end
+                    // result is correct.
+                    .add(Expr::Constant(1.into())),
+                    Expr::col(event::Column::CreatedAt.as_column_ref()),
+                ),
+            )
+            .value(
+                interaction_tally::Column::UpdatedAt,
+                Expr::current_timestamp(),
+            )
+            // This should be an inner join, but SeaORM doesn't support this,
+            // see <https://github.com/SeaQL/sea-query/issues/608>.
+            .from(event::Entity)
+            .and_where(Expr::col(event::Column::Id.as_column_ref()).eq(
+                Expr::col(interaction_tally::Column::EventId.as_column_ref()),
+            ))
+            .cond_where(
+                Expr::col(interaction_tally::Column::EventId).eq(event_id),
+            );
+        query
+    }
+
+    fn insert_quote_query(
+        (event_table, event_id, identity): (DynIden, DynIden, DynIden),
+        quoted_post: TargetEventKey,
+    ) -> Result<InsertStatement, DbErr> {
+        let mut query = InsertStatement::new();
+        query
+            .into_table(quote::Entity)
+            .columns([
+                quote::Column::EventId,
+                quote::Column::Identity,
+                quote::Column::Post,
+            ])
+            .select_from({
+                let mut q = select_not_deleted_event_id(quoted_post);
+                q.clear_selects() // Need to rename.
+                    .from(event_table.clone())
+                    .expr(SelectExpr {
+                        expr: Expr::col((event_table.clone(), event_id)),
+                        alias: Some(quote::Column::EventId.into()),
+                        window: None,
+                    })
+                    .expr(SelectExpr {
+                        expr: Expr::col((event_table, identity)),
+                        alias: Some(quote::Column::Identity.into()),
+                        window: None,
+                    })
+                    .expr(SelectExpr {
+                        expr: Expr::col(event::Column::Id.as_column_ref()),
+                        alias: Some(quote::Column::Post.into()),
+                        window: None,
+                    });
+                q
+            })
+            .map_err(|err| {
+                DbErr::Custom(format!(
+                    "failed to create query to insert quote: {err}"
                 ))
-                .cond_where(Expr::col(interaction_tally::Column::EventId).eq(
-                    {
-                        let mut q = SelectStatement::new();
-                        q.column(reply::Column::Post).from(INSERTED_REPLY);
-                        Expr::from(q)
-                    },
-                ));
+            })?
+            .returning_col(quote::Column::Post);
+        Ok(query)
+    }
 
-            let mut cte = CommonTableExpression::new();
-            cte.table_name("update_interaction_tally_reply")
-                .query(update_interaction_tally);
-            with.cte(cte);
-        }
+    fn insert_reply_query(
+        (event_table, event_id, identity): (DynIden, DynIden, DynIden),
+        replied_to_post: TargetEventKey,
+    ) -> Result<InsertStatement, DbErr> {
+        let mut query = InsertStatement::new();
+        query
+            .into_table(reply::Entity)
+            .columns([
+                reply::Column::EventId,
+                reply::Column::Identity,
+                reply::Column::Post,
+            ])
+            .select_from({
+                let mut q = select_not_deleted_event_id(replied_to_post);
+                q.clear_selects()
+                    .from(event_table.clone())
+                    .expr(SelectExpr {
+                        expr: Expr::col((event_table.clone(), event_id)),
+                        alias: Some(reply::Column::EventId.into()),
+                        window: None,
+                    })
+                    .expr(SelectExpr {
+                        expr: Expr::col((event_table, identity)),
+                        alias: Some(reply::Column::Identity.into()),
+                        window: None,
+                    })
+                    .expr(SelectExpr {
+                        expr: Expr::col(event::Column::Id.as_column_ref()),
+                        alias: Some(reply::Column::Post.into()),
+                        window: None,
+                    });
+                q
+            })
+            .map_err(|err| {
+                DbErr::Custom(format!(
+                    "failed to create query to insert reply: {err}"
+                ))
+            })?
+            .returning_col(reply::Column::Post);
+        Ok(query)
+    }
 
-        let attributed_urls: Vec<Value> = post
-            .attributed_to
+    fn insert_attributed_to_post(
+        (event_table, event_id): (DynIden, DynIden),
+        attributed_to: &[AttributedTo],
+    ) -> Result<Option<InsertStatement>, DbErr> {
+        let attributed_urls: Vec<Value> = attributed_to
             .iter()
             .filter_map(|attributed_to| match &attributed_to.to {
                 Some(To::Link(Link { url, .. })) if !url.is_empty() => {
@@ -675,37 +734,36 @@ impl Mutation {
                 _ => None,
             })
             .collect();
-        if !attributed_urls.is_empty() {
-            let mut insert_attributed_to_post = InsertStatement::new();
-            insert_attributed_to_post
-                .into_table(attributed_to_post::Entity)
-                .columns([
-                    attributed_to_post::Column::EventId,
-                    attributed_to_post::Column::Url,
-                ])
-                .select_from({
-                    let mut q = SelectStatement::new();
-                    q.from(event_table.clone())
-                        .expr(Expr::col((event_table, event_id)))
-                        .expr(Func::cust("UNNEST").arg(Expr::from(
-                            Value::Array(
-                                ArrayType::String,
-                                Some(Box::new(attributed_urls)),
-                            ),
-                        )));
-                    q
-                })
-                .map_err(|err| {
-                    DbErr::Custom(format!("incorrect amount of values: {err}"))
-                })?;
-
-            let mut cte = CommonTableExpression::new();
-            cte.table_name("inserted_attributed_to_post")
-                .query(insert_attributed_to_post);
-            with.cte(cte);
+        if attributed_urls.is_empty() {
+            return Ok(None);
         }
 
-        Ok(query)
+        let mut query = InsertStatement::new();
+        query
+            .into_table(attributed_to_post::Entity)
+            .columns([
+                attributed_to_post::Column::EventId,
+                attributed_to_post::Column::Url,
+            ])
+            .select_from({
+                let mut q = SelectStatement::new();
+                q.from(event_table.clone())
+                    .expr(Expr::col((event_table, event_id)))
+                    .expr(Func::cust("UNNEST").arg(Expr::from(Value::Array(
+                        ArrayType::String,
+                        Some(Box::new(attributed_urls)),
+                    ))))
+                    // Ensure the tuple event id and URL is unique, as required
+                    // by the attributed_to_post_pkey constraint.
+                    .distinct();
+                q
+            })
+            .map_err(|err| {
+                DbErr::Custom(format!(
+                    "failed to create query to insert attributed_to_post: {err}"
+                ))
+            })?;
+        Ok(Some(query))
     }
 
     fn follow_query(
@@ -772,12 +830,11 @@ impl Mutation {
         with: &mut WithClause,
         reaction: &Reaction,
         (event_table, event_id, identity): (DynIden, DynIden, DynIden),
-    ) -> Result<UpdateStatement, DbErr> {
+    ) -> Result<UpdateStatement, Status> {
         let key = TargetEventKey::from_request(
             reaction.event_key.clone(),
             "reaction",
-        )
-        .map_err(|err| DbErr::Custom(err.message().into()))?;
+        )?;
         let mut post_event_id = select_not_deleted_event_id(key);
 
         let mut insert_reaction = InsertStatement::new();
@@ -829,7 +886,8 @@ impl Mutation {
                 post_event_id
             })
             .map_err(|err| {
-                DbErr::Custom(format!("incorrect amount of values: {err}"))
+                tracing::error!(error = %err, "failed to create query to insert reaction");
+                Status::internal("internal server error")
             })?
             // If the user already reacted to the post overwrite it with the new
             // reaction.
@@ -1048,14 +1106,13 @@ impl Mutation {
     fn calendar_event_rsvp_query(
         rsvp: &CalendarEventRsvp,
         (event_table, event_id, identity): (DynIden, DynIden, DynIden),
-    ) -> Result<InsertStatement, DbErr> {
+    ) -> Result<InsertStatement, Status> {
         let key = TargetEventKey::from_request(
             rsvp.event_key.clone(),
             "calendar event rsvp",
-        )
-        .map_err(|err| DbErr::Custom(err.message().into()))?;
+        )?;
         let status = i16::try_from(rsvp.status).map_err(|_| {
-            DbErr::Custom("calendar event rsvp status out of range".into())
+            Status::invalid_argument("calendar event rsvp status out of range")
         })?;
 
         // The calendar event's content, if it lets this RSVP count.
@@ -1131,7 +1188,8 @@ impl Mutation {
             ])
             .select_from(calendar_event_id)
             .map_err(|err| {
-                DbErr::Custom(format!("incorrect amount of values: {err}"))
+                tracing::error!(error = %err, "failed to create query to insert calendar event rsvp");
+                Status::internal("internal server error")
             })?
             // A new RSVP overwrites the identity's old one.
             .on_conflict({
@@ -1219,9 +1277,8 @@ impl Mutation {
         with: &mut WithClause,
         repost: &Repost,
         (event_table, event_id, identity): (DynIden, DynIden, DynIden),
-    ) -> Result<UpdateStatement, DbErr> {
-        let key = TargetEventKey::from_request(repost.post.clone(), "repost")
-            .map_err(|err| DbErr::Custom(err.message().into()))?;
+    ) -> Result<UpdateStatement, Status> {
+        let key = TargetEventKey::from_request(repost.post.clone(), "repost")?;
         let mut post_event_id = select_not_deleted_event_id(key);
 
         let mut insert_repost = InsertStatement::new();
@@ -1259,7 +1316,8 @@ impl Mutation {
                 post_event_id
             })
             .map_err(|err| {
-                DbErr::Custom(format!("incorrect amount of values: {err}"))
+                tracing::error!(error = %err, "failed to create query to insert repost");
+                Status::internal("internal server error")
             })?
             .returning_col(repost::Column::Post);
 
@@ -1268,62 +1326,25 @@ impl Mutation {
         cte.table_name(INSERTED_REPOST).query(insert_repost);
         with.cte(cte);
 
-        let mut update_interaction_tally = UpdateStatement::new();
-        update_interaction_tally
-            .table(interaction_tally::Entity)
-            .value(
-                interaction_tally::Column::RepostCount,
-                Expr::col(interaction_tally::Column::RepostCount)
-                    .add(Expr::Constant(1.into())),
-            )
-            .value(
-                interaction_tally::Column::DecayedCount,
-                decay_interaction_count(
-                    Expr::col(
-                        interaction_tally::Column::ReactionPositiveCount
-                            .as_column_ref(),
-                    ),
-                    Expr::col(
-                        interaction_tally::Column::ReplyCount.as_column_ref(),
-                    ),
-                    Expr::col(
-                        interaction_tally::Column::RepostCount.as_column_ref(),
-                    )
-                    .add(Expr::Constant(1.into())),
-                    Expr::col(
-                        interaction_tally::Column::QuoteCount.as_column_ref(),
-                    ),
-                    Expr::col(event::Column::CreatedAt.as_column_ref()),
-                ),
-            )
-            .value(
-                interaction_tally::Column::UpdatedAt,
-                Expr::current_timestamp(),
-            )
-            // This should be an inner join, but SeaORM doesn't support this,
-            // see <https://github.com/SeaQL/sea-query/issues/608>.
-            .from(event::Entity)
-            .and_where(Expr::col(event::Column::Id.as_column_ref()).eq(
-                Expr::col(interaction_tally::Column::EventId.as_column_ref()),
-            ))
-            .cond_where(Expr::col(interaction_tally::Column::EventId).eq({
+        let update_interaction_tally = Mutation::update_interaction_tally_query(
+            {
                 let mut q = SelectStatement::new();
                 q.column(repost::Column::Post).from(INSERTED_REPOST);
                 Expr::from(q)
-            }));
-
+            },
+            interaction_tally::Column::RepostCount,
+        );
         Ok(update_interaction_tally)
     }
 
     fn delete_query(
         with: &mut WithClause,
         delete: &Delete,
-    ) -> Result<Option<SubQueryStatement>, DbErr> {
+    ) -> Result<Option<SubQueryStatement>, Status> {
         let key = TargetEventKey::from_request(
             delete.event_key.clone(),
             "delete content",
-        )
-        .map_err(|err| DbErr::Custom(err.message().into()))?;
+        )?;
         let collection = key.collection;
         let event_id = select_event_id(key);
 
@@ -1423,6 +1444,10 @@ impl Mutation {
                             q
                         }),
                     );
+                let mut cte = CommonTableExpression::new();
+                cte.table_name("delete_reaction_to_post")
+                    .query(delete_reaction_to_post);
+                with.cte(cte);
 
                 // Delete the repost.
                 let mut delete_repost = DeleteStatement::new();
@@ -1449,6 +1474,19 @@ impl Mutation {
                 let mut cte = CommonTableExpression::new();
                 const DELETED_REPOSTS: &str = "deleted_reposts";
                 cte.table_name(DELETED_REPOSTS).query(delete_repost);
+                with.cte(cte);
+
+                // Delete the post.
+                let mut delete_post = DeleteStatement::new();
+                delete_post.from_table(post::Entity).cond_where(
+                    Expr::col(post::Column::EventId).in_subquery({
+                        let mut q = SelectStatement::new();
+                        q.column("id").from(DELETED_EVENT);
+                        q
+                    }),
+                );
+                let mut cte = CommonTableExpression::new();
+                cte.table_name("deleted_post").query(delete_post);
                 with.cte(cte);
 
                 // Delete the attributed to URL.

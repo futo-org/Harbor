@@ -1,7 +1,6 @@
 appId: ${MAESTRO_APP_ID}
 ---
-# Removes the first verifier row, the newest one (the flow asserts by name
-# which one went): cancels the request, or drops the verifier once verified.
+# Remove the first verifier row.
 # CONFIRM_TITLE says which alert to expect. The confirm is window.confirm,
 # which the runner would dismiss, answering "no", so it is stubbed to say yes
 # and record the prompt.

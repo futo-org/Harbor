@@ -61,6 +61,7 @@ const sidebars: SidebarsConfig = {
         'developer/unread-notifications',
         'developer/live-sync',
         'developer/e2e-testing',
+        'developer/branches-and-releases',
       ],
     },
     {

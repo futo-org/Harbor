@@ -1,8 +1,10 @@
 import {
+  COLLECTION,
   type EventKey,
   type LabelSet,
   type PostLabel,
   type QueryStatus,
+  toArrayBuffer,
   v2,
 } from '@polycentric/react-native-sdk';
 import type { UseQueryResult } from '@/src/common/query/hooks/useQuery';
@@ -241,6 +243,18 @@ export function ffiEventKeyId(eventKey: EventKey): string {
   return eventKeyId(ffiEventKeyToProto(eventKey));
 }
 
+export function postEventKey(post: PostData): EventKey {
+  return {
+    collection: COLLECTION.FEED,
+    identity: post.identity,
+    signedBy: {
+      keyType: post.signedBy.keyType,
+      key: toArrayBuffer(post.signedBy.key),
+    },
+    sequence: BigInt(post.sequence),
+  };
+}
+
 /** Decode a v2 EventBundle into PostData, or null if not a post. */
 export function decodePostBundle(bundle: v2.EventBundle): PostData | null {
   const decoded = decodeBundle(bundle, 'post');
@@ -302,7 +316,7 @@ export function labelMapFromSets(sets: LabelSet[]): Map<string, PostLabel[]> {
 
 /** A repost event decoded into who reposted, the target post's id, and
  *  the repost event's own id. `null` if the bundle isn't a repost. */
-function decodeRepostBundle(bundle: v2.EventBundle): {
+export function decodeRepostBundle(bundle: v2.EventBundle): {
   repostedBy: string;
   targetId: string;
   repostId: string;

@@ -38,7 +38,6 @@ minimumReleaseAgeExclude:
   - "@ubjs/wasm@0.31.0-8"
 
 allowBuilds:
-  "@browserless/goto": false
   "@bufbuild/buf": false
   "@parcel/watcher": false
   "@swc/core": false

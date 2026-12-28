@@ -2,10 +2,12 @@ import {
   COLLECTION,
   type EventKey,
   Query,
-  toArrayBuffer,
 } from '@polycentric/react-native-sdk';
 import { useMemo } from 'react';
-import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import {
+  type PostData,
+  postEventKey,
+} from '@/src/common/lib/polycentric-hooks/helpers';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 import { useOmitLabels } from '@/src/common/settings/useOmitLabels';
 import {
@@ -28,19 +30,10 @@ export function useThread(
   post: PostData | undefined,
   options?: { limit?: number },
 ): FeedHookResult {
-  const eventKey: EventKey = useMemo(() => {
-    if (!post) return DUMMY_EVENT_KEY;
-
-    return {
-      collection: COLLECTION.FEED,
-      identity: post.identity,
-      signedBy: {
-        keyType: post.signedBy.keyType,
-        key: toArrayBuffer(post.signedBy.key),
-      },
-      sequence: BigInt(post.sequence),
-    };
-  }, [post]);
+  const eventKey: EventKey = useMemo(
+    () => (post ? postEventKey(post) : DUMMY_EVENT_KEY),
+    [post],
+  );
 
   const limit = options?.limit ?? 0;
   const omitLabels = useOmitLabels();

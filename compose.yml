@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    image: postgres:18@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     container_name: harbor-postgres
     environment:
       POSTGRES_PASSWORD: testing
@@ -52,6 +52,7 @@ services:
       # OTLP/HTTP collector for traces; unset disables export.
       - HARBOR_TRACES_URL=${HARBOR_TRACES_URL:-}
       - HARBOR_TRACES_SCHEDULE_DELAY_MS=${HARBOR_TRACES_SCHEDULE_DELAY_MS:-}
+      - OTEL_BSP_MAX_QUEUE_SIZE=${OTEL_BSP_MAX_QUEUE_SIZE:-}
     volumes: &server-volumes
       - ./deploy/local/identity/events:/identity:ro
     # On both the shared app network and the isolated scraper link, so it can
@@ -205,7 +206,7 @@ services:
   victoria-logs:
     profiles:
       - otlp
-    image: victoriametrics/victoria-logs:v1.55.0@sha256:7bec543b83cbff641e4b568c6f28d8e9cd779e4eab3add9f8806c32af23ea1e1
+    image: victoriametrics/victoria-logs:v1.56.0@sha256:66f069eca6c23ac2480e4344df62e70875834d90659d54897ab8ab46380ab673
     container_name: harbor-victoria-logs
     command: [ "-storageDataPath=/data" ]
     volumes:
@@ -225,7 +226,7 @@ services:
       - ${HARBOR_VICTORIA_TRACES_PORT:-10428}:10428
 
   rustfs:
-    image: rustfs/rustfs:latest@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+    image: rustfs/rustfs:latest@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620
     container_name: harbor-rustfs
     volumes:
       - rustfs-data:/data
@@ -244,7 +245,7 @@ services:
       start_period: 10s
 
   rustfs-init:
-    image: rustfs/rc:latest@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a
+    image: rustfs/rc:latest@sha256:2efea3a709947d58b6d501aa62272dad09970de8225664875e7b3f733d558f43
     depends_on:
       rustfs:
         condition: service_healthy
@@ -257,7 +258,7 @@ services:
       rc mb -p rustfs/csam-quarantine"
 
   kafka:
-    image: apache/kafka:latest@sha256:77e3df9054047a88b520d0cc46e16696d3b22022e1d580aeccd2632df6532837
+    image: apache/kafka:latest@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f
     container_name: harbor-kafka
     environment:
       KAFKA_NODE_ID: 1
@@ -281,7 +282,7 @@ services:
       - kafka-data:/var/lib/kafka/data
 
   valkey:
-    image: valkey/valkey:9@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
+    image: valkey/valkey:9@sha256:4f4df4329a2987d49cc51196136f523cbba2f8bd331cca23a7d85ca058e2d28d
     container_name: harbor-valkey
     command: [ "valkey-server", "--save", "", "--appendonly", "no" ]
     ports:

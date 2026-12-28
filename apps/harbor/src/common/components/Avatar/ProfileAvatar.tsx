@@ -61,7 +61,7 @@ export function ProfileAvatar({
     return [...blobUris, identiconUrl(identityKey)];
   }, [profile.avatar, profile.isLoading, polycentric, identityKey, minPixels]);
 
-  const { uri, onError } = useFallbackUri(candidates);
+  const { uri, isLastUri, onError } = useFallbackUri(candidates);
 
   const pixels = resolveAvatarSize(size);
   const badge = badgeSize(pixels);
@@ -78,6 +78,7 @@ export function ProfileAvatar({
       // The identity, not the URL
       recyclingKey={identityKey}
       onError={uri ? () => onError(uri) : undefined}
+      isLastSource={isLastUri}
     />
   );
 

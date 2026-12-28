@@ -99,6 +99,7 @@ jest.mock('@polycentric/react-native-sdk', () => ({
 
 jest.mock('@/src/features/feed/hooks/feedCache', () => ({
   injectPostIntoFeedCache: jest.fn(),
+  invalidatePostFeeds: jest.fn(),
   feedQueryKeys: {
     following: () => ['following'],
     identity: (id: string) => ['identity', id],

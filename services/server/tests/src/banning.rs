@@ -7,7 +7,10 @@ use tonic::Code;
 
 use crate::blobs::{get_blob, random_image, test_blob_upload};
 use crate::calendar::{counts, get_event, list_attendees};
-use crate::feeds::post_thread;
+use crate::feeds::{
+    attributed_to_stats, post_about, post_thread, test_get_post,
+};
+use crate::reactions::get_attributed_to_reaction_counts;
 use crate::search_users::expect_searched_users;
 use crate::*;
 
@@ -156,6 +159,21 @@ async fn banning_removes_posts() {
 }
 
 #[tokio::test]
+async fn banning_removes_posts_with_attributed_to() {
+    let url = format!("https://example.com/{}", random_string());
+
+    let mut client = TestClient::new().await;
+    client.post(post_about(&url, "Title", "Ban me"), current_timestamp());
+    client.submit_events().await;
+
+    assert_eq!(attributed_to_stats(&url).await.post_count, 1);
+
+    set_ban_status(client.identity(), true).await;
+
+    assert_eq!(attributed_to_stats(&url).await.post_count, 0);
+}
+
+#[tokio::test]
 async fn banning_removes_posts_with_images() {
     let (banned_post_image, banned_post_image_bytes) = random_image();
     let banned_post_image_blob = banned_post_image.blob.clone().unwrap();
@@ -296,6 +314,47 @@ async fn banning_removes_reactions() {
 }
 
 #[tokio::test]
+async fn banning_removes_attributed_to_reactions() {
+    let url = format!("https://example.com/{}", random_string());
+    let other_url = format!("https://example.com/{}", random_string());
+
+    let mut banned_client = TestClient::new().await;
+    banned_client.thumbs_up_to(&url, current_timestamp());
+    banned_client.thumbs_down_to(&other_url, current_timestamp());
+    banned_client.submit_events().await;
+
+    let mut not_banned_client = TestClient::new().await;
+    not_banned_client.thumbs_up_to(&url, current_timestamp());
+    not_banned_client.submit_events().await;
+
+    let thumbs_up = |count| ReactionTally {
+        emoji: "👍".to_owned(),
+        positive: true,
+        count,
+    };
+    let thumbs_down = ReactionTally {
+        emoji: "👎".to_owned(),
+        positive: false,
+        count: 1,
+    };
+    get_attributed_to_reaction_counts(url.clone(), 2, 0, vec![thumbs_up(2)])
+        .await;
+    get_attributed_to_reaction_counts(
+        other_url.clone(),
+        0,
+        1,
+        vec![thumbs_down],
+    )
+    .await;
+
+    set_ban_status(banned_client.identity(), true).await;
+
+    // Only the reaction of the banned identity is removed.
+    get_attributed_to_reaction_counts(url, 1, 0, vec![thumbs_up(1)]).await;
+    get_attributed_to_reaction_counts(other_url, 0, 0, Vec::new()).await;
+}
+
+#[tokio::test]
 async fn banning_removes_calendar_events_and_rsvps() {
     let mut host = TestClient::new().await;
     host.calendar_event_titled("Meetup", 24, current_timestamp());
@@ -325,18 +384,57 @@ async fn banning_removes_calendar_events_and_rsvps() {
     assert_eq!(error.code(), tonic::Code::NotFound);
 }
 
+#[tokio::test]
+async fn banning_removes_replies_reposts_and_quotes() {
+    let mut author = TestClient::new().await;
+    author.post_text("Post", current_timestamp());
+    let post_key = author.get_last_event_key();
+    author.submit_events().await;
+
+    let mut other_client = TestClient::new().await;
+    let mut banned_client = TestClient::new().await;
+
+    for client in [&mut other_client, &mut banned_client] {
+        client.reply(post_key.clone(), "Reply", current_timestamp());
+        client.repost_key(post_key.clone(), current_timestamp());
+        client.quote(post_key.clone(), "Quote", current_timestamp());
+        client.submit_events().await;
+    }
+
+    let metadata = |count| EventMetadata {
+        reply_count: Some(count),
+        reaction_count: Some(0),
+        upvote_count: Some(0),
+        downvote_count: Some(0),
+        emoji_reactions: Vec::new(),
+        repost_count: Some(count),
+        quote_count: Some(count),
+    };
+    let hints = vec![
+        ExpectHint::moderator_identity(),
+        ExpectHint::Identity(author.identity().to_owned()),
+    ];
+    test_get_post(post_key.clone(), Some(metadata(2)), hints.clone()).await;
+
+    set_ban_status(banned_client.identity(), true).await;
+
+    test_get_post(post_key, Some(metadata(1)), hints).await;
+}
+
 // TODO: add more tests:
-// repost
-// quote
-// reply
 // block
 // notifications?
-// attributed_to_reaction
 // pairing session ?
 // pairing session claimer?
 
 #[tokio::test]
 async fn banning_by_non_moderator_fails() {
+    {
+        // Ensure the moderator identity exists on the server.
+        let (mut moderator, _guard) = TestClient::trusted_moderator().await;
+        moderator.submit_events().await;
+    }
+
     let mut client = TestClient::new().await;
     client.submit_events().await;
 
@@ -386,6 +484,12 @@ async fn banning_by_non_moderator_fails() {
 
 #[tokio::test]
 async fn banning_without_auth_fails() {
+    {
+        // Ensure the moderator identity exists on the server.
+        let (mut moderator, _guard) = TestClient::trusted_moderator().await;
+        moderator.submit_events().await;
+    }
+
     let mut client = TestClient::new().await;
     client.submit_events().await;
 

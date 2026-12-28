@@ -873,6 +873,16 @@ CREATE TABLE public.pairing_session_claimer (
 
 
 --
+-- Name: post; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.post (
+    event_id bigint NOT NULL,
+    search_data tsvector NOT NULL
+);
+
+
+--
 -- Name: profile; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1349,6 +1359,14 @@ ALTER TABLE ONLY public.content_post_attributed_url
 
 
 --
+-- Name: post post_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.post
+    ADD CONSTRAINT post_pkey PRIMARY KEY (event_id);
+
+
+--
 -- Name: profile profile_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1582,13 +1600,6 @@ CREATE INDEX event_proof_signature_idx ON public.event_proof USING btree (signat
 
 
 --
--- Name: events_collection_created_at_id_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX events_collection_created_at_id_idx ON public.events USING btree (collection, created_at, id);
-
-
---
 -- Name: events_content_digest_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1603,24 +1614,10 @@ CREATE INDEX events_feed_posts_idx ON public.events USING btree (created_at DESC
 
 
 --
--- Name: events_identity_heads_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: follow_follower_followee_unique; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX events_identity_heads_idx ON public.events USING btree (identity, public_key_type, public_key, collection, sequence);
-
-
---
--- Name: events_identity_sequence; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX events_identity_sequence ON public.events USING btree (identity, sequence DESC);
-
-
---
--- Name: follow_follower_followee_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX follow_follower_followee_idx ON public.follow USING btree (follower, followee);
+CREATE UNIQUE INDEX follow_follower_followee_unique ON public.follow USING btree (follower, followee);
 
 
 --
@@ -1694,6 +1691,13 @@ CREATE INDEX notification_to_identity_id_idx ON public.notification USING btree 
 
 
 --
+-- Name: notification_to_identity_trigger_unique; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX notification_to_identity_trigger_unique ON public.notification USING btree (to_identity, trigger_event_key_identity, trigger_event_key_collection, trigger_event_key_sequence, trigger_event_key_public_key_type, trigger_event_key_public_key);
+
+
+--
 -- Name: one_gravity_value; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1712,6 +1716,13 @@ CREATE INDEX pairing_session_claimer_issuer_identity_idx ON public.pairing_sessi
 --
 
 CREATE UNIQUE INDEX pairing_session_digest_sha256_idx ON public.pairing_session USING btree (digest_sha256);
+
+
+--
+-- Name: post_search_data; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX post_search_data ON public.post USING gin (search_data);
 
 
 --
@@ -1800,6 +1811,38 @@ ALTER TABLE ONLY public.content_attributed_to_reaction
 
 
 --
+-- Name: content_blob fk-content_blob-content_id; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_blob
+    ADD CONSTRAINT "fk-content_blob-content_id" FOREIGN KEY (content_id) REFERENCES public.content(id);
+
+
+--
+-- Name: content_block fk-content_block-content_id; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_block
+    ADD CONSTRAINT "fk-content_block-content_id" FOREIGN KEY (content_id) REFERENCES public.content(id);
+
+
+--
+-- Name: content_delete fk-content_delete-content_id; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_delete
+    ADD CONSTRAINT "fk-content_delete-content_id" FOREIGN KEY (content_id) REFERENCES public.content(id);
+
+
+--
+-- Name: content_follow fk-content_follow-content_id; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_follow
+    ADD CONSTRAINT "fk-content_follow-content_id" FOREIGN KEY (content_id) REFERENCES public.content(id);
+
+
+--
 -- Name: content_label fk-content_label-content_id; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1832,11 +1875,35 @@ ALTER TABLE ONLY public.content_media_video
 
 
 --
+-- Name: content_post fk-content_post-content_id; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_post
+    ADD CONSTRAINT "fk-content_post-content_id" FOREIGN KEY (content_id) REFERENCES public.content(id);
+
+
+--
 -- Name: content_post_attributed_url fk-content_post_attributed_url-content_id; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.content_post_attributed_url
     ADD CONSTRAINT "fk-content_post_attributed_url-content_id" FOREIGN KEY (content_id) REFERENCES public.content(id);
+
+
+--
+-- Name: content_profile_update fk-content_profile_update-content_id; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_profile_update
+    ADD CONSTRAINT "fk-content_profile_update-content_id" FOREIGN KEY (content_id) REFERENCES public.content(id);
+
+
+--
+-- Name: content_reaction fk-content_reaction-content_id; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.content_reaction
+    ADD CONSTRAINT "fk-content_reaction-content_id" FOREIGN KEY (content_id) REFERENCES public.content(id);
 
 
 --

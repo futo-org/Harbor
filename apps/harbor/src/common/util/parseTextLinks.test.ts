@@ -519,6 +519,41 @@ describe('truncateSegments', () => {
     });
   });
 
+  describe('line limit', () => {
+    const lines = (text: string, maxLines: number) =>
+      truncateSegments(parseTextLinks(text), 100, maxLines);
+    const text = (result: ReturnType<typeof lines>) =>
+      result.segments.map((s) => s.value).join('');
+
+    it('cuts before the line break that starts one line too many', () => {
+      const result = lines('a\nb\nc\nd', 2);
+      expect(text(result)).toBe('a\nb');
+      expect(result.truncated).toBe(true);
+    });
+
+    it('counts blank lines', () => {
+      expect(text(lines('a\n\n\nb', 2))).toBe('a\n');
+    });
+
+    it('leaves text within the line limit untouched', () => {
+      const result = lines('a\nb', 2);
+      expect(text(result)).toBe('a\nb');
+      expect(result.truncated).toBe(false);
+    });
+
+    it('counts line breaks across segments', () => {
+      expect(text(lines('a\nsee https://example.com\nb', 2))).toBe(
+        'a\nsee https://example.com',
+      );
+    });
+
+    it('still applies the character limit', () => {
+      expect(
+        text(truncateSegments(parseTextLinks('abc\ndef\nghi'), 5, 3)),
+      ).toBe('abc\nd');
+    });
+  });
+
   describe('boundaries', () => {
     it('adds no empty text segment when the budget ends at a segment boundary', () => {
       const { segments } = truncate(`hi @{${HEX64},Jane} bye`, 8);

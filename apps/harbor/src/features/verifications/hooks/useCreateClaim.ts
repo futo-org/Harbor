@@ -89,15 +89,16 @@ export default function useCreateClaim() {
         }
 
         if (syncAfter) {
+          // Refresh the creator's claim list concurrently with the sync since
+          // the new events are already available locally in rs-core.
+          invalidateQuery(client, ['claims-list', actor.identity]);
+
           // Push the claim and verification requests to servers.
           try {
             await actor.sync(SyncStrategy.PARTIAL_PUSH);
           } catch (e) {
             console.warn('Failed to push claim to servers:', e);
           }
-
-          // Refresh the creator's claim list so the new claim shows up.
-          invalidateQuery(client, ['claims-list', actor.identity]);
         }
 
         return {
