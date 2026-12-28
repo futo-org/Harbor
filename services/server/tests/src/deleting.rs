@@ -15,6 +15,7 @@ use crate::graph::{
     ExpectedFollowSuggestion, check_followers, check_following, suggest_follow,
 };
 use crate::pairing::new_session;
+use crate::reactions::get_attributed_to_reaction_counts;
 use crate::search_posts::expect_searched_posts;
 use crate::search_users::expect_searched_users;
 use crate::*;
@@ -657,6 +658,51 @@ async fn attributed_to_stats_exclude_posts_from_deleted_identities() {
     prune_identities().await;
 
     assert_eq!(attributed_to_stats(&url).await.post_count, 0);
+}
+
+#[tokio::test]
+async fn attributed_to_reactions_exclude_deleted_identities() {
+    let url = format!("https://example.com/{}", random_string());
+    let other_url = format!("https://example.com/{}", random_string());
+
+    let mut to_delete_client = TestClient::new().await;
+    to_delete_client.thumbs_up_to(&url, current_timestamp());
+    to_delete_client.thumbs_down_to(&other_url, current_timestamp());
+    to_delete_client.submit_events().await;
+
+    let mut other_client = TestClient::new().await;
+    other_client.thumbs_up_to(&url, current_timestamp());
+    other_client.submit_events().await;
+
+    let thumbs_up = |count| ReactionTally {
+        emoji: "👍".to_owned(),
+        positive: true,
+        count,
+    };
+    let thumbs_down = ReactionTally {
+        emoji: "👎".to_owned(),
+        positive: false,
+        count: 1,
+    };
+    get_attributed_to_reaction_counts(url.clone(), 2, 0, vec![thumbs_up(2)])
+        .await;
+    get_attributed_to_reaction_counts(
+        other_url.clone(),
+        0,
+        1,
+        vec![thumbs_down],
+    )
+    .await;
+
+    to_delete_client.delete_self().await;
+    no_events(&mut to_delete_client).await;
+
+    // The reactions are only removed once the identity is pruned.
+    prune_identities().await;
+
+    // Only the reactions of the deleted identity are removed.
+    get_attributed_to_reaction_counts(url, 1, 0, vec![thumbs_up(1)]).await;
+    get_attributed_to_reaction_counts(other_url, 0, 0, Vec::new()).await;
 }
 
 async fn no_events(client: &mut TestClient) {

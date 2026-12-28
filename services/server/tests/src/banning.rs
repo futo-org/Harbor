@@ -8,6 +8,7 @@ use tonic::Code;
 use crate::blobs::{get_blob, random_image, test_blob_upload};
 use crate::calendar::{counts, get_event, list_attendees};
 use crate::feeds::{attributed_to_stats, post_about, post_thread};
+use crate::reactions::get_attributed_to_reaction_counts;
 use crate::search_users::expect_searched_users;
 use crate::*;
 
@@ -311,6 +312,47 @@ async fn banning_removes_reactions() {
 }
 
 #[tokio::test]
+async fn banning_removes_attributed_to_reactions() {
+    let url = format!("https://example.com/{}", random_string());
+    let other_url = format!("https://example.com/{}", random_string());
+
+    let mut banned_client = TestClient::new().await;
+    banned_client.thumbs_up_to(&url, current_timestamp());
+    banned_client.thumbs_down_to(&other_url, current_timestamp());
+    banned_client.submit_events().await;
+
+    let mut not_banned_client = TestClient::new().await;
+    not_banned_client.thumbs_up_to(&url, current_timestamp());
+    not_banned_client.submit_events().await;
+
+    let thumbs_up = |count| ReactionTally {
+        emoji: "👍".to_owned(),
+        positive: true,
+        count,
+    };
+    let thumbs_down = ReactionTally {
+        emoji: "👎".to_owned(),
+        positive: false,
+        count: 1,
+    };
+    get_attributed_to_reaction_counts(url.clone(), 2, 0, vec![thumbs_up(2)])
+        .await;
+    get_attributed_to_reaction_counts(
+        other_url.clone(),
+        0,
+        1,
+        vec![thumbs_down],
+    )
+    .await;
+
+    set_ban_status(banned_client.identity(), true).await;
+
+    // Only the reaction of the banned identity is removed.
+    get_attributed_to_reaction_counts(url, 1, 0, vec![thumbs_up(1)]).await;
+    get_attributed_to_reaction_counts(other_url, 0, 0, Vec::new()).await;
+}
+
+#[tokio::test]
 async fn banning_removes_calendar_events_and_rsvps() {
     let mut host = TestClient::new().await;
     host.calendar_event_titled("Meetup", 24, current_timestamp());
@@ -346,7 +388,6 @@ async fn banning_removes_calendar_events_and_rsvps() {
 // reply
 // block
 // notifications?
-// attributed_to_reaction
 // pairing session ?
 // pairing session claimer?
 
