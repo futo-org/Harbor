@@ -106,6 +106,7 @@ function LiveVideo({
 
   useEventListener(player, 'statusChange', ({ status }) => {
     if (uri && status === 'error') onError(uri);
+
     if (status !== 'readyToPlay') return;
 
     // Looped without a duration, a video restarts endlessly and freezes the browser
@@ -147,7 +148,6 @@ function LiveVideo({
         toggle();
       }}
       onLongPress={onLongPress}
-      delayShrink
       style={style}
     >
       <View ref={ref} style={videoStyle}>

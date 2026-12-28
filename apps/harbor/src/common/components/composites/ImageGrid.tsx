@@ -125,7 +125,6 @@ export const ImageGrid = memo(function ImageGrid({
       <PressableMedia
         source={sources[0]}
         contentFit="contain"
-        // unstable_pressDelay={300}
         onPress={() => onOpenImage(0)}
         onLongPress={onLongPressImage && (() => onLongPressImage(0))}
         style={({ pressed }) => [
