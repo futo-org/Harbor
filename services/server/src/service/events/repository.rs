@@ -497,8 +497,8 @@ impl Mutation {
                 (event_table.clone(), event_id.clone()),
                 &post.attributed_to,
             )
-            .map_err(|err| {
-                tracing::error!(error = %err, "failed to create query to insert attributed to post");
+            .map_err(|error| {
+                tracing::error!(%error, "failed to create query to insert attributed to post");
                 Status::internal("internal server error")
             })?
         {
@@ -511,7 +511,11 @@ impl Mutation {
         let insert_post = Mutation::insert_post_query(
             (event_table.clone(), event_id.clone()),
             &post.text,
-        )?;
+        )
+        .map_err(|error| {
+            tracing::error!(%error, "failed to create query to insert post");
+            Status::internal("internal server error")
+        })?;
         let mut cte = CommonTableExpression::new();
         cte.table_name("inserted_post").query(insert_post);
         with.cte(cte);
