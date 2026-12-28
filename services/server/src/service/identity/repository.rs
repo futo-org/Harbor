@@ -877,15 +877,15 @@ const ORPHAN_CONTENT: &str = "NOT EXISTS (\
 const CACHE_EVENT_ID_COLUMNS: &[(&str, &str)] = &[
     ("follow", "event_id"),
     ("block", "event_id"),
-    ("repost", "event_id"),
-    ("quote", "event_id"),
-    ("reply", "event_id"),
     ("post", "event_id"),
     ("attributed_to_post", "event_id"),
     ("profile", "event_id"),
     ("event_proof", "event_id"),
     ("calendar_event_rsvp", "event_id"),
     ("calendar_event_rsvp", "on_event"),
+    // NOTE: not including the reaction, reply, repost and quote tables here.
+    // `erase_collected` deletes those rows separately, because it needs them to
+    // update the tallies of the posts they interacted with.
 ];
 
 /// Cache tables and the columns in them that hold identities.
