@@ -1789,10 +1789,10 @@ CREATE INDEX reply_post_idx ON public.reply USING btree (post);
 
 
 --
--- Name: repost_identity_post; Type: INDEX; Schema: public; Owner: -
+-- Name: repost_identity_post_unique; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX repost_identity_post ON public.repost USING btree (identity, post);
+CREATE UNIQUE INDEX repost_identity_post_unique ON public.repost USING btree (identity, post);
 
 
 --
