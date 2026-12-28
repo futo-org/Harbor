@@ -103,14 +103,14 @@ CREATE TABLE moderation.ncmec_report (
 
 
 --
--- Name: ncmec_report_image; Type: TABLE; Schema: moderation; Owner: -
+-- Name: ncmec_report_media; Type: TABLE; Schema: moderation; Owner: -
 --
 
-CREATE TABLE moderation.ncmec_report_image (
+CREATE TABLE moderation.ncmec_report_media (
     report_digest_type integer NOT NULL,
     report_digest_bytes bytea NOT NULL,
-    image_digest_type integer NOT NULL,
-    image_digest_bytes bytea NOT NULL,
+    media_digest_type integer NOT NULL,
+    media_digest_bytes bytea NOT NULL,
     mime character varying NOT NULL
 );
 
@@ -173,11 +173,11 @@ ALTER TABLE ONLY moderation.ncmec_report
 
 
 --
--- Name: ncmec_report_image pk-ncmec_report_image; Type: CONSTRAINT; Schema: moderation; Owner: -
+-- Name: ncmec_report_media pk-ncmec_report_media; Type: CONSTRAINT; Schema: moderation; Owner: -
 --
 
-ALTER TABLE ONLY moderation.ncmec_report_image
-    ADD CONSTRAINT "pk-ncmec_report_image" PRIMARY KEY (report_digest_type, report_digest_bytes, image_digest_type, image_digest_bytes);
+ALTER TABLE ONLY moderation.ncmec_report_media
+    ADD CONSTRAINT "pk-ncmec_report_media" PRIMARY KEY (report_digest_type, report_digest_bytes, media_digest_type, media_digest_bytes);
 
 
 --
@@ -197,11 +197,11 @@ ALTER TABLE ONLY moderation.seaql_migrations
 
 
 --
--- Name: ncmec_report_image fk-ncmec_report_image-report_digest_type-report_digest_bytes; Type: FK CONSTRAINT; Schema: moderation; Owner: -
+-- Name: ncmec_report_media fk-ncmec_report_media-report_digest_type-report_digest_bytes; Type: FK CONSTRAINT; Schema: moderation; Owner: -
 --
 
-ALTER TABLE ONLY moderation.ncmec_report_image
-    ADD CONSTRAINT "fk-ncmec_report_image-report_digest_type-report_digest_bytes" FOREIGN KEY (report_digest_type, report_digest_bytes) REFERENCES moderation.ncmec_report(digest_type, digest_bytes) ON DELETE CASCADE;
+ALTER TABLE ONLY moderation.ncmec_report_media
+    ADD CONSTRAINT "fk-ncmec_report_media-report_digest_type-report_digest_bytes" FOREIGN KEY (report_digest_type, report_digest_bytes) REFERENCES moderation.ncmec_report(digest_type, digest_bytes) ON DELETE CASCADE;
 
 
 --
