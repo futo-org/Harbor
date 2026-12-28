@@ -53,6 +53,9 @@ tower-layer = { version = "0.3", default-features = false }
 http = { version = "1", default-features = false, features = ["std"] }
 http-body-util = { version = "0.1", default-features = false }
 
+[target.'cfg(not(target_env = "msvc"))'.dependencies]
+tikv-jemallocator = "0.8"
+
 [dev-dependencies]
 common-telemetry = { path = "../common/telemetry", features = ["testing"] }
 mockito = { version = "1", default-features = false }
