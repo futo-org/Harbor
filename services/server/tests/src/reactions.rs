@@ -145,7 +145,7 @@ async fn attributed_to_reaction_wrong_usage() {
     assert_eq!(err.message(), "attributed_to link url is required");
 }
 
-async fn get_attributed_to_reaction_counts(
+pub(crate) async fn get_attributed_to_reaction_counts(
     url: String,
     upvote_count: i64,
     downvote_count: i64,
