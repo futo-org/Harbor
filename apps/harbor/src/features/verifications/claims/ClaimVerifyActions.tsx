@@ -99,7 +99,7 @@ export function ClaimVerifyActions({
       <View style={[Atoms.flex_row, Atoms.gap_sm]}>
         <View style={Atoms.flex_1}>{verifyButton}</View>
         <Button
-          title="Share"
+          title="Quote"
           icon="quote"
           variant="secondary"
           onPress={() => openCompose({ quote: claim.id })}

@@ -204,7 +204,7 @@ describe('sharing the claim', () => {
       <ClaimVerifyActions claim={claim} verifiers={[]} />,
     );
 
-    await fireEvent.press(screen.getByText('Share'));
+    await fireEvent.press(screen.getByText('Quote'));
 
     expect(mockOpenCompose).toHaveBeenCalledWith({ quote: 'aabb' });
   });
@@ -222,7 +222,7 @@ describe('viewer', () => {
 
     expect(screen.queryByText('Request verification')).toBeNull();
     expect(screen.queryByText('Verify this claim')).toBeNull();
-    expect(screen.queryByText('Share')).toBeNull();
+    expect(screen.queryByText('Quote')).toBeNull();
   });
 
   it('lets a requested viewer verify the claim', async () => {
