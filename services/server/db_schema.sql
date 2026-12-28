@@ -1614,10 +1614,10 @@ CREATE INDEX events_feed_posts_idx ON public.events USING btree (created_at DESC
 
 
 --
--- Name: follow_follower_followee_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: follow_follower_followee_unique; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX follow_follower_followee_idx ON public.follow USING btree (follower, followee);
+CREATE UNIQUE INDEX follow_follower_followee_unique ON public.follow USING btree (follower, followee);
 
 
 --
