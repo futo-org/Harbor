@@ -1474,10 +1474,10 @@ CREATE INDEX ban_created_at_identity_idx ON public.ban USING btree (created_at, 
 
 
 --
--- Name: block_blocker_blocked_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: block_blocker_blocked_unique; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX block_blocker_blocked_idx ON public.block USING btree (blocker, blocked);
+CREATE UNIQUE INDEX block_blocker_blocked_unique ON public.block USING btree (blocker, blocked);
 
 
 --
