@@ -73,6 +73,62 @@ async fn follow_is_counted_once() {
 }
 
 #[tokio::test]
+async fn list_follows_attach_revocation_proofs() {
+    let mut targets = Vec::new();
+    for _ in 0..2 {
+        let mut target = TestClient::new().await;
+        target.submit_events().await;
+        targets.push(target.identity().to_owned());
+    }
+
+    let mut client = TestClient::new().await;
+    let identity = client.identity().to_owned();
+    let now = current_timestamp();
+    let sig_1 = client.follow_identity(targets[0].clone(), now + 1);
+    let sig_2 = client.follow_identity(targets[1].clone(), now + 2);
+
+    client.revoke_key(COLLECTION_SOCIAL_GRAPH, now + 3);
+    client.submit_events().await;
+
+    let check = |bundles: &[EventBundle], signature: &[u8], proofs: usize| {
+        let bundle = bundles
+            .iter()
+            .find(|b| bundle_signature(b) == signature)
+            .expect("follow missing from response");
+        assert_eq!(bundle.event_proofs.len(), proofs);
+        if let Some(proof) = bundle.event_proofs.first() {
+            assert_eq!(proof.target_signature, sig_2);
+            assert_eq!(proof.leaf_index, 0);
+        }
+    };
+
+    let mut search = graph_service().await;
+    let following = search
+        .list_following(ListFollowingRequest {
+            identity: identity.clone(),
+            page_params: None,
+        })
+        .await
+        .unwrap()
+        .into_inner()
+        .event_bundles;
+    assert_eq!(following.len(), 2);
+    check(&following, &sig_1, 1);
+    check(&following, &sig_2, 0);
+
+    let followers = search
+        .list_followers(ListFollowersRequest {
+            identity: targets[0].clone(),
+            page_params: None,
+        })
+        .await
+        .unwrap()
+        .into_inner()
+        .event_bundles;
+    check(&followers, &sig_1, 1);
+}
+
+#[tokio::test]
 async fn block_is_counted_once() {
     let mut blocked = TestClient::new().await;
     blocked.post_text("Post", current_timestamp());
