@@ -7,7 +7,9 @@ use tonic::Code;
 
 use crate::blobs::{get_blob, random_image, test_blob_upload};
 use crate::calendar::{counts, get_event, list_attendees};
-use crate::feeds::{attributed_to_stats, post_about, post_thread};
+use crate::feeds::{
+    attributed_to_stats, post_about, post_thread, test_get_post,
+};
 use crate::search_users::expect_searched_users;
 use crate::*;
 
@@ -340,10 +342,44 @@ async fn banning_removes_calendar_events_and_rsvps() {
     assert_eq!(error.code(), tonic::Code::NotFound);
 }
 
+#[tokio::test]
+async fn banning_removes_replies_reposts_and_quotes() {
+    let mut author = TestClient::new().await;
+    author.post_text("Post", current_timestamp());
+    let post_key = author.get_last_event_key();
+    author.submit_events().await;
+
+    let mut other_client = TestClient::new().await;
+    let mut banned_client = TestClient::new().await;
+
+    for client in [&mut other_client, &mut banned_client] {
+        client.reply(post_key.clone(), "Reply", current_timestamp());
+        client.repost_key(post_key.clone(), current_timestamp());
+        client.quote(post_key.clone(), "Quote", current_timestamp());
+        client.submit_events().await;
+    }
+
+    let metadata = |count| EventMetadata {
+        reply_count: Some(count),
+        reaction_count: Some(0),
+        upvote_count: Some(0),
+        downvote_count: Some(0),
+        emoji_reactions: Vec::new(),
+        repost_count: Some(count),
+        quote_count: Some(count),
+    };
+    let hints = vec![
+        ExpectHint::moderator_identity(),
+        ExpectHint::Identity(author.identity().to_owned()),
+    ];
+    test_get_post(post_key.clone(), Some(metadata(2)), hints.clone()).await;
+
+    set_ban_status(banned_client.identity(), true).await;
+
+    test_get_post(post_key, Some(metadata(1)), hints).await;
+}
+
 // TODO: add more tests:
-// repost
-// quote
-// reply
 // block
 // notifications?
 // attributed_to_reaction
