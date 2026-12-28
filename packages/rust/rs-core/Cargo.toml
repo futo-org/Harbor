@@ -49,7 +49,7 @@ uniffi-runtime-wasm = "0.31.0-8"
 # The ubrn wasm player stages this cdylib with the `wasm-bindgen` CLI, which
 # only accepts modules built against its own version. Pinned so the CLI in
 # .forgejo/images/rust/Dockerfile and on dev machines matches.
-wasm-bindgen = "=0.2.130"
+wasm-bindgen = "=0.2.131"
 
 [dev-dependencies]
 uniffi = { workspace = true, features = ["build"] }

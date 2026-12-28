@@ -10,7 +10,7 @@ pnpm = "12.31.0"
 # For the rs-core wasm build; pinned as in the Dockerfiles, CI and Cargo.lock.
 rust = { version = "1.100.1", targets = "wasm32-unknown-unknown" }
 protoc = "37.1"
-"cargo:wasm-bindgen-cli" = "0.2.130"
+"cargo:wasm-bindgen-cli" = "0.2.131"
 
 [settings]
 idiomatic_version_file_enable_tools = ["node"]
