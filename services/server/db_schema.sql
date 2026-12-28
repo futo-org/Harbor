@@ -1691,6 +1691,13 @@ CREATE INDEX notification_to_identity_id_idx ON public.notification USING btree 
 
 
 --
+-- Name: notification_to_identity_trigger_unique; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX notification_to_identity_trigger_unique ON public.notification USING btree (to_identity, trigger_event_key_identity, trigger_event_key_collection, trigger_event_key_sequence, trigger_event_key_public_key_type, trigger_event_key_public_key);
+
+
+--
 -- Name: one_gravity_value; Type: INDEX; Schema: public; Owner: -
 --
 
