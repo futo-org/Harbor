@@ -2560,7 +2560,7 @@ async fn validation_content_content_body_post_links_image_too_long() {
             links: vec![Link {
                 title: "Harbor".to_owned(),
                 description: None,
-                image: Some("a".repeat(201)),
+                image: Some("a".repeat(1001)),
                 url: "https://harbor.social".to_owned(),
             }],
             ..Default::default()
@@ -2575,7 +2575,7 @@ async fn validation_content_content_body_post_links_image_too_long() {
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body post links 0-th image is too long (201), maximum is 200",
+                "content body post links 0-th image is too long (1001), maximum is 1000",
             ),
         }],
     );
@@ -2811,7 +2811,7 @@ async fn validation_content_content_body_post_attribute_to_to_link_image_too_lon
                 to: Some(To::Link(Link {
                     title: "Harbor".to_owned(),
                     description: None,
-                    image: Some("a".repeat(201)),
+                    image: Some("a".repeat(1001)),
                     url: "https://harbor.social".to_owned(),
                 })),
             }],
@@ -2827,7 +2827,7 @@ async fn validation_content_content_body_post_attribute_to_to_link_image_too_lon
         &[ExpectError {
             bundle_index: 1,
             kind: ExpectErrorKind::MsgContains(
-                "content body post attributed to 0-th to link image is too long (201), maximum is 200",
+                "content body post attributed to 0-th to link image is too long (1001), maximum is 1000",
             ),
         }],
     );

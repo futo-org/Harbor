@@ -114,13 +114,22 @@ where
                 tracing::error!(error = %err, "failed to list events");
                 Status::internal("internal server error")
             })?;
-    let stats =
-        gather_stats_for(&mut ctx.db, rows.iter().map(|row| row.event_id()))
-            .await
-            .map_err(|err| {
-                tracing::error!(error = %err, "failed to gather stats");
-                Status::internal("internal server error")
-            })?;
+    let mut stats_event_ids: Vec<_> =
+        rows.iter().map(EventRow::event_id).collect();
+    if !repost_set.is_empty() {
+        stats_event_ids.extend(
+            referenced
+                .iter()
+                .filter(|row| repost_set.contains(&row.event_key()))
+                .map(EventRow::event_id),
+        );
+    }
+    let stats = gather_stats_for(&mut ctx.db, stats_event_ids.into_iter())
+        .await
+        .map_err(|err| {
+            tracing::error!(error = %err, "failed to gather stats");
+            Status::internal("internal server error")
+        })?;
     let blocked_identities =
         GraphRepository::blocked_set_for_caller(ctx).await?;
 

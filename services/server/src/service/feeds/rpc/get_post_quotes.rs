@@ -2,10 +2,8 @@
 
 use tonic::Status;
 
-use crate::data::Marker;
 use crate::data::hydration::{self, HydrateConfig, HydrationState};
-use crate::data::pipeline::{create_pipeline, finalize_fetch};
-use crate::data::{CursorFilter, PaginationParams};
+use crate::data::pipeline::create_pipeline;
 use crate::service::context::PublicContext;
 use crate::service::events::TargetEventKey;
 use crate::service::feeds::repository::Query;
@@ -14,13 +12,9 @@ use crate::service::feeds::rpc::common::{
 };
 use crate::service::proto::{GetFeedResponse, GetPostQuotesRequest};
 
-pub(crate) type SortedBy = (); // We only use the event id.
-
 struct Params {
     event_key: TargetEventKey,
-    omit_labels: Vec<String>,
-    cursor_filter: CursorFilter<SortedBy>,
-    limit: u64,
+    common: feeds_pipeline::Params,
 }
 
 pub async fn handle(
@@ -28,16 +22,11 @@ pub async fn handle(
     req: GetPostQuotesRequest,
 ) -> Result<GetFeedResponse, Status> {
     let event_key = TargetEventKey::from_request(req.event_key, "event_key")?;
-    let PaginationParams {
-        cursor_filter,
-        limit,
-    } = PaginationParams::from_req_params(req.page_params.as_ref())?;
-    let params = Params {
-        event_key,
-        omit_labels: req.omit_labels,
-        cursor_filter,
-        limit: limit.into(),
-    };
+    let common = feeds_pipeline::Params::from_req_params(
+        &req.page_params,
+        req.omit_labels,
+    )?;
+    let params = Params { event_key, common };
     let response =
         create_pipeline(&mut ctx, &params, fetch, hydrate, filter, view)
             .await?;
@@ -51,34 +40,25 @@ pub async fn handle(
 async fn fetch(
     ctx: &mut PublicContext,
     params: &Params,
-) -> Result<Fetched<SortedBy>, Status> {
-    let mut rows = Query::quotes(
+) -> Result<Fetched, Status> {
+    let rows = Query::quotes(
         &mut ctx.db,
         &params.event_key,
-        &params.cursor_filter,
-        params.limit + 1, // For pagination.
+        &params.common.cursor_filter,
+        params.common.limit + 1,
     )
     .await
     .map_err(|error| {
         tracing::error!(%error, "error listing quotes for post");
         Status::internal("internal server error")
     })?;
-    let page_info = finalize_fetch(
-        &mut rows,
-        &params.cursor_filter,
-        params.limit as u32,
-        |row| Marker {
-            sorted_by: (), // Use event id.
-            event_id: row.0.id,
-        },
-    );
-    Ok(Fetched { rows, page_info })
+    Ok(feeds_pipeline::finalize_fetch(rows, &params.common))
 }
 
 async fn hydrate(
     ctx: &mut PublicContext,
     _: &Params,
-    fetched: &Fetched<SortedBy>,
+    fetched: &Fetched,
 ) -> Result<HydrationState, Status> {
     hydration::hydrate(ctx, &fetched.rows, &HydrateConfig::default()).await
 }
@@ -86,17 +66,17 @@ async fn hydrate(
 async fn filter(
     _: &mut PublicContext,
     params: &Params,
-    fetched: Fetched<SortedBy>,
+    fetched: Fetched,
     hydration: &HydrationState,
-) -> Result<GetFeedResponseFilter<SortedBy>, Status> {
-    feeds_pipeline::filter(fetched, hydration, &params.omit_labels).await
+) -> Result<GetFeedResponseFilter, Status> {
+    feeds_pipeline::filter(fetched, hydration, &params.common.omit_labels).await
 }
 
 async fn view(
     ctx: &mut PublicContext,
     _: &Params,
-    filtered: GetFeedResponseFilter<SortedBy>,
+    filtered: GetFeedResponseFilter,
     hydration: HydrationState,
-) -> Result<GetFeedResponseView<SortedBy>, Status> {
+) -> Result<GetFeedResponseView, Status> {
     feeds_pipeline::view(ctx, filtered, hydration).await
 }

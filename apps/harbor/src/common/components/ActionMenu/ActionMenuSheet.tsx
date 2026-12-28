@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable } from 'react-native';
 import { create } from 'zustand';
 import { createThemedStyles } from '../../theme/createThemedStyles';
@@ -17,13 +18,15 @@ export type ActionMenuItem = {
 export const useActionMenuSheetStore = create<{
   /** Kept after closing so the native dismiss animation has content. */
   items: (ActionMenuItem | false)[];
+  header: ReactNode;
   open: boolean;
-  openFor: (items: (ActionMenuItem | false)[]) => void;
+  openFor: (items: (ActionMenuItem | false)[], header?: ReactNode) => void;
   close: () => void;
 }>((set) => ({
   items: [],
+  header: null,
   open: false,
-  openFor: (items) => set({ items, open: true }),
+  openFor: (items, header = null) => set({ items, header, open: true }),
   close: () => set({ open: false }),
 }));
 
@@ -31,12 +34,14 @@ export const useActionMenuSheetStore = create<{
 export function ActionMenuSheet() {
   const styles = useStyles();
   const items = useActionMenuSheetStore((s) => s.items);
+  const header = useActionMenuSheetStore((s) => s.header);
   const open = useActionMenuSheetStore((s) => s.open);
   const close = useActionMenuSheetStore((s) => s.close);
 
   return (
     <Sheet open={open} onClose={close} detents={['auto']} scrollable={false}>
       <Sheet.Content scrollable={false} style={styles.content}>
+        {header}
         {items.map(
           (item) =>
             item && (

@@ -28,6 +28,9 @@ Requires `git`, `docker`, and Docker Compose v2.
 git clone https://code.futo.org/harbor/harbor.git
 cd harbor
 
+# Create the server's own identity.
+./tools/identity/create-server-identity.sh
+
 # Build and start postgres, the object store, and the server.
 docker compose up -d --build
 
@@ -78,14 +81,16 @@ loads a `.env` file from the working directory if one is present.
 
 ### Server
 
-| Variable                     | Default                 | Description                                                                                                                   |
-| ---------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `HARBOR_SERVER_NAME`         | `http://localhost:3000` | Canonical URL of this server. Stamped as the source on the events it produces.                                                |
-| `HARBOR_ALLOW_HOSTS`         | `HARBOR_SERVER_NAME`    | Hosts clients may address this server as, comma-delimited — the audiences accepted on auth tokens.                            |
-| `HARBOR_CDN_URL`             | `http://localhost:3000` | Public base URL clients use to fetch blob bodies. Reported by `ServerService.GetInfo`.                                        |
-| `HARBOR_SCRAPER_URL`         | `http://localhost:8855` | Base URL of the internal scraper service (link-preview metadata and image proxy).                                             |
-| `HARBOR_MODERATION_IDENTITY` | _(unset)_               | Hex identity of the trusted moderation service — see [Content moderation](#content-moderation--removal).                      |
-| `HARBOR_CLIENT_IP_HEADER`    | _(unset)_               | Header your reverse proxy sets to the client address, e.g. `cf-connecting-ip`. Defaults to the last hop of `x-forwarded-for`. |
+| Variable                             | Default                 | Description                                                                                                                   |
+| ------------------------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `HARBOR_SERVER_NAME`                 | `http://localhost:3000` | Canonical URL of this server. Stamped as the source on the events it produces.                                                |
+| `HARBOR_ALLOW_HOSTS`                 | `HARBOR_SERVER_NAME`    | Hosts clients may address this server as, comma-delimited — the audiences accepted on auth tokens.                            |
+| `HARBOR_CDN_URL`                     | `http://localhost:3000` | Public base URL clients use to fetch blob bodies. Reported by `ServerService.GetInfo`.                                        |
+| `HARBOR_SCRAPER_URL`                 | `http://localhost:8855` | Base URL of the internal scraper service (link-preview metadata and image proxy).                                             |
+| `HARBOR_MODERATION_IDENTITY`         | _(unset)_               | Hex identity of the trusted moderation service — see [Content moderation](#content-moderation--removal).                      |
+| `HARBOR_SERVER_IDENTITY_EVENTS_PATH` | _(unset)_               | Path of the server identity's events — see [Server identity](#server-identity).                                               |
+| `HARBOR_SERVER_SIGNING_KEY`          | _(unset)_               | Seed of a signing key of that identity.                                                                                       |
+| `HARBOR_CLIENT_IP_HEADER`            | _(unset)_               | Header your reverse proxy sets to the client address, e.g. `cf-connecting-ip`. Defaults to the last hop of `x-forwarded-for`. |
 
 ### Database
 
@@ -174,6 +179,48 @@ docker compose exec -T server /app/migration down
 # Show which migrations are applied.
 docker compose exec -T server /app/migration status
 ```
+
+## Server identity
+
+A server can have an identity of its own, an ordinary Polycentric identity. The
+server holds one of the identity's signing keys and never its rotation keys:
+those control the identity, and stay with you.
+
+Create the identity on your own machine with the
+[`polycentric-identity`](https://code.futo.org/harbor/harbor/src/branch/develop/tools/identity/README.md)
+tool:
+
+```bash
+polycentric-identity create
+polycentric-identity add-signing-key                 # prints the key's public hex
+polycentric-identity set-name "My server"            # optional profile name
+polycentric-identity export-events > server.events
+polycentric-identity private-key <signing key hex>   # HARBOR_SERVER_SIGNING_KEY
+```
+
+The tool keeps the keys in `~/.polycentric` (or `--dir`). Move that directory
+to secure storage, as it holds the rotation key.
+
+The server needs two things:
+
+- `HARBOR_SERVER_IDENTITY_EVENTS_PATH`, the path of the exported events file. It
+  holds the identity's signed events, its profile included, and no secrets, so
+  it can be mounted from a ConfigMap (the chart's `volumes` and
+  `volumeMounts`) or a bind mount.
+- `HARBOR_SERVER_SIGNING_KEY`, the signing key's seed. This is the secret.
+
+The server reads the events on startup, and refuses to start unless they
+authorize the signing key. It then stores them, so clients can
+fetch the identity and its profile like any other. Clients read which identity
+is the server's from `ServerService.GetInfo`.
+
+To change the profile or replace the signing key, make the change with the
+tool (`set-name`, or `add-signing-key` and `revoke`), and deploy the newly exported
+events and, for a new key, its seed.
+
+The quick start and the local k3d stack create a development identity with
+`tools/identity/create-server-identity.sh`, which keeps its keys in
+`deploy/local/identity/store`.
 
 ## HTTP endpoints
 

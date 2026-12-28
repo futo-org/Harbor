@@ -15,7 +15,6 @@ use tracing::Instrument;
 
 use crate::service::context::ServiceContext;
 use crate::service::notifications::worker::NotificationWorker;
-use crate::service::stats::worker::StatsWorker;
 
 /// A fatal error that ends a worker (and, with it, the `workers` process).
 pub type WorkerError = Box<dyn std::error::Error + Send + Sync>;
@@ -43,7 +42,7 @@ fn count_message(group_id: &str, outcome: &'static str) {
 /// Exit with an error if any name is not a registered worker. Called before
 /// any connection is made, so typos fail fast.
 pub fn validate_worker_names(only: &[String]) {
-    let known = ["all", NotificationWorker::NAME, StatsWorker::NAME];
+    let known = ["all", NotificationWorker::NAME];
     for name in only {
         if !known.contains(&name.as_str()) {
             // Startup CLI misuse — plain stderr, logging may not matter yet.
@@ -103,12 +102,6 @@ pub async fn run_all_workers(ctx: Arc<ServiceContext>, only: Vec<String>) {
             )
         });
     }
-    if should_run(StatsWorker::NAME) {
-        let ctx = ctx.clone();
-        set.spawn(async move {
-            (StatsWorker::NAME, StatsWorker::new(ctx).run().await)
-        });
-    }
 
     tracing::info!(worker_count = set.len(), "workers started");
 
@@ -134,7 +127,7 @@ pub async fn run_consumer(
     topics: &[&str],
     handler: impl MessageHandler,
 ) -> Result<(), WorkerError> {
-    let consumer = build_consumer(group_id, topics).await;
+    let consumer = build_consumer(group_id, topics);
 
     // Failure counts for messages currently being retried.
     let mut attempts: HashMap<(i32, i64), u32> = HashMap::new();

@@ -214,6 +214,7 @@ function EmojiSearchField() {
           placeholder="Search emojis"
           autoCapitalize="none"
           autoCorrect={false}
+          spellCheck={false}
           returnKeyType="search"
           accessibilityLabel="Search emojis"
           style={[Atoms.py_0, Atoms.px_0, Atoms.flex_1]}

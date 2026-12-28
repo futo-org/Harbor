@@ -26,7 +26,7 @@ import { useLinkPreviews } from '@/src/common/link-previews/provider';
 import { useTheme } from '@/src/common/theme/provider';
 import { THEME_PREFERENCE_OPTIONS } from '@/src/common/theme/themePreferenceOptions';
 import { Atoms } from '@/src/common/theme/tokens';
-import { APP_VARIANT } from '@/src/common/util/application';
+import { HAS_STORYBOOK } from '@/src/common/util/application';
 import { isWeb } from '@/src/common/util/platform';
 import {
   canSelfUpdate,
@@ -37,6 +37,7 @@ import { serverHost } from '@/src/features/moderation/serverHost';
 import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
 import { Username } from '@/src/features/profile/Username';
 import { ErrorReportsSettingRow } from '@/src/features/telemetry/TelemetrySettingRows';
+import { useIdentitySwitcher } from '../core/identity/useIdentitySwitcher';
 import { SyncIssuesChip, useSyncIssues } from './sync-events/SyncIssues';
 import { useLastSyncedLabel } from './sync-events/useLastSyncedLabel';
 
@@ -107,6 +108,8 @@ export default function SettingsTabScreen() {
   const { canRotate } = useCurrentAuthorization();
   const { moderatedServers } = useModerationStatus();
 
+  const { open: openIdentitySwitcher } = useIdentitySwitcher();
+
   return (
     <Screen>
       <Screen.PrimaryColumn>
@@ -160,6 +163,9 @@ export default function SettingsTabScreen() {
                   }
                 >
                   <Text variant="body">Test Backup</Text>
+                </ListItemWrapper>
+                <ListItemWrapper onPress={openIdentitySwitcher}>
+                  <Text variant="body">Switch Identity</Text>
                 </ListItemWrapper>
                 {identityKey && (
                   <ListItemWrapper
@@ -252,7 +258,7 @@ export default function SettingsTabScreen() {
                 >
                   <Text variant="body">Feature flags</Text>
                 </ListItemWrapper>
-                {APP_VARIANT === 'dev' ? (
+                {HAS_STORYBOOK ? (
                   <ListItemWrapper
                     onPress={() => router.navigate(Routes.storybook)}
                   >

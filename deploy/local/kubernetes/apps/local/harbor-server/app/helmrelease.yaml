@@ -52,6 +52,15 @@ spec:
         value: http://harbor-scraper.harbor-scraper.svc
       - name: HARBOR_TRACES_URL
         value: http://victoria-traces.o11y.svc:10428/insert/opentelemetry
+      # The server's own identity: its exported events (../server.events) and
+      # one of its signing keys, a Secret the Tiltfile makes from .env.
+      - name: HARBOR_SERVER_IDENTITY_EVENTS_PATH
+        value: /identity/server.events
+      - name: HARBOR_SERVER_SIGNING_KEY
+        valueFrom:
+          secretKeyRef:
+            name: harbor-server-identity
+            key: signing-key
       - name: RUST_LOG
         value: info,server=debug,common_kafka=debug,common_object_store=debug,polycentric_common=debug
     envFrom:
@@ -61,3 +70,11 @@ spec:
       - secretRef:
           name: harbor-dev-env
           optional: true
+    volumes:
+      - name: identity
+        configMap:
+          name: harbor-server-identity
+    volumeMounts:
+      - name: identity
+        mountPath: /identity
+        readOnly: true

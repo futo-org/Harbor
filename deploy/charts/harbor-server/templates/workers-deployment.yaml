@@ -62,6 +62,14 @@ spec:
           {{- end }}
           resources:
             {{- toYaml (ternary $w.resources (dict) (hasKey $w "resources")) | nindent 12 }}
+          {{- with $root.Values.volumeMounts }}
+          volumeMounts:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- with $root.Values.volumes }}
+      volumes:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       {{- with $root.Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

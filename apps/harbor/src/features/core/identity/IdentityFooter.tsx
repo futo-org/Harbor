@@ -1,13 +1,12 @@
-import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { ProfileAvatar } from '@/src/common/components/Avatar/ProfileAvatar';
 import Icon from '@/src/common/components/Icon';
-import { Routes } from '@/src/common/constants/routes';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
 import { IdentityHandle } from '@/src/features/profile/IdentityHandle';
 import { Username } from '@/src/features/profile/Username';
+import { useIdentitySwitcher } from './useIdentitySwitcher';
 
 type IdentityFooterProps = {
   /** Render only the avatar — used in the narrow sidebar. */
@@ -17,6 +16,7 @@ type IdentityFooterProps = {
 export function IdentityFooter({ compact = false }: IdentityFooterProps) {
   const { identity: currentIdentity } = useCurrentIdentity();
   const { theme } = useTheme();
+  const { open: openIdentitySwitcher } = useIdentitySwitcher();
 
   // This component shouldn't mount if a current identity is not set.
   if (!currentIdentity?.identityKey) {
@@ -24,44 +24,17 @@ export function IdentityFooter({ compact = false }: IdentityFooterProps) {
     return null;
   }
 
-  const avatar = (
-    <Pressable
-      onPress={() => {
-        if (!currentIdentity.identityKey) return;
-        router.navigate(Routes.tabs.profile(currentIdentity.identityKey));
-      }}
-    >
-      <ProfileAvatar identityKey={currentIdentity.identityKey} />
-    </Pressable>
-  );
+  const avatar = <ProfileAvatar identityKey={currentIdentity.identityKey} />;
 
-  if (compact) {
-    return avatar;
-  }
-
-  return (
+  const identityDisplay = compact ? (
+    avatar
+  ) : (
     <View
-      style={[
-        Atoms.flex_row,
-        Atoms.justify_between,
-        Atoms.items_center,
-        Atoms.gap_sm,
-      ]}
+      style={[Atoms.flex_row, Atoms.items_center, Atoms.gap_sm, Atoms.px_sm]}
     >
       {avatar}
-      <Pressable
-        // TODO  Route to identitySwitch when that is implemented
-        onPress={() => router.navigate(Routes.tabs.settings.identity)}
-        hitSlop={10}
-        style={({ hovered }) => [
-          Atoms.flex_1,
-          Atoms.flex_row,
-          Atoms.align_center,
-          Atoms.px_sm,
-          Atoms.py_sm,
-          { borderRadius: BorderRadius.sm },
-          hovered && theme.atoms.box.primary.bg_hover,
-        ]}
+      <View
+        style={[Atoms.flex_1, Atoms.flex_row, Atoms.items_center, Atoms.py_sm]}
       >
         <View style={[Atoms.flex_col, Atoms.flex_1]}>
           <Username
@@ -74,7 +47,23 @@ export function IdentityFooter({ compact = false }: IdentityFooterProps) {
           <IdentityHandle identity={currentIdentity.identityKey} />
         </View>
         <Icon name="chevronDown" size={18} color="primary" />
-      </Pressable>
+      </View>
     </View>
+  );
+
+  return (
+    <Pressable
+      onPress={openIdentitySwitcher}
+      hitSlop={10}
+      accessibilityRole="button"
+      accessibilityLabel="Switch identity"
+      style={({ hovered }) => [
+        Atoms.p_xs,
+        { borderRadius: BorderRadius.sm },
+        hovered && theme.atoms.box.primary.bg_hover,
+      ]}
+    >
+      {identityDisplay}
+    </Pressable>
   );
 }

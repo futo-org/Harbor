@@ -1,9 +1,10 @@
-use super::split_event_key;
-use crate::service::proto::Repost;
 use entity::content_repost;
 use sea_orm::DbErr;
 use sea_orm::sea_query::{DynIden, Expr, InsertStatement, SelectStatement};
 use tonic::Status;
+
+use crate::service::events::TargetEventKey;
+use crate::service::proto::Repost;
 
 pub(super) fn add_query(
     repost: Repost,
@@ -16,7 +17,7 @@ pub(super) fn add_query(
     let Some(post) = post else {
         return Ok(None);
     };
-    let key = split_event_key(Some(post), "repost")?;
+    let key = TargetEventKey::from_proto(post, "repost")?;
 
     let mut query = InsertStatement::new();
     query

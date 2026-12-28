@@ -179,6 +179,7 @@ class PolycentricClient(
 
     init {
         core.setApplicationId(application?.id)
+        core.setApplicationVersion(application?.version)
     }
 
     companion object {

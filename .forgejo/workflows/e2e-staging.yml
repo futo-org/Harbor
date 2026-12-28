@@ -1,6 +1,6 @@
 name: E2E on staging
 
-# Web e2e against staging once it runs this develop commit: waits for the
+# Web e2e against staging once it runs this master commit: waits for the
 # staging deploys the push started (any, or none) and their rollout, then runs
 # the flows against the deployed web app and server. Nothing is built but the
 # SDKs the e2e scripts import.
@@ -8,7 +8,7 @@ name: E2E on staging
 on:
   workflow_dispatch:
   push:
-    branches: [ develop ]
+    branches: [ master ]
 
 # A newer commit supersedes a run that's still waiting.
 
@@ -84,7 +84,7 @@ jobs:
           key: ${{ env.RUST_CACHE_KEY }}
           path: ${{ env.RUST_CACHE_PATHS }}
 
-  # seed.mjs and verify.mjs import the js SDKs.
+  # seed.mjs and act-as.mjs import the js SDKs.
   sdks:
     name: Build SDKs
     needs: [ changes, wasm ]

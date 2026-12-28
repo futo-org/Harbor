@@ -1,6 +1,7 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { randomBytes } from '@noble/hashes/utils.js';
 import * as Proto from '../proto/v2';
+import { toArrayBuffer } from '../utils/bytes';
 import { IdentityManager } from './identity-manager';
 import type { PolycentricActor } from './polycentric-actor';
 import type { PolycentricClient } from './polycentric-client';
@@ -134,7 +135,7 @@ export class PairingSessionManager {
   async getPairingSession(info: Proto.PairingInfo): Promise<PairingSession> {
     const stateBytes = await this.client.core.getPairingSession(
       info.server,
-      toCoreBytes(info.digestSha256),
+      toArrayBuffer(info.digestSha256),
     );
     return this.decodeSession(info.server, stateBytes);
   }
@@ -146,7 +147,7 @@ export class PairingSessionManager {
   ): Promise<void> {
     await this.client.core.joinPairingSession(
       info.server,
-      toCoreBytes(info.digestSha256),
+      toArrayBuffer(info.digestSha256),
       toCoreKey(publicKey),
     );
   }
@@ -157,7 +158,7 @@ export class PairingSessionManager {
   async pollForClaimers(info: Proto.PairingInfo): Promise<Proto.PublicKey[]> {
     const claimers = await this.client.core.pollForClaimers(
       info.server,
-      toCoreBytes(info.digestSha256),
+      toArrayBuffer(info.digestSha256),
     );
     return claimers.map(fromCoreKey);
   }
@@ -173,7 +174,7 @@ export class PairingSessionManager {
   ): Promise<boolean> {
     return await this.client.core.pollForAuthorization(
       info.server,
-      toCoreBytes(info.digestSha256),
+      toArrayBuffer(info.digestSha256),
       toCoreKey(publicKey),
     );
   }
@@ -236,7 +237,7 @@ export class PairingSessionManager {
     }
 
     const decoded = Proto.IssuerPairingState.fromBinary(issuerState.stateBytes);
-    const digestBytes = decoded.sessionDigest.slice();
+    const digestBytes = new Uint8Array(decoded.sessionDigest);
     const digest = this.digestFrom(digestBytes);
 
     return {
@@ -267,11 +268,6 @@ function expiresAt(digest: Proto.PairingSessionDigest): Date {
   return expiration;
 }
 
-/** Copy bytes for the FFI. */
-function toCoreBytes(bytes: Uint8Array): ArrayBuffer {
-  return bytes.slice().buffer as ArrayBuffer;
-}
-
 /** Convert to the FFI key type. */
 function toCoreKey(key: Proto.PublicKey): {
   keyType: number;
@@ -279,7 +275,7 @@ function toCoreKey(key: Proto.PublicKey): {
 } {
   return {
     keyType: key.keyType,
-    key: toCoreBytes(key.key),
+    key: toArrayBuffer(key.key),
   };
 }
 

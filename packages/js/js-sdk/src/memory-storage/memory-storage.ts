@@ -1,4 +1,5 @@
 import { COLLECTION } from '../constants';
+import type { FileStore } from '../file-store/file-store';
 import type {
   EventKey,
   EventRow,
@@ -36,7 +37,7 @@ function copyEventKey(key: EventKey): EventKey {
     ...key,
     signedBy: Proto.PublicKey.create({
       keyType: key.signedBy.keyType,
-      key: key.signedBy.key.slice(),
+      key: new Uint8Array(key.signedBy.key),
     }),
   };
 }
@@ -46,9 +47,11 @@ function copyRow(row: EventRow): EventRow {
   return {
     ...row,
     eventKey: copyEventKey(row.eventKey),
-    eventBytes: row.eventBytes.slice(),
-    eventSignature: row.eventSignature.slice(),
-    contentBytes: row.contentBytes?.slice(),
+    eventBytes: new Uint8Array(row.eventBytes),
+    eventSignature: new Uint8Array(row.eventSignature),
+    contentBytes: row.contentBytes
+      ? new Uint8Array(row.contentBytes)
+      : undefined,
   };
 }
 
@@ -86,7 +89,7 @@ class MemoryEventRepository implements IEventRepository {
   ): Promise<void> {
     const row = this.require(owner, eventKey);
     row.contentStatus = 'present';
-    row.contentBytes = serializedContent.slice();
+    row.contentBytes = new Uint8Array(serializedContent);
   }
 
   async deleteContent(owner: string, eventKey: EventKey): Promise<void> {
@@ -107,8 +110,11 @@ class MemoryEventRepository implements IEventRepository {
     return [...rows].map(copyRow);
   }
 
-  async deleteAll(owner: string): Promise<void> {
-    this.owners.delete(owner);
+  /** Delete every event and content not owned by one of `owners`. */
+  deleteAllExcept(owners: Set<string>): void {
+    for (const owner of this.owners.keys()) {
+      if (!owners.has(owner)) this.owners.delete(owner);
+    }
   }
 
   async getHeads(owner: string): Promise<EventKey[]> {
@@ -175,7 +181,7 @@ function copyLoginId(login: LoginId): LoginId {
     identity: login.identity,
     publicKey: Proto.PublicKey.create({
       keyType: login.publicKey.keyType,
-      key: login.publicKey.key.slice(),
+      key: new Uint8Array(login.publicKey.key),
     }),
   };
 }
@@ -199,8 +205,8 @@ class MemoryLoginRepository implements ILoginRepository {
     this.map.set(key, {
       identity,
       keyType,
-      publicKey: publicKey.slice(),
-      privateKey: privateKey.slice(),
+      publicKey: new Uint8Array(publicKey),
+      privateKey: new Uint8Array(privateKey),
       status,
     });
   }
@@ -272,6 +278,15 @@ class MemoryLoginRepository implements ILoginRepository {
     this.map.delete(loginString(identity, keyType, publicKey));
   }
 
+  /* Get all identities that we have a login for. **/
+  liveOwners(): Set<string> {
+    const identities = new Set<string>();
+    for (const entry of this.map.values()) {
+      if (entry.status !== 'pendingDeletion') identities.add(entry.identity);
+    }
+    return identities;
+  }
+
   /** Delete logins that are pending deletion. */
   async sweep(): Promise<void> {
     for (const [key, entry] of this.map) {
@@ -305,6 +320,11 @@ export class MemoryStorageDriver implements IStorageDriver {
 
   async getActiveLogin(): Promise<LoginId | null> {
     return this.activeLogin ? copyLoginId(this.activeLogin) : null;
+  }
+
+  async sweep(fileStore: FileStore): Promise<void> {
+    this.events.deleteAllExcept(this.logins.liveOwners());
+    await fileStore.sweep(async () => this.logins.liveOwners());
   }
 }
 
@@ -393,7 +413,8 @@ export class MemoryFileStoreDriver implements IFileStoreDriver {
   }
 
   async get(path: string): Promise<Uint8Array | null> {
-    return this.fileAt(path)?.file.slice() ?? null;
+    const file = this.fileAt(path)?.file;
+    return file ? new Uint8Array(file) : null;
   }
 
   async put(path: string, bytes: Uint8Array): Promise<void> {
@@ -403,7 +424,7 @@ export class MemoryFileStoreDriver implements IFileStoreDriver {
       throw new FileStoreError('path conflict', `is a directory: ${path}`);
     }
 
-    dir.set(name, bytes.slice());
+    dir.set(name, new Uint8Array(bytes));
   }
 
   async delete(path: string): Promise<boolean> {

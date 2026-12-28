@@ -45,9 +45,10 @@ type MainProps = {
 function Main({ children, style }: MainProps) {
   const { width: deviceWidth } = useWindowDimensions();
   const containerWidth = deviceWidth <= Breakpoints.sm ? '100%' : undefined;
-  // Native always gets the phone layout: a single column capped at the
-  // feed width and centered, regardless of device size.
-  const innerWidth = !isWeb
+  // Native and the browser extension always get the phone layout: a single
+  // column capped at the feed width and centered, regardless of width.
+  const isSingleColumn = !isWeb || isBrowserExtension;
+  const innerWidth = isSingleColumn
     ? '100%'
     : deviceWidth <= Breakpoints.sm
       ? '100%'
@@ -59,7 +60,7 @@ function Main({ children, style }: MainProps) {
             ? LAYOUT_SIZES.mainUpTo2xl
             : LAYOUT_SIZES.mainMax;
 
-  const showRightSidebar = isWeb && deviceWidth > Breakpoints.md;
+  const showRightSidebar = !isSingleColumn && deviceWidth > Breakpoints.md;
 
   return (
     <View
@@ -67,7 +68,7 @@ function Main({ children, style }: MainProps) {
         Atoms.flex_shrink_1,
         Atoms.flex_grow_1,
         { width: containerWidth },
-        !isWeb && Atoms.align_center,
+        isSingleColumn && Atoms.align_center,
       ]}
       role="main"
     >
@@ -78,6 +79,9 @@ function Main({ children, style }: MainProps) {
           Atoms.justify_between,
           { width: innerWidth },
           !isWeb && { maxWidth: Breakpoints.sm },
+          isBrowserExtension && {
+            maxWidth: LAYOUT_SIZES.primaryColumnMaxWidth,
+          },
         ]}
       >
         {children}
@@ -103,7 +107,11 @@ function PrimaryColumn({ children }: PrimaryColumnProps) {
         isWeb && {
           maxWidth: LAYOUT_SIZES.primaryColumnMaxWidth,
         },
-        isWeb && [theme.atoms.box.primary.border, Atoms.border_x],
+        isWeb &&
+          !isBrowserExtension && [
+            theme.atoms.box.primary.border,
+            Atoms.border_x,
+          ],
       ]}
     >
       {children}
@@ -140,9 +148,11 @@ function Screen({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const pathname = usePathname();
 
-  // Narrow web viewports hide the right sidebar and its signup widget, so
-  // signed-out visitors get a fixed bottom bar instead.
-  const showSignupBar = isWeb && !identity && deviceWidth <= Breakpoints.md;
+  // Narrow web viewports and the extension hide the right sidebar and its
+  // signup widget, so signed-out visitors get a fixed bottom bar instead.
+  const showSignupBar =
+    isWeb && !identity && (isBrowserExtension || deviceWidth <= Breakpoints.md);
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: closes the drawer on every route change
   useEffect(() => {
     setDrawerOpen(false);

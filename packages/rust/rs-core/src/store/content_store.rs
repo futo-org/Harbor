@@ -1,13 +1,7 @@
+use super::{DigestKey, digest_key};
 use polycentric_common::models::protos_v2::{Content, ContentDigest};
 use prost::Message;
 use std::collections::{BTreeMap, btree_map::Entry};
-
-/// Content digest as a stable map key: (digest type, hash bytes).
-type DigestKey = (i32, Vec<u8>);
-
-fn digest_key(digest: &ContentDigest) -> DigestKey {
-    (digest.r#type, digest.value.clone())
-}
 
 /// In-memory content store keyed by content digest.
 #[derive(Debug, Default)]

@@ -6,7 +6,7 @@
 // Reads apps/harbor/{eas-build.json,harbor.apk} and release_notes.md
 // (production tags only) from earlier jobs' artifacts.
 //
-// Env: UPDATE_CHANNEL (staging|production), STATIC_PUBLIC_BASE_URL, and
+// Env: UPDATE_CHANNEL (dev|staging|production), STATIC_PUBLIC_BASE_URL, and
 // the STATIC_S3_* variables read by tools/static-bucket.
 
 import { createHash } from 'node:crypto';
@@ -14,8 +14,10 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createStaticBucket } from '../../tools/static-bucket/index.js';
 
 const channel = process.env.UPDATE_CHANNEL;
-if (channel !== 'staging' && channel !== 'production') {
-  console.error(`UPDATE_CHANNEL must be staging or production, got ${channel}`);
+if (!['dev', 'staging', 'production'].includes(channel)) {
+  console.error(
+    `UPDATE_CHANNEL must be dev, staging or production, got ${channel}`,
+  );
   process.exit(1);
 }
 const publicBaseUrl = process.env.STATIC_PUBLIC_BASE_URL?.replace(/\/$/, '');

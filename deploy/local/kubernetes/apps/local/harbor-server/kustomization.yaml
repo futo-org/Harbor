@@ -3,3 +3,12 @@ kind: Kustomization
 resources:
   - ./namespace.yaml
   - ./harbor-server.yaml
+# The server identity's events, from `polycentric-identity export-events`.
+# tools/identity/create-server-identity.sh writes the file.
+configMapGenerator:
+  - name: harbor-server-identity
+    namespace: harbor-server
+    files:
+      - server.events
+generatorOptions:
+  disableNameSuffixHash: true

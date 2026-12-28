@@ -38,7 +38,6 @@ impl ServiceContext {
         db: DatabaseConnection,
     ) -> Arc<ServiceContext> {
         let kafka_producer = common_kafka::build_producer()
-            .await
             .expect("failed to build Kafka producer");
         ServiceContext::new(db.clone(), db, kafka_producer)
     }
@@ -106,6 +105,12 @@ impl ServiceContext {
     ) -> Result<RequestContext<AuthenticatedIdentity>, Status> {
         let auth = authenticated(request).ok_or_else(auth_error)?;
         RequestContext::new(&self.db, self.kafka_producer.clone(), auth).await
+    }
+
+    /// Create an unauthenticated context with read-write database access,
+    /// for the server's own writes.
+    pub(crate) async fn internal_rw(&self) -> Result<PublicContext, Status> {
+        RequestContext::new(&self.db, self.kafka_producer.clone(), None).await
     }
 
     /// Create a worker request context with read-write database access.

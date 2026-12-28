@@ -52,6 +52,7 @@ export const TextInput = forwardRef<TextInputInstance, TextInputProps>(
       disabled = false,
       error = false,
       autoCorrect = false,
+      spellCheck = true,
       autoCapitalize,
       onFocus,
       onBlur,
@@ -101,6 +102,7 @@ export const TextInput = forwardRef<TextInputInstance, TextInputProps>(
         ref={ref}
         editable={!disabled}
         autoCorrect={autoCorrect}
+        spellCheck={spellCheck}
         autoCapitalize={autoCapitalize ?? (autoCorrect ? 'sentences' : 'none')}
         multiline={multiline}
         numberOfLines={numberOfLines}

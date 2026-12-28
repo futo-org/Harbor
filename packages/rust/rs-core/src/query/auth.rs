@@ -87,7 +87,7 @@ pub fn clear_auth_tokens_for(login: &Login) {
 }
 
 /// Adds `authorization: Bearer <token>` (when authenticated), `traceparent`
-/// and the application id to each outgoing request.
+/// and the application id (with its version) to each outgoing request.
 #[derive(Clone)]
 pub struct AuthInterceptor {
     /// Cache key that is used to retrieve the auth token to attach.
@@ -359,8 +359,19 @@ mod tests {
         assert_eq!(stamped(), None);
         application::set_application_id(Some("org.futo.polycentric".into()));
         assert_eq!(stamped().as_deref(), Some("org.futo.polycentric"));
+        application::set_application_version(Some("2.27.0+08f205d8".into()));
+        assert_eq!(
+            stamped().as_deref(),
+            Some("org.futo.polycentric@2.27.0+08f205d8")
+        );
+        application::set_application_version(Some(String::new()));
+        assert_eq!(stamped().as_deref(), Some("org.futo.polycentric"));
         application::set_application_id(Some("not\na header".into()));
         assert_eq!(stamped(), None);
+        application::set_application_id(None);
+        application::set_application_version(Some("2.27.0".into()));
+        assert_eq!(stamped(), None);
+        application::set_application_version(None);
     }
 
     #[test]

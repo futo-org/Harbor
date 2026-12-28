@@ -9,7 +9,7 @@
 # (node export condition), so the bot tsc-compiles to dist/ and runs under node.
 
 # Stage 1: Base — Node
-FROM node:26-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS base
+FROM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 
@@ -37,13 +37,14 @@ COPY packages/js/drivers/js-datastore-sqlite packages/js/drivers/js-datastore-sq
 COPY packages/js/drivers/js-datastore-postgres packages/js/drivers/js-datastore-postgres
 COPY packages/js/node-sdk packages/js/node-sdk
 COPY packages/js/drivers/js-wasm packages/js/drivers/js-wasm
+COPY services/common/log services/common/log
 COPY services/verifier-bot services/verifier-bot
 
 # allowUnusedPatches: the workspace's patchedDependencies target frontend
 # packages (expo, uniffi-bindgen-react-native) absent from this slim install.
 RUN pnpm install --frozen-lockfile --config.allowUnusedPatches=true
 # Compile the bot to dist/ against the prebuilt SDKs (this also typechecks).
-RUN pnpm --filter @polycentric/verifier-bot build
+RUN pnpm --filter @polycentric/verifier-bot... build
 # Flatten the prod dependency closure into a self-contained node_modules with
 # `pnpm deploy`. inject-workspace-packages enables the non-legacy deploy (a
 # correct prod closure) without changing the monorepo's global install.
@@ -52,7 +53,7 @@ RUN pnpm --filter @polycentric/verifier-bot --prod \
   deploy /deploy
 
 # Stage 3: Run
-FROM node:26-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS runner
+FROM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS runner
 WORKDIR /app/services/verifier-bot
 ENV NODE_ENV=production
 # System Chromium for the Puppeteer-based verifiers (e.g. Kick).

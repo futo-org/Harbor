@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { View } from 'react-native';
 import { Button } from '@/src/common/components/primitives/Button';
 import { Text } from '@/src/common/components/primitives/Text';
+import { APP_TAGLINE } from '@/src/common/constants/constants';
 import { Routes } from '@/src/common/constants/routes';
 import { useIsStoragePersistent } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { useTheme } from '@/src/common/theme/provider';
@@ -42,7 +43,7 @@ export function SignupWidget({ onAction }: SignupWidgetProps = {}) {
         <View>
           <Text fontWeight="bold">Join Harbor</Text>
           <Text variant="small" color="muted">
-            Share to the world, not platforms.
+            {APP_TAGLINE}
           </Text>
         </View>
         {isStoragePersistent ? (
@@ -113,8 +114,13 @@ export function SignupBar({
       <View style={Atoms.flex_shrink_1}>
         <Text fontWeight="bold">Join Harbor</Text>
         <Text variant="small" color="muted">
-          Share to the world, not platforms.
+          {APP_TAGLINE}
         </Text>
+        {!isStoragePersistent && (
+          <Text variant="small" color="muted" style={Atoms.mt_xs}>
+            {PRIVATE_BROWSING_NOTICE}
+          </Text>
+        )}
       </View>
       {isStoragePersistent ? (
         <View style={[Atoms.flex_row, Atoms.gap_sm]}>

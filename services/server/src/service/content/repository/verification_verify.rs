@@ -1,16 +1,18 @@
-use super::split_event_key;
-use crate::service::proto::VerificationVerify;
 use entity::content_verification_verify;
 use sea_orm::DbErr;
 use sea_orm::sea_query::{DynIden, Expr, InsertStatement, SelectStatement};
 use tonic::Status;
+
+use crate::service::events::TargetEventKey;
+use crate::service::proto::VerificationVerify;
 
 pub(super) fn add_query(
     verify: VerificationVerify,
     content_id: (DynIden, DynIden),
 ) -> Result<InsertStatement, Status> {
     let VerificationVerify { claim_event_key } = verify;
-    let key = split_event_key(claim_event_key, "verification verify")?;
+    let key =
+        TargetEventKey::from_request(claim_event_key, "verification verify")?;
 
     let mut query = InsertStatement::new();
     query

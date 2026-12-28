@@ -4,8 +4,7 @@ import { openCompose } from '@/src/common/constants/routes';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
-import { canShareUrl, nativeShareUrl } from '@/src/common/util/nativeShareUrl';
-import { buildPostLink } from '../buildPostLink';
+import { useInsideScreenshot } from '@/src/common/lib/useInsideScreenshot';
 import useReposts from '../hooks/useReposts';
 import PostActionButton from './PostActionButton';
 
@@ -14,6 +13,7 @@ type RepostButtonProps = { post: PostData };
 export default function RepostButton({ post }: RepostButtonProps) {
   const { actor } = usePolycentric();
   const { hasIdentity } = useCurrentIdentity();
+  const { insideScreenshot } = useInsideScreenshot();
   const hasReposted = useReposts((s) => s.hasReposted(post.id));
   const addRepost = useReposts((s) => s.addRepost);
   const removeRepost = useReposts((s) => s.removeRepost);
@@ -33,14 +33,10 @@ export default function RepostButton({ post }: RepostButtonProps) {
     openCompose({ quote: post.id });
   };
 
-  const onSharePress = () => {
-    nativeShareUrl(buildPostLink(post));
-  };
-
   const button = (
     <PostActionButton
       icon="repost"
-      active={hasReposted}
+      active={hasReposted && !insideScreenshot}
       variant="success"
       accessibilityLabel="Repost or quote"
       count={count}
@@ -63,11 +59,6 @@ export default function RepostButton({ post }: RepostButtonProps) {
           onPress: onRepostPress,
         },
         { label: 'Quote', icon: 'quote', onPress: onQuotePress },
-        canShareUrl && {
-          label: 'Share link',
-          icon: 'share',
-          onPress: onSharePress,
-        },
       ]}
     >
       {button}

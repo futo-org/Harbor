@@ -33,9 +33,10 @@
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
 }
 
-[data-theme="dark"] {
-  /* App dark palette: same primary scale; neutral_0 #0D1016 base,
-     neutral_25 #1E2127 surfaces, neutral_900 #CBCCCD text. */
+/* `html` is needed to outrank Infima's own dark block. */
+html[data-theme="dark"] {
+  /* Same primary scale; a slightly darker take on the landing pages' blue
+     ground as the base, with a lighter blue for surfaces. */
   --ifm-color-primary: #ff6a00;
   --ifm-color-primary-dark: #f56600;
   --ifm-color-primary-darker: #e05e00;
@@ -44,9 +45,9 @@
   --ifm-color-primary-lighter: #ff8833;
   --ifm-color-primary-lightest: #ff9447;
 
-  --ifm-background-color: #0d1016;
-  --ifm-background-surface-color: #1e2127;
-  --ifm-navbar-background-color: #0d1016;
+  --ifm-background-color: #161a23;
+  --ifm-background-surface-color: #242a36;
+  --ifm-navbar-background-color: #161a23;
   --ifm-font-color-base: #cbcccd;
   --ifm-footer-background-color: #1a1f29;
   --docusaurus-highlighted-code-line-bg: rgba(255, 255, 255, 0.06);
@@ -81,11 +82,11 @@
 }
 
 [data-theme="dark"] .navbar__link:hover {
-  background: #303237;
+  background: #2f3644;
 }
 
 [data-theme="dark"] .navbar__link--active {
-  background: #1e2127;
+  background: #242a36;
 }
 
 /* Mobile drawer items get the same treatment, at the app's nav size. */
@@ -111,11 +112,11 @@
 }
 
 [data-theme="dark"] .navbar-sidebar .menu__link:hover {
-  background: #303237;
+  background: #2f3644;
 }
 
 [data-theme="dark"] .navbar-sidebar .menu__link--active {
-  background: #1e2127;
+  background: #242a36;
 }
 
 /* The doc sidebar mirrors the app's NavItem look too: neutral_700 text
@@ -131,9 +132,9 @@
 }
 
 [data-theme="dark"] .theme-doc-sidebar-menu {
-  --ifm-menu-color: #a9aaac;
-  --ifm-menu-color-background-active: #1e2127;
-  --ifm-menu-color-background-hover: #303237;
+  --ifm-menu-color: #a8b2c4;
+  --ifm-menu-color-background-active: #242a36;
+  --ifm-menu-color-background-hover: #2f3644;
 }
 
 /* Padding lives on the links (via the variables above), not on the
@@ -157,12 +158,37 @@
   --ifm-footer-background-color: #1a1f29;
 }
 
-/* The brand shows the title on the left; the logo is centered in the bar. */
+/* The logo leads the brand on the left. */
 .navbar__logo {
+  height: 2rem;
+}
+
+/* Landing pages: a bigger logo that lights up like the lighthouse on hover.
+   Keyed on .landing-page, which stays put while the page hydrates. Only
+   `scale` animates, so the centering below never does. */
+html:has(.landing-page) .navbar__logo {
   height: 3rem;
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  filter: drop-shadow(0 0 50px black);
+  transition:
+    scale 0.2s ease-out,
+    filter 0.2s ease-out;
+}
+
+html:has(.landing-page) .navbar__brand:hover .navbar__logo {
+  scale: 1.02;
+  filter: drop-shadow(0 0 50px black)
+    drop-shadow(0 0 5px rgba(255, 233, 168, 0.3));
+}
+
+/* Desktop landing pages: the logo is centered in the bar. */
+@media (min-width: 997px) {
+  html:has(.landing-page) .navbar__logo {
+    position: absolute;
+    left: 50%;
+    /* `translate`, not `transform`: it applies after the hover's `scale`, so
+       the logo grows from its center instead of the box's original one. */
+    translate: -50%;
+  }
 }
 
 /* Flat navbar with the app topbar's hairline (neutral_500 at 10%). */
@@ -192,16 +218,9 @@ html:has(.landing-page) .navbar {
   font-weight: 800;
 }
 
-/* Homepage illustration animations. Element transforms need
-   transform-box: fill-box so scale/translate happen around the element,
-   not the SVG origin. */
+/* Landing page animations. Element transforms need transform-box: fill-box
+   so scale/translate happen around the element, not the SVG origin. */
 @media (prefers-reduced-motion: no-preference) {
-  .viz-float {
-    animation: viz-float 7s ease-in-out infinite;
-  }
-  .viz-sparkle {
-    animation: viz-sparkle 2.8s ease-in-out infinite;
-  }
   .viz-flow {
     stroke-dasharray: 9 11;
     animation: viz-flow 1.4s linear infinite;
@@ -233,26 +252,46 @@ html:has(.landing-page) .navbar {
   .viz-slide-rev {
     animation: viz-slide-rev 3.2s ease-in-out infinite;
   }
+
+  /* Hero boats. Distances are in the splash SVG's units. */
+  .boat-sail {
+    animation: boat-sail 90s ease-in-out -30s infinite alternate;
+  }
+  .boat-drift {
+    animation: boat-drift 50s ease-in-out infinite alternate;
+  }
+  .scroll-cue {
+    animation: scroll-cue 1.8s ease-in-out infinite;
+  }
+  .join-dialog[open] {
+    animation: join-dialog 0.2s ease-out;
+  }
+  /* Apps lighthouse beam, pivoting on the lamp. */
+  .beam-sweep {
+    transform-origin: 974px 820px;
+    animation: beam-sweep 7s ease-in-out infinite alternate;
+  }
+  .lighthouse-glow {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: lighthouse-glow 4s ease-in-out infinite alternate;
+  }
+  .beam-lamp {
+    animation: beam-lamp 7s ease-in-out infinite alternate;
+  }
+  .boat-travel {
+    animation: boat-travel ease-in-out infinite alternate;
+  }
+  .boat-bob {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: boat-bob 4s ease-in-out infinite alternate;
+  }
+  .boat-reflection {
+    animation: boat-reflection 4s ease-in-out infinite alternate;
+  }
 }
 
-@keyframes viz-float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-@keyframes viz-sparkle {
-  0%,
-  100% {
-    opacity: 0.15;
-  }
-  50% {
-    opacity: 0.7;
-  }
-}
 @keyframes viz-flow {
   to {
     stroke-dashoffset: -20;
@@ -307,10 +346,100 @@ html:has(.landing-page) .navbar {
     transform: translateX(-14px);
   }
 }
+@keyframes boat-sail {
+  to {
+    transform: translateX(1070px);
+  }
+}
+@keyframes boat-drift {
+  from {
+    transform: translateX(-130px);
+  }
+  to {
+    transform: translateX(110px);
+  }
+}
+@keyframes scroll-cue {
+  50% {
+    transform: translateY(6px);
+  }
+}
+@keyframes join-dialog {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+}
+@keyframes beam-sweep {
+  from {
+    opacity: 0.15;
+    transform: rotate(-2deg);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(2deg);
+  }
+}
+@keyframes lighthouse-glow {
+  from {
+    opacity: 0.6;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+}
+@keyframes beam-lamp {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes boat-travel {
+  from {
+    transform: translateX(var(--boat-from));
+  }
+  to {
+    transform: translateX(var(--boat-to));
+  }
+}
+@keyframes boat-bob {
+  from {
+    transform: translateY(0.5px) rotate(-3deg);
+  }
+  to {
+    transform: translateY(-1px) rotate(3deg);
+  }
+}
+@keyframes boat-reflection {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
 
 html:has(.landing-page) .navbar__title {
   color: #fff;
   font-size: 2rem;
+}
+
+/* Landing pages, desktop: the wordmark sits centered under the logo. */
+@media (min-width: 997px) {
+  html:has(.landing-page) .navbar__title {
+    position: absolute;
+    top: 3.75rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 1.25rem;
+    letter-spacing: 4px;
+    /* Balances the trailing letter-spacing so the letters sit dead centre */
+    padding-left: 4px;
+  }
 }
 
 html:has(.landing-page) .navbar__toggle {
@@ -340,11 +469,6 @@ html:has(.landing-page) .navbar__link--active {
     font-size: 1.25rem;
   }
 
-  .navbar__logo {
-    position: static;
-    transform: none;
-  }
-
   .navbar__toggle {
     position: absolute;
     right: 1rem;
@@ -367,4 +491,18 @@ html:has(.landing-page) .navbar__link--active {
 html:not(.docs-doc-page) .navbar [class*="colorModeToggle"],
 html:not(.docs-doc-page) .navbar-sidebar button[aria-label*="dark and light"] {
   display: none;
+}
+
+/* The FAQ has its own nav link, so Docs stays unlit there. */
+html.docs-doc-id-faq .navbar__link--active:not([href$="/faq"]):not(:hover) {
+  background: transparent;
+}
+
+/* The wordmark glows with the logo on hover. */
+html:has(.landing-page) .navbar__title {
+  transition: text-shadow 0.2s ease-out;
+}
+
+html:has(.landing-page) .navbar__brand:hover .navbar__title {
+  text-shadow: 0 0 5px rgba(255, 233, 168, 0.3);
 }

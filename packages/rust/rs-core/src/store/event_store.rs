@@ -1,10 +1,11 @@
-use super::keys::EventKey;
-use polycentric_common::{
-    error::CoreError,
-    models::{protos_v2 as Proto, protos_v2::SignedEvent},
+use super::{DigestKey, digest_key, keys::EventKey};
+use polycentric_common::models::{
+    protos_v2 as Proto,
+    protos_v2::{ContentDigest, Event, SignedEvent},
 };
+use prost::Message;
 use std::{
-    collections::{BTreeMap, HashSet, btree_map::Entry},
+    collections::{BTreeMap, BTreeSet, HashSet, btree_map::Entry},
     ops::Bound,
 };
 
@@ -12,6 +13,9 @@ use std::{
 #[derive(Debug, Default)]
 pub struct EventStore {
     events: BTreeMap<EventKey, SignedEvent>,
+
+    /// Index from content digest to the keys of events referencing that content.
+    by_content: BTreeMap<DigestKey, BTreeSet<EventKey>>,
 }
 
 impl EventStore {
@@ -19,23 +23,56 @@ impl EventStore {
         Self::default()
     }
 
-    pub fn insert(&mut self, signed_event: SignedEvent) -> Result<(), CoreError> {
-        let event_key = EventKey::from_signed_event(&signed_event)?;
-        self.insert_at(signed_event, event_key);
-        Ok(())
+    /// Decode and insert an event.
+    /// Returns whether an insertion was made.
+    pub fn insert(&mut self, signed_event: SignedEvent) -> bool {
+        let Ok(event) = Event::decode(signed_event.event_bytes.as_slice()) else {
+            return false;
+        };
+
+        self.insert_with_decoded(signed_event, &event)
     }
 
-    /// Try to insert an event using the event key provided instead of deriving it.
-    /// No-op when an event with the provided key is already present.
+    /// Insert an event using the decoded protobuf provided.
+    /// No-op when an event with the same key is already present.
     /// Returns whether an insertion was made.
-    pub fn insert_at(&mut self, signed_event: SignedEvent, event_key: EventKey) -> bool {
-        match self.events.entry(event_key) {
+    pub fn insert_with_decoded(&mut self, signed_event: SignedEvent, decoded: &Event) -> bool {
+        // Extract event key and content digest from decoded event
+        let (Some(key), Some(digest)) = (decoded.key.clone(), decoded.content_digest.as_ref())
+        else {
+            return false;
+        };
+
+        let Ok(event_key) = EventKey::from_proto_key(key) else {
+            return false;
+        };
+
+        // Insert if missing
+        match self.events.entry(event_key.clone()) {
             Entry::Vacant(slot) => {
                 slot.insert(signed_event);
-                true
             }
-            Entry::Occupied(_) => false,
+            Entry::Occupied(_) => return false,
         }
+
+        // Update content digest index and return true
+        self.by_content
+            .entry(digest_key(digest))
+            .or_default()
+            .insert(event_key);
+
+        true
+    }
+
+    /// Keys of the stored events that reference the content with `digest`.
+    pub fn list_events_with_content(
+        &self,
+        digest: &ContentDigest,
+    ) -> impl Iterator<Item = &EventKey> + use<'_> {
+        self.by_content
+            .get(&digest_key(digest))
+            .into_iter()
+            .flatten()
     }
 
     /// Point lookup by EventKey.
@@ -45,7 +82,26 @@ impl EventStore {
 
     /// Remove an event by its key, returning it if present.
     pub fn remove(&mut self, key: &EventKey) -> Option<SignedEvent> {
-        self.events.remove(key)
+        // Remove the signed event or return `None`.
+        let signed_event = self.events.remove(key)?;
+
+        // Extract the content digest from the removed event.
+        let digest = Event::decode(signed_event.event_bytes.as_slice())
+            .ok()
+            .and_then(|event| event.content_digest);
+
+        // Remove the event from the content digest index.
+        if let Some(digest) = digest
+            && let Entry::Occupied(mut slot) = self.by_content.entry(digest_key(&digest))
+        {
+            slot.get_mut().remove(key);
+            if slot.get().is_empty() {
+                slot.remove();
+            }
+        }
+
+        // Return the removed event.
+        Some(signed_event)
     }
 
     /// Helper function to return the start of the key
@@ -175,5 +231,130 @@ impl EventStore {
                 })
                 .collect(),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use polycentric_common::models::{
+        collections,
+        protos_v2::{ContentDigestType, EventKey as ProtoEventKey, KeyType, PublicKey},
+    };
+
+    fn digest(byte: u8) -> ContentDigest {
+        ContentDigest {
+            r#type: ContentDigestType::Sha256 as i32,
+            value: vec![byte; 32],
+        }
+    }
+
+    /// Build a signed event. Signatures are not checked by the store.
+    fn event(
+        identity: &str,
+        sequence: u64,
+        with_key: bool,
+        content_digest: Option<ContentDigest>,
+    ) -> SignedEvent {
+        let event = Event {
+            key: with_key.then(|| ProtoEventKey {
+                collection: collections::FEED,
+                identity: identity.to_string(),
+                signed_by: Some(PublicKey {
+                    key_type: KeyType::Ed25519 as i32,
+                    key: vec![1; 32],
+                }),
+                sequence,
+            }),
+            content_digest,
+            ..Default::default()
+        };
+        SignedEvent {
+            signature: vec![sequence as u8; 64],
+            event_bytes: event.encode_to_vec(),
+        }
+    }
+
+    fn with_content(store: &EventStore, digest: &ContentDigest) -> Vec<(String, u64)> {
+        store
+            .list_events_with_content(digest)
+            .map(|k| (k.identity.clone(), k.sequence))
+            .collect()
+    }
+
+    #[test]
+    fn insert_indexes_content() {
+        let mut store = EventStore::new();
+
+        assert!(store.insert(event("a", 1, true, Some(digest(1)))));
+        assert_eq!(with_content(&store, &digest(1)), vec![("a".to_string(), 1)]);
+        assert!(with_content(&store, &digest(2)).is_empty());
+    }
+
+    #[test]
+    fn insert_is_a_noop_for_duplicates() {
+        let mut store = EventStore::new();
+        let signed = event("a", 1, true, Some(digest(1)));
+
+        assert!(store.insert(signed.clone()));
+        assert!(!store.insert(signed));
+        assert_eq!(with_content(&store, &digest(1)), vec![("a".to_string(), 1)]);
+    }
+
+    #[test]
+    fn insert_skips_events_without_key_or_digest() {
+        let mut store = EventStore::new();
+
+        assert!(!store.insert(event("a", 1, true, None)));
+        assert!(!store.insert(event("a", 2, false, Some(digest(1)))));
+
+        assert_eq!(store.by_identity("a").count(), 0);
+        assert!(with_content(&store, &digest(1)).is_empty());
+    }
+
+    #[test]
+    fn insert_skips_undecodable_events() {
+        let mut store = EventStore::new();
+        let undecodable = SignedEvent {
+            signature: Vec::new(),
+            event_bytes: vec![0xff; 8],
+        };
+
+        assert!(!store.insert(undecodable));
+    }
+
+    #[test]
+    fn events_can_share_content() {
+        let mut store = EventStore::new();
+
+        assert!(store.insert(event("a", 1, true, Some(digest(1)))));
+        assert!(store.insert(event("b", 3, true, Some(digest(1)))));
+        assert!(store.insert(event("c", 1, true, Some(digest(2)))));
+
+        assert_eq!(
+            with_content(&store, &digest(1)),
+            vec![("a".to_string(), 1), ("b".to_string(), 3)]
+        );
+        assert_eq!(with_content(&store, &digest(2)), vec![("c".to_string(), 1)]);
+    }
+
+    #[test]
+    fn remove_updates_content_index() {
+        let mut store = EventStore::new();
+        let signed_a = event("a", 1, true, Some(digest(1)));
+        let signed_b = event("b", 1, true, Some(digest(1)));
+        let key_a = EventKey::from_signed_event(&signed_a).unwrap();
+        let key_b = EventKey::from_signed_event(&signed_b).unwrap();
+        store.insert(signed_a);
+        store.insert(signed_b);
+
+        assert!(store.remove(&key_a).is_some());
+        assert_eq!(with_content(&store, &digest(1)), vec![("b".to_string(), 1)]);
+
+        assert!(store.remove(&key_b).is_some());
+        assert!(with_content(&store, &digest(1)).is_empty());
+        assert!(store.by_content.is_empty());
+
+        assert!(store.remove(&key_b).is_none());
     }
 }

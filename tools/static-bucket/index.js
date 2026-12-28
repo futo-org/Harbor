@@ -66,6 +66,9 @@ export function createStaticBucket(env = process.env) {
     '-',
   ];
   const url = (key) => `${endpoint}/${bucket}/${encodeKey(key)}`;
+  // R2 rejects requests without x-amz-content-sha256, and curl before 8
+  // doesn't add it: this is the hash of no body.
+  const emptySha256 = createHash('sha256').update('').digest('hex');
 
   /** The object's ETag (the MD5 of a single-part upload), or null if absent. */
   async function head(key) {
@@ -77,6 +80,8 @@ export function createStaticBucket(env = process.env) {
         '/dev/null',
         '-w',
         '%{http_code} %header{etag}',
+        '--header',
+        `x-amz-content-sha256: ${emptySha256}`,
         url(key),
       ],
       config,

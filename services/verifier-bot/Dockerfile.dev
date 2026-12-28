@@ -8,7 +8,7 @@
 # under plain node (js-wasm ships a compiled .js via its node export).
 
 # Stage 1: Build — Rust + Node toolchain, compile rs-core to wasm, build JS SDKs
-FROM rust:1.100-slim-trixie@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e288aac99f327706f918a578 AS build
+FROM rust:1.100-slim-trixie@sha256:ad7ede69a91f2774ba938f9beeb7971568f056854f269b7be7b27cfb4d72062e AS build
 WORKDIR /app
 ENV PNPM_HOME="/pnpm"
 ENV PATH="/pnpm:$PATH"
@@ -29,7 +29,7 @@ RUN apt-get update \
 RUN rustup target add wasm32-unknown-unknown
 # wasm-bindgen-cli must match the `wasm-bindgen` pin in packages/rust/rs-core/Cargo.toml.
 # renovate: datasource=crate depName=wasm-bindgen-cli
-ARG WASM_BINDGEN_CLI_VERSION=0.2.130
+ARG WASM_BINDGEN_CLI_VERSION=0.2.131
 RUN cargo install wasm-bindgen-cli@${WASM_BINDGEN_CLI_VERSION}
 
 # Cargo workspace: every workspace member must be present for the workspace to
@@ -53,6 +53,7 @@ COPY packages/js/js-sdk packages/js/js-sdk
 COPY packages/js/drivers/js-datastore-sqlite packages/js/drivers/js-datastore-sqlite
 COPY packages/js/drivers/js-datastore-postgres packages/js/drivers/js-datastore-postgres
 COPY packages/js/node-sdk packages/js/node-sdk
+COPY services/common/log services/common/log
 
 # allowUnusedPatches: patchedDependencies target frontend packages absent here.
 RUN pnpm install --frozen-lockfile --config.allowUnusedPatches=true
@@ -67,7 +68,7 @@ RUN pnpm --filter @polycentric/js-sdk \
          --filter @polycentric/js-datastore-postgres \
          --filter @polycentric/node-sdk build
 RUN pnpm --filter @polycentric/verifier-bot exec tsc --noEmit
-RUN pnpm --filter @polycentric/verifier-bot build
+RUN pnpm --filter @polycentric/verifier-bot... build
 
 # Flatten the prod dependency closure into a self-contained node_modules with
 # `pnpm deploy`. inject-workspace-packages enables the non-legacy deploy (a
@@ -79,7 +80,7 @@ RUN pnpm --filter @polycentric/verifier-bot --prod \
   deploy /deploy
 
 # Stage 2: Run
-FROM node:26-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS runner
+FROM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS runner
 WORKDIR /app/services/verifier-bot
 ENV NODE_ENV=production
 # System Chromium for the Puppeteer-based verifiers (e.g. Kick).

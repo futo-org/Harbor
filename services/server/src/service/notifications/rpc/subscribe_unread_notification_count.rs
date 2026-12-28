@@ -71,7 +71,7 @@ pub async fn handle(
 
 /// Reads the primary: a change arrives before any replica has the row.
 async fn count(ctx: &ServiceContext, identity: &str) -> Result<u64, Status> {
-    let mut db = DbConn::from_pool(&ctx.ro_db).await?;
+    let mut db = DbConn::from_pool(&ctx.db).await?;
     Query::unread_count(&mut db, identity, MAX_COUNT)
         .await
         .map_err(|e| {
@@ -83,5 +83,98 @@ async fn count(ctx: &ServiceContext, identity: &str) -> Result<u64, Status> {
 fn response(count: u64) -> SubscribeUnreadNotificationCountResponse {
     SubscribeUnreadNotificationCountResponse {
         count: count as u32,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+    use std::time::Duration;
+
+    use entity::notification_read_marker;
+    use polycentric_common::models::protos_v2::PublicKey;
+    use sea_orm::{DatabaseBackend, DatabaseConnection, MockDatabase, Value};
+    use tokio_stream::StreamExt;
+
+    use super::*;
+    use crate::service::auth::AuthenticatedIdentity;
+
+    const BOB: &str = "bob";
+
+    fn marker(last_read_id: i64) -> notification_read_marker::Model {
+        notification_read_marker::Model {
+            identity: BOB.to_string(),
+            last_read_id,
+            updated_at: chrono::DateTime::from_timestamp(0, 0).unwrap(),
+        }
+    }
+
+    fn count_row(count: i64) -> BTreeMap<&'static str, Value> {
+        BTreeMap::from([("num_items", Value::BigInt(Some(count)))])
+    }
+
+    fn mock_database_responses(
+        responses: &[(Option<i64>, i64)],
+    ) -> DatabaseConnection {
+        let mut db = MockDatabase::new(DatabaseBackend::Postgres);
+        for &(last_read_id, count) in responses {
+            db = db
+                .append_query_results([last_read_id
+                    .map(marker)
+                    .into_iter()
+                    .collect::<Vec<_>>()])
+                .append_query_results([vec![count_row(count)]]);
+        }
+        db.into_connection()
+    }
+
+    fn request_as_bob() -> Request<SubscribeUnreadNotificationCountRequest> {
+        let mut request =
+            Request::new(SubscribeUnreadNotificationCountRequest {});
+        request.extensions_mut().insert(AuthenticatedIdentity {
+            identity: BOB.to_string(),
+            public_key: PublicKey::default(),
+        });
+        request
+    }
+
+    async fn next_count(stream: &mut CountStream) -> Option<u32> {
+        tokio::time::timeout(Duration::from_secs(1), stream.next())
+            .await
+            .ok()
+            .flatten()
+            .map(|r| r.expect("stream error").count)
+    }
+
+    #[tokio::test]
+    async fn acknowledge_will_reference_primary_for_next_count() {
+        // Primary will first report that there is no read marker, and 3 unread.
+        // After the acknowledge, on the second query, it will report a read marker
+        // of 3 with 0 unread.
+        let primary = mock_database_responses(&[(None, 3), (Some(3), 0)]);
+        // Replica will never update, and will always report 3 unread with no read
+        // marker
+        let replica = mock_database_responses(&[(None, 3), (None, 3)]);
+
+        let kafka = common_kafka::build_producer()
+            .expect("failed to build Kafka producer");
+        let ctx = ServiceContext::new(primary, replica, kafka);
+        let (changes_tx, changes_rx) = broadcast::channel(4);
+        let mut stream = handle(ctx, request_as_bob(), changes_rx)
+            .await
+            .expect("subscribe failed");
+
+        // Read first unread count as three
+        assert_eq!(next_count(&mut stream).await, Some(3), "initial count");
+
+        // Acknowledgement
+        changes_tx.send(Change::Identity(BOB.into())).unwrap();
+
+        // Read second unread count as zero
+        assert_eq!(
+            next_count(&mut stream).await,
+            Some(0),
+            "the count after acknowledge must reflect the primary's marker"
+        );
     }
 }

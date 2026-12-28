@@ -1,18 +1,19 @@
 use entity::{content_post, content_post_attributed_url};
-use sea_orm::DbErr;
 use sea_orm::sea_query::{
     CommonTableExpression, DynIden, Expr, InsertStatement, OnConflict,
     SelectStatement, WithClause,
 };
+use tonic::Status;
 
-use crate::service::content::repository::{Mutation, deconstruct_event_key};
+use crate::service::content::repository::Mutation;
+use crate::service::events::OptionalEventKey;
 use crate::service::proto::{Post, attributed_to::To};
 
 pub(super) fn add_query(
     with: &mut WithClause,
     post: Post,
     content_id: (DynIden, DynIden),
-) -> Result<InsertStatement, DbErr> {
+) -> Result<InsertStatement, Status> {
     #[allow(deprecated)] // Continue storing deprecated images field
     let Post {
         text,
@@ -26,12 +27,12 @@ pub(super) fn add_query(
     } = post;
     let (reply_root, reply_parent) = match reply {
         Some(reply) => (
-            deconstruct_event_key(reply.root),
-            deconstruct_event_key(reply.parent),
+            OptionalEventKey::from_proto(reply.root, "reply root")?,
+            OptionalEventKey::from_proto(reply.parent, "reply parent")?,
         ),
-        None => (deconstruct_event_key(None), deconstruct_event_key(None)),
+        None => (OptionalEventKey::EMPTY, OptionalEventKey::EMPTY),
     };
-    let quote = deconstruct_event_key(quote);
+    let quote = OptionalEventKey::from_proto(quote, "quote")?;
 
     let mut query = InsertStatement::new();
     query
@@ -78,7 +79,8 @@ pub(super) fn add_query(
             q
         })
         .map_err(|err| {
-            DbErr::Custom(format!("incorrect amount of values: {err}"))
+            tracing::error!(error = %err, "failed to create query to insert into content_post");
+            Status::internal("internal server error")
         })?;
 
     if !attributed_to.is_empty() {
@@ -123,7 +125,8 @@ pub(super) fn add_query(
                 q
             })
             .map_err(|err| {
-                DbErr::Custom(format!("incorrect amount of values: {err}"))
+                tracing::error!(error = %err, "failed to create query to insert into content_post_attributed_url");
+                Status::internal("internal server error")
             })?
             .on_conflict({
                 let mut c = OnConflict::columns([
@@ -139,7 +142,10 @@ pub(super) fn add_query(
         with.cte(cte);
     }
 
-    Mutation::store_media(with, images, media, content_id)?;
+    Mutation::store_media(with, images, media, content_id).map_err(|err| {
+        tracing::error!(error = %err, "failed to create query to store media");
+        Status::internal("internal server error")
+    })?;
 
     Ok(query)
 }

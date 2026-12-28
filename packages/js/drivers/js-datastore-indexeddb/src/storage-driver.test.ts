@@ -1,4 +1,9 @@
-import { type EventRow, v2 as Proto } from '@polycentric/js-sdk';
+import {
+  type EventRow,
+  FileStore,
+  MemoryFileStoreDriver,
+  v2 as Proto,
+} from '@polycentric/js-sdk';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { IndexedDBDatabase } from './database';
 import { DATABASE_VERSION } from './migrations';
@@ -6,13 +11,19 @@ import { IndexedDBStorageDriver } from './storage-driver';
 
 const DB_NAME = 'storage-driver-test';
 
+// Live identity
 const IDENTITY = 'ab'.repeat(32);
+// identity with no local logins
 const OTHER = 'cd'.repeat(32);
+// identity that is pending deletion
+const PENDING = 'ef'.repeat(32);
 
 const publicKey = Proto.PublicKey.create({
   keyType: Proto.KeyType.ED25519,
   key: new Uint8Array(32).fill(1),
 });
+
+const privateKey = new Uint8Array(32).fill(2);
 
 function makeRow(owner: string, sequence: bigint): EventRow {
   return {
@@ -53,18 +64,38 @@ describe('IndexedDBStorageDriver', () => {
     });
   });
 
-  describe('event repository deleteAll', () => {
-    it('deletes only the events of that owner', async () => {
+  describe('sweep', () => {
+    it('deletes only the events of owners that are not live', async () => {
       const driver = await IndexedDBStorageDriver.create(DB_NAME);
       const events = driver.createEventRepository();
-      await events.insert(makeRow(IDENTITY, 1n));
-      await events.insert(makeRow(IDENTITY, 2n));
-      await events.insert(makeRow(OTHER, 1n));
+      const logins = driver.createLoginRepository();
 
-      await events.deleteAll(IDENTITY);
+      // Add logins
+      for (const [identity, status] of [
+        [IDENTITY, 'liveRotationKey'],
+        [PENDING, 'pendingDeletion'],
+      ] as const) {
+        await logins.putLogin(
+          identity,
+          publicKey.keyType,
+          publicKey.key,
+          privateKey,
+          status,
+        );
+      }
 
-      expect(await events.getAll(IDENTITY)).toEqual([]);
-      expect(await events.getAll(OTHER)).toHaveLength(1);
+      // Add events
+      for (const owner of [IDENTITY, OTHER, PENDING]) {
+        await events.insert(makeRow(owner, 1n));
+        await events.insert(makeRow(owner, 2n));
+      }
+
+      // Test sweeping
+      await driver.sweep(new FileStore(new MemoryFileStoreDriver()));
+
+      expect(await events.getAll(IDENTITY)).toHaveLength(2);
+      expect(await events.getAll(OTHER)).toEqual([]);
+      expect(await events.getAll(PENDING)).toEqual([]);
     });
   });
 });

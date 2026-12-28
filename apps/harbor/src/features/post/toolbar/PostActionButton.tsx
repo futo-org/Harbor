@@ -21,6 +21,7 @@ type PostActionButtonProps = {
   highlighted?: boolean;
   variant?: 'neutral' | 'accent' | 'success';
   size?: number | undefined;
+  allowSignedOut?: boolean;
 } & Omit<PressableProps, 'style' | 'children'>;
 
 export default function PostActionButton({
@@ -31,6 +32,7 @@ export default function PostActionButton({
   highlighted = false,
   variant = 'neutral',
   size = 18,
+  allowSignedOut = false,
   onPress,
   ...props
 }: PostActionButtonProps) {
@@ -40,9 +42,13 @@ export default function PostActionButton({
 
   const handlePress = useCallback(
     (event: GestureResponderEvent) => {
-      withIdentity(() => onPress?.(event));
+      if (allowSignedOut) {
+        onPress?.(event);
+      } else {
+        withIdentity(() => onPress?.(event));
+      }
     },
-    [onPress],
+    [onPress, allowSignedOut],
   );
 
   return (

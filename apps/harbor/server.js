@@ -26,11 +26,17 @@ for (const [key, value] of Object.entries(process.env)) {
 // SSR reads the same global, and +html.tsx hands it to the client.
 globalThis.__HARBOR_ENV__ = runtimeEnv;
 
-// One web image serves every environment, so staging icons are served on its
-// host, under the usual URLs
-const STAGING_ICON_FILE_BY_URL_PATH = {
-  '/favicon.ico': '/favicon-staging.ico',
-  '/apple-touch-icon.png': '/apple-touch-icon-staging.png',
+// One web image serves every environment, so dev and staging icons are served
+// on their hosts, under the usual URLs
+const ICON_FILE_BY_HOST_AND_URL_PATH = {
+  'dev.harbor.social': {
+    '/favicon.ico': '/favicon-dev.ico',
+    '/apple-touch-icon.png': '/apple-touch-icon-dev.png',
+  },
+  'staging.harbor.social': {
+    '/favicon.ico': '/favicon-staging.ico',
+    '/apple-touch-icon.png': '/apple-touch-icon-staging.png',
+  },
 };
 
 // Base URL for the exported bundle (e.g. the static CDN). CI uploads the
@@ -45,6 +51,7 @@ const assetsBaseUrl = (process.env.HARBOR_STATIC_ASSETS_URL ?? '').replace(
 if (assetsBaseUrl) {
   const manifestFile = path.join(SERVER_DIR, '_expo', 'routes.json');
   const manifest = fs.readFileSync(manifestFile, 'utf8');
+
   fs.writeFileSync(
     manifestFile,
     manifest.replace(/"\/(_expo|assets)\//g, `"${assetsBaseUrl}/$1/`),
@@ -76,11 +83,7 @@ const APP_LINK_FILE_BUILDERS = {
   '/.well-known/polycentric.json': buildPolycentricAliases,
 };
 
-function serveAppLinkFile(req, res, next) {
-  const buildAppLinkFile = APP_LINK_FILE_BUILDERS[req.url.split('?')[0]];
-  if (!buildAppLinkFile) return next();
-
-  const appLinkFile = buildAppLinkFile(req.headers.host);
+function serveAppLinkFile(res, appLinkFile) {
   if (!appLinkFile) {
     res.statusCode = 404;
     res.end('Not Found');
@@ -94,9 +97,7 @@ function serveAppLinkFile(req, res, next) {
   res.end(JSON.stringify(appLinkFile));
 }
 
-function serveVersion(req, res, next) {
-  if (req.url.split('?')[0] !== '/version') return next();
-
+function serveVersion(res) {
   if (!process.env.HARBOR_COMMIT) {
     res.statusCode = 404;
     res.end('Not Found');
@@ -107,35 +108,58 @@ function serveVersion(req, res, next) {
   res.end(process.env.HARBOR_COMMIT);
 }
 
-function serveStatic(req, res, next) {
-  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+async function serveStatic(req, res, rawPath) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return false;
 
-  const urlPath = decodeURIComponent(req.url.split('?')[0]);
+  const urlPath = decodeStaticPath(rawPath);
+
+  if (urlPath === null) {
+    res.statusCode = 400;
+    res.end('Bad Request');
+    return true;
+  }
+
   const staticFilePath =
-    (req.headers.host === 'staging.harbor.social' &&
-      STAGING_ICON_FILE_BY_URL_PATH[urlPath]) ||
-    urlPath;
+    ICON_FILE_BY_HOST_AND_URL_PATH[req.headers.host]?.[urlPath] ?? urlPath;
   const filePath = path.join(CLIENT_DIR, staticFilePath);
 
-  if (!filePath.startsWith(CLIENT_DIR)) return next();
+  if (!filePath.startsWith(CLIENT_DIR)) return false;
 
-  fs.stat(filePath, (err, stats) => {
-    if (err || !stats.isFile()) return next();
+  try {
+    const stats = await fs.promises.stat(filePath);
+    if (!stats.isFile()) return false;
+  } catch (error) {
+    if (['ENOENT', 'ENOTDIR', 'ENAMETOOLONG'].includes(error.code)) {
+      return false;
+    }
 
-    const ext = path.extname(filePath);
-    const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    throw error;
+  }
 
-    res.setHeader('Content-Type', contentType);
-    // Only Metro's output has content-hashed names; public/ files keep theirs
-    const isHashed = /^\/(_expo|assets)\//.test(urlPath);
-    res.setHeader(
-      'Cache-Control',
-      isHashed
-        ? 'public, max-age=31536000, immutable'
-        : 'public, max-age=86400',
-    );
-    fs.createReadStream(filePath).pipe(res);
-  });
+  const ext = path.extname(filePath);
+  const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+
+  res.setHeader('Content-Type', contentType);
+
+  // Only Metro's output has content-hashed names; public/ files keep theirs
+  const isHashed = /^\/(_expo|assets)\//.test(urlPath);
+
+  res.setHeader(
+    'Cache-Control',
+    isHashed ? 'public, max-age=31536000, immutable' : 'public, max-age=86400',
+  );
+  fs.createReadStream(filePath).pipe(res);
+
+  return true;
+}
+
+function decodeStaticPath(rawPath) {
+  try {
+    const urlPath = decodeURIComponent(rawPath);
+    return urlPath.includes('\0') ? null : urlPath;
+  } catch {
+    return null;
+  }
 }
 
 // Personal or account-only screens
@@ -159,32 +183,47 @@ const PRIVATE_PATHS = [
 ];
 
 // Search engines only get production's public screens
-function isIndexable(req) {
-  const urlPath = req.url.split('?')[0];
+function isIndexable(host, urlPath) {
   const isPrivate = PRIVATE_PATHS.some(
     (privatePath) =>
       urlPath === privatePath || urlPath.startsWith(`${privatePath}/`),
   );
 
-  return req.headers.host === appLinks.production.host && !isPrivate;
+  return host === appLinks.production.host && !isPrivate;
 }
 
-createServer((req, res) => {
-  res.setHeader('X-Frame-Options', 'DENY');
-  if (!isIndexable(req)) res.setHeader('X-Robots-Tag', 'noindex');
-  serveVersion(req, res, () => {
-    serveAppLinkFile(req, res, () => {
-      serveStatic(req, res, () => {
-        handler(req, res, (err) => {
-          if (err) {
-            console.error(err);
-            res.statusCode = 500;
-            res.end('Internal Server Error');
-          }
-        });
-      });
+createServer(async (req, res) => {
+  try {
+    const rawPath = req.url.split('?')[0];
+    const host = req.headers.host;
+
+    res.setHeader('X-Frame-Options', 'DENY');
+
+    if (!isIndexable(host, rawPath)) res.setHeader('X-Robots-Tag', 'noindex');
+
+    if (rawPath === '/version') return serveVersion(res);
+
+    const buildAppLinkFile = APP_LINK_FILE_BUILDERS[rawPath];
+    if (buildAppLinkFile) return serveAppLinkFile(res, buildAppLinkFile(host));
+
+    if (await serveStatic(req, res, rawPath)) return;
+
+    await handler(req, res, (error) => {
+      if (error) throw error;
     });
-  });
+  } catch (error) {
+    console.error(error);
+
+    if (res.destroyed) return;
+
+    if (res.headersSent) {
+      res.destroy();
+      return;
+    }
+
+    res.statusCode = 500;
+    res.end('Internal Server Error');
+  }
 }).listen(port, () => {
   console.log(`Server listening on port ${port}`);
 });

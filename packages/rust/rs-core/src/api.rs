@@ -103,6 +103,8 @@ pub enum Query {
     GetEvent(crate::query::event::GetEventArgs),
     GetPost(crate::query::event::GetPostArgs),
     GetPostThread(crate::query::feed::GetPostThreadArgs),
+    GetPostQuotes(crate::query::feed::GetPostQuotesArgs),
+    GetPostReposts(crate::query::feed::GetPostRepostsArgs),
     GetIdentityFeed(crate::query::feed::GetIdentityFeedArgs),
     GetFollowingFeed(crate::query::feed::GetFollowingFeedArgs),
     GetRecommendedFeed(crate::query::feed::GetFollowingFeedArgs),
@@ -231,6 +233,12 @@ impl PolycentricCore {
     /// Set the application id sent with gRPC requests.
     pub fn set_application_id(&self, application_id: Option<String>) {
         crate::query::application::set_application_id(application_id);
+    }
+
+    /// Set the application version, sent after the application id as
+    /// `id@version`.
+    pub fn set_application_version(&self, application_version: Option<String>) {
+        crate::query::application::set_application_version(application_version);
     }
 
     /// Identities that `identity` blocks, derived from its non-tombstoned
@@ -470,6 +478,12 @@ impl PolycentricCore {
             }
             Query::GetPostThread(args) => {
                 crate::query::feed::get_post_thread(&self.query_client, query_key, args, opts)
+            }
+            Query::GetPostQuotes(args) => {
+                crate::query::feed::get_post_quotes(&self.query_client, query_key, args, opts)
+            }
+            Query::GetPostReposts(args) => {
+                crate::query::feed::get_post_reposts(&self.query_client, query_key, args, opts)
             }
             Query::GetIdentityFeed(args) => {
                 crate::query::feed::get_identity_feed(&self.query_client, query_key, args, opts)

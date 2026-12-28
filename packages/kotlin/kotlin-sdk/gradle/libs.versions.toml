@@ -1,5 +1,5 @@
 [versions]
-agp = "9.5.2"
+agp = "9.5.3"
 coroutines = "1.11.0"
 wire = "7.2.2"
 jna = "5.19.1"
@@ -10,7 +10,7 @@ robolectric = "4.18.1"
 androidx-test = "1.7.0"
 # JSON parsing for moderation and JWT tests
 orgjson = "20240303"
-ktlint = "14.2.0"
+ktlint = "15.0.1"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }

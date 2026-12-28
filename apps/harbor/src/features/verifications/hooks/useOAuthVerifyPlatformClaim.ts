@@ -1,3 +1,4 @@
+import { SyncStrategy } from '@polycentric/react-native-sdk';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
@@ -8,7 +9,7 @@ import type { Platform } from '../utils/platforms';
 import { verifierApi } from '../utils/verifier-api';
 import { deleteClaim } from './useClaimActions';
 import useCreateClaim, { type ClaimRef } from './useCreateClaim';
-import { publishVerifierBotTargets } from './useRequestVerification';
+import { addVerifierBotTargets } from './useRequestVerification';
 import { platformClaimParts } from './useVerifyPlatformClaim';
 
 // The bot's callback redirects to
@@ -95,12 +96,26 @@ export default function useOAuthVerifyPlatformClaim() {
           [{ key: 0, value: username }],
           platform.profileUrl?.(username),
         );
-        const ref = await createClaim.submit({ schema, values });
+        const ref = await createClaim.submit({
+          schema,
+          values,
+          syncAfter: false,
+        });
 
         // Verify needs the claim published; roll it back on failure so
         // retries don't pile up claims.
         try {
-          await publishVerifierBotTargets(actor, ref.id);
+          await addVerifierBotTargets(actor, ref.id);
+          invalidateQuery(client, ['verification-targets', ref.id]);
+
+          // Push the claim and verification requests before telling the bot
+          // to do the verification.
+          try {
+            await actor.sync(SyncStrategy.PARTIAL_PUSH);
+          } catch (e) {
+            console.warn('Failed to push claim to servers:', e);
+          }
+
           await verifierApi.requestOAuthVerify(
             server,
             platform.slug,
@@ -109,11 +124,11 @@ export default function useOAuthVerifyPlatformClaim() {
           );
         } catch (e) {
           await deleteClaim(actor, ref.id).catch(() => {});
-          invalidateQuery(client, ['claims-list', ref.identity]);
           throw e;
         }
 
-        // The bot's verify is now on the servers; refresh the claim's status.
+        // Ensure the new claim and verification are shown.
+        invalidateQuery(client, ['claims-list', ref.identity]);
         invalidateQuery(client, ['verification-verifies', ref.id]);
         return ref;
       } finally {

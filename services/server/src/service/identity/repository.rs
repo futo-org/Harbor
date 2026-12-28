@@ -810,6 +810,31 @@ async fn erase_collected(db: &mut DbTx<'_>) -> Result<ErasedBatch, DbErr> {
     )
     .await?;
 
+    // Delete reactions attributed to URLs and update the summaries.
+    db.execute_unprepared(
+        "WITH
+        deleted_reaction AS (
+          DELETE FROM attributed_to_reaction
+          USING erase_events
+          WHERE attributed_to_reaction.event_id = erase_events.id
+          RETURNING attributed_to_reaction.url, attributed_to_reaction.positive
+        ),
+        grouped_updates AS (
+          SELECT
+            url,
+            COUNT(*) FILTER (WHERE positive) AS upvote_count_diff,
+            COUNT(*) FILTER (WHERE NOT positive) AS downvote_count_diff
+          FROM deleted_reaction
+          GROUP BY url
+        )
+        UPDATE attributed_to_reaction_summaries SET
+          upvote_count = upvote_count - grouped_updates.upvote_count_diff,
+          downvote_count = downvote_count - grouped_updates.downvote_count_diff
+        FROM grouped_updates
+        WHERE attributed_to_reaction_summaries.url = grouped_updates.url",
+    )
+    .await?;
+
     // Actually delete the events.
     let mut events = db
         .execute_unprepared("DELETE FROM events USING erase_events WHERE events.id = erase_events.id")
@@ -877,13 +902,15 @@ const ORPHAN_CONTENT: &str = "NOT EXISTS (\
 const CACHE_EVENT_ID_COLUMNS: &[(&str, &str)] = &[
     ("follow", "event_id"),
     ("block", "event_id"),
-    ("repost", "event_id"),
-    ("quote", "event_id"),
-    ("reply", "event_id"),
+    ("post", "event_id"),
+    ("attributed_to_post", "event_id"),
     ("profile", "event_id"),
     ("event_proof", "event_id"),
     ("calendar_event_rsvp", "event_id"),
     ("calendar_event_rsvp", "on_event"),
+    // NOTE: not including the reaction, reply, repost and quote tables here.
+    // `erase_collected` deletes those rows separately, because it needs them to
+    // update the tallies of the posts they interacted with.
 ];
 
 /// Cache tables and the columns in them that hold identities.
@@ -895,10 +922,10 @@ const CACHE_EVENT_IDENTITY_COLUMNS: &[(&str, &str)] = &[
     ("pairing_session", "issuer_identity"),
     ("pairing_session_claimer", "issuer_identity"),
     ("follow", "followee"),
-    // NOTE: not including the ban or identity_audit_log tables here, we want to
-    // keep that.
-    // NOTE: for the profile, quote, reaction, reply and repost table the rows
-    // are deleted using the event id. This also true for identities in the
+    // NOTE: not including the ban, block or identity_audit_log tables here, we
+    // want to keep that.
+    // NOTE: for the post, profile, quote, reaction, reply and repost table the
+    // rows are deleted using the event id. This also true for identities in the
     // follower column of the follow table, but not for the followee column
     // (hence it's included above).
 ];

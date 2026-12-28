@@ -73,6 +73,8 @@ All service variables are read and validated once at startup by
 | `HARBOR_ALLOW_HOSTS` | `HARBOR_SERVER_NAME` | Hosts clients may address this server as, comma-delimited — the audiences accepted on auth tokens. |
 | `HARBOR_CDN_URL` | `http://localhost:3000` | Public URL clients use to fetch blob bodies. Reported by `ServerService.GetInfo`. |
 | `HARBOR_SCRAPER_URL` | `http://localhost:8855` | Base URL of the internal scraper service (link-preview metadata and image proxy). |
+| `HARBOR_SERVER_IDENTITY_EVENTS_PATH` | _(unset)_ | Path of the events of this server's own identity, as printed by `polycentric-identity export-events`. Its events are stored on startup, and the identity is reported by `ServerService.GetInfo`. Must be set together with the following variable. |
+| `HARBOR_SERVER_SIGNING_KEY` | _(unset)_ | Hex-encoded 32-byte ed25519 seed of a signing key that identity authorizes. |
 | `HARBOR_MODERATION_IDENTITY` | _(unset)_ | Hex identity string of the trusted moderation service. Unset means no content labels are served. |
 | `HARBOR_VALKEY_URL` | _(unset)_ | Valkey/Redis URL for live sync (`SubscribeHeads`), e.g. `redis://localhost:6379`. Unset turns live sync off. See `docs/content/developer/live-sync.md`. |
 

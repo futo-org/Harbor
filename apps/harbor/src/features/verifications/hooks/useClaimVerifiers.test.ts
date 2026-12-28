@@ -2,6 +2,9 @@
 // time, which can't run under jest — expose just what the hook needs.
 jest.mock('@polycentric/react-native-sdk', () => ({
   v2: jest.requireActual('../../../../../../packages/js/js-sdk/src/proto/v2'),
+  toArrayBuffer: jest.requireActual(
+    '../../../../../../packages/js/js-sdk/src/utils/bytes',
+  ).toArrayBuffer,
   Query: {
     ListVerificationTargets: function ListVerificationTargets() {},
     ListVerificationVerifies: function ListVerificationVerifies() {},

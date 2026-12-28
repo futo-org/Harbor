@@ -292,6 +292,8 @@ class FakeCore(
 
     override fun setApplicationId(applicationId: String?) {}
 
+    override fun setApplicationVersion(applicationVersion: String?) {}
+
     override fun copyEvents(signedEvents: List<ByteArray>) {
         options.copyEventsError?.let { throw it }
         copyEventsCalls.add(signedEvents)

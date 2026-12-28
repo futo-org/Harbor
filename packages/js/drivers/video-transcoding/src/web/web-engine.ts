@@ -43,9 +43,7 @@ function callWorker<M extends keyof WorkerMethods>(
   method: M,
   args: WorkerMethods[M]['args'],
 ): Promise<WorkerMethods[M]['result']> {
-  const worker = new Worker(new URL('./transcode-worker', import.meta.url), {
-    type: 'module',
-  });
+  const worker = createWorker();
   return new Promise<WorkerMethods[M]['result']>((resolve, reject) => {
     worker.addEventListener(
       'message',
@@ -68,6 +66,21 @@ function callWorker<M extends keyof WorkerMethods>(
     });
     worker.postMessage({ method, args });
   }).finally(() => worker.terminate());
+}
+
+// Bundlers only pick up the worker from this exact `new Worker(new URL())` form.
+function createWorker(): Worker {
+  // Metro's `import.meta.url` is the entry script, which a CDN may serve from
+  // another origin. Workers must be same-origin, and the page's origin serves
+  // the same chunk.
+  if (!import.meta.url?.startsWith(`${location.origin}/`)) {
+    return new Worker(new URL('./transcode-worker', location.origin), {
+      type: 'module',
+    });
+  }
+  return new Worker(new URL('./transcode-worker', import.meta.url), {
+    type: 'module',
+  });
 }
 
 async function fetchBlob(uri: string, maxSourceBytes: number): Promise<Blob> {

@@ -65,6 +65,7 @@ Arrows point from a dependency to its dependants.
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `packages/rust/rs-core`                      | The Rust protocol core: event signing and validation, queries, sync, and the local store. Everything else is a binding over this. |
 | `packages/rust/rs-common`                    | Shared Rust code — protocol models and the generated protobuf types — used by `rs-core` and the services.                         |
+| `packages/rust/rs-sdk`                       | Rust client for services and bots, over `rs-core`: acting as an identity, and reading from servers.                               |
 | `packages/js/drivers/js-wasm`                | `uniffi-bindgen-react-native` bindings for `rs-core`: the shared TypeScript API plus a WASM build for web and Node.               |
 | `packages/js/react-native-sdk`               | React Native SDK. The JSI TurboModule that wraps `rs-core` natively, over `js-wasm` on web, plus the Expo storage drivers.        |
 | `packages/js/js-sdk`                         | Core JavaScript library holding the protocol logic and generated protobuf types.                                                  |

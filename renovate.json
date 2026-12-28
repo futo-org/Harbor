@@ -2,6 +2,28 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["local>harbor/renovate", "customManagers:biomeVersions"],
   "minimumReleaseAge": "3 days",
+  "customDatasources": {
+    "sccache": {
+      "description": "sccache releases with the sha256 GitHub records for the x86_64 musl tarball. github-release-attachments does not work here: sccache's .sha256 files hold no file name, so it would hash the checksum file instead.",
+      "defaultRegistryUrlTemplate": "https://api.github.com/repos/mozilla/sccache/releases?per_page=50",
+      "transformTemplates": [
+        "{\"sourceUrl\": \"https://github.com/mozilla/sccache\", \"releases\": [$[draft = false and prerelease = false].($name := \"sccache-\" & tag_name & \"-x86_64-unknown-linux-musl.tar.gz\"; $digest := assets[name = $name].digest; $digest ? {\"version\": $substringAfter(tag_name, \"v\"), \"releaseTimestamp\": published_at, \"digest\": $substringAfter($digest, \"sha256:\")})]}"
+      ]
+    }
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Updates the SCCACHE_VERSION and SCCACHE_SHA256 ARGs below a `# renovate-sccache:` comment together.",
+      "managerFilePatterns": ["/(^|/)Dockerfile$/"],
+      "matchStrings": [
+        "# renovate-sccache:[^\\n]*\\nARG SCCACHE_VERSION=(?<currentValue>\\S+)\\nARG SCCACHE_SHA256=(?<currentDigest>[a-f0-9]{64})"
+      ],
+      "depNameTemplate": "mozilla/sccache",
+      "datasourceTemplate": "custom.sccache",
+      "versioningTemplate": "semver"
+    }
+  ],
   "packageRules": [
     {
       "groupName": "Expo Packages",
@@ -25,6 +47,11 @@
       "description": "OkHttp 5.4 and greater need the Android `compileSdk` to be set higher than our kotlin-sdk consumers (Grayjay) support.",
       "matchPackageNames": ["com.squareup.okhttp3:*"],
       "allowedVersions": "<5.4.0"
+    },
+    {
+      "description": "gifdecoder 5.0.10 pulls in Kotlin 2.4.20, which Expo's Kotlin 2.2.10 compiler cannot read.",
+      "matchPackageNames": ["com.github.bumptech.glide:gifdecoder"],
+      "enabled": false
     },
     {
       "description": "The Babel major is dictated by the Expo SDK: babel-preset-expo and the React Native preset are Babel 7 and refuse to load under core 8.",
@@ -62,6 +89,29 @@
       "groupName": "rn-primitives",
       "description": "Group @rn-primitives updates into one MR.",
       "matchPackageNames": ["/^@rn-primitives//"]
+    },
+    {
+      "groupName": "tonic",
+      "description": "Group the tonic crates into one MR; they release together.",
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["tonic", "tonic-*"]
+    },
+    {
+      "groupName": "uniffi",
+      "description": "Group uniffi with uniffi-bindgen-react-native and its runtimes into one MR; the bindings and the scaffolding must come from the same uniffi minor. ubrn only publishes `<uniffi version>-<n>` versions, so unstable versions are allowed.",
+      "matchPackageNames": [
+        "uniffi",
+        "uniffi-runtime-wasm",
+        "uniffi-bindgen-react-native",
+        "/^@ubjs//"
+      ],
+      "ignoreUnstable": false
+    },
+    {
+      "description": "uniffi-bindgen-react-native pins uniffi to the minor in its own version (0.31.0-8 needs uniffi =0.31). Raise this together with ubrn.",
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["uniffi"],
+      "allowedVersions": "/^0\\.31\\./"
     },
     {
       "groupName": "React Native Ecosystem Modules",

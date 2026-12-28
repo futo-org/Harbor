@@ -1,9 +1,10 @@
-use super::split_event_key;
-use crate::service::proto::Report;
 use entity::content_report;
 use sea_orm::DbErr;
 use sea_orm::sea_query::{DynIden, Expr, InsertStatement, SelectStatement};
 use tonic::Status;
+
+use crate::service::events::TargetEventKey;
+use crate::service::proto::Report;
 
 pub(super) fn add_query(
     report: Report,
@@ -14,7 +15,7 @@ pub(super) fn add_query(
         category,
         additional_info,
     } = report;
-    let key = split_event_key(event_key, "report content")?;
+    let key = TargetEventKey::from_request(event_key, "report content")?;
 
     let mut query = InsertStatement::new();
     query

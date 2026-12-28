@@ -5,12 +5,7 @@ import type {
 } from '@site/plugins/grpc-api/types';
 
 export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | Json[]
-  | { [key: string]: Json };
+  string | number | boolean | null | Json[] | { [key: string]: Json };
 
 const MAX_DEPTH = 4;
 

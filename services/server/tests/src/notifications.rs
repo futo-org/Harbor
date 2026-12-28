@@ -1,5 +1,3 @@
-//! Mention notifications end to end: a post mentioning identities notifies
-//! them, except the reply target, which gets its Reply only.
 //! Needs the `workers` process running.
 
 use std::time::{Duration, Instant};
@@ -51,6 +49,59 @@ async fn mentions_notify_identities_and_skip_the_reply_target() {
         vec![(NotificationKind::Reply, author_identity)],
         "reply parent that is also mentioned gets one Reply, no Mention"
     );
+}
+
+#[tokio::test]
+async fn reply_notification_includes_current_post_counts() {
+    let mut parent_author = TestClient::new().await;
+    parent_author.post_text("parent", current_timestamp());
+    let parent_key = parent_author.get_last_event_key();
+    parent_author.submit_events().await;
+
+    let mut author = TestClient::new().await;
+    author.reply(parent_key, "reply", current_timestamp());
+    let reply_key = author.get_last_event_key();
+    author.submit_events().await;
+
+    let mut client = notification_service().await;
+    assert_eq!(
+        wait_for_notifications(&mut client, parent_author.identity(), 1).await,
+        vec![(NotificationKind::Reply, author.identity().to_owned())]
+    );
+
+    parent_author.thumbs_up(reply_key, current_timestamp());
+    parent_author.submit_events().await;
+
+    let notification = client
+        .list_notifications(ListNotificationsRequest {
+            identity: parent_author.identity().to_owned(),
+            ..Default::default()
+        })
+        .await
+        .expect("list_notifications failed")
+        .into_inner()
+        .notifications
+        .pop()
+        .expect("missing reply notification");
+    let reply = notification
+        .trigger_event
+        .and_then(|bundle| bundle.meta)
+        .expect("missing reply counts");
+    assert_eq!(reply.reaction_count, Some(1));
+    assert_eq!(reply.upvote_count, Some(1));
+    assert_eq!(
+        reply.emoji_reactions,
+        [ReactionTally {
+            emoji: "👍".to_owned(),
+            positive: true,
+            count: 1,
+        }]
+    );
+    let parent = notification
+        .target_event
+        .and_then(|bundle| bundle.meta)
+        .expect("missing parent counts");
+    assert_eq!(parent.reply_count, Some(1));
 }
 
 /// `(kind, author identity)` of each notification addressed to `identity`,

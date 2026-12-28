@@ -1,5 +1,7 @@
 import Link from '@docusaurus/Link';
 import Layout from '@theme/Layout';
+import { Beam } from '../components/apps/Beam';
+import { Boats } from '../components/apps/Boats';
 
 const APPS = [
   {
@@ -117,10 +119,10 @@ type AppLink = (typeof APPS)[number] | (typeof EXTENSIONS)[number];
 function AppCard({ app }: { app: AppLink }) {
   const alt = 'altHref' in app ? app : undefined;
   return (
-    <div className="flex flex-col rounded-2xl  p-8">
+    <div className="flex flex-col rounded-2xl bg-neutral-975/40 p-8 shadow-xl backdrop-blur-xl">
       {app.icon}
       <h3 className="mt-4 mb-3 text-2xl font-bold">{app.title}</h3>
-      <p className="m-0 grow text-neutral-300">{app.description}</p>
+      <p className="m-0 grow text-neutral-100">{app.description}</p>
       <Link
         className="mt-8 rounded-full bg-primary-500 px-6 py-3 text-center font-bold text-white hover:bg-primary-400 hover:text-white hover:no-underline"
         href={app.href}
@@ -149,15 +151,24 @@ export default function Apps() {
       description="Get Harbor on the web, Android, iOS, and in your browser"
     >
       <div className="landing-page bg-neutral-900 text-white">
-        <header className="relative flex min-h-[50vh] flex-col items-center justify-center gap-6 bg-[linear-gradient(180deg,rgba(26,31,41,0)_55%,#1a1f29_100%),url('/img/harbor-splash-alt.svg')] bg-cover bg-center px-6 pt-28 pb-16 text-center text-white">
-          <h1 className="m-0 text-5xl leading-[1.1] font-extrabold md:text-[4.25rem]">
-            Apps
-          </h1>
-          <p className="m-0 max-w-2xl  absolute bottom-10 text-2xl font-bold py-10">
-            Get started with our official apps below
-          </p>
+        <header className="relative h-screen min-h-[40rem] overflow-hidden bg-[url('/img/harbor-splash-alt.svg')] bg-cover bg-center text-white">
+          <Beam />
+          <Boats />
+
+          {/* Fades the sea into the page */}
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(26,31,41,0)_50%,rgba(26,31,41,0.35)_70%,rgba(26,31,41,0.8)_88%,#1a1f29_100%)]" />
+
+          <div className="relative mx-auto flex h-1/2 max-w-6xl flex-col justify-center gap-4 px-6 pt-16 md:gap-6">
+            <h1 className="m-0 text-5xl leading-[1.1] font-extrabold md:text-[4.25rem]">
+              Apps
+            </h1>
+            <p className="m-0 max-w-2xl text-xl font-bold md:text-2xl">
+              Get started with our official apps below
+            </p>
+          </div>
         </header>
-        <main className="mx-auto max-w-6xl px-6 py-20">
+        {/* Pulled up so the app cards sit over the artwork */}
+        <main className="relative mx-auto -mt-[50vh] max-w-6xl px-6 pb-20">
           <div className="grid gap-6 md:grid-cols-3">
             {APPS.map((app) => (
               <AppCard key={app.title} app={app} />

@@ -55,6 +55,10 @@ fn server_config() -> ServerConfig {
     ServerConfig {
         version: env!("CARGO_PKG_VERSION").to_string(),
         cdn_url: config::get().cdn_url.clone(),
+        identity: config::get()
+            .identity
+            .as_ref()
+            .map(|server| server.identity.clone()),
     }
 }
 
@@ -104,6 +108,13 @@ async fn valkey_client() -> Result<Option<common_valkey::Clients>, String> {
 /// Run the API server: gRPC + HTTP merged onto a single port.
 async fn run_server() {
     common_telemetry::init_metrics("server");
+    if let Some(server) = config::get().identity.as_ref() {
+        tracing::info!(
+            identity = server.identity,
+            signing_key = hex::encode(server.signing_key.verifying_key()),
+            "server identity loaded"
+        );
+    }
     let (db, ro_db) = connect_db_with_retry(true).await;
     match valkey_client().await {
         Ok(Some(valkey)) => {
@@ -123,9 +134,24 @@ async fn run_server() {
             return;
         }
     };
-    let kafka_producer = build_producer()
-        .await
-        .expect("failed to build Kafka producer");
+    let kafka_producer =
+        build_producer().expect("failed to build Kafka producer");
+    if let Some(server) = config::get().identity.as_ref() {
+        // In the background: the schema may not be there yet on a first
+        // install.
+        let ctx = ServiceContext::new(
+            db.clone(),
+            ro_db.clone(),
+            kafka_producer.clone(),
+        );
+        tokio::spawn(async move {
+            while let Err(error) = server.import(&ctx).await {
+                tracing::warn!(error, "failed to import the server identity");
+                tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+            }
+            tracing::info!("server identity imported");
+        });
+    }
     let filestore_cfg = ContentFilestoreConfig::from_env()
         .expect("blob store configuration error");
     let filestore = ContentFilestore::new(filestore_cfg).await;
@@ -195,9 +221,8 @@ async fn run_workers(only: Vec<String>) {
             return;
         }
     };
-    let kafka_producer = build_producer()
-        .await
-        .expect("failed to build Kafka producer");
+    let kafka_producer =
+        build_producer().expect("failed to build Kafka producer");
     let ctx = ServiceContext::new(db, ro_db, kafka_producer);
 
     workers::run_all_workers(ctx, only).await;

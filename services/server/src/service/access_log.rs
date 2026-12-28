@@ -95,9 +95,9 @@ pub async fn access_log_middleware(
     let user_agent = header("user-agent");
     let client_ip =
         client_ip(&headers, crate::config::get().client_ip_header.as_deref());
-    // Client supplied.
+    // Client supplied: `id`, or `id@version`.
     let application_id =
-        header(APPLICATION_ID_HEADER).filter(|id| id.len() <= 100);
+        header(APPLICATION_ID_HEADER).filter(|id| id.len() <= 200);
     let route = route_of(&path);
 
     let rpc = rpc_of(&path);

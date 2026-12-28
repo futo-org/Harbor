@@ -284,21 +284,3 @@ fn canonical_mime_and_extension(mime: &str) -> (&'static str, &'static str) {
         _ => ("image/jpeg", "jpg"),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use polycentric_common::models::protos_v2::PublicKey;
-
-    fn key(collection: i32) -> EventKey {
-        EventKey {
-            collection,
-            identity: "ident".to_string(),
-            signed_by: Some(PublicKey {
-                key_type: 1,
-                key: (0u8..32).collect(),
-            }),
-            sequence: 7,
-        }
-    }
-}

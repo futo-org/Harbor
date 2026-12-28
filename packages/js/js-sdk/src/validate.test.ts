@@ -10,14 +10,17 @@ import {
 } from '@polycentric/js-wasm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as Proto from './proto/v2';
+import { toArrayBuffer } from './utils/bytes';
 
 // Runs against the real rs-core wasm (`pnpm --filter
 // @polycentric/js-wasm build`), not the mocked generated module.
 
 const postContent = (post: Partial<Proto.Post>): ArrayBuffer =>
-  Proto.Content.toBinary({
-    contentBody: { oneofKind: 'post', post: Proto.Post.create(post) },
-  }).slice().buffer;
+  toArrayBuffer(
+    Proto.Content.toBinary({
+      contentBody: { oneofKind: 'post', post: Proto.Post.create(post) },
+    }),
+  );
 
 const postError = (error: PostValidationError) =>
   new ContentValidationError.ContentBody(
@@ -53,7 +56,7 @@ describe('rs-core validation', () => {
 
   it('reports missing event fields', () => {
     const errors = validateEvent(
-      Proto.Event.toBinary(Proto.Event.create()).slice().buffer,
+      toArrayBuffer(Proto.Event.toBinary(Proto.Event.create())),
     );
 
     expect(errors).toEqual([

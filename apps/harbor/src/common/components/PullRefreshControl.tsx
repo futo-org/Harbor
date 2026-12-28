@@ -1,6 +1,9 @@
 import { type ComponentProps, useEffect, useState } from 'react';
 import { RefreshControl } from 'react-native';
 
+/** Keep the refresh-spinner up for a short while to indicate that it was successful. */
+const MIN_PULL_REFRESH_MS = 500;
+
 type PullRefreshControlProps = Omit<
   ComponentProps<typeof RefreshControl>,
   'refreshing'
@@ -17,15 +20,24 @@ export function PullRefreshControl({
   ...rest
 }: PullRefreshControlProps) {
   const [pulling, setPulling] = useState(false);
+  const [holding, setHolding] = useState(false);
+
   useEffect(() => {
-    if (!refreshing) setPulling(false);
-  }, [refreshing]);
+    if (!holding) return;
+    const timer = setTimeout(() => setHolding(false), MIN_PULL_REFRESH_MS);
+    return () => clearTimeout(timer);
+  }, [holding]);
+
+  useEffect(() => {
+    if (!refreshing && !holding) setPulling(false);
+  }, [refreshing, holding]);
 
   return (
     <RefreshControl
-      refreshing={pulling && refreshing}
+      refreshing={pulling && (refreshing || holding)}
       onRefresh={() => {
         setPulling(true);
+        setHolding(true);
         onRefresh?.();
       }}
       {...rest}

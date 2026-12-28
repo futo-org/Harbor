@@ -1,5 +1,15 @@
+// `@polycentric/react-native-sdk`'s barrel pulls in native uniffi init at import
+// time, which can't run under jest — expose just what the hooks need.
+jest.mock('@polycentric/react-native-sdk', () => ({
+  SyncStrategy: { PARTIAL_PUSH: 'partial-push' },
+}));
+
 const mockClient = {};
-const mockActor = { identity: 'me-key', client: mockClient };
+const mockActor = {
+  identity: 'me-key',
+  client: mockClient,
+  sync: jest.fn(async () => undefined),
+};
 jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
   usePolycentric: () => ({
     client: mockClient,
@@ -27,7 +37,7 @@ const mockApi = {
   requestTextVerify: jest.fn(async () => undefined),
 };
 jest.mock('./useRequestVerification', () => ({
-  publishVerifierBotTargets: jest.fn(async () => undefined),
+  addVerifierBotTargets: jest.fn(async () => undefined),
 }));
 
 jest.mock('../utils/verifier-api', () => ({

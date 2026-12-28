@@ -217,9 +217,7 @@ impl Otlp {
             app_url: None,
             grafana: None,
         }));
-        let identities = PolycentricIdentities::connect(config.query_servers.clone())
-            .await
-            .unwrap();
+        let identities = PolycentricIdentities::new(config.query_servers.clone());
         let state = AppState {
             config,
             http: reqwest::Client::new(),

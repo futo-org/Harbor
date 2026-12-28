@@ -111,7 +111,7 @@ fn count_message(outcome: &'static str) {
 /// Consume the `notifications` Kafka topic and drive push processing.
 async fn run_consumer(ctx: Arc<Context>) {
     // Listen to the materialized notifications produced by the server.
-    let consumer = common_kafka::build_consumer("push-notifications", &["notifications"]).await;
+    let consumer = common_kafka::build_consumer("push-notifications", &["notifications"]);
 
     // Failure counts for messages currently being retried.
     let mut attempts: HashMap<(i32, i64), u32> = HashMap::new();

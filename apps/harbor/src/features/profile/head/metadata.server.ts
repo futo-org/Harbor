@@ -25,6 +25,10 @@ export const profileMetadata = createProfileMetadata(PROFILE_VIEWS.profile);
 
 export const profilePhotoMetadata = createProfileMetadata(PROFILE_VIEWS.photo);
 
+export const profileBannerMetadata = createProfileMetadata(
+  PROFILE_VIEWS.banner,
+);
+
 export const profileIdentityMetadata = createProfileMetadata(
   PROFILE_VIEWS.identity,
 );

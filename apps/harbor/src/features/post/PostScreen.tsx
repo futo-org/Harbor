@@ -31,7 +31,7 @@ export default function FeedPostScreen() {
     return (
       <Screen>
         <Screen.PrimaryColumn>
-          <Screen.Topbar title="Post" />
+          <Screen.Topbar title="Post" spansExtensionPanel />
           {isLoading ? null : (
             <View style={[Atoms.items_center, Atoms.py_3xl]}>
               <Text color="muted">Post not found.</Text>
@@ -48,7 +48,7 @@ export default function FeedPostScreen() {
         <View style={Atoms.flex_1}>
           <ThreadList
             post={post}
-            HeaderComponent={<Screen.Topbar title="Post" />}
+            HeaderComponent={<Screen.Topbar title="Post" spansExtensionPanel />}
           />
         </View>
       </Screen.PrimaryColumn>

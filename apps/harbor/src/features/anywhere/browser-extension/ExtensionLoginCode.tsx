@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { Button } from '@/src/common/components/primitives/Button';
 import { Text } from '@/src/common/components/primitives/Text';
-import { usePolycentricContext } from '@/src/common/lib/polycentric-hooks/context';
+import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { publicKeyToString } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms, ZIndex } from '@/src/common/theme/tokens';
@@ -19,9 +19,10 @@ export function ExtensionLoginCode({
   onCancel: () => void;
 }) {
   const { theme } = useTheme();
-  const { refreshCurrentIdentity } = usePolycentricContext();
-  const { stage, issuerIdentity, myPublicKey, approved, join } =
+  const { client } = usePolycentric();
+  const { stage, issuerIdentity, pendingLogin, approved, join } =
     usePairIdentityClaimer(session);
+  const myPublicKey = pendingLogin?.publicKey;
 
   // Joining grants nothing: the tab's user approves the key by its emoji.
   useEffect(() => {
@@ -32,9 +33,13 @@ export function ExtensionLoginCode({
     if (stage === 'error') onCancel();
   }, [stage, onCancel]);
 
+  // Handle success
   useEffect(() => {
-    if (approved) void refreshCurrentIdentity();
-  }, [approved, refreshCurrentIdentity]);
+    if (!approved || !pendingLogin) return;
+    client.loginAs(pendingLogin.actor).catch((e) => {
+      console.error('Login failed:', e);
+    });
+  }, [approved, pendingLogin, client]);
 
   return (
     <View

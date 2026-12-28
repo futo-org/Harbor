@@ -286,7 +286,9 @@ function IssueItem({
       <EventSummary
         style={[Atoms.pl_2xl, Atoms.mt_md]}
         leading={<ProfileAvatar identityKey={issue.key.identity} size="md" />}
-        title={<Username identity={issue.key.identity} fontWeight="bold" />}
+        title={
+          <Username identity={issue.key.identity} fontWeight="bold" inline />
+        }
         action={summary}
         createdAt={post?.createdAt}
         preview={post?.content ? mentionsToPlainText(post.content) : undefined}

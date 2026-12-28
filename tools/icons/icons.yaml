@@ -23,6 +23,8 @@ variants:
   staging:
     { suffix: "-staging", accent: "#FFBB29", white-on-accent: { opacity: 0.9 } }
   dev: { suffix: "-dev", accent: "#07CF5E", white-on-accent: { opacity: 0.9 } }
+  local:
+    { suffix: "-local", accent: "#2B8CFF", white-on-accent: { opacity: 0.9 } }
 
 # Shared values, referenced below as *name; `<<:` copies a mapping in
 shared:
@@ -100,7 +102,7 @@ icons:
     size: 256
 
   # At the site root, where iOS looks first; iOS rounds the corners itself.
-  # The web app's server.js serves staging's copy at /apple-touch-icon.png.
+  # The web app's server.js serves dev's and staging's copies at /apple-touch-icon.png.
   - files:
       - $APP_PUBLIC/apple-touch-icon{suffix}.png
       - $DOCS_ROOT/apple-touch-icon{suffix}.png
@@ -108,7 +110,7 @@ icons:
     size: 180
 
   # Each size is rendered separately and packed into one .ico.
-  # The web app's server.js serves staging's copy at /favicon.ico.
+  # The web app's server.js serves dev's and staging's copies at /favicon.ico.
   - files:
       - $APP_PUBLIC/favicon{suffix}.ico
       - $DOCS/favicon{suffix}.ico

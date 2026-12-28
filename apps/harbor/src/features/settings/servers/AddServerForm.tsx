@@ -36,6 +36,7 @@ export function AddServerForm({ isBusy, error, onSubmit }: AddServerFormProps) {
             onChangeText={setUrl}
             autoCapitalize="none"
             autoCorrect={false}
+            spellCheck={false}
             keyboardType="url"
             disabled={isBusy}
           />

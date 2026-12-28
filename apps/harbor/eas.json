@@ -18,6 +18,18 @@
         "image": "latest"
       }
     },
+    "dev": {
+      "autoIncrement": true,
+      "environment": "dev",
+      "env": {
+        "APP_VARIANT": "dev",
+        "APP_DISTRIBUTION": "apk"
+      }
+    },
+    "dev-apk": {
+      "extends": "dev",
+      "distribution": "internal"
+    },
     "staging": {
       "autoIncrement": true,
       "environment": "staging",
@@ -37,7 +49,7 @@
     },
     "production": {
       "autoIncrement": true,
-      "environment": "production",
+      "environment": "prod",
       "env": {
         "APP_DISTRIBUTION": "store"
       }
@@ -45,13 +57,18 @@
     "production-apk": {
       "extends": "production",
       "distribution": "internal",
-      "environment": "production",
+      "environment": "prod",
       "env": {
         "APP_DISTRIBUTION": "apk"
       }
     }
   },
   "submit": {
+    "dev": {
+      "ios": {
+        "ascAppId": "6849587583"
+      }
+    },
     "staging": {
       "ios": {
         "ascAppId": "6800794994"

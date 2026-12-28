@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { EmojiImage } from '@/src/common/components/EmojiImage';
 import HoverCard from '@/src/common/components/HoverCard';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useInsideScreenshot } from '@/src/common/lib/useInsideScreenshot';
 import { useTutorialHintsStore } from '@/src/common/lib/useTutorialHintsStore';
 import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { hasPointerHover } from '@/src/common/util/platform';
@@ -28,9 +29,12 @@ type PostReactionOutputProps = {
 };
 
 export default function PostReactionOutput({ post }: PostReactionOutputProps) {
+  const { insideScreenshot } = useInsideScreenshot();
   const myReaction = useReactions((s) => s.reactions.get(post.id));
   const myEmoji =
-    myReaction?.positive && myReaction.emoji ? myReaction.emoji : undefined;
+    !insideScreenshot && myReaction?.positive && myReaction.emoji
+      ? myReaction.emoji
+      : undefined;
 
   const others = useMemo(
     () => previewOtherReactions(post, myEmoji, MAX_STACKED),

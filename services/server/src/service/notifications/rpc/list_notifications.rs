@@ -5,8 +5,8 @@ use tonic::Status;
 
 use crate::config;
 use crate::data::{
-    EventWithContentRow, assemble_hint, bundle_into_hint, pipeline,
-    rows_into_bundles,
+    EventWithContentRow, assemble_bundles, assemble_hint, bundle_into_hint,
+    pipeline, rows_into_bundles,
 };
 use crate::service::context::PublicContext;
 use crate::service::events::TargetEventKey;
@@ -166,7 +166,7 @@ async fn hydrate(
 
     let fetched_keys: Vec<_> =
         fetched.iter().map(|(e, _)| TargetEventKey::of(e)).collect();
-    let mut fetched_bundles = rows_into_bundles(fetched);
+    let mut fetched_bundles = assemble_bundles(fetched, &stats);
     let mut label_bundles = rows_into_bundles(label_rows.clone());
     attach_proofs(ctx, fetched_bundles.iter_mut().chain(&mut label_bundles))
         .await?;

@@ -29,7 +29,7 @@ test:
 
 # Check if the build is ok.
 check:
-	cargo check
+	cargo check --all-targets
 
 # Linting.
 lint: clippy
@@ -46,7 +46,9 @@ doc:
 
 # Run the database migration.
 db_migrations:
-	cd migrations && cargo run
+	set -a && \
+	. $(ENV_FILE) && \
+	cargo run -p server-migration
 
 # Run psql connected to the database.
 psql:
@@ -60,8 +62,8 @@ db_schema:
 	. $(ENV_FILE) && \
 	PGPASSWORD="$$DB_PASSWORD" pg_dump \
 		--dbname "$$DB_NAME" --host "$$DB_HOST" --port "$$DB_PORT" --username "$$DB_USER" \
-		--exclude-schema=seaql_migrations --schema-only --no-owner --restrict-key=harborServerDB \
-		| sed '/^-- Dumped.*/d' \
+		--schema="public" --exclude-schema=seaql_migrations --extension='*' --schema-only --no-owner --restrict-key=harborServerDB \
+		| sed -e '/^-- Dumped.*/d' -e '/ALTER TABLE ONLY .* SET (pg_attver.*/d' \
 		> db_schema.sql
 
 # Write a backup of the database to `db_dump.sql`.
@@ -77,6 +79,6 @@ clean:
 	cargo clean
 
 # Command to run before commiting.
-pre_commit: lint fmt test db_schema
+pre_commit: fmt lint test db_migrations db_schema
 
 .PHONY: check clean clippy db_dump db_migrations db_schema dev doc fmt lint pre_commit psql run start_dependencies test
