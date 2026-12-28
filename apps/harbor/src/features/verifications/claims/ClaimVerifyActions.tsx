@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
+import { View } from 'react-native';
 import { Button } from '@/src/common/components/primitives/Button';
 import { useToast } from '@/src/common/components/toast/useToast';
+import { openCompose } from '@/src/common/constants/routes';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { Atoms } from '@/src/common/theme/tokens';
 import type { DecodedClaim } from '../hooks/useClaimById';
@@ -11,9 +13,8 @@ import type { ClaimVerifier } from '../utils/claim-status';
 import { getPlatformFromClaim } from '../utils/platforms';
 
 /**
- * The claim page's verify buttons. Authors get "Verify with <Platform>" for
- * platform claims and the request-verification picker otherwise; a viewer
- * who was asked to verify gets a verify button.
+ * The claim page action buttons either allow the author to request verification
+ * or share the claim; while non-authors can only verify.
  */
 export function ClaimVerifyActions({
   claim,
@@ -52,8 +53,12 @@ export function ClaimVerifyActions({
       );
   };
 
+  // Platform claims only have a preset verifier bot
+  const canRequest = isAuthor && !platform;
+
+  let verifyButton: ReactNode = null;
   if (isAuthor && platform) {
-    return (
+    verifyButton = (
       <Button
         title={
           platformVerification.isPending
@@ -63,43 +68,51 @@ export function ClaimVerifyActions({
         variant="primary"
         disabled={platformVerification.isPending}
         onPress={onPlatformVerify}
-        style={[Atoms.w_full]}
+        style={Atoms.w_full}
       />
     );
-  }
-
-  // Platform claims verify through their verifier server; the identity
-  // picker only applies to the other claim types.
-  if (isAuthor) {
-    return (
-      <>
-        <Button
-          title="Request verification"
-          variant="primary"
-          onPress={() => setSheetOpen(true)}
-          style={[Atoms.w_full]}
-        />
-
-        <RequestVerificationSheet
-          open={sheetOpen}
-          onClose={() => setSheetOpen(false)}
-          claimId={claim.id}
-        />
-      </>
+  } else if (canRequest) {
+    verifyButton = (
+      <Button
+        title="Request verification"
+        variant="primary"
+        onPress={() => setSheetOpen(true)}
+        style={Atoms.w_full}
+      />
     );
-  }
-
-  if (verifyRequest) {
-    return (
+  } else if (verifyRequest) {
+    verifyButton = (
       <Button
         title={verifyRequest.verified ? 'Verified' : 'Verify this claim'}
         variant="primary"
         disabled={verifyRequest.verified || isVerifyPending}
         onPress={() => verify({ claimId: claim.id })}
-        style={[Atoms.w_full]}
+        style={Atoms.w_full}
       />
     );
   }
 
-  return null;
+  if (!isAuthor) return verifyButton;
+
+  return (
+    <>
+      <View style={[Atoms.flex_row, Atoms.gap_sm]}>
+        <View style={Atoms.flex_1}>{verifyButton}</View>
+        <Button
+          title="Share"
+          icon="quote"
+          variant="secondary"
+          onPress={() => openCompose({ quote: claim.id })}
+        />
+      </View>
+
+      {canRequest ? (
+        <RequestVerificationSheet
+          open={sheetOpen}
+          onClose={() => setSheetOpen(false)}
+          claimId={claim.id}
+        />
+      ) : null}
+    </>
+  );
 }

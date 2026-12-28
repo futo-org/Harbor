@@ -38,6 +38,11 @@ jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
   useCurrentIdentity: () => ({ identityKey: mockIdentityKey }),
 }));
 
+const mockOpenCompose = jest.fn();
+jest.mock('@/src/common/constants/routes', () => ({
+  openCompose: (options: unknown) => mockOpenCompose(options),
+}));
+
 const mockVerify = jest.fn(async () => undefined);
 jest.mock('../hooks/useVerifyClaim', () => ({
   __esModule: true,
@@ -97,6 +102,7 @@ beforeEach(() => {
   mockToast.success.mockClear();
   mockToast.error.mockClear();
   mockVerify.mockClear();
+  mockOpenCompose.mockClear();
   mockPlatformSubmit.mockReset();
   mockPlatformSubmit.mockResolvedValue(undefined);
 });
@@ -189,6 +195,21 @@ describe('author of a non-platform claim', () => {
   });
 });
 
+describe('sharing the claim', () => {
+  it.each([
+    ['platform', PLATFORM_CLAIM],
+    ['non-platform', FREEFORM_CLAIM],
+  ])('lets the author of a %s claim quote it', async (_kind, claim) => {
+    const screen = await render(
+      <ClaimVerifyActions claim={claim} verifiers={[]} />,
+    );
+
+    await fireEvent.press(screen.getByText('Share'));
+
+    expect(mockOpenCompose).toHaveBeenCalledWith({ quote: 'aabb' });
+  });
+});
+
 describe('viewer', () => {
   beforeEach(() => {
     mockIdentityKey = 'viewer';
@@ -201,6 +222,7 @@ describe('viewer', () => {
 
     expect(screen.queryByText('Request verification')).toBeNull();
     expect(screen.queryByText('Verify this claim')).toBeNull();
+    expect(screen.queryByText('Share')).toBeNull();
   });
 
   it('lets a requested viewer verify the claim', async () => {

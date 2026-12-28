@@ -2,6 +2,7 @@ import { COLLECTION, type v2 } from '@polycentric/react-native-sdk';
 import { getKeyFingerprint } from '@/src/common/lib/polycentric-hooks/helpers';
 import { CalendarEventEmbed } from '@/src/features/calendar-events/card/CalendarEventEmbed';
 import { usePostById } from '@/src/features/post/hooks/usePostById';
+import { ClaimEmbed } from '@/src/features/verifications/claims/ClaimEmbed';
 import ComposerPostEmbed from './ComposerPostEmbed';
 
 type ComposerQuoteProps = { eventKey: v2.EventKey };
@@ -14,6 +15,9 @@ export function ComposerQuote({ eventKey }: ComposerQuoteProps) {
 
     case COLLECTION.CALENDAR:
       return <CalendarEventEmbed eventKey={eventKey} linkToEvent={false} />;
+
+    case COLLECTION.VERIFICATIONS:
+      return <ClaimEmbed eventKey={eventKey} preview />;
 
     default:
       return null;

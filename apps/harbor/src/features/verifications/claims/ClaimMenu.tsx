@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 import { ActionMenu } from '@/src/common/components/ActionMenu/ActionMenu';
 import Icon, { type IconName } from '@/src/common/components/Icon';
+import { openCompose } from '@/src/common/constants/routes';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
@@ -14,7 +15,7 @@ import { useClaimLinkShareSheetStore } from './link/ClaimLinkShareSheet';
 import { claimCloneLink } from './link/lib/claim-clone-link';
 import { claimLinkRoute } from './link/lib/claim-link';
 
-// Overflow menu for a claim: anyone can clone it, the author can delete it,
+// Overflow menu for a claim: anyone can quote or clone it, the author can delete it,
 // everyone else can report it.
 export function ClaimMenu({
   claim,
@@ -51,6 +52,11 @@ export function ClaimMenu({
       hitSlop={16}
       style={Atoms.outline_none}
       items={[
+        {
+          label: 'Quote',
+          icon: 'quote',
+          onPress: () => openCompose({ quote: claim.id }),
+        },
         !!cloneLink && {
           label: 'Clone',
           icon: 'copy',
