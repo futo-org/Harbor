@@ -8,12 +8,14 @@ use tokio::time::sleep;
 use crate::calendar::{counts, get_event, list_attendees};
 use crate::event_sync::{ExpectError, expect_errors};
 use crate::feeds::{
-    following_feed, identity_feed, post_thread, recommended_feed, test_get_post,
+    attributed_to_stats, following_feed, identity_feed, post_about,
+    post_thread, recommended_feed, test_get_post,
 };
 use crate::graph::{
     ExpectedFollowSuggestion, check_followers, check_following, suggest_follow,
 };
 use crate::pairing::new_session;
+use crate::reactions::get_attributed_to_reaction_counts;
 use crate::search_posts::expect_searched_posts;
 use crate::search_users::expect_searched_users;
 use crate::*;
@@ -637,6 +639,110 @@ async fn calendar_events_exclude_deleted_identities() {
     host.delete_self().await;
     let error = get_event(&event_key).await.unwrap_err();
     assert_eq!(error.code(), tonic::Code::NotFound);
+}
+
+#[tokio::test]
+async fn attributed_to_stats_exclude_posts_from_deleted_identities() {
+    let url = format!("https://example.com/{}", random_string());
+
+    let mut client = TestClient::new().await;
+    client.post(post_about(&url, "Title", "Delete me"), current_timestamp());
+    client.submit_events().await;
+
+    assert_eq!(attributed_to_stats(&url).await.post_count, 1);
+
+    client.delete_self().await;
+    no_events(&mut client).await;
+    // The initial soft-delete isn't sufficient to stop the following feed from
+    // working, so we need to actually delete the data.
+    prune_identities().await;
+
+    assert_eq!(attributed_to_stats(&url).await.post_count, 0);
+}
+
+#[tokio::test]
+async fn attributed_to_reactions_exclude_deleted_identities() {
+    let url = format!("https://example.com/{}", random_string());
+    let other_url = format!("https://example.com/{}", random_string());
+
+    let mut to_delete_client = TestClient::new().await;
+    to_delete_client.thumbs_up_to(&url, current_timestamp());
+    to_delete_client.thumbs_down_to(&other_url, current_timestamp());
+    to_delete_client.submit_events().await;
+
+    let mut other_client = TestClient::new().await;
+    other_client.thumbs_up_to(&url, current_timestamp());
+    other_client.submit_events().await;
+
+    let thumbs_up = |count| ReactionTally {
+        emoji: "👍".to_owned(),
+        positive: true,
+        count,
+    };
+    let thumbs_down = ReactionTally {
+        emoji: "👎".to_owned(),
+        positive: false,
+        count: 1,
+    };
+    get_attributed_to_reaction_counts(url.clone(), 2, 0, vec![thumbs_up(2)])
+        .await;
+    get_attributed_to_reaction_counts(
+        other_url.clone(),
+        0,
+        1,
+        vec![thumbs_down],
+    )
+    .await;
+
+    to_delete_client.delete_self().await;
+    no_events(&mut to_delete_client).await;
+
+    // The reactions are only removed once the identity is pruned.
+    prune_identities().await;
+
+    // Only the reactions of the deleted identity are removed.
+    get_attributed_to_reaction_counts(url, 1, 0, vec![thumbs_up(1)]).await;
+    get_attributed_to_reaction_counts(other_url, 0, 0, Vec::new()).await;
+}
+
+#[tokio::test]
+async fn interaction_counts_exclude_deleted_identities() {
+    let mut author = TestClient::new().await;
+    author.post_text("Post", current_timestamp());
+    let post_key = author.get_last_event_key();
+    author.submit_events().await;
+
+    let mut other_client = TestClient::new().await;
+    let mut to_delete_client = TestClient::new().await;
+
+    for client in [&mut other_client, &mut to_delete_client] {
+        client.reply(post_key.clone(), "Reply", current_timestamp());
+        client.repost_key(post_key.clone(), current_timestamp());
+        client.quote(post_key.clone(), "Quote", current_timestamp());
+        client.submit_events().await;
+    }
+
+    let metadata = |count| EventMetadata {
+        reply_count: Some(count),
+        reaction_count: Some(0),
+        upvote_count: Some(0),
+        downvote_count: Some(0),
+        emoji_reactions: Vec::new(),
+        repost_count: Some(count),
+        quote_count: Some(count),
+    };
+    let hints = vec![
+        ExpectHint::moderator_identity(),
+        ExpectHint::Identity(author.identity().to_owned()),
+    ];
+    test_get_post(post_key.clone(), Some(metadata(2)), hints.clone()).await;
+
+    to_delete_client.delete_self().await;
+    no_events(&mut to_delete_client).await;
+    // The counts are only updated once the identity is pruned.
+    prune_identities().await;
+
+    test_get_post(post_key, Some(metadata(1)), hints).await;
 }
 
 async fn no_events(client: &mut TestClient) {

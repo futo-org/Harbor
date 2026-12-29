@@ -789,6 +789,32 @@ async fn regression_1658() {
 }
 
 #[tokio::test]
+async fn regression_2990() {
+    let mut client = TestClient::new().await;
+
+    let alias = random_unstemmed_string();
+    let profile_update = ProfileUpdate {
+        name: None,
+        avatar: None,
+        banner: None,
+        description: None,
+        alias: Some(alias.clone()),
+    };
+    client.profile_update(profile_update.clone(), current_timestamp());
+    client.submit_events().await;
+
+    expect_searched_users(
+        SearchUsersRequest {
+            query: alias,
+            sort_by: None,
+            page_params: None,
+        },
+        vec![profile_update],
+    )
+    .await;
+}
+
+#[tokio::test]
 async fn query_parsing() {
     for query in [
         "@",

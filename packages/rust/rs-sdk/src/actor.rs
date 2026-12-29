@@ -314,11 +314,7 @@ impl PolycentricActor {
 
     async fn save_rows(&self, rows: Vec<EventRow>) -> Result<(), Error> {
         for row in &rows {
-            let stored = self
-                .client
-                .events
-                .insert(self.identity(), row.clone())
-                .await;
+            let stored = self.client.events.insert(row.clone()).await;
             stored.map_err(Error::Storage)?;
         }
         self.client.copy_rows(&rows)

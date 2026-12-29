@@ -36,6 +36,152 @@ async fn following() {
     check_followers(&mut search, no_followers, &[]).await;
 }
 
+#[tokio::test]
+async fn follow_is_counted_once() {
+    let mut graph = graph_service().await;
+
+    let mut followee = TestClient::new().await;
+    followee.submit_events().await;
+    let followee_identity = followee.identity().to_owned();
+
+    let mut follower = TestClient::new().await;
+    follower.follow_identity(followee_identity.clone(), current_timestamp());
+    // Do it again!
+    follower.follow_identity(followee_identity.clone(), current_timestamp());
+    let last_follow = follower.get_last_event_key();
+    follower.submit_events().await;
+    let follower_identity = follower.identity().to_owned();
+
+    check_following(
+        &mut graph,
+        follower_identity.clone(),
+        std::slice::from_ref(&followee_identity),
+    )
+    .await;
+    check_followers(
+        &mut graph,
+        followee_identity.clone(),
+        &[&follower_identity],
+    )
+    .await;
+
+    // Single delete should be enough to delete the follow.
+    follower.delete_key(last_follow, current_timestamp());
+    follower.submit_events().await;
+    check_following(&mut graph, follower_identity, &[]).await;
+    check_followers(&mut graph, followee_identity, &[]).await;
+}
+
+#[tokio::test]
+async fn list_follows_attach_revocation_proofs() {
+    let mut targets = Vec::new();
+    for _ in 0..2 {
+        let mut target = TestClient::new().await;
+        target.submit_events().await;
+        targets.push(target.identity().to_owned());
+    }
+
+    let mut client = TestClient::new().await;
+    let identity = client.identity().to_owned();
+    let now = current_timestamp();
+    let sig_1 = client.follow_identity(targets[0].clone(), now + 1);
+    let sig_2 = client.follow_identity(targets[1].clone(), now + 2);
+
+    client.revoke_key(COLLECTION_SOCIAL_GRAPH, now + 3);
+    client.submit_events().await;
+
+    let check = |bundles: &[EventBundle], signature: &[u8], proofs: usize| {
+        let bundle = bundles
+            .iter()
+            .find(|b| bundle_signature(b) == signature)
+            .expect("follow missing from response");
+        assert_eq!(bundle.event_proofs.len(), proofs);
+        if let Some(proof) = bundle.event_proofs.first() {
+            assert_eq!(proof.target_signature, sig_2);
+            assert_eq!(proof.leaf_index, 0);
+        }
+    };
+
+    let mut search = graph_service().await;
+    let following = search
+        .list_following(ListFollowingRequest {
+            identity: identity.clone(),
+            page_params: None,
+        })
+        .await
+        .unwrap()
+        .into_inner()
+        .event_bundles;
+    assert_eq!(following.len(), 2);
+    check(&following, &sig_1, 1);
+    check(&following, &sig_2, 0);
+
+    let followers = search
+        .list_followers(ListFollowersRequest {
+            identity: targets[0].clone(),
+            page_params: None,
+        })
+        .await
+        .unwrap()
+        .into_inner()
+        .event_bundles;
+    check(&followers, &sig_1, 1);
+}
+
+#[tokio::test]
+async fn block_is_counted_once() {
+    let mut blocked = TestClient::new().await;
+    blocked.post_text("Post", current_timestamp());
+    let post_key = blocked.get_last_event_key();
+    blocked.submit_events().await;
+    let blocked_identity = blocked.identity().to_owned();
+
+    let mut blocker = TestClient::new().await;
+    blocker.block_identity(blocked_identity.clone(), current_timestamp());
+    // Do it again!
+    blocker.block_identity(blocked_identity.clone(), current_timestamp());
+    let last_block = blocker.get_last_event_key();
+    blocker.submit_events().await;
+
+    check_identity_feed(&blocker, &blocked_identity, &[]).await;
+
+    // Single delete should be enough to delete the block.
+    blocker.delete_key(last_block, current_timestamp());
+    blocker.submit_events().await;
+    check_identity_feed(
+        &blocker,
+        &blocked_identity,
+        &[ExpectEvent {
+            key: post_key,
+            kind: ExpectEventKind::Post {
+                text: "Post".into(),
+                quote: None,
+                reply: None,
+            },
+        }],
+    )
+    .await;
+}
+
+/// Check the feed of `identity` as seen by `caller`.
+async fn check_identity_feed(
+    caller: &TestClient,
+    identity: &str,
+    expected: &[ExpectEvent<'_>],
+) {
+    let response = connect_feeds()
+        .await
+        .get_identity_feed(caller.request_with_auth(GetIdentityFeedRequest {
+            identity: identity.to_owned(),
+            page_params: None,
+            omit_labels: Vec::new(),
+        }))
+        .await
+        .expect("get_identity_feed failed")
+        .into_inner();
+    expect_events(&response.event_bundles, expected);
+}
+
 pub(crate) async fn check_following(
     search: &mut GraphServiceClient<tonic::transport::Channel>,
     for_identity: String,

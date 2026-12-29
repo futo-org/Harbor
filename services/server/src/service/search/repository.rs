@@ -22,7 +22,7 @@ pub struct SearchUsersEvent {
     pub event: event::Model,
     pub content: content::Model,
     pub search_rank: f32,
-    pub profile_name: String,
+    pub profile_name: Option<String>,
 }
 
 impl TryGetableMany for SearchUsersEvent {

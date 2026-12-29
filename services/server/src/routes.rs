@@ -1,5 +1,6 @@
 use axum::{
     Router,
+    body::Body,
     extract::{Path, Query, State},
     http::{Method, StatusCode, header},
     response::{IntoResponse, Response},
@@ -110,15 +111,13 @@ async fn get_blob(
         .into_response())
 }
 
-/// Proxy a preview image from an untrusted URL (`?url=`) for display. The
-/// actual fetch is delegated to the scraper service — the single SSRF surface —
-/// so this just pre-validates the target and streams the result back. Keeps
-/// reader IPs off third-party hosts and avoids mixed-content/CORS on the client.
 async fn image_proxy(
     Query(params): Query<HashMap<String, String>>,
 ) -> Result<Response, StatusCode> {
     let url = params.get("url").ok_or(StatusCode::BAD_REQUEST)?;
 
+    // Keep untrusted URLs behind the scraper's SSRF protections. Proxying also
+    // hides readers' IPs from image hosts and avoids mixed-content and CORS issues.
     let resp = http_client::client()
         .get(scraper::image_url())
         .query(&[("url", url.as_str())])
@@ -132,26 +131,60 @@ async fn image_proxy(
         .await
         .map_err(|_| StatusCode::BAD_GATEWAY)?;
 
+    build_image_response(resp)
+}
+
+fn build_image_response(
+    resp: reqwest::Response,
+) -> Result<Response, StatusCode> {
     if !resp.status().is_success() {
         return Err(StatusCode::BAD_GATEWAY);
     }
 
-    // Pass through the content type the scraper validated, plus caching.
     let content_type = resp
         .headers()
-        .get(reqwest::header::CONTENT_TYPE)
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("application/octet-stream")
-        .to_string();
-
-    let body = resp.bytes().await.map_err(|_| StatusCode::BAD_GATEWAY)?;
+        .get(header::CONTENT_TYPE)
+        .filter(|value| value.as_bytes().starts_with(b"image/"))
+        .ok_or(StatusCode::BAD_GATEWAY)?
+        .clone();
 
     Ok((
         [
             (header::CONTENT_TYPE, content_type),
-            (header::CACHE_CONTROL, CACHE_CONTROL.to_string()),
+            (
+                header::CACHE_CONTROL,
+                header::HeaderValue::from_static(CACHE_CONTROL),
+            ),
         ],
-        body,
+        Body::from_stream(resp.bytes_stream()),
     )
         .into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::body::Bytes;
+    use http_body_util::BodyExt;
+    use tokio::sync::mpsc::channel;
+    use tokio_stream::wrappers::ReceiverStream;
+
+    #[tokio::test]
+    async fn streams_images_and_cancels_on_disconnect() {
+        let (sender, receiver) = channel::<std::io::Result<Bytes>>(1);
+        let upstream = http::Response::builder()
+            .header(header::CONTENT_TYPE, "image/png")
+            .body(reqwest::Body::wrap_stream(ReceiverStream::new(receiver)))
+            .unwrap();
+        let response = build_image_response(upstream.into()).unwrap();
+        assert_eq!(response.headers()[header::CONTENT_TYPE], "image/png");
+        assert_eq!(response.headers()[header::CACHE_CONTROL], CACHE_CONTROL);
+
+        let mut body = response.into_body();
+        sender.send(Ok(Bytes::from_static(b"first"))).await.unwrap();
+        let chunk = body.frame().await.unwrap().unwrap().into_data().unwrap();
+        assert_eq!(chunk, "first");
+        drop(body);
+        assert!(sender.is_closed());
+    }
 }

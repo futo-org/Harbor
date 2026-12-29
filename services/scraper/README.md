@@ -23,7 +23,7 @@ to filter), shaped like the Rust services' tracing output: `timestamp`,
 Prometheus metrics on `/metrics` (all `scraper_*`, plus Node defaults labelled
 `service="scraper"`): request counts/latency/in-flight per path, scrapes and
 latency by mode and outcome, upstream status class per attempt, retries,
-metadata field yield, throttle wait, open browser contexts, image proxy
+metadata field yield, open browser contexts, image proxy
 outcomes/latency/size. Target hosts are never a label - use the logs for
 per-host views. The Grafana dashboard lives in harbor-ops
 (`kubernetes/apps/base/grafana/dashboard-harbor-scraper.yaml`).

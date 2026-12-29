@@ -317,16 +317,6 @@ impl Query {
         let mut followee_suggestions = SelectStatement::new();
         followee_suggestions
             .column(follow::Column::Followee)
-            // NOTE: the tuple (followee, follower) is not unique in the follow
-            // table because the user can create multiple valid events that
-            // follow the same identity. As a result we can return duplicate
-            // identities here.
-            //
-            // If this becomes an issue we can fix this by calling
-            // `array_agg(DISTINCT followers)`, except currently SeaORM doesn't
-            // allow use to do this easily as it doesn't expose
-            // `FunctionCall::arg_with` or a similar function to set DISTINCT in
-            // the function call.
             .expr_as(
                 PgFunc::array_agg(Expr::col(follow::Column::Follower)),
                 FOLLOWERS_COLUMN,
