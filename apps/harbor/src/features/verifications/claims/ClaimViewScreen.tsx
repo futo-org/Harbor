@@ -121,8 +121,8 @@ export default function ViewClaimScreen() {
           contentContainerStyle={[
             Atoms.flex_grow_1,
             // iOS's sliding header overhangs the scroll view by the topbar
-            // height; pad it back so the bottom actions start on screen.
-            { paddingBottom: insets.bottom + (isIOS ? TOPBAR_HEIGHT : 0) },
+            // height; pad it back so the last rows clear the pinned actions.
+            { paddingBottom: isIOS ? TOPBAR_HEIGHT : 0 },
           ]}
         >
           <View style={[Atoms.p_lg, Atoms.gap_lg, Atoms.flex_grow_1]}>
@@ -242,17 +242,27 @@ export default function ViewClaimScreen() {
                 )}
 
                 <ClaimVerifiersList claim={claim} verifiers={verifiers} />
-
-                <View style={[Atoms.flex_1]} />
-                <ClaimVerifyActions
-                  claim={claim}
-                  verifiers={verifiers}
-                  requestOnOpen={requestVerification === '1'}
-                />
               </>
             )}
           </View>
         </ScrollView>
+
+        {/* Pinned under the scroll view, so the actions are always in reach. */}
+        <View
+          style={[
+            { paddingBottom: insets.bottom },
+            // Web scrolls the document, so stick to the window
+            isWeb && [Atoms.sticky, { bottom: 0 }],
+          ]}
+        >
+          {claim ? (
+            <ClaimVerifyActions
+              claim={claim}
+              verifiers={verifiers}
+              requestOnOpen={requestVerification === '1'}
+            />
+          ) : null}
+        </View>
       </Screen.PrimaryColumn>
     </Screen>
   );
