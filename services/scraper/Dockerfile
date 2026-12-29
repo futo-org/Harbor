@@ -11,6 +11,8 @@ ENV PATH="$PNPM_HOME:$PATH"
 # ship empty/weak. The reserved-IP list is RFC-stable, so refreshes are rare:
 # bump BOGONS_REV (or build with --no-cache) to bust the layer cache and re-pull.
 FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS bogons
+# Used to prune old build-stage images with Podman
+LABEL org.futo.harbor.build-stage=true
 ARG BOGONS_REV=2026-06-22
 RUN echo "bogon snapshot rev: ${BOGONS_REV}" \
   && apt-get update \
@@ -23,6 +25,8 @@ RUN echo "bogon snapshot rev: ${BOGONS_REV}" \
 
 # Stage 2: Dependencies + Build
 FROM base AS build
+# Used to prune old build-stage images with Podman
+LABEL org.futo.harbor.build-stage=true
 WORKDIR /app
 
 # Don't let puppeteer download its own Chromium during install - the runtime

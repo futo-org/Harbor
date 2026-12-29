@@ -16,7 +16,7 @@ RUST_IGNORE = ['services/scraper', 'services/verifier-bot']
 JS_SOURCES = ['turbo.jsonc', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json', 'patches']
 
 def rust(service):
-    return {'dockerfile': 'services/common/Dockerfile.dev', 'build_args': {'SERVICE': service}, 'only': RUST_SOURCES, 'ignore': RUST_IGNORE}
+    return {'dockerfile': 'services/common/Dockerfile.dev', 'target': service, 'only': RUST_SOURCES, 'ignore': RUST_IGNORE}
 
 WIRING = {
     'valkey': {'ports': ['6379:6379']},
@@ -140,7 +140,7 @@ for overlay in listdir('kubernetes/apps/local', recursive=True):
     image_deps, image_keys = [], []
     if local_chart and 'image' in wiring:
         image = wiring['image']
-        docker_build(name, ROOT, dockerfile=os.path.join(ROOT, image['dockerfile']), build_args=image.get('build_args', {}), only=image['only'], ignore=image.get('ignore', []))
+        docker_build(name, ROOT, dockerfile=os.path.join(ROOT, image['dockerfile']), target=image.get('target', ''), only=image['only'], ignore=image.get('ignore', []))
         image_deps, image_keys = [name], [('image.repository', 'image.tag')]
     helm_resource(
         name,

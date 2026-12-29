@@ -49,10 +49,10 @@ run = "pnpm dev --filter='!@polycentric/verifier-bot' --filter='!@polycentric/sc
 description = "Check that a Docker API (Docker, or rootless Podman) is reachable; mise cannot install one, as it is a system service"
 hide = true
 run = '''
+docker_host="${DOCKER_HOST:-unix:///var/run/docker.sock}"
 # k3d and Tilt use the Docker API through a socket, not the CLI, so we do the
 # same when checking whether the host is live.
 ping() { curl -sf --unix-socket "$1" http://d/_ping >/dev/null 2>&1; }
-docker_host="${DOCKER_HOST:-unix:///var/run/docker.sock}"
 if ping "${docker_host#unix://}"; then
   # On linux, rootless engines run k3s in the user's cgroup, which needs these controllers.
   if [ "$(uname)" = Linux ] &&
@@ -119,6 +119,11 @@ env = { DOCKER_CONFIG = "{{config_root}}/deploy/local/docker" }
 raw = true
 run = '''
 pkill -f '^tilt up -f deploy/local/Tiltfile' && while pgrep -f '^tilt up -f deploy/local/Tiltfile' >/dev/null; do sleep 0.2; done
+# Podman keeps old build stages as untagged images, which Tilt does not prune.
+# Instead, when podman is detected we manually delete images with the build-stage label.
+case "${DOCKER_HOST:-}" in
+  *podman*) podman image prune --force --filter label=org.futo.harbor.build-stage=true --filter until=24h || true ;;
+esac
 tilt up -f deploy/local/Tiltfile --context k3d-harbor -- "$@"
 '''
 
