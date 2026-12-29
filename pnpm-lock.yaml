@@ -1145,20 +1145,20 @@ importers:
         specifier: ^2.24.6
         version: 2.32.0(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
       metascraper:
-        specifier: ^6.0.0
-        version: 6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
+        specifier: ^7.0.0
+        version: 7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
       metascraper-description:
-        specifier: ^6.0.0
-        version: 6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1)))
+        specifier: ^7.0.0
+        version: 7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1)))
       metascraper-image:
-        specifier: ^6.0.0
-        version: 6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1)))
+        specifier: ^7.0.0
+        version: 7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1)))
       metascraper-title:
-        specifier: ^6.0.0
-        version: 6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1)))
+        specifier: ^7.0.0
+        version: 7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1)))
       metascraper-url:
-        specifier: ^6.0.0
-        version: 6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1)))
+        specifier: ^7.0.0
+        version: 7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1)))
       prom-client:
         specifier: 'catalog:'
         version: 15.1.3
@@ -3924,6 +3924,10 @@ packages:
 
   '@metascraper/helpers@6.0.11':
     resolution: {integrity: sha512-n7XjNN/QDA+MPQVOrBlGgieGomftPSMF409Crp+W32KO1VBSu+42MW003BTlWgXtKBmvDzfi6EU1QfmBNrrtfA==}
+    engines: {node: '>= 22.13'}
+
+  '@metascraper/helpers@7.0.4':
+    resolution: {integrity: sha512-zuYiXIJGwsmt74xRecvsCPVNexFd3njmNGn1jVGNn8VZXYDl1As6Q1AdYrQpEiL7mptXUNNddp7ZFS0Fa9ho3w==}
     engines: {node: '>= 22.13'}
 
   '@module-federation/error-codes@0.22.0':
@@ -10515,32 +10519,32 @@ packages:
     resolution: {integrity: sha512-wlVCp+8eTupfCeeFvoZNNiTuHrvag0P2jz/ILgb/f/6jkVokUefOcujefi8qUe/j2asHiSePncVsz/xzzA80LQ==}
     engines: {node: '>=22.12.0'}
 
-  metascraper-description@6.0.11:
-    resolution: {integrity: sha512-fPa7Wxg79G+X52WhTWyd85+Zwb9sMyiLKjIQR8Xzu/YyKCUHKh4xs0s78uwJn/88iX2dSkSN8rBFnmT5lCJ96Q==}
+  metascraper-description@7.0.4:
+    resolution: {integrity: sha512-JdcVUasp5GHNIMUIc8ZtWbUn5e/Zmtep2rIzlNPWpld5YLKTAO3wm4pBfXoZRl0LpAqWzDd6E6Kr0cqYTejZtg==}
     engines: {node: '>= 22'}
     peerDependencies:
       metascraper: '>= 6'
 
-  metascraper-image@6.0.11:
-    resolution: {integrity: sha512-gIn9+upr8OrvUf5H549ZuQhvFsjMdu4p9FYyL3/Fd8H8eaRtpXdXDsax/mLzl1Dd1lGOd//ZYI+KfiDCukxO8Q==}
+  metascraper-image@7.0.4:
+    resolution: {integrity: sha512-+Iaz6Bfw3NY5KjI7F80Q9n3POlS/7MtLwl2dStpFf7HtFiZnCno0pjECkI7JeviqcQPNdZjoozNMYn0Sz1xKuA==}
     engines: {node: '>= 22'}
     peerDependencies:
       metascraper: '>= 6'
 
-  metascraper-title@6.0.11:
-    resolution: {integrity: sha512-qYxf5A2Jvck+vbZruvRB212YFGUz4+xouoFZJWNI+IFsluwi0gigrrUJtxOTHQ2Kb/twfFu4SX5e4mpLZnHSXw==}
+  metascraper-title@7.0.4:
+    resolution: {integrity: sha512-OtKfsBNoA+iSkpl3naXNUc7WDMWgKMuF8WUZGlLkQ0URoR12Six7JoZTi/tFHRa9WFm81uI6M9YjhOuUvj7T0Q==}
     engines: {node: '>= 22'}
     peerDependencies:
       metascraper: '>= 6'
 
-  metascraper-url@6.0.11:
-    resolution: {integrity: sha512-J2SGbEjl9D0eWUK8x2NBvGxpKYEig3J+DTnO2xL1DEq6PrvHGxYBn3tyqlNVJwNTEEQpuBZdooiAvJMFgfJDcA==}
+  metascraper-url@7.0.4:
+    resolution: {integrity: sha512-IssTMXBTXTHz7TpA9ICyZ0Mo7sZRYA0vHLEf+TetGSL9mHciNEtKGGHyiCXMMxg563kC0MmMgkf9+epD7Yh5FQ==}
     engines: {node: '>= 22'}
     peerDependencies:
       metascraper: '>= 6'
 
-  metascraper@6.0.11:
-    resolution: {integrity: sha512-kY14hAx5ccU2kZxaQjplfrS/k/o8xAgfCqkvppHEBn4uLi6ywZ1GcMmXHsW8eK/Ui5enmF2rskH6FXLE15dn5w==}
+  metascraper@7.0.4:
+    resolution: {integrity: sha512-8Feul7cpA+GV49aUMl/3L+JQLW0g7/BUWvW7CKtjQeItPWlJdH/+9cNv9tlPPkH8j8sPrzXhdT9yYv+lv9mrhg==}
     engines: {node: '>= 22'}
 
   methods@1.1.2:
@@ -18433,6 +18437,40 @@ snapshots:
       - canvas
       - debug
 
+  '@metascraper/helpers@7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))':
+    dependencies:
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.1)
+      audio-extensions: 0.0.0
+      cheerio: 1.2.0
+      chrono-node: 2.10.3
+      condense-whitespace: 3.0.0
+      data-uri-utils: 1.0.15
+      debug-logfmt: 1.4.15(debug@4.4.3(supports-color@8.1.1))
+      entities: 9.0.0
+      has-values: 2.0.1
+      html-encoding-sniffer: 7.0.0(@noble/hashes@2.5.1)
+      image-extensions: 1.1.0
+      ip-regex: 4.3.0
+      is-relative-url: 4.1.1
+      is-uri: 1.2.14
+      iso-639-3: 3.0.1
+      isostring: 0.0.1
+      jsdom: 30.1.3(@noble/hashes@2.5.1)
+      jsonrepair: 3.15.0
+      lodash: 4.18.1
+      memoize-one: 7.0.0
+      microsoft-capitalize: 1.0.8
+      mime: 4.1.2
+      normalize-url: 9.0.1
+      re2: 1.27.0
+      tlds: 1.261.0
+      tldts: 7.6.6
+      video-extensions: 2.0.0
+    transitivePeerDependencies:
+      - '@noble/hashes'
+      - canvas
+      - debug
+
   '@module-federation/error-codes@0.22.0': {}
 
   '@module-federation/runtime-core@0.22.0':
@@ -26157,45 +26195,45 @@ snapshots:
       ts-dedent: 2.3.0
       uuid: 14.0.2
 
-  metascraper-description@6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))):
+  metascraper-description@7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))):
     dependencies:
-      '@metascraper/helpers': 6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
-      metascraper: 6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
+      '@metascraper/helpers': 7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
+      metascraper: 7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
     transitivePeerDependencies:
       - '@noble/hashes'
       - canvas
       - debug
 
-  metascraper-image@6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))):
+  metascraper-image@7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))):
     dependencies:
-      '@metascraper/helpers': 6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
-      metascraper: 6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
+      '@metascraper/helpers': 7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
+      metascraper: 7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
     transitivePeerDependencies:
       - '@noble/hashes'
       - canvas
       - debug
 
-  metascraper-title@6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))):
+  metascraper-title@7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))):
     dependencies:
-      '@metascraper/helpers': 6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
-      metascraper: 6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
+      '@metascraper/helpers': 7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
+      metascraper: 7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
     transitivePeerDependencies:
       - '@noble/hashes'
       - canvas
       - debug
 
-  metascraper-url@6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))):
+  metascraper-url@7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))(metascraper@7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))):
     dependencies:
-      '@metascraper/helpers': 6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
-      metascraper: 6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
+      '@metascraper/helpers': 7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
+      metascraper: 7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
     transitivePeerDependencies:
       - '@noble/hashes'
       - canvas
       - debug
 
-  metascraper@6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1)):
+  metascraper@7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1)):
     dependencies:
-      '@metascraper/helpers': 6.0.11(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
+      '@metascraper/helpers': 7.0.4(@noble/hashes@2.5.1)(debug@4.4.3(supports-color@8.1.1))
       cheerio: 1.2.0
       debug-logfmt: 1.4.15(debug@4.4.3(supports-color@8.1.1))
       whoops: 5.1.4
