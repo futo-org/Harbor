@@ -1,5 +1,7 @@
-import { COLLECTION, type v2 } from '@polycentric/react-native-sdk';
+import type { v2 } from '@polycentric/react-native-sdk';
 import { getKeyFingerprint } from '@/src/common/lib/polycentric-hooks/helpers';
+import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useEventContentKind } from '@/src/common/lib/polycentric-hooks/useEventContentKind';
 import { CalendarEventEmbed } from '@/src/features/calendar-events/card/CalendarEventEmbed';
 import { usePostById } from '@/src/features/post/hooks/usePostById';
 import { ClaimEmbed } from '@/src/features/verifications/claims/ClaimEmbed';
@@ -9,15 +11,24 @@ type ComposerQuoteProps = { eventKey: v2.EventKey };
 
 /** Preview of what the post quotes. New kinds go here */
 export function ComposerQuote({ eventKey }: ComposerQuoteProps) {
-  switch (eventKey.collection) {
-    case COLLECTION.FEED:
+  const { identityKey } = useCurrentIdentity();
+  const { kind } = useEventContentKind(eventKey);
+
+  switch (kind) {
+    case 'post':
       return <PostQuote eventKey={eventKey} />;
 
-    case COLLECTION.CALENDAR:
+    case 'calendarEvent':
       return <CalendarEventEmbed eventKey={eventKey} linkToEvent={false} />;
 
-    case COLLECTION.VERIFICATIONS:
-      return <ClaimEmbed eventKey={eventKey} preview />;
+    case 'verificationClaim':
+      return (
+        <ClaimEmbed
+          eventKey={eventKey}
+          quotedBy={identityKey ?? undefined}
+          preview
+        />
+      );
 
     default:
       return null;

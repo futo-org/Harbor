@@ -23,6 +23,7 @@ export function ClaimListItem({
   claim,
   linkToClaim = false,
   embedded = false,
+  hideAuthor = false,
   onPress,
 }: {
   claim: DecodedClaim & { status?: ClaimVerificationStatus };
@@ -32,6 +33,7 @@ export function ClaimListItem({
    */
   linkToClaim?: boolean;
   embedded?: boolean;
+  hideAuthor?: boolean;
   onPress?: () => void;
 }) {
   const { theme } = useTheme();
@@ -102,17 +104,19 @@ export function ClaimListItem({
             : [Atoms.px_lg, theme.atoms.box.primary.border, Atoms.border_b],
         ]}
       >
-        <View style={[Atoms.flex_row, Atoms.align_center, Atoms.gap_sm]}>
-          <View style={Atoms.flex_1}>
-            <ClaimAuthorLine
-              identity={claim.identity}
-              createdAt={claim.createdAt}
-            />
+        {hideAuthor ? null : (
+          <View style={[Atoms.flex_row, Atoms.align_center, Atoms.gap_sm]}>
+            <View style={Atoms.flex_1}>
+              <ClaimAuthorLine
+                identity={claim.identity}
+                createdAt={claim.createdAt}
+              />
+            </View>
+            {embedded ? null : (
+              <ClaimMenu claim={claim} icon="more" iconSize={16} />
+            )}
           </View>
-          {embedded ? null : (
-            <ClaimMenu claim={claim} icon="more" iconSize={16} />
-          )}
-        </View>
+        )}
         {isHidden ? (
           <LabelWarnOverlay
             labels={warnLabels}

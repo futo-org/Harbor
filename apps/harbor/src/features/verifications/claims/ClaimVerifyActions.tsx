@@ -1,8 +1,8 @@
 import { type ReactNode, useState } from 'react';
 import { View } from 'react-native';
+import { ActionMenu } from '@/src/common/components/ActionMenu/ActionMenu';
 import { Button } from '@/src/common/components/primitives/Button';
 import { useToast } from '@/src/common/components/toast/useToast';
-import { openCompose } from '@/src/common/constants/routes';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
 import { Atoms } from '@/src/common/theme/tokens';
 import type { DecodedClaim } from '../hooks/useClaimById';
@@ -11,6 +11,7 @@ import useVerifyClaim from '../hooks/useVerifyClaim';
 import { RequestVerificationSheet } from '../RequestVerificationSheet';
 import type { ClaimVerifier } from '../utils/claim-status';
 import { getPlatformFromClaim } from '../utils/platforms';
+import { useClaimShareItems } from './ClaimMenu';
 
 /**
  * The claim page action buttons either allow the author to request verification
@@ -98,12 +99,7 @@ export function ClaimVerifyActions({
     <>
       <View style={[Atoms.flex_row, Atoms.gap_sm]}>
         <View style={Atoms.flex_1}>{verifyButton}</View>
-        <Button
-          title="Quote"
-          icon="quote"
-          variant="secondary"
-          onPress={() => openCompose({ quote: claim.id })}
-        />
+        <ClaimShareButton claim={claim} />
       </View>
 
       {canRequest ? (
@@ -114,5 +110,21 @@ export function ClaimVerifyActions({
         />
       ) : null}
     </>
+  );
+}
+
+/** Icon button opening the claim's share options. */
+function ClaimShareButton({ claim }: { claim: DecodedClaim }) {
+  const items = useClaimShareItems(claim);
+
+  return (
+    <ActionMenu asChild align="end" side="top" items={items}>
+      <Button
+        title=""
+        icon="share"
+        variant="tertiary"
+        accessibilityLabel="Share"
+      />
+    </ActionMenu>
   );
 }

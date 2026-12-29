@@ -68,7 +68,11 @@ export const PostContent = memo(function PostContent({
         />
       )}
       {post.quoteId ? (
-        <PostContentQuote quoteId={post.quoteId} quotePost={post.quotePost} />
+        <PostContentQuote
+          quoteId={post.quoteId}
+          quotePost={post.quotePost}
+          quotedBy={post.identity}
+        />
       ) : null}
       {post.content ? null : pill}
     </View>

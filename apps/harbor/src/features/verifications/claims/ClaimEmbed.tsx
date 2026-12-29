@@ -16,21 +16,29 @@ import { ClaimListItem } from './ClaimListItem';
 const AUTHOR_HEIGHT = AVATAR_SIZE_MAP.sm;
 const TITLE_HEIGHT = typography.lineHeight.md;
 const CHIP_HEIGHT = 30;
-const EMBED_HEIGHT =
-  AUTHOR_HEIGHT +
+const BODY_HEIGHT =
   TITLE_HEIGHT +
   CHIP_HEIGHT +
-  2 * Spacing.sm + // Gaps between the rows
+  Spacing.sm + // Gap between the rows
   2 * Spacing.md + // Vertical padding
   2; // Borders
+const AUTHOR_ROW_HEIGHT = AUTHOR_HEIGHT + Spacing.sm;
 
 type ClaimEmbedProps = {
   eventKey: v2.EventKey;
   /** Previews should not be clickable links. */
   preview?: boolean;
+  /** Quotes of events authored by the same identity will omit the author line */
+  quotedBy?: string;
 };
 
-export function ClaimEmbed({ eventKey, preview = false }: ClaimEmbedProps) {
+export function ClaimEmbed({
+  eventKey,
+  preview = false,
+  quotedBy,
+}: ClaimEmbedProps) {
+  const hideAuthor = !!quotedBy && quotedBy === eventKey.identity;
+
   const { claim, isLoading } = useClaimById(
     eventKey.identity,
     getKeyFingerprint(eventKey.signedBy),
@@ -43,9 +51,9 @@ export function ClaimEmbed({ eventKey, preview = false }: ClaimEmbedProps) {
 
   if (!claim) {
     return (
-      <EmbedPlaceholder>
+      <EmbedPlaceholder hideAuthor={hideAuthor}>
         {isLoading ? (
-          <EmbedSkeleton />
+          <EmbedSkeleton hideAuthor={hideAuthor} />
         ) : (
           <Text color="muted">This claim is unavailable.</Text>
         )}
@@ -58,13 +66,20 @@ export function ClaimEmbed({ eventKey, preview = false }: ClaimEmbedProps) {
       <ClaimListItem
         claim={{ ...claim, status: hasStatus ? status : undefined }}
         embedded
+        hideAuthor={hideAuthor}
         linkToClaim={!preview}
       />
     </View>
   );
 }
 
-function EmbedPlaceholder({ children }: { children: ReactNode }) {
+function EmbedPlaceholder({
+  hideAuthor,
+  children,
+}: {
+  hideAuthor: boolean;
+  children: ReactNode;
+}) {
   const { theme } = useTheme();
   return (
     <View
@@ -75,7 +90,7 @@ function EmbedPlaceholder({ children }: { children: ReactNode }) {
         Atoms.mt_sm,
         Atoms.border,
         theme.atoms.outline,
-        { height: EMBED_HEIGHT },
+        { height: BODY_HEIGHT + (hideAuthor ? 0 : AUTHOR_ROW_HEIGHT) },
       ]}
     >
       {children}
@@ -83,14 +98,16 @@ function EmbedPlaceholder({ children }: { children: ReactNode }) {
   );
 }
 
-function EmbedSkeleton() {
+function EmbedSkeleton({ hideAuthor }: { hideAuthor: boolean }) {
   const animatedStyle = useShimmerOpacity();
   return (
     <Animated.View style={[Atoms.gap_sm, animatedStyle]}>
-      <View style={[Atoms.flex_row, Atoms.align_center, Atoms.gap_sm]}>
-        <Block width={AUTHOR_HEIGHT} height={AUTHOR_HEIGHT} />
-        <Block width={100} />
-      </View>
+      {hideAuthor ? null : (
+        <View style={[Atoms.flex_row, Atoms.align_center, Atoms.gap_sm]}>
+          <Block width={AUTHOR_HEIGHT} height={AUTHOR_HEIGHT} />
+          <Block width={100} />
+        </View>
+      )}
       <View style={[Atoms.justify_center, { height: TITLE_HEIGHT }]}>
         <Block width="60%" />
       </View>

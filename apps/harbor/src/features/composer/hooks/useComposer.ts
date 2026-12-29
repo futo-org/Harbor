@@ -21,6 +21,7 @@ import {
   type PostData,
 } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useUsername } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useEventContentKind } from '@/src/common/lib/polycentric-hooks/useEventContentKind';
 import { invalidateQuery } from '@/src/common/query/hooks/useQuery';
 import { truncateText as truncateName } from '@/src/common/util/truncateText';
 import {
@@ -143,8 +144,9 @@ export function useComposer({
   // either waits for the card (it gets embedded in the signed post) or
   // removes it with the X, which clears the loading state.
   // Quoting something that isn't a post doesn't need any text
-  const quotesPost = quote?.collection === COLLECTION.FEED;
-  const textOptional = !!quote && !quotesPost;
+  const { kind: quoteKind } = useEventContentKind(quote ?? null);
+  const quotesPost = quoteKind === 'post';
+  const textOptional = !!quoteKind && !quotesPost;
 
   const canPost =
     (hasDraft || textOptional) &&

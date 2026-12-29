@@ -37,10 +37,13 @@ Verifications Vouched.
 
 ## Sharing a claim
 
-Press **Quote** on your claim's page, or in the "…" menu of any
-claim, to share it in a post. The claim shows up in the feed with its type and
-how many people have verified it, and links to its page. Adding text is
-optional.
+Press the share button on your claim's page, or open the "…" menu of any
+claim, then choose **Share to feed** to share it in a post. The claim shows up
+in the feed with its type and how many people have verified it, and links to
+its page.
+
+In the same menu, you can also copy a link to the claim, or open it in another
+app.
 
 ## Where verifications live
 

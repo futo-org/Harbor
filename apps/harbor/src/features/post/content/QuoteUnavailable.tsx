@@ -8,7 +8,12 @@ export const PLACEHOLDER_LINE_HEIGHT = 12;
 const PLACEHOLDER_HEIGHT =
   PLACEHOLDER_HEADER_HEIGHT + Spacing.xs + PLACEHOLDER_LINE_HEIGHT;
 
-export function QuoteUnavailable() {
+/** Stands in for a quote that is still loading or can't be shown. */
+export function QuoteUnavailable({
+  isLoading = false,
+}: {
+  isLoading?: boolean;
+}) {
   const { theme } = useTheme();
   return (
     <View
@@ -21,7 +26,9 @@ export function QuoteUnavailable() {
       ]}
     >
       <View style={[Atoms.justify_center, { height: PLACEHOLDER_HEIGHT }]}>
-        <Text color="muted">This post is unavailable.</Text>
+        <Text color="muted">
+          {isLoading ? 'Loading…' : 'This post is unavailable.'}
+        </Text>
       </View>
     </View>
   );

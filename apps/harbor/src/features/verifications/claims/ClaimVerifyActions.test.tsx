@@ -38,9 +38,23 @@ jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
   useCurrentIdentity: () => ({ identityKey: mockIdentityKey }),
 }));
 
-const mockOpenCompose = jest.fn();
-jest.mock('@/src/common/constants/routes', () => ({
-  openCompose: (options: unknown) => mockOpenCompose(options),
+// The share button renders its menu's item labels.
+jest.mock('@/src/common/components/ActionMenu/ActionMenu', () => {
+  const react = require('react');
+  const { Text } = require('react-native');
+  return {
+    ActionMenu: ({ items }: { items: ({ label: string } | false)[] }) =>
+      react.createElement(
+        Text,
+        null,
+        items.map((item) => item && item.label).join(', '),
+      ),
+  };
+});
+jest.mock('./ClaimMenu', () => ({
+  useClaimShareItems: (claim: { id: string }) => [
+    { label: `share ${claim.id}` },
+  ],
 }));
 
 const mockVerify = jest.fn(async () => undefined);
@@ -102,7 +116,6 @@ beforeEach(() => {
   mockToast.success.mockClear();
   mockToast.error.mockClear();
   mockVerify.mockClear();
-  mockOpenCompose.mockClear();
   mockPlatformSubmit.mockReset();
   mockPlatformSubmit.mockResolvedValue(undefined);
 });
@@ -199,14 +212,12 @@ describe('sharing the claim', () => {
   it.each([
     ['platform', PLATFORM_CLAIM],
     ['non-platform', FREEFORM_CLAIM],
-  ])('lets the author of a %s claim quote it', async (_kind, claim) => {
+  ])('gives the author of a %s claim a share button', async (_kind, claim) => {
     const screen = await render(
       <ClaimVerifyActions claim={claim} verifiers={[]} />,
     );
 
-    await fireEvent.press(screen.getByText('Quote'));
-
-    expect(mockOpenCompose).toHaveBeenCalledWith({ quote: 'aabb' });
+    expect(screen.getByText('share aabb')).toBeTruthy();
   });
 });
 
@@ -222,7 +233,7 @@ describe('viewer', () => {
 
     expect(screen.queryByText('Request verification')).toBeNull();
     expect(screen.queryByText('Verify this claim')).toBeNull();
-    expect(screen.queryByText('Quote')).toBeNull();
+    expect(screen.queryByText('share aabb')).toBeNull();
   });
 
   it('lets a requested viewer verify the claim', async () => {
