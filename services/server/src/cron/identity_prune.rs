@@ -13,6 +13,7 @@ use crate::cron::Cron;
 use crate::db::DbConn;
 use crate::service::identity::repository;
 use crate::service::identity::service::{PerformedBy, erase_identity};
+use crate::service::notifications::changes;
 
 /// Default duration between two checks if any identities need pruning.
 const DEFAULT_TIME_BETWEEN_CHECKS: Duration = Duration::from_hours(6);
@@ -91,6 +92,19 @@ async fn prune_identity(
         }
     };
 
+    let identities_to_notify =
+        match repository::Query::identities_notified_by_identity(
+            &mut db, &identity,
+        )
+        .await
+        {
+            Ok(identities) => identities,
+            Err(error) => {
+                tracing::error!(%error, identity, "failed to query identities to notify");
+                return;
+            }
+        };
+
     let result = erase_identity(
         &mut db,
         &filestore,
@@ -103,4 +117,6 @@ async fn prune_identity(
     if let Err(error) = result {
         tracing::warn!(%error, %identity, "failed to prune identity");
     }
+
+    changes::notify_many(identities_to_notify.iter().map(|i| &**i)).await;
 }

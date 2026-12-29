@@ -552,7 +552,7 @@ pub(crate) async fn set_ban_status(identity: &str, banned: bool) {
         .await
         .set_ban_status(request)
         .await
-        .unwrap();
+        .expect("failed to ban identity");
 
     if banned {
         let response = moderator

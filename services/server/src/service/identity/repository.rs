@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use ::entity::{
     ban, content, content_identity, event, event_proof, identity_audit_log,
-    identity_document, moderator,
+    identity_document, moderator, notification,
 };
 use polycentric_common::merkle;
 use polycentric_common::models::collections;
@@ -320,6 +320,27 @@ impl Query {
                     );
                 q
             }));
+        db.query_all(&query)
+            .await?
+            .into_iter()
+            .map(|row| row.try_get_by(0))
+            .collect()
+    }
+
+    /// Returns all identities that received a notification from `identity`.
+    pub(crate) async fn identities_notified_by_identity<C: Connection>(
+        db: &mut C,
+        identity: &str,
+    ) -> Result<Vec<String>, DbErr> {
+        let mut query = SelectStatement::new();
+        query
+            .distinct()
+            .expr(Expr::col(notification::Column::ToIdentity.as_column_ref()))
+            .and_where(
+                Expr::col(notification::Column::FromIdentity.as_column_ref())
+                    .eq(identity),
+            )
+            .from(notification::Entity);
         db.query_all(&query)
             .await?
             .into_iter()

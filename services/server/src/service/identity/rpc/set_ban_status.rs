@@ -11,6 +11,7 @@ use crate::service::identity::repository;
 use crate::service::identity::rpc::common::require_moderator;
 use crate::service::identity::service::{PerformedBy, erase_identity};
 use crate::service::moderation::repository as moderation_repo;
+use crate::service::notifications::changes;
 use crate::service::proto::{SetBanStatusRequest, SetBanStatusResponse};
 
 pub async fn handle(
@@ -21,11 +22,12 @@ pub async fn handle(
     require_moderator(&mut ctx).await?;
     let moderator = ctx.auth;
     let identity = &*req.target_identity;
+    let banned = req.banned;
 
     repository::Mutation::set_banned(
         &mut ctx.db,
         identity,
-        req.banned,
+        banned,
         &moderator.identity,
     )
     .await
@@ -37,11 +39,18 @@ pub async fn handle(
     tracing::info!(
         moderator = &*moderator.identity,
         identity,
-        banned = req.banned,
+        banned,
         "ban status changed"
     );
 
-    if req.banned {
+    if banned {
+        let identities_to_notify = repository::Query::identities_notified_by_identity(&mut ctx.db, identity)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, identity, "failed to query identities to notify");
+                Status::internal("internal server error")
+            })?;
+
         erase_identity(
             &mut ctx.db,
             filestore,
@@ -58,6 +67,7 @@ pub async fn handle(
             tracing::error!(%error, identity, "failed to erase identity");
             Status::internal("internal server error")
         })?;
+
         moderation_repo::Mutation::resolve_reports_by_author(
             &mut ctx.db,
             identity,
@@ -68,6 +78,8 @@ pub async fn handle(
             tracing::error!(%error, identity, "failed to resolved reports by identity");
             Status::internal("internal server error")
         })?;
+
+        changes::notify_many(identities_to_notify.iter().map(|i| &**i)).await;
     }
 
     Ok(SetBanStatusResponse {})

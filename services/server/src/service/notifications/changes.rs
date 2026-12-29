@@ -101,7 +101,39 @@ pub async fn notify(identity: &str) {
             }
         }
         None => {
-            let _ = sender().send(Change::Identity(identity.into()));
+            if let Err(error) = sender().send(Change::Identity(identity.into()))
+            {
+                tracing::warn!(%error, identity, "notify broadcast error");
+            }
+        }
+    }
+}
+
+/// Announces that `identities`'s notifications changed.
+pub async fn notify_many(identities: impl ExactSizeIterator<Item = &str>) {
+    if identities.len() == 0 {
+        return;
+    }
+    match FEED.get() {
+        Some(feed) => {
+            if let Err(error) = feed
+                .valkey
+                .clone()
+                .publish_many(&feed.channel, identities)
+                .await
+            {
+                tracing::warn!(%error, "notification feed publish error");
+            }
+        }
+        None => {
+            let sender = sender();
+            for identity in identities {
+                if let Err(error) =
+                    sender.send(Change::Identity(identity.into()))
+                {
+                    tracing::warn!(%error, identity, "notify broadcast error");
+                }
+            }
         }
     }
 }
