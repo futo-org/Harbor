@@ -102,8 +102,8 @@ translucent, so they show on any background.
 - `media_control.bg`: controls over images.
 - `shadow.accent`, `shadow.neutral`
 - `transparent.bg`, `transparent.border`
-- `feed_stripe`: gradient behind every other post in a feed. Light in both themes, so wrap its
-  content in `<ThemeOverride scheme="light">`.
+- `avatar_fade.bg`, `avatar_fade.bg_hover`: over the avatar behind a feed post,
+  fading it into the box `primary` color of the same name.
 
 ## Changing colors
 

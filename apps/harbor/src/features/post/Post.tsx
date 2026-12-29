@@ -16,6 +16,7 @@ import { LabelWarnOverlay } from '@/src/features/moderation/LabelWarnOverlay';
 import { PostContent } from './content/PostContent';
 import { formatFullTimestamp } from './formatFullTimestamp';
 import { PostAuthor } from './PostAuthor';
+import { PostAvatarBackdrop } from './PostAvatarBackdrop';
 import { PostHeader } from './PostHeader';
 import PostMenu from './PostMenu';
 import { PostStatsRow } from './PostStatsRow';
@@ -36,6 +37,8 @@ interface PostProps {
   hideBottomBorder?: boolean;
   /** Round the corners of the press highlight, to match a rounded background behind the post. */
   rounded?: boolean;
+  /** Show the author's avatar faded behind the post, and a small one beside their name instead of in its own column (used in feeds). */
+  avatarBackdrop?: boolean;
   /** Render the link preview in its compact side-image layout (used in feeds). */
   compactLinkPreview?: boolean;
 }
@@ -49,6 +52,7 @@ export const Post = memo(function Post({
   showThreadLineBelow = false,
   hideBottomBorder = false,
   rounded = false,
+  avatarBackdrop = false,
   compactLinkPreview = false,
 }: PostProps) {
   const { theme } = useTheme();
@@ -72,11 +76,16 @@ export const Post = memo(function Post({
   const handleWarnRestore = useCallback(() => setWarnDismissed(false), []);
 
   const avatar = authorIdentity ? (
-    <ProfileAvatar identityKey={authorIdentity} size="md" linkToProfile />
+    <ProfileAvatar
+      identityKey={authorIdentity}
+      size={avatarBackdrop ? 'sm' : 'md'}
+      linkToProfile
+    />
   ) : null;
 
   const authorRow = (
     <View style={[Atoms.flex_row, Atoms.align_center, Atoms.gap_sm]}>
+      {avatarBackdrop ? avatar : null}
       <View
         style={[Atoms.flex_1, Atoms.flex_row, Atoms.gap_xs, Atoms.align_center]}
       >
@@ -142,48 +151,67 @@ export const Post = memo(function Post({
       // readers and e2e tests reach the links and buttons inside.
       accessible={!disablePress}
     >
-      <PostHeader
-        repostedBy={post.repostedBy}
-        repostedAt={post.repostedAt}
-        showThreadLineAbove={showThreadLineAbove}
-      />
+      {({ pressed }) => (
+        <>
+          {avatarBackdrop && authorIdentity ? (
+            <PostAvatarBackdrop
+              identityKey={authorIdentity}
+              pressed={pressed}
+            />
+          ) : null}
+          <PostHeader
+            repostedBy={post.repostedBy}
+            repostedAt={post.repostedAt}
+            showThreadLineAbove={showThreadLineAbove}
+            hideLeftColumn={avatarBackdrop}
+          />
 
-      {focusedView ? (
-        <View style={[Atoms.pb_xs, Atoms.gap_sm]}>
-          <View style={[Atoms.flex_row, Atoms.align_center, Atoms.gap_md]}>
-            {avatar}
-            <View style={[Atoms.flex_1, Atoms.gap_2xs]}>
-              <PostAuthor identity={authorIdentity} stacked />
+          {focusedView ? (
+            <View style={[Atoms.pb_xs, Atoms.gap_sm]}>
+              <View style={[Atoms.flex_row, Atoms.align_center, Atoms.gap_md]}>
+                {avatar}
+                <View style={[Atoms.flex_1, Atoms.gap_2xs]}>
+                  <PostAuthor identity={authorIdentity} stacked />
+                </View>
+                <PostMenu post={post} />
+              </View>
+              <View style={Atoms.gap_2xs}>{body}</View>
+              {fullTimestamp ? (
+                <Text color="muted">{fullTimestamp}</Text>
+              ) : null}
+              <PostStatsRow post={post} />
+              <PostToolbar post={post} />
             </View>
-            <PostMenu post={post} />
-          </View>
-          <View style={Atoms.gap_2xs}>{body}</View>
-          {fullTimestamp ? <Text color="muted">{fullTimestamp}</Text> : null}
-          <PostStatsRow post={post} />
-          <PostToolbar post={post} />
-        </View>
-      ) : (
-        <View style={[Atoms.flex_row, Atoms.gap_md]}>
-          {/* Left side (avatar and thread line) */}
-          <View style={[Atoms.align_center]}>
-            {avatar}
-            {showThreadLineBelow ? (
-              <View
-                style={[
-                  Atoms.flex_1,
-                  theme.atoms.outline,
-                  { borderLeftWidth: 2 },
-                ]}
-              />
-            ) : null}
-          </View>
+          ) : avatarBackdrop ? (
+            <View style={[Atoms.pb_xs, Atoms.gap_2xs]}>
+              {authorRow}
+              {body}
+              <PostToolbar post={post} />
+            </View>
+          ) : (
+            <View style={[Atoms.flex_row, Atoms.gap_md]}>
+              {/* Left side (avatar and thread line) */}
+              <View style={[Atoms.align_center]}>
+                {avatar}
+                {showThreadLineBelow ? (
+                  <View
+                    style={[
+                      Atoms.flex_1,
+                      theme.atoms.outline,
+                      { borderLeftWidth: 2 },
+                    ]}
+                  />
+                ) : null}
+              </View>
 
-          <View style={[Atoms.flex_1, Atoms.pb_xs, Atoms.gap_2xs]}>
-            {authorRow}
-            {body}
-            <PostToolbar post={post} />
-          </View>
-        </View>
+              <View style={[Atoms.flex_1, Atoms.pb_xs, Atoms.gap_2xs]}>
+                {authorRow}
+                {body}
+                <PostToolbar post={post} />
+              </View>
+            </View>
+          )}
+        </>
       )}
     </Pressable>
   );

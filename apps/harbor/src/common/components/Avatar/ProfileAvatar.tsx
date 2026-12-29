@@ -1,20 +1,12 @@
 import { Link } from 'expo-router';
-import { type ComponentProps, useMemo } from 'react';
+import type { ComponentProps } from 'react';
 import { View } from 'react-native';
 import Icon from '@/src/common/components/Icon';
-import { useFallbackUri } from '@/src/common/components/Image/useFallbackUri';
 import { Routes } from '@/src/common/constants/routes';
 import { Atoms } from '@/src/common/theme/tokens';
 import { FollowingBadge } from '@/src/features/follow/FollowingBadge';
-import { useProfile } from '@/src/features/profile/hooks/useProfile';
-import { useProfileModeration } from '@/src/features/profile/hooks/useProfileModeration';
-import { usePolycentric } from '../../lib/polycentric-hooks/context';
-import {
-  identiconUrl,
-  pickImageVariant,
-} from '../../lib/polycentric-hooks/helpers';
-import { blobUrls } from '../../lib/polycentric-hooks/media';
-import { Avatar, resolveAvatarSize, useAvatarSizeRequest } from './Avatar';
+import { Avatar, resolveAvatarSize } from './Avatar';
+import { useProfileAvatarSource } from './useProfileAvatarSource';
 
 type ProfileAvatarProps = {
   identityKey: string;
@@ -31,10 +23,8 @@ function badgeSize(size: number) {
 }
 
 /**
- * Avatar bound to a Polycentric identity. Picks the best-fitting variant
- * from the profile's `avatar` ImageSet, trying each server in turn and
- * falling back to a Dicebear identicon if none serve it. Shows the
- * following badge on the bottom-right corner.
+ * Avatar bound to a Polycentric identity. Shows the following badge on the
+ * bottom-right corner.
  */
 export function ProfileAvatar({
   identityKey,
@@ -42,26 +32,10 @@ export function ProfileAvatar({
   linkToProfile = false,
   ...rest
 }: ProfileAvatarProps) {
-  const profile = useProfile(identityKey);
-  const { obscured } = useProfileModeration(identityKey);
-  const polycentric = usePolycentric();
-  const { minPixels } = useAvatarSizeRequest(size, 0.1);
-
-  const candidates = useMemo(() => {
-    const variant = pickImageVariant(profile.avatar, minPixels);
-    const blobUris = variant?.blob?.digest
-      ? blobUrls(polycentric, variant.blob.digest)
-      : [];
-    // Until the profile has resolved we don't know whether an avatar
-    // exists, so render the empty circle
-    if (blobUris.length === 0 && profile.isLoading) return [];
-
-    // Leave size as default for identicons, so that we don't
-    // spam requests as the user zooms in/out.
-    return [...blobUris, identiconUrl(identityKey)];
-  }, [profile.avatar, profile.isLoading, polycentric, identityKey, minPixels]);
-
-  const { uri, isLastUri, onError } = useFallbackUri(candidates);
+  const { source, onError, isLastUri, obscured } = useProfileAvatarSource(
+    identityKey,
+    size,
+  );
 
   const pixels = resolveAvatarSize(size);
   const badge = badgeSize(pixels);
@@ -73,11 +47,10 @@ export function ProfileAvatar({
     <Avatar
       {...rest}
       size={size}
-      // A warned profile shows the empty circle, not a blur.
-      source={uri && !obscured ? { uri } : undefined}
+      source={source}
       // The identity, not the URL
       recyclingKey={identityKey}
-      onError={uri ? () => onError(uri) : undefined}
+      onError={onError}
       isLastSource={isLastUri}
     />
   );

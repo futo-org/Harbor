@@ -25,10 +25,6 @@ const SHARED_COLORS = {
   dark: palette.black,
   transparent: 'transparent',
 
-  // Every other post in a feed. Light in both themes, so its content needs the
-  // light theme.
-  feed_stripe: `linear-gradient(135deg, ${palette.white}, #F6AF79)`,
-
   backdrop: {
     modal: withOpacity(palette.black, 0.45),
     media: withOpacity(palette.black, 0.92),
@@ -161,7 +157,13 @@ function buildAtoms(
     },
     outline: { borderColor: colors.outline },
     outline_strong: { borderColor: colors.outline_strong },
-    feed_stripe: { backgroundImage: colors.feed_stripe },
+    // Laid over an avatar behind a post
+    avatar_fade: {
+      bg: { backgroundImage: buildAvatarFade(colors.box.primary.bg) },
+      bg_hover: {
+        backgroundImage: buildAvatarFade(colors.box.primary.bg_hover),
+      },
+    },
     transparent: {
       bg: { backgroundColor: colors.transparent },
       border: { borderColor: colors.transparent },
@@ -182,6 +184,19 @@ function buildAtoms(
       },
     },
   };
+}
+
+/**
+ * Mostly covers an image with `color`, so text over it stays readable, and
+ * covers it fully at the right and bottom edges.
+ */
+function buildAvatarFade(color: string): string {
+  const veil = withOpacity(color, 0.7);
+  const clear = withOpacity(color, 0);
+  return [
+    `linear-gradient(to right, ${veil}, ${veil} 50%, ${color})`,
+    `linear-gradient(to bottom, ${clear}, ${clear} 50%, ${color})`,
+  ].join(', ');
 }
 
 function buildBoxAtoms(box: ReturnType<typeof buildBox>) {

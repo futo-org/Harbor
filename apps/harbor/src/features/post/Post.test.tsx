@@ -14,12 +14,30 @@ jest.mock('@/src/common/theme/provider', () => ({
 }));
 jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
+  BorderRadius: {},
 }));
 
 // Plain RN Texts; the link stand-in exposes its href.
-jest.mock('@/src/common/components/Avatar/ProfileAvatar', () => ({
-  ProfileAvatar: () => null,
+jest.mock('@/src/common/components/Avatar/ProfileAvatar', () => {
+  const react = require('react');
+  const { View } = require('react-native');
+  return {
+    ProfileAvatar: (props: object) =>
+      react.createElement(View, { ...props, testID: 'avatar' }),
+  };
+});
+let mockAvatarSource: { uri: string } | undefined;
+jest.mock('@/src/common/components/Avatar/useProfileAvatarSource', () => ({
+  useProfileAvatarSource: () => ({ source: mockAvatarSource }),
 }));
+jest.mock('expo-image', () => {
+  const react = require('react');
+  const { View } = require('react-native');
+  return {
+    Image: (props: object) =>
+      react.createElement(View, { ...props, testID: 'backdropImage' }),
+  };
+});
 jest.mock('@/src/common/components/primitives/Text', () => {
   const react = require('react');
   const { Text } = require('react-native');
@@ -64,6 +82,7 @@ const post = { identity: 'alice-id', createdAt: 1 } as unknown as PostData;
 
 beforeEach(() => {
   mockIsWeb = true;
+  mockAvatarSource = { uri: 'alice.png' };
 });
 
 test('on web, the timestamp links to the post', async () => {
@@ -77,4 +96,30 @@ test('on native, only the card links to the post', async () => {
   const screen = await render(<Post post={post} />);
 
   expect(screen.getByText('5m').props.href).toBeUndefined();
+});
+
+// The backdrop is hidden from screen readers, and so from queries by default.
+const HIDDEN = { includeHiddenElements: true };
+
+test('shows only the avatar beside the post by default', async () => {
+  const screen = await render(<Post post={post} />);
+
+  expect(screen.getByTestId('avatar').props.size).toBe('md');
+  expect(screen.queryByTestId('backdropImage', HIDDEN)).toBeNull();
+});
+
+test('avatarBackdrop shows the avatar behind the post and a small one in it', async () => {
+  const screen = await render(<Post post={post} avatarBackdrop />);
+
+  expect(screen.getByTestId('avatar').props.size).toBe('sm');
+  expect(screen.getByTestId('backdropImage', HIDDEN).props.source).toEqual({
+    uri: 'alice.png',
+  });
+});
+
+test('avatarBackdrop shows nothing behind the post for a profile without a visible avatar', async () => {
+  mockAvatarSource = undefined;
+  const screen = await render(<Post post={post} avatarBackdrop />);
+
+  expect(screen.queryByTestId('postAvatarBackdrop', HIDDEN)).toBeNull();
 });
