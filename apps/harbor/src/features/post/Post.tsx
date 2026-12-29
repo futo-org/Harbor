@@ -37,7 +37,7 @@ interface PostProps {
   hideBottomBorder?: boolean;
   /** Round the corners of the press highlight, to match a rounded background behind the post. */
   rounded?: boolean;
-  /** Also show the author's avatar faded behind the post (used in feeds). */
+  /** Also show the author's avatar faded behind the post's header (used in feeds). */
   avatarBackdrop?: boolean;
   /** Render the link preview in its compact side-image layout (used in feeds). */
   compactLinkPreview?: boolean;
@@ -151,6 +151,7 @@ export const Post = memo(function Post({
           {avatarBackdrop && authorIdentity ? (
             <PostAvatarBackdrop
               identityKey={authorIdentity}
+              isRepost={!!post.repostedBy}
               pressed={pressed}
             />
           ) : null}
