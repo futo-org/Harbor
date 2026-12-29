@@ -22,7 +22,7 @@
     "@docusaurus/faster": "3.10.2",
     "@docusaurus/preset-classic": "3.10.2",
     "@docusaurus/theme-mermaid": "3.10.2",
-    "@fontsource/open-sans": "^5.3.0",
+    "@fontsource/open-sans": "^6.0.0",
     "@mdx-js/react": "^3.0.0",
     "@mermaid-js/layout-elk": "^13.0.0",
     "@tailwindcss/postcss": "^4.3.3",
