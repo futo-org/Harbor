@@ -206,7 +206,7 @@ services:
   victoria-logs:
     profiles:
       - otlp
-    image: victoriametrics/victoria-logs:v1.56.0@sha256:66f069eca6c23ac2480e4344df62e70875834d90659d54897ab8ab46380ab673
+    image: victoriametrics/victoria-logs:v1.57.0@sha256:371f181146fcf9c3797f9f0a5dbbde2acf202def80529c455b8e889875ab6e3a
     container_name: harbor-victoria-logs
     command: [ "-storageDataPath=/data" ]
     volumes:
