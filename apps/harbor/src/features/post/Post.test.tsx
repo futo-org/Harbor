@@ -108,10 +108,10 @@ test('shows only the avatar beside the post by default', async () => {
   expect(screen.queryByTestId('backdropImage', HIDDEN)).toBeNull();
 });
 
-test('avatarBackdrop shows the avatar behind the post and a small one in it', async () => {
+test('avatarBackdrop shows the avatar behind the post as well as beside it', async () => {
   const screen = await render(<Post post={post} avatarBackdrop />);
 
-  expect(screen.getByTestId('avatar').props.size).toBe('sm');
+  expect(screen.getByTestId('avatar').props.size).toBe('md');
   expect(screen.getByTestId('backdropImage', HIDDEN).props.source).toEqual({
     uri: 'alice.png',
   });

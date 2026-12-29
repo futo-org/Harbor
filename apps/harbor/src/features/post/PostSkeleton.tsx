@@ -1,7 +1,6 @@
 import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { AVATAR_SIZE_MAP } from '@/src/common/components/Avatar/Avatar';
-import { Block } from '@/src/common/components/skeletons/Block';
+import { AVATAR_SIZE, Block } from '@/src/common/components/skeletons/Block';
 import { SkeletonList } from '@/src/common/components/skeletons/SkeletonList';
 import { useShimmerOpacity } from '@/src/common/components/skeletons/useShimmerOpacity';
 import { Atoms } from '@/src/common/theme/tokens';
@@ -23,9 +22,9 @@ export function PostSkeleton() {
         animatedStyle,
       ]}
     >
+      <Block width={AVATAR_SIZE} height={AVATAR_SIZE} />
       <View style={[Atoms.flex_1, Atoms.gap_sm]}>
         <View style={[Atoms.flex_row, Atoms.gap_sm, Atoms.align_center]}>
-          <Block width={AVATAR_SIZE_MAP.sm} height={AVATAR_SIZE_MAP.sm} />
           <Block width={120} />
           <Block width={60} />
           <Block width={40} />

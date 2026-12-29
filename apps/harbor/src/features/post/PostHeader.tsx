@@ -16,23 +16,16 @@ export const PostHeader = memo(function PostHeader({
   repostedBy,
   repostedAt,
   showThreadLineAbove,
-  hideLeftColumn = false,
 }: {
   repostedBy?: string;
   repostedAt?: number;
   showThreadLineAbove: boolean;
-  /** The post has no avatar column to line up with. */
-  hideLeftColumn?: boolean;
 }) {
   return (
     <View style={!showThreadLineAbove && Atoms.pt_md}>
       {showThreadLineAbove ? <ThreadHeader /> : null}
       {repostedBy ? (
-        <RepostHeader
-          identity={repostedBy}
-          repostedAt={repostedAt}
-          hideLeftColumn={hideLeftColumn}
-        />
+        <RepostHeader identity={repostedBy} repostedAt={repostedAt} />
       ) : null}
     </View>
   );
@@ -55,11 +48,9 @@ function ThreadHeader() {
 function RepostHeader({
   identity,
   repostedAt,
-  hideLeftColumn,
 }: {
   identity: string;
   repostedAt?: number;
-  hideLeftColumn: boolean;
 }) {
   const { hovered, onHoverIn, onHoverOut } = useWebHover();
 
@@ -71,19 +62,12 @@ function RepostHeader({
         // `asChild` merges styles into one object, so no array.
         style={StyleSheet.flatten([
           Atoms.flex_row,
-          hideLeftColumn ? Atoms.gap_xs : Atoms.gap_md,
+          Atoms.gap_md,
           Atoms.align_center,
           { marginTop: -4, marginBottom: 4 },
         ])}
       >
-        <View
-          style={
-            !hideLeftColumn && [
-              Atoms.items_end,
-              { flexBasis: LEFT_COL_FLEX_BASIS },
-            ]
-          }
-        >
+        <View style={[Atoms.items_end, { flexBasis: LEFT_COL_FLEX_BASIS }]}>
           <Icon size={16} name="repost" color="muted" />
         </View>
         <View style={[Atoms.flex_row, Atoms.align_center, Atoms.flex_shrink_1]}>

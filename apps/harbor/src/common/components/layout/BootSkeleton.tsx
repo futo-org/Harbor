@@ -1,6 +1,5 @@
 import type { ImageURISource } from 'react-native';
 import HARBOR_LOGO from '@/src/common/assets/images/harbor-logo-256.png';
-import { AVATAR_SIZE_MAP } from '@/src/common/components/Avatar/Avatar';
 import {
   LAYOUT_SIZES,
   TABS_HEIGHT,
@@ -279,9 +278,9 @@ export function hideBootSkeleton() {
 function PostBones() {
   return (
     <div className="sk-post">
+      <Bone width={AVATAR_SIZE} height={AVATAR_SIZE} />
       <div className="sk-post-body">
         <div className="sk-row">
-          <Bone width={AVATAR_SIZE_MAP.sm} height={AVATAR_SIZE_MAP.sm} />
           <Bone width={120} />
           <Bone width={60} />
           <Bone width={40} />

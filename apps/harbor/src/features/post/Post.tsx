@@ -37,7 +37,7 @@ interface PostProps {
   hideBottomBorder?: boolean;
   /** Round the corners of the press highlight, to match a rounded background behind the post. */
   rounded?: boolean;
-  /** Show the author's avatar faded behind the post, and a small one beside their name instead of in its own column (used in feeds). */
+  /** Also show the author's avatar faded behind the post (used in feeds). */
   avatarBackdrop?: boolean;
   /** Render the link preview in its compact side-image layout (used in feeds). */
   compactLinkPreview?: boolean;
@@ -76,16 +76,11 @@ export const Post = memo(function Post({
   const handleWarnRestore = useCallback(() => setWarnDismissed(false), []);
 
   const avatar = authorIdentity ? (
-    <ProfileAvatar
-      identityKey={authorIdentity}
-      size={avatarBackdrop ? 'sm' : 'md'}
-      linkToProfile
-    />
+    <ProfileAvatar identityKey={authorIdentity} size="md" linkToProfile />
   ) : null;
 
   const authorRow = (
     <View style={[Atoms.flex_row, Atoms.align_center, Atoms.gap_sm]}>
-      {avatarBackdrop ? avatar : null}
       <View
         style={[Atoms.flex_1, Atoms.flex_row, Atoms.gap_xs, Atoms.align_center]}
       >
@@ -163,7 +158,6 @@ export const Post = memo(function Post({
             repostedBy={post.repostedBy}
             repostedAt={post.repostedAt}
             showThreadLineAbove={showThreadLineAbove}
-            hideLeftColumn={avatarBackdrop}
           />
 
           {focusedView ? (
@@ -180,12 +174,6 @@ export const Post = memo(function Post({
                 <Text color="muted">{fullTimestamp}</Text>
               ) : null}
               <PostStatsRow post={post} />
-              <PostToolbar post={post} />
-            </View>
-          ) : avatarBackdrop ? (
-            <View style={[Atoms.pb_xs, Atoms.gap_2xs]}>
-              {authorRow}
-              {body}
               <PostToolbar post={post} />
             </View>
           ) : (
