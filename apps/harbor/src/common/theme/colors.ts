@@ -27,7 +27,7 @@ const SHARED_COLORS = {
 
   // Every other post in a feed. Light in both themes, so its content needs the
   // light theme.
-  feed_stripe: '#FBEEE3',
+  feed_stripe: `linear-gradient(45deg, #F6AF79, ${palette.white})`,
 
   backdrop: {
     modal: withOpacity(palette.black, 0.45),
@@ -161,7 +161,7 @@ function buildAtoms(
     },
     outline: { borderColor: colors.outline },
     outline_strong: { borderColor: colors.outline_strong },
-    feed_stripe: { backgroundColor: colors.feed_stripe },
+    feed_stripe: { backgroundImage: colors.feed_stripe },
     transparent: {
       bg: { backgroundColor: colors.transparent },
       border: { borderColor: colors.transparent },
