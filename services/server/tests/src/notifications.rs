@@ -551,8 +551,8 @@ async fn setup_notification_deletion_test(
 
     // Trigger the notification(s).
     trigger_notifications(&mut sender, &mut receiver).await;
-    sender.submit_events().await;
     receiver.submit_events().await;
+    sender.submit_events().await;
 
     // Should have at least one notification now.
     let notifications_count = next_count(&mut notification_unread_counts).await;
