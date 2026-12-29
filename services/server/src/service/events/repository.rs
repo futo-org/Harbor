@@ -550,29 +550,6 @@ impl Mutation {
         Ok(query)
     }
 
-    fn insert_post_query(
-        (event_table, event_id): (DynIden, DynIden),
-        text: &str,
-    ) -> Result<InsertStatement, DbErr> {
-        let mut query = InsertStatement::new();
-        query
-            .into_table(post::Entity)
-            .columns([post::Column::EventId.unquoted(), "search_data"])
-            .select_from({
-                let mut q = SelectStatement::new();
-                q.from(event_table.clone())
-                    .expr(Expr::col((event_table, event_id)))
-                    .expr(Func::cust("create_tsvector").arg(Expr::from(text)));
-                q
-            })
-            .map_err(|err| {
-                DbErr::Custom(format!(
-                    "failed to create query to insert post: {err}"
-                ))
-            })?;
-        Ok(query)
-    }
-
     /// Inserts an empty (all zero) row into the [`interaction_tally`] for a
     /// post event.
     fn insert_into_interaction_tally_query(
