@@ -1327,7 +1327,18 @@ impl Mutation {
                 tracing::error!(error = %err, "failed to create query to insert repost");
                 Status::internal("internal server error")
             })?
-            .returning_col(repost::Column::Post);
+            .on_conflict({
+                let mut c = OnConflict::columns([
+                    repost::Column::Identity,
+                    repost::Column::Post,
+                ]);
+                c.update_column(repost::Column::EventId);
+                c
+            })
+            .returning(ReturningClause::Exprs(vec![
+                Expr::cust("WITH (NEW AS NEW, OLD AS OLD) NEW.post"),
+                Expr::cust("OLD.event_id IS NULL AS is_new"),
+            ]));
 
         let mut cte = CommonTableExpression::new();
         const INSERTED_REPOST: &str = "inserted_repost";
@@ -1337,7 +1348,9 @@ impl Mutation {
         let update_interaction_tally = Mutation::update_interaction_tally_query(
             {
                 let mut q = SelectStatement::new();
-                q.column(repost::Column::Post).from(INSERTED_REPOST);
+                q.column(repost::Column::Post)
+                    .from(INSERTED_REPOST)
+                    .and_where(Expr::col("is_new"));
                 Expr::from(q)
             },
             interaction_tally::Column::RepostCount,
