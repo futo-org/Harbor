@@ -22,7 +22,7 @@
   "dependencies": {
     "@polycentric/service-log": "workspace:*",
     "cheerio": "1.2.0",
-    "html-get": "^2.24.6",
+    "html-get": "^3.0.0",
     "metascraper": "^7.0.0",
     "metascraper-description": "^7.0.0",
     "metascraper-image": "^7.0.0",
