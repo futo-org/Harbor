@@ -41,6 +41,6 @@
     "typescript": "catalog:",
     "vitest": "^5.0.0",
     "webpack": "^5.100.1",
-    "webpack-cli": "^7.0.0"
+    "webpack-cli": "^8.0.0"
   }
 }

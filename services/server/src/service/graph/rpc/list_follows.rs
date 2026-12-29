@@ -16,6 +16,7 @@ use crate::service::feeds::rpc::common as feeds_pipeline;
 use crate::service::feeds::util::map_db_err;
 use crate::service::graph::repository::Query as GraphRepository;
 use crate::service::identity::service::list_identity_and_profile_events;
+use crate::service::proofs::service::attach_proofs;
 use crate::service::proto::{ListFollowsResponse, PageParams};
 
 /// Which side of the follow edge to list.
@@ -124,13 +125,16 @@ async fn hydrate(
 }
 
 async fn view(
-    _ctx: &mut PublicContext,
+    ctx: &mut PublicContext,
     _params: &Params,
     filtered: Filtered<EventWithContentRow, EventCreatedAt>,
     hydration: HydrationState,
 ) -> Result<ListFollowsResponse, Status> {
+    let mut event_bundles = assemble_bundles(filtered.rows, &hydration.stats);
+    attach_proofs(ctx, &mut event_bundles).await?;
+
     Ok(ListFollowsResponse {
-        event_bundles: assemble_bundles(filtered.rows, &hydration.stats),
+        event_bundles,
         page_info: Some(filtered.page_info.to_proto()?),
         event_hints: hydration.identity_profile_hints(),
     })
@@ -210,6 +214,11 @@ mod tests {
         Vec::new()
     }
 
+    /// Empty result set for the `attach_proofs` query.
+    fn no_proofs() -> Vec<MockRow> {
+        Vec::new()
+    }
+
     #[tokio::test]
     async fn returns_a_full_page_with_a_next_page() {
         // Three rows for a limit of two: the extra row signals more data.
@@ -222,6 +231,7 @@ mod tests {
             .append_query_results([no_tombstones()])
             .append_query_results([no_rows()])
             .append_query_results([no_rows()])
+            .append_query_results([no_proofs()])
             .into_connection();
         let ctx = ctx(db)
             .await
@@ -256,6 +266,7 @@ mod tests {
             .append_query_results([no_tombstones()])
             .append_query_results([no_rows()])
             .append_query_results([no_rows()])
+            .append_query_results([no_proofs()])
             .into_connection();
         let ctx = ctx(db)
             .await
@@ -287,6 +298,7 @@ mod tests {
             .append_query_results([no_tombstones()])
             .append_query_results([no_rows()])
             .append_query_results([no_rows()])
+            .append_query_results([no_proofs()])
             .into_connection();
         let ctx = ctx(db)
             .await
