@@ -1,4 +1,4 @@
-use ::entity::{event, notification, notification_read_marker};
+use ::entity::{notification, notification_read_marker};
 use sea_orm::sea_query::{
     Alias, Asterisk, CommonTableExpression, DeleteStatement, Expr, Func,
     OnConflict, PgFunc, ReturningClause, SelectStatement, WithClause,
@@ -27,57 +27,11 @@ impl Query {
                 .map(|marker| marker.last_read_id)
                 .unwrap_or(0);
 
-        // Only notifications whose trigger event still exists.
         let unread = sea_query::Query::select()
-            .column((notification::Entity, notification::Column::Id))
+            .column(notification::Column::Id)
             .from(notification::Entity)
-            .inner_join(
-                event::Entity,
-                Condition::all()
-                    .add(
-                        Expr::col((event::Entity, event::Column::Collection))
-                            .equals((
-                                notification::Entity,
-                                notification::Column::TriggerEventKeyCollection,
-                            )),
-                    )
-                    .add(
-                        Expr::col((event::Entity, event::Column::Identity))
-                            .equals((
-                                notification::Entity,
-                                notification::Column::TriggerEventKeyIdentity,
-                            )),
-                    )
-                    .add(
-                        Expr::col((
-                            event::Entity,
-                            event::Column::PublicKeyType,
-                        ))
-                        .equals((
-                            notification::Entity,
-                            notification::Column::TriggerEventKeyPublicKeyType,
-                        )),
-                    )
-                    .add(
-                        Expr::col((event::Entity, event::Column::PublicKey))
-                            .equals((
-                                notification::Entity,
-                                notification::Column::TriggerEventKeyPublicKey,
-                            )),
-                    )
-                    .add(
-                        Expr::col((event::Entity, event::Column::Sequence))
-                            .equals((
-                                notification::Entity,
-                                notification::Column::TriggerEventKeySequence,
-                            )),
-                    ),
-            )
             .and_where(Expr::col(notification::Column::ToIdentity).eq(identity))
-            .and_where(
-                Expr::col((notification::Entity, notification::Column::Id))
-                    .gt(last_read_id),
-            )
+            .and_where(Expr::col(notification::Column::Id).gt(last_read_id))
             .limit(cap)
             .to_owned();
         let count = sea_query::Query::select()
@@ -469,10 +423,6 @@ mod tests {
         assert!(sql.contains("BigInt(Some(5))"), "above the marker: {sql}");
         assert!(sql.contains('>'), "only ids above the marker: {sql}");
         assert!(sql.to_uppercase().contains("LIMIT"), "capped: {sql}");
-        assert!(
-            sql.contains("INNER JOIN"),
-            "skips notifications without a trigger event: {sql}"
-        );
     }
 
     #[tokio::test]
