@@ -2,7 +2,6 @@ import { Image, type ImageProps } from 'expo-image';
 import {
   Pressable,
   type PressableProps,
-  StyleSheet,
   useWindowDimensions,
   View,
   type ViewProps,
@@ -12,6 +11,7 @@ import { usePendingScreenshotImage } from '@/src/common/lib/usePendingScreenshot
 import { useWebHover } from '@/src/common/lib/useWebHover';
 import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { Atoms } from '@/src/common/theme/tokens';
+import { PortholeFrame, portholeInset } from './PortholeFrame';
 
 export type AvatarSizePreset = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'massive';
 
@@ -119,24 +119,26 @@ export function Avatar({
 
   const image = (
     <>
-      <Image
-        cachePolicy="memory-disk"
-        // Fades in rather than popping when it lands a frame after the row.
-        // Not in screenshots, which would catch it mid-fade
-        transition={insideScreenshot ? 0 : 150}
-        preferHighDynamicRange
-        {...restImageProps}
-        source={source}
-        recyclingKey={recyclingKey ?? sourceUri(source)}
-        onDisplay={settleImage}
-        onError={(event) => {
-          restImageProps.onError?.(event);
-          if (isLastSource) settleImage();
-        }}
-        contentFit="cover"
-        style={[styles.image, imageStyle]}
-      />
-      <View pointerEvents="none" style={styles.safetyRing} />
+      <View style={[styles.opening, { margin: portholeInset(size) }]}>
+        <Image
+          cachePolicy="memory-disk"
+          // Fades in rather than popping when it lands a frame after the row.
+          // Not in screenshots, which would catch it mid-fade
+          transition={insideScreenshot ? 0 : 150}
+          preferHighDynamicRange
+          {...restImageProps}
+          source={source}
+          recyclingKey={recyclingKey ?? sourceUri(source)}
+          onDisplay={settleImage}
+          onError={(event) => {
+            restImageProps.onError?.(event);
+            if (isLastSource) settleImage();
+          }}
+          contentFit="cover"
+          style={[styles.image, imageStyle]}
+        />
+      </View>
+      <PortholeFrame />
     </>
   );
 
@@ -180,14 +182,9 @@ const useStyles = createThemedStyles((theme, define) =>
       Atoms.rounded_full,
       theme.atoms.box.secondary.bg,
     ],
+    opening: [Atoms.flex_1, Atoms.overflow_hidden, Atoms.rounded_full],
     image: [Atoms.w_full, Atoms.h_full],
     pressed: Atoms.faded,
     hovered: Atoms.faded_subtle,
-    safetyRing: [
-      StyleSheet.absoluteFill,
-      Atoms.rounded_full,
-      theme.atoms.outline,
-      Atoms.border,
-    ],
   }),
 );
