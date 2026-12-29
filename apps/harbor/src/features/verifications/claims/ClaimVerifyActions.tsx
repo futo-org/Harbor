@@ -4,6 +4,7 @@ import { ActionMenu } from '@/src/common/components/ActionMenu/ActionMenu';
 import { Button } from '@/src/common/components/primitives/Button';
 import { useToast } from '@/src/common/components/toast/useToast';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 import type { DecodedClaim } from '../hooks/useClaimById';
 import useRequestPlatformVerification from '../hooks/useRequestPlatformVerification';
@@ -15,7 +16,8 @@ import { useClaimShareItems } from './ClaimMenu';
 
 /**
  * The claim page action buttons either allow the author to request verification
- * or share the claim; while non-authors can only verify.
+ * or share the claim; while non-authors can only verify. Renders as a bar meant
+ * to sit pinned under the page's scroll view.
  */
 export function ClaimVerifyActions({
   claim,
@@ -27,6 +29,7 @@ export function ClaimVerifyActions({
   // Open the request-verification sheet immediately (create-flow handoff).
   requestOnOpen?: boolean;
 }) {
+  const { theme } = useTheme();
   const toast = useToast();
   const { identityKey } = useCurrentIdentity();
   const [sheetOpen, setSheetOpen] = useState(requestOnOpen);
@@ -93,9 +96,7 @@ export function ClaimVerifyActions({
     );
   }
 
-  if (!isAuthor) return verifyButton;
-
-  return (
+  const actions = isAuthor ? (
     <>
       <View style={[Atoms.flex_row, Atoms.gap_sm]}>
         <View style={Atoms.flex_1}>{verifyButton}</View>
@@ -110,6 +111,24 @@ export function ClaimVerifyActions({
         />
       ) : null}
     </>
+  ) : (
+    verifyButton
+  );
+
+  if (!actions) return null;
+
+  return (
+    <View
+      style={[
+        Atoms.px_lg,
+        Atoms.py_md,
+        Atoms.border_t,
+        theme.atoms.box.primary.border,
+        theme.atoms.box.primary.bg,
+      ]}
+    >
+      {actions}
+    </View>
   );
 }
 

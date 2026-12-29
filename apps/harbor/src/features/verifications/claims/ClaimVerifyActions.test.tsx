@@ -2,6 +2,12 @@ jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
 }));
 
+jest.mock('@/src/common/theme/provider', () => ({
+  useTheme: () => ({
+    theme: { atoms: { box: { primary: { border: {}, bg: {} } } } },
+  }),
+}));
+
 // Rendered Button props by title — `fireEvent.press` fires the composite's
 // `onPress` even when the mock drops it, so tests assert `disabled` directly.
 let mockButtonProps: Record<string, { disabled?: boolean }> = {};

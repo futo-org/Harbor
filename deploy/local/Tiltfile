@@ -27,7 +27,7 @@ WIRING = {
     'rustfs': {'ports': ['9000:9000', '9001:9001']},
     'rustfs-init': {'deps': ['rustfs']},
     'harbor-scraper': {
-        'image': {'dockerfile': 'services/scraper/Dockerfile', 'only': JS_SOURCES + ['tools', 'services/scraper']},
+        'image': {'dockerfile': 'services/scraper/Dockerfile', 'only': JS_SOURCES + ['tools', 'services/common/log', 'services/scraper']},
     },
     'harbor-server': {'image': rust('server'), 'dev_env': True, 'deps': ['rustfs-init']},
     'harbor-verifier-bot': {

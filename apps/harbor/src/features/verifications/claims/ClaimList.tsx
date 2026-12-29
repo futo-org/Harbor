@@ -16,6 +16,8 @@ type ClaimListProps = {
   onRefresh: () => void;
   /** Leads the list with a "Create new claim" row when given. */
   onCreateClaim?: () => void;
+  /** Rows show whether this identity verified them, not the overall count. */
+  verifier?: string;
   empty?: ReactElement | null;
 };
 
@@ -26,6 +28,7 @@ export function ClaimList({
   isRefreshing,
   onRefresh,
   onCreateClaim,
+  verifier,
   empty,
 }: ClaimListProps) {
   const insets = useSafeAreaInsets();
@@ -36,7 +39,9 @@ export function ClaimList({
       keyExtractor={(claim) =>
         `${claim.identity}-${claim.keyFingerprint}-${claim.sequence}`
       }
-      renderItem={({ item }) => <ClaimListItem claim={item} linkToClaim />}
+      renderItem={({ item }) => (
+        <ClaimListItem claim={item} linkToClaim verifier={verifier} />
+      )}
       ListHeaderComponent={
         onCreateClaim && claims.length > 0 ? (
           <ClaimActionRow

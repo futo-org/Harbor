@@ -39,6 +39,7 @@ COPY protos protos
 COPY buf.yaml buf.gen.yaml ./
 COPY packages/rust/rs-common packages/rust/rs-common
 COPY packages/rust/rs-core packages/rust/rs-core
+COPY packages/rust/rs-sdk packages/rust/rs-sdk
 COPY services services
 COPY tools tools
 

@@ -96,6 +96,32 @@ export function statusOf(verifiers: ClaimVerifier[]): ClaimVerificationStatus {
   };
 }
 
+/** True when `identity` has verified the claim. */
+export function isVerifiedBy(
+  status: ClaimVerificationStatus | undefined,
+  identity: string,
+): boolean {
+  return (
+    status?.verifiers.some(
+      (verifier) => verifier.identity === identity && verifier.verified,
+    ) ?? false
+  );
+}
+
+/**
+ * Sort the claims `identity` has yet to verify ahead of the ones it has.
+ * Each group keeps its incoming order.
+ */
+export function sortUnverifiedFirst(
+  claims: ClaimWithStatus[],
+  identity: string,
+): ClaimWithStatus[] {
+  const rank = (claim: ClaimWithStatus) =>
+    isVerifiedBy(claim.status, identity) ? 1 : 0;
+
+  return [...claims].sort((a, b) => rank(a) - rank(b));
+}
+
 /** Decode one response group into a claim with its verification status. */
 export function decodeVerificationClaimBundle(
   group: v2.VerificationClaimBundle,

@@ -1614,6 +1614,13 @@ CREATE INDEX events_feed_posts_idx ON public.events USING btree (created_at DESC
 
 
 --
+-- Name: events_identity_collection_sequence_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX events_identity_collection_sequence_idx ON public.events USING btree (identity, collection, sequence DESC);
+
+
+--
 -- Name: follow_follower_followee_unique; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1789,10 +1796,10 @@ CREATE INDEX reply_post_idx ON public.reply USING btree (post);
 
 
 --
--- Name: repost_identity_post; Type: INDEX; Schema: public; Owner: -
+-- Name: repost_identity_post_unique; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX repost_identity_post ON public.repost USING btree (identity, post);
+CREATE UNIQUE INDEX repost_identity_post_unique ON public.repost USING btree (identity, post);
 
 
 --
