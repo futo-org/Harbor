@@ -53,7 +53,11 @@ import TestRenderer from 'react-test-renderer';
 import { eventKeyId } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useRequestedVerifications } from './useRequestedVerifications';
 
-function claimBundle(owner: string, sequence: number): v2.EventBundle {
+function claimBundle(
+  owner: string,
+  sequence: number,
+  createdAt = 1000n,
+): v2.EventBundle {
   const schema = v2.VerificationSchema.create({ name: 'Freeform' });
   const content = v2.Content.create({
     contentBody: {
@@ -72,7 +76,7 @@ function claimBundle(owner: string, sequence: number): v2.EventBundle {
       collection: 8,
       sequence: BigInt(sequence),
     }),
-    createdAt: 1000n,
+    createdAt,
   });
   return v2.EventBundle.create({
     signedEvent: v2.SignedEvent.create({
@@ -159,6 +163,20 @@ describe('useRequestedVerifications', () => {
     expect(result.current.claims.map((c) => c.sequence)).toEqual([2n, 1n]);
     expect(result.current.claims.map((c) => c.identity)).toEqual([
       'bob',
+      'alice',
+    ]);
+  });
+
+  it('orders claims by date, not by their owners’ sequences', () => {
+    respond([
+      { claim: claimBundle('alice', 50, 1000n), targets: [], verifies: [] },
+      { claim: claimBundle('bob', 2, 3000n), targets: [], verifies: [] },
+      { claim: claimBundle('carol', 9, 2000n), targets: [], verifies: [] },
+    ]);
+
+    expect(renderHook('me').current.claims.map((c) => c.identity)).toEqual([
+      'bob',
+      'carol',
       'alice',
     ]);
   });

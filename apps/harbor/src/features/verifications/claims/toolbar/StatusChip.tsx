@@ -7,12 +7,21 @@ import { ChipIcon } from './ChipIcon';
 export function StatusChip({
   verifiedCount = 0,
   totalCount = 0,
+  verifiedByViewer,
 }: {
   verifiedCount?: number;
   totalCount?: number;
+  /** The viewer's own answer; shown in place of the counts when given. */
+  verifiedByViewer?: boolean;
 }) {
   const { theme } = useTheme();
-  const verified = verifiedCount > 0;
+  const verified = verifiedByViewer ?? verifiedCount > 0;
+  const countLabel =
+    totalCount > 0 ? `${verifiedCount}/${totalCount} verified` : 'Not verified';
+  const viewerLabel = verifiedByViewer
+    ? 'Verified by you'
+    : 'Awaiting your verification';
+
   return (
     <Chip style={Atoms.pl_xs}>
       <ChipIcon
@@ -32,9 +41,7 @@ export function StatusChip({
         fontWeight="semibold"
         selectable={false}
       >
-        {totalCount > 0
-          ? `${verifiedCount}/${totalCount} verified`
-          : 'Not verified'}
+        {verifiedByViewer === undefined ? countLabel : viewerLabel}
       </Text>
     </Chip>
   );
