@@ -108,7 +108,10 @@ export default function PostMenu({ post }: PostMenuProps) {
             // overflow:hidden forces a rounded clip on native — without it the
             // press background renders with square corners.
             Atoms.overflow_hidden,
-            (hovered || pressed) && theme.atoms.box.raised.bg,
+            // Opaque, as a feed post has the author's avatar behind it.
+            hovered || pressed
+              ? theme.atoms.box.primary.bg_hover
+              : theme.atoms.box.primary.bg,
           ]}
         >
           <Icon name="more" color="muted" size={16} />

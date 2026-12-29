@@ -7,6 +7,7 @@ import HoverCard from '@/src/common/components/HoverCard';
 import type { PostData } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useInsideScreenshot } from '@/src/common/lib/useInsideScreenshot';
 import { useTutorialHintsStore } from '@/src/common/lib/useTutorialHintsStore';
+import { useTheme } from '@/src/common/theme/provider';
 import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { hasPointerHover } from '@/src/common/util/platform';
 import { useReactionDetailsSheetStore } from '@/src/features/reaction/ReactionDetailsSheet';
@@ -29,6 +30,7 @@ type PostReactionOutputProps = {
 };
 
 export default function PostReactionOutput({ post }: PostReactionOutputProps) {
+  const { theme } = useTheme();
   const { insideScreenshot } = useInsideScreenshot();
   const myReaction = useReactions((s) => s.reactions.get(post.id));
   const myEmoji =
@@ -111,7 +113,9 @@ export default function PostReactionOutput({ post }: PostReactionOutputProps) {
     </Pressable>
   ) : null;
 
-  return previewButton && hasPointerHover ? (
+  if (!previewButton) return null;
+
+  const output = hasPointerHover ? (
     <HoverCard openDelay={SUMMARY_OPEN_DELAY_MS} onOpenChange={setSummaryOpen}>
       <HoverCard.Trigger asChild ref={summaryTriggerRef}>
         {previewButton}
@@ -131,5 +135,20 @@ export default function PostReactionOutput({ post }: PostReactionOutputProps) {
     </HoverCard>
   ) : (
     previewButton
+  );
+
+  return (
+    // Opaque, as a feed post has the author's avatar behind it. Outside the
+    // button, which turns translucent while hovered or pressed.
+    <View
+      style={[
+        Atoms.px_xs,
+        { paddingVertical: Spacing['2xs'] },
+        Atoms.rounded_full,
+        theme.atoms.box.primary.bg,
+      ]}
+    >
+      {output}
+    </View>
   );
 }
