@@ -468,6 +468,37 @@ impl TestClient {
         self.follow(Follow { identity }, created_at)
     }
 
+    /// Rotate to a new key, revoking the current one with its latest pending
+    /// event in `collection` as the head.
+    pub fn revoke_key(&mut self, collection: i32, created_at: u64) -> Vec<u8> {
+        let events = self.pending.iter().filter_map(|b| {
+            let e = b.signed_event.as_ref()?;
+            let key = Event::decode(&*e.event_bytes).ok()?.key?;
+            (key.collection == collection)
+                .then_some((&*e.event_bytes, &*e.signature))
+        });
+        let mut signatures = merkle::canonical_signatures(events);
+        let head = signatures.pop().expect("no events to revoke");
+        let key = generate_signing_key();
+        let identity = Identity {
+            rotation_keys: vec![public_key_of(&key)],
+            signing_keys: vec![],
+            revocation_bounds: vec![make_revocation_bound(
+                &self.key,
+                collection,
+                head,
+                merkle_root(&signatures),
+                signatures.len() as u64,
+            )],
+            servers: None,
+            recovery_key: None,
+            recovery_signature: None,
+        };
+        let signature = self.set_identity(identity, created_at);
+        self.key = key;
+        signature
+    }
+
     pub fn block(&mut self, block: Block, created_at: u64) -> Vec<u8> {
         self.push_event_bundle(ContentBody::Block(block), created_at)
     }
@@ -734,9 +765,7 @@ impl TestClient {
                 None => None,
             })
             .collect::<Vec<_>>();
-        merkle::merkle_tree_hash(&canonical)
-            .map(|h| h.to_vec())
-            .unwrap_or_else(Vec::new)
+        merkle_root(&canonical)
     }
 
     fn push_event_bundle2(
@@ -938,13 +967,13 @@ pub struct SubmitError {
     bundle: EventBundle,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct ExpectEvent<'a> {
     key: EventKey,
     kind: ExpectEventKind<'a>,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub enum ExpectEventKind<'a> {
     Post {
         text: Cow<'a, str>,
@@ -1037,7 +1066,7 @@ pub fn expect_events(got: &[EventBundle], expected: &[ExpectEvent<'_>]) {
     }
 }
 
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ExpectHint {
     Identity(String),
     Profile(EventKey),
@@ -1434,6 +1463,12 @@ pub fn make_revocation_bound(
             leaf_count,
         }],
     }
+}
+
+fn merkle_root(signatures: &[Vec<u8>]) -> Vec<u8> {
+    merkle::merkle_tree_hash(signatures)
+        .map(|h| h.to_vec())
+        .unwrap_or_default()
 }
 
 /// Read the signature out of a freshly-built bundle (panics on a malformed bundle).

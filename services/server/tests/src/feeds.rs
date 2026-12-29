@@ -942,7 +942,8 @@ async fn post_attributed_to_same_url_twice_is_counted_once() {
     let mut client = TestClient::new().await;
     let now = current_timestamp();
     let mut post = post_about(&url, "First", "First post");
-    post.attributed_to.extend(post_about(&url, "Second", "").attributed_to);
+    post.attributed_to
+        .extend(post_about(&url, "Second", "").attributed_to);
     client.post(post, now);
     client.post(post_about(&url, "Third", "Second post"), now + 1);
     client.submit_events().await;
@@ -1936,6 +1937,48 @@ async fn get_post_with_reposts() {
             repost_count: Some(1),
             quote_count: Some(0),
         }),
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+        ],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn repost_is_counted_once() {
+    let mut client = TestClient::new().await;
+    client.post_text("Post", current_timestamp());
+    let post_key = client.get_last_event_key();
+    client.repost_key(post_key.clone(), current_timestamp());
+    client.repost_key(post_key.clone(), current_timestamp());
+    let last_repost = client.get_last_event_key();
+    client.submit_events().await;
+
+    test_get_post(
+        post_key.clone(),
+        Some(EventMetadata {
+            reply_count: Some(0),
+            reaction_count: Some(0),
+            upvote_count: Some(0),
+            downvote_count: Some(0),
+            emoji_reactions: Vec::new(),
+            repost_count: Some(1), // Not 2.
+            quote_count: Some(0),
+        }),
+        vec![
+            ExpectHint::moderator_identity(),
+            ExpectHint::Identity(client.identity().to_owned()),
+        ],
+    )
+    .await;
+
+    post_reposts(
+        post_key.clone(),
+        &[ExpectEvent {
+            key: last_repost.clone(),
+            kind: ExpectEventKind::Repost { post: post_key },
+        }],
         vec![
             ExpectHint::moderator_identity(),
             ExpectHint::Identity(client.identity().to_owned()),

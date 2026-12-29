@@ -54,7 +54,7 @@ RUN pnpm --filter @polycentric/scraper --prod --legacy \
 FROM base AS runner
 WORKDIR /app
 ENV NODE_ENV=production
-# System Chromium provided below; puppeteer/browserless launch it.
+# Puppeteer uses the system Chromium installed below.
 ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 # PORT is supplied at runtime (compose / `docker run -e PORT=…`); the service
 # falls back to 8855 when unset.

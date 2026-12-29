@@ -11,6 +11,7 @@ use crate::service::context::{Auth, PublicContext};
 use crate::service::graph::repository::{
     FollowSuggestionEvent, FollowSuggestionsSortedBy, Query,
 };
+use crate::service::proofs::service::attach_proofs;
 use crate::service::proto::{
     FollowSuggestion, SuggestFollowRequest, SuggestFollowResponse,
 };
@@ -96,12 +97,12 @@ async fn hydrate(
 }
 
 async fn view(
-    _: &mut PublicContext,
+    ctx: &mut PublicContext,
     _: &Params,
     filtered: Filtered<FollowSuggestionEvent, FollowSuggestionsSortedBy>,
     hydration: HydrationState,
 ) -> Result<SuggestFollowResponse, Status> {
-    let suggestions = filtered
+    let mut suggestions = filtered
         .rows
         .into_iter()
         .map(|row| FollowSuggestion {
@@ -111,7 +112,14 @@ async fn view(
             )),
             followers: row.followers,
         })
-        .collect();
+        .collect::<Vec<_>>();
+    attach_proofs(
+        ctx,
+        suggestions
+            .iter_mut()
+            .filter_map(|suggestion| suggestion.suggestion.as_mut()),
+    )
+    .await?;
 
     Ok(SuggestFollowResponse {
         suggestions,
