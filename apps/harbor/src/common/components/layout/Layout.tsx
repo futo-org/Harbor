@@ -96,8 +96,6 @@ type PrimaryColumnProps = {
   children: ReactNode;
 };
 function PrimaryColumn({ children }: PrimaryColumnProps) {
-  const { theme } = useTheme();
-
   return (
     <View
       testID="primaryColumn"
@@ -107,11 +105,6 @@ function PrimaryColumn({ children }: PrimaryColumnProps) {
         isWeb && {
           maxWidth: LAYOUT_SIZES.primaryColumnMaxWidth,
         },
-        isWeb &&
-          !isBrowserExtension && [
-            theme.atoms.box.primary.border,
-            Atoms.border_x,
-          ],
       ]}
     >
       {children}

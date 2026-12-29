@@ -86,11 +86,11 @@ export const BOOT_SKELETON_STYLE = `
 .sk-identity-text{display:flex;flex-direction:column;gap:${Spacing.xs}px}
 .sk-main{flex:1 1 auto;display:flex;min-width:0}
 .sk-main-inner{display:flex;flex-shrink:0;justify-content:space-between;width:${LAYOUT_SIZES.mainMax}px}
-.sk-primary{flex:1;max-width:${LAYOUT_SIZES.primaryColumnMaxWidth}px;box-sizing:border-box;border:solid var(--sk-border);border-width:0 1px}
+.sk-primary{flex:1;max-width:${LAYOUT_SIZES.primaryColumnMaxWidth}px}
 .sk-header-row{display:flex;align-items:center;gap:${Spacing.lg}px;padding:${Spacing.md}px ${Spacing.lg}px;border-bottom:1px solid var(--sk-border)}
 .sk-tabs{display:flex;height:${TABS_HEIGHT}px;border-bottom:1px solid var(--sk-border)}
 .sk-tab{flex:1;display:flex;align-items:center;justify-content:center}
-.sk-post{display:flex;gap:${Spacing.md}px;padding:${Spacing.md}px;border-bottom:1px solid var(--sk-bone);animation:sk-pulse ${PULSE_MS}ms ease-in-out infinite alternate}
+.sk-post{display:flex;gap:${Spacing.md}px;padding:${Spacing.md}px;animation:sk-pulse ${PULSE_MS}ms ease-in-out infinite alternate}
 .sk-post-body{flex:1;display:flex;flex-direction:column;gap:${Spacing.sm}px}
 .sk-right{display:flex;flex-direction:column;gap:${Spacing.md}px;width:${LAYOUT_SIZES.rightSidebarWidth}px;margin-right:${LAYOUT_SIZES.rightSidebarWideMargin}px;padding-top:${Spacing.lg}px;box-sizing:border-box}
 .sk-card{border-radius:${BorderRadius.lg}px}

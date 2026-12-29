@@ -77,8 +77,7 @@ separates parts of it. Border colors, here and in outlines, set only the color:
 pair them with a border width atom.
 
 - `primary`: the page and sheet background. Its `border` separates parts of the
-  page: list rows, the top and tab bars, the web column edges, and cards on
-  the page.
+  page: list rows, the top and tab bars, and cards on the page.
 - `secondary`: a surface set apart from the page, like a menu, tooltip, key,
   segmented button, the active nav item, or a panel inside a sheet.
 - `raised`: a translucent gray that shows on either of the above, for buttons,

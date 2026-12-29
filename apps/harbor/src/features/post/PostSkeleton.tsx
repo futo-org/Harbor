@@ -3,13 +3,11 @@ import Animated from 'react-native-reanimated';
 import { AVATAR_SIZE, Block } from '@/src/common/components/skeletons/Block';
 import { SkeletonList } from '@/src/common/components/skeletons/SkeletonList';
 import { useShimmerOpacity } from '@/src/common/components/skeletons/useShimmerOpacity';
-import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 
 export const POST_SKELETON_LIST_COUNT = 6;
 
 export function PostSkeleton() {
-  const { theme } = useTheme();
   const animatedStyle = useShimmerOpacity();
 
   return (
@@ -22,8 +20,6 @@ export function PostSkeleton() {
         Atoms.flex_row,
         Atoms.gap_md,
         animatedStyle,
-        theme.atoms.box.primary.border,
-        Atoms.border_b,
       ]}
     >
       <Block width={AVATAR_SIZE} height={AVATAR_SIZE} />

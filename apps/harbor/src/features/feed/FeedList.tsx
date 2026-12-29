@@ -30,12 +30,15 @@ function FeedRow({ post, index }: { post: PostData; index: number }) {
 
   return (
     <View
-      style={striped ? theme.atoms.feed_stripe : theme.atoms.transparent.bg}
+      style={[
+        Atoms.rounded_lg,
+        striped ? theme.atoms.feed_stripe : theme.atoms.transparent.bg,
+      ]}
     >
       {/* The stripe is light in both themes, so dark theme text would be
           unreadable on it. */}
       <ThemeOverride scheme={striped ? 'light' : theme.scheme}>
-        <Post post={post} compactLinkPreview />
+        <Post post={post} hideBottomBorder rounded compactLinkPreview />
       </ThemeOverride>
     </View>
   );

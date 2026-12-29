@@ -40,7 +40,7 @@ export function ProfileTabs({
 
   return (
     <>
-      <Tabs progress={progress}>
+      <Tabs progress={progress} style={{ borderBottomWidth: 0 }}>
         <Tabs.Tab
           active={activeFeed === 'posts'}
           onPress={() => setActiveFeed('posts')}

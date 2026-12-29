@@ -34,6 +34,8 @@ interface PostProps {
   showThreadLineBelow?: boolean;
   /** Hide the bottom hairline (used inside conversation views where the thread line is the visual seam instead). */
   hideBottomBorder?: boolean;
+  /** Round the corners of the press highlight, to match a rounded background behind the post. */
+  rounded?: boolean;
   /** Render the link preview in its compact side-image layout (used in feeds). */
   compactLinkPreview?: boolean;
 }
@@ -46,6 +48,7 @@ export const Post = memo(function Post({
   showThreadLineAbove = false,
   showThreadLineBelow = false,
   hideBottomBorder = false,
+  rounded = false,
   compactLinkPreview = false,
 }: PostProps) {
   const { theme } = useTheme();
@@ -129,6 +132,7 @@ export const Post = memo(function Post({
       style={({ pressed }) => [
         Atoms.w_full,
         Atoms.px_md,
+        rounded && Atoms.rounded_lg,
         !hideBottomBorder && [theme.atoms.box.primary.border, Atoms.border_b],
         pressed && theme.atoms.box.primary.bg_hover,
       ]}
