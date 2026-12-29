@@ -8,8 +8,8 @@ import { Atoms, BorderRadius } from '@/src/common/theme/tokens';
 const MAX_SIZE = 160;
 
 /**
- * The author's avatar behind the top left of a post, faded so the text over it
- * stays readable and blending into the page at its right and bottom edges. A
+ * The author's avatar behind the top right of a post, faded so the text over it
+ * stays readable and blending into the page at its left and bottom edges. A
  * post shorter than the avatar shows only the top of it.
  */
 export function PostAvatarBackdrop({
@@ -35,13 +35,13 @@ export function PostAvatarBackdrop({
         Atoms.overflow_hidden,
         {
           top: 0,
-          left: 0,
+          right: 0,
           width: MAX_SIZE,
           height: '100%',
           maxHeight: MAX_SIZE,
           // Only the corner it shares with the post: the image would show
           // through as a faint outline on the faded ones.
-          borderTopLeftRadius: BorderRadius.lg,
+          borderTopRightRadius: BorderRadius.lg,
         },
       ]}
     >
