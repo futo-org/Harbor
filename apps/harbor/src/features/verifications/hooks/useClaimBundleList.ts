@@ -41,7 +41,9 @@ export function useClaimBundleList(
         .map((group) => decodeVerificationClaimBundle(group, verifierBots))
         .filter((c): c is ClaimWithStatus => c !== null)
         .map((claim) => ({ ...claim, labels: labelMap.get(claim.id) }))
-        .sort((a, b) => Number(b.sequence - a.sequence));
+        .sort((a, b) =>
+          Number(b.createdAt - a.createdAt || b.sequence - a.sequence),
+        );
     } catch {
       return [];
     }

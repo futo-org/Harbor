@@ -10,7 +10,10 @@ import { useLabelModeration } from '@/src/features/moderation/hooks/useLabelMode
 import { LabelPill } from '@/src/features/moderation/LabelPill';
 import { LabelWarnOverlay } from '@/src/features/moderation/LabelWarnOverlay';
 import type { DecodedClaim } from '../hooks/useClaimById';
-import type { ClaimVerificationStatus } from '../utils/claim-status';
+import {
+  type ClaimVerificationStatus,
+  isVerifiedBy,
+} from '../utils/claim-status';
 import { CLAIM_TYPES } from '../utils/forms';
 import { getPlatformFromClaim } from '../utils/platforms';
 import { resolveClaimTitle } from '../utils/render';
@@ -22,9 +25,12 @@ import { StatusChip } from './toolbar/StatusChip';
 export function ClaimListItem({
   claim,
   linkToClaim = false,
+  verifier,
   onPress,
 }: {
   claim: DecodedClaim & { status?: ClaimVerificationStatus };
+  /** Show whether this identity verified the claim, not the overall count. */
+  verifier?: string;
   /**
    * A plain click navigates to the claim, after `onPress`. On web,
    * Cmd/Ctrl-click and middle-click open it in a new tab instead.
@@ -43,8 +49,12 @@ export function ClaimListItem({
   const handleWarnRestore = useCallback(() => setWarnDismissed(false), []);
   const isHidden = hasWarnContent && !warnDismissed;
 
+  const verifiedByViewer = verifier
+    ? isVerifiedBy(claim.status, verifier)
+    : undefined;
+
   // TODO: Make this more sophisticated
-  const isVerified = (claim.status?.verifiedCount || 0) > 0;
+  const isVerified = verifiedByViewer ?? (claim.status?.verifiedCount || 0) > 0;
 
   const cardLinkProps = useCardLinkPress(
     linkToClaim
@@ -139,6 +149,7 @@ export function ClaimListItem({
           <StatusChip
             verifiedCount={claim.status?.verifiedCount}
             totalCount={claim.status?.totalCount}
+            verifiedByViewer={verifiedByViewer}
           />
         </View>
       </View>
