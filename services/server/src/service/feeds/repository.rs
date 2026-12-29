@@ -365,8 +365,11 @@ impl Query {
                 Expr::col(application::Column::Identifier.as_column_ref());
             // Temporary until we figure out a better way...
             query.and_where(
-                identifier.clone().is_null().or(identifier
-                    .is_not_in(EXPLORE_HIDDEN_APPLICATIONS.iter().copied())),
+                identifier.clone().is_null().or(identifier.is_not_in(
+                    EXPLORE_HIDDEN_APPLICATIONS
+                        .iter()
+                        .map(|app| Expr::Constant((*app).into())),
+                )),
             );
         }
 
@@ -1164,7 +1167,10 @@ impl Query {
             .select_also(content::Entity)
             .join(JoinType::InnerJoin, content_join())
             // Apply the requested filters.
-            .filter(event::Column::Collection.eq(FEED_COLLECTION))
+            .filter(
+                Expr::col(event::Column::Collection.as_column_ref())
+                    .eq(Expr::Constant(FEED_COLLECTION.into())),
+            )
             .filter(event::Column::Identity.eq(identity))
             .filter(event::Column::Sequence.eq(sequence))
             // We should only be returning at most a couple candidates, but

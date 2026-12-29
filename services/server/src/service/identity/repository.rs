@@ -260,7 +260,10 @@ impl Query {
         event::Entity::find()
             .select_also(content::Entity)
             .join(JoinType::LeftJoin, content_join())
-            .filter(event::Column::Collection.eq(IDENTITY_COLLECTION))
+            .filter(
+                Expr::col(event::Column::Collection.as_column_ref())
+                    .eq(Expr::Constant(IDENTITY_COLLECTION.into())),
+            )
             .filter(event::Column::Identity.is_in(identities))
             .order_by_asc(event::Column::Sequence)
             .all(db)

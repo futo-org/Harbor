@@ -97,7 +97,10 @@ impl Query {
         }
         if let Some(identity) = filter.created_or_hosted_by {
             let mut hosting = rsvp_by(identity);
-            hosting.and_where(calendar_event_rsvp::Column::Status.eq(HOSTING));
+            hosting.and_where(
+                Expr::col(calendar_event_rsvp::Column::Status.as_column_ref())
+                    .eq(Expr::Constant(HOSTING.into())),
+            );
             query = query.filter(
                 Condition::any()
                     .add(event::Column::Identity.eq(identity))
@@ -321,7 +324,10 @@ impl Query {
                 calendar_event_rsvp::Column::OnEvent
                     .is_in(event_ids.iter().copied()),
             )
-            .filter(calendar_event_rsvp::Column::Status.eq(HOSTING))
+            .filter(
+                Expr::col(calendar_event_rsvp::Column::Status.as_column_ref())
+                    .eq(Expr::Constant(HOSTING.into())),
+            )
             .order_by_asc(calendar_event_rsvp::Column::EventId)
             .into_tuple()
             .all(db)
@@ -355,7 +361,10 @@ fn select_calendar_events() -> Select<event::Entity> {
             JoinType::InnerJoin,
             content::Relation::ContentCalendarEvent.def(),
         )
-        .filter(event::Column::Collection.eq(CALENDAR_COLLECTION))
+        .filter(
+            Expr::col(event::Column::Collection.as_column_ref())
+                .eq(Expr::Constant(CALENDAR_COLLECTION.into())),
+        )
         .filter(Expr::exists(deletes_by_author()).not())
 }
 
