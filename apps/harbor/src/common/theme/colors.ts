@@ -191,7 +191,7 @@ function buildAtoms(
  * covers it fully at the left and bottom edges.
  */
 function buildAvatarFade(color: string): string {
-  const veil = withOpacity(color, 0.7);
+  const veil = withOpacity(color, 0.75);
   const clear = withOpacity(color, 0);
   return [
     `linear-gradient(to left, ${veil}, ${veil} 50%, ${color})`,
