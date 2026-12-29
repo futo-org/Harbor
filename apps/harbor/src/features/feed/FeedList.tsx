@@ -24,13 +24,16 @@ export type FeedListProps = Omit<ListProps<PostData>, 'data' | 'renderItem'> & {
 const defaultKeyExtractor = (item: PostData) => item.repostId ?? item.id;
 
 const defaultRenderItem: ListRenderItem<PostData> = ({ item }) => (
-  <Post
-    post={item}
-    avatarBackdrop
-    hideBottomBorder
-    rounded
-    compactLinkPreview
-  />
+  // The gap between posts. Padding, as the web list doesn't measure margins.
+  <View style={Atoms.pb_md}>
+    <Post
+      post={item}
+      avatarBackdrop
+      hideBottomBorder
+      rounded
+      compactLinkPreview
+    />
+  </View>
 );
 
 /** Row shapes differ enough in height that sharing a recycle pool forces a
