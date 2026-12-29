@@ -831,6 +831,31 @@ async fn erase_collected(db: &mut DbTx<'_>) -> Result<ErasedBatch, DbErr> {
     )
     .await?;
 
+    // Delete reactions attributed to URLs and update the summaries.
+    db.execute_unprepared(
+        "WITH
+        deleted_reaction AS (
+          DELETE FROM attributed_to_reaction
+          USING erase_events
+          WHERE attributed_to_reaction.event_id = erase_events.id
+          RETURNING attributed_to_reaction.url, attributed_to_reaction.positive
+        ),
+        grouped_updates AS (
+          SELECT
+            url,
+            COUNT(*) FILTER (WHERE positive) AS upvote_count_diff,
+            COUNT(*) FILTER (WHERE NOT positive) AS downvote_count_diff
+          FROM deleted_reaction
+          GROUP BY url
+        )
+        UPDATE attributed_to_reaction_summaries SET
+          upvote_count = upvote_count - grouped_updates.upvote_count_diff,
+          downvote_count = downvote_count - grouped_updates.downvote_count_diff
+        FROM grouped_updates
+        WHERE attributed_to_reaction_summaries.url = grouped_updates.url",
+    )
+    .await?;
+
     // Actually delete the events.
     let mut events = db
         .execute_unprepared("DELETE FROM events USING erase_events WHERE events.id = erase_events.id")

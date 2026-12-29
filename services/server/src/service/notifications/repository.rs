@@ -1,4 +1,4 @@
-use ::entity::{notification, notification_read_marker};
+use ::entity::{event, notification, notification_read_marker};
 use sea_orm::sea_query::{
     Alias, Asterisk, CommonTableExpression, DeleteStatement, Expr, Func,
     OnConflict, PgFunc, ReturningClause, SelectStatement, WithClause,
@@ -27,11 +27,57 @@ impl Query {
                 .map(|marker| marker.last_read_id)
                 .unwrap_or(0);
 
+        // Only notifications whose trigger event still exists.
         let unread = sea_query::Query::select()
-            .column(notification::Column::Id)
+            .column((notification::Entity, notification::Column::Id))
             .from(notification::Entity)
+            .inner_join(
+                event::Entity,
+                Condition::all()
+                    .add(
+                        Expr::col((event::Entity, event::Column::Collection))
+                            .equals((
+                                notification::Entity,
+                                notification::Column::TriggerEventKeyCollection,
+                            )),
+                    )
+                    .add(
+                        Expr::col((event::Entity, event::Column::Identity))
+                            .equals((
+                                notification::Entity,
+                                notification::Column::TriggerEventKeyIdentity,
+                            )),
+                    )
+                    .add(
+                        Expr::col((
+                            event::Entity,
+                            event::Column::PublicKeyType,
+                        ))
+                        .equals((
+                            notification::Entity,
+                            notification::Column::TriggerEventKeyPublicKeyType,
+                        )),
+                    )
+                    .add(
+                        Expr::col((event::Entity, event::Column::PublicKey))
+                            .equals((
+                                notification::Entity,
+                                notification::Column::TriggerEventKeyPublicKey,
+                            )),
+                    )
+                    .add(
+                        Expr::col((event::Entity, event::Column::Sequence))
+                            .equals((
+                                notification::Entity,
+                                notification::Column::TriggerEventKeySequence,
+                            )),
+                    ),
+            )
             .and_where(Expr::col(notification::Column::ToIdentity).eq(identity))
-            .and_where(Expr::col(notification::Column::Id).gt(last_read_id))
+            .and_where(
+                Expr::col((notification::Entity, notification::Column::Id))
+                    .gt(last_read_id),
+            )
             .limit(cap)
             .to_owned();
         let count = sea_query::Query::select()
@@ -46,7 +92,7 @@ impl Query {
     }
 
     /// Id of the notification to `identity` that `trigger` produced, if this
-    /// server has it. The newest one, since redelivery can duplicate rows.
+    /// server has it.
     #[tracing::instrument(skip_all)]
     pub async fn id_of_trigger<C: Connection>(
         db: &mut C,
@@ -121,6 +167,29 @@ impl Query {
 }
 
 impl Mutation {
+    /// Returns false if the recipient already has it.
+    #[tracing::instrument(skip_all)]
+    pub async fn add<C: Connection>(
+        db: &mut C,
+        row: notification::ActiveModel,
+    ) -> Result<bool, DbErr> {
+        use notification::Column;
+
+        let result = notification::Entity::insert(row)
+            .on_conflict_do_nothing_on([
+                Column::ToIdentity,
+                Column::TriggerEventKeyIdentity,
+                Column::TriggerEventKeyCollection,
+                Column::TriggerEventKeySequence,
+                Column::TriggerEventKeyPublicKeyType,
+                Column::TriggerEventKeyPublicKey,
+            ])
+            .exec_without_returning(db)
+            .await?;
+
+        Ok(matches!(result, TryInsertResult::Inserted(1..)))
+    }
+
     /// Moves `identity`'s read marker up to `up_to_id`, never backwards.
     #[tracing::instrument(skip_all)]
     pub async fn mark_read<C: Connection>(
@@ -400,6 +469,10 @@ mod tests {
         assert!(sql.contains("BigInt(Some(5))"), "above the marker: {sql}");
         assert!(sql.contains('>'), "only ids above the marker: {sql}");
         assert!(sql.to_uppercase().contains("LIMIT"), "capped: {sql}");
+        assert!(
+            sql.contains("INNER JOIN"),
+            "skips notifications without a trigger event: {sql}"
+        );
     }
 
     #[tokio::test]
@@ -487,6 +560,45 @@ mod tests {
             sql.contains("ORDER BY") && sql.contains("DESC"),
             "newest first: {sql}"
         );
+    }
+
+    fn exec_result(rows_affected: u64) -> MockExecResult {
+        MockExecResult {
+            last_insert_id: 0,
+            rows_affected,
+        }
+    }
+
+    #[tokio::test]
+    async fn add_stores_a_new_notification() {
+        let mut db = MockDatabase::new(DatabaseBackend::Postgres)
+            .append_exec_results([exec_result(1)])
+            .into_connection();
+
+        let stored = Mutation::add(&mut db, sample_row(1, 1).into())
+            .await
+            .unwrap();
+
+        assert!(stored);
+        let sql = format!("{:?}", db.into_transaction_log());
+        assert!(
+            sql.contains("ON CONFLICT") && sql.contains("trigger_event_key"),
+            "one per recipient and trigger: {sql}"
+        );
+        assert!(sql.contains("DO NOTHING"), "keeps the first one: {sql}");
+    }
+
+    #[tokio::test]
+    async fn add_skips_a_notification_already_stored() {
+        let mut db = MockDatabase::new(DatabaseBackend::Postgres)
+            .append_exec_results([exec_result(0)])
+            .into_connection();
+
+        let stored = Mutation::add(&mut db, sample_row(1, 1).into())
+            .await
+            .unwrap();
+
+        assert!(!stored);
     }
 
     #[tokio::test]

@@ -21,6 +21,10 @@ mod service;
 mod util;
 mod workers;
 
+#[global_allocator]
+#[cfg(not(target_env = "msvc"))]
+static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
+
 /// Connect to the database, retrying with backoff.
 async fn connect_db_with_retry(
     durable_commits: bool,

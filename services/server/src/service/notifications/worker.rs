@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use common_kafka::{BorrowedMessage, FutureRecord, Message};
 use entity::notification;
 use polycentric_common::mentions::extract_mentioned_identities;
@@ -17,7 +17,7 @@ use polycentric_common::models::protos_v2::{
 };
 use prost::Message as _;
 use rdkafka::message::{Header, OwnedHeaders};
-use sea_orm::{EntityTrait, NotSet, Set};
+use sea_orm::{NotSet, Set};
 use tokio_util::either::Either;
 use tracing::Instrument;
 
@@ -38,6 +38,9 @@ const NOTIFICATIONS_TOPIC: &str = "notifications";
 /// Most mention notifications (each a feed row plus a push) one post
 /// creates. The mentions in the text itself are not limited.
 const MAX_MENTION_NOTIFICATIONS_PER_POST: usize = 10;
+
+/// Older events produce no notifications.
+const MAX_EVENT_AGE: Duration = Duration::from_secs(60 * 60);
 
 pub struct NotificationWorker {
     ctx: Arc<ServiceContext>,
@@ -228,6 +231,10 @@ impl MessageHandler for NotificationWorker {
             return Outcome::Commit;
         };
 
+        if is_older_than(event.created_at, MAX_EVENT_AGE, Utc::now()) {
+            return Outcome::Commit;
+        }
+
         // Not every event produces notifications (and self-actions never
         // do).
         let author = &trigger_key.identity;
@@ -344,6 +351,28 @@ impl MessageHandler for NotificationWorker {
         let trigger = KeyColumns::from(trigger_key);
         let now = Utc::now();
 
+        // Hydrate the target event (the post replied to / reposted / reacted
+        // to, or the claim to verify) so the produced `Notification` carries
+        // it. Every notification an event produces refers to the same target
+        // when it has one; follows and mentions have none.
+        let target_event =
+            match notifications.iter().find_map(|n| n.target.as_ref()) {
+                Some(key) => match self.hydrate_target(&mut ctx, key).await {
+                    Ok(bundle) => bundle,
+                    Err(e) => {
+                        tracing::warn!(
+                            worker = Self::NAME,
+                            error = %e,
+                            "failed to hydrate target event"
+                        );
+                        return Outcome::Retry;
+                    }
+                },
+                None => None,
+            };
+
+        // Only recipients that don't already have the notification.
+        let mut added = Vec::new();
         for notification in &notifications {
             // Follows and mentions have no target event; store an empty key
             // for them.
@@ -352,9 +381,6 @@ impl MessageHandler for NotificationWorker {
                 .as_ref()
                 .map(KeyColumns::from)
                 .unwrap_or_default();
-            // NOTE: a redelivered message (rebalance / crash before commit)
-            // will insert a duplicate row until a unique dedup index exists
-            // to make this an upsert.
             let row = notification::ActiveModel {
                 id: NotSet,
                 kind: Set(notification.kind as i32),
@@ -378,39 +404,25 @@ impl MessageHandler for NotificationWorker {
                 updated_at: Set(now),
             };
 
-            if let Err(error) =
-                notification::Entity::insert(row).exec(&ctx.db).await
-            {
-                tracing::warn!(worker = Self::NAME, %error, "failed to insert notification");
-                return Outcome::Retry;
+            match Mutation::add(&mut ctx.db, row).await {
+                Ok(true) => added.push(notification),
+                Ok(false) => {}
+                Err(error) => {
+                    tracing::warn!(worker = Self::NAME, %error, "failed to insert notification");
+                    return Outcome::Retry;
+                }
             }
         }
+        if added.is_empty() {
+            return Outcome::Commit;
+        }
+        let notifications = added;
 
         let recipients: HashSet<&str> = notifications
             .iter()
             .map(|n| n.to_identity.as_str())
             .collect();
         changes::notify_many(recipients.iter().copied()).await;
-
-        // Hydrate the target event (the post replied to / reposted / reacted
-        // to, or the claim to verify) so the produced `Notification` carries
-        // it. Every notification an event produces refers to the same target
-        // when it has one; follows and mentions have none.
-        let target_event =
-            match notifications.iter().find_map(|n| n.target.as_ref()) {
-                Some(key) => match self.hydrate_target(&mut ctx, key).await {
-                    Ok(bundle) => bundle,
-                    Err(e) => {
-                        tracing::warn!(
-                            worker = Self::NAME,
-                            error = %e,
-                            "failed to hydrate target event"
-                        );
-                        return Outcome::Retry;
-                    }
-                },
-                None => None,
-            };
 
         // One message per recipient — the push service reads the recipient
         // from the message key.
@@ -425,12 +437,12 @@ impl MessageHandler for NotificationWorker {
                 )
                 .await
             {
+                // A retry would skip the stored row.
                 tracing::warn!(
                     worker = Self::NAME,
                     error = %e,
                     "failed to produce notification"
                 );
-                return Outcome::Retry;
             }
         }
 
@@ -442,6 +454,12 @@ impl MessageHandler for NotificationWorker {
         );
         Outcome::Commit
     }
+}
+
+/// `created_at` is in unix milliseconds.
+fn is_older_than(created_at: u64, age: Duration, now: DateTime<Utc>) -> bool {
+    let cutoff = now.timestamp_millis() - age.as_millis() as i64;
+    (created_at as i64) < cutoff
 }
 
 /// A notification waiting to be recorded and delivered: its kind, the
@@ -1020,6 +1038,16 @@ mod tests {
         assert_eq!(notifications[0].target, Some(parent));
         assert_eq!(notifications[1].kind, NotificationKind::Mention);
         assert_eq!(notifications[1].target, None);
+    }
+
+    #[test]
+    fn only_events_past_the_max_age_are_too_old() {
+        let now = DateTime::from_timestamp_millis(10_000_000).unwrap();
+        let age = Duration::from_secs(3600);
+
+        assert!(is_older_than(10_000_000 - 3_600_001, age, now));
+        assert!(!is_older_than(10_000_000 - 3_600_000, age, now));
+        assert!(!is_older_than(10_000_000 + 5_000, age, now));
     }
 
     #[test]
