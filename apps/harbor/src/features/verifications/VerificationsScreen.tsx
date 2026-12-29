@@ -20,7 +20,7 @@ import { ClaimCreateSheet } from './claims/create/ClaimCreateSheet';
 import { ClaimLinkHandler } from './claims/link/ClaimLinkHandler';
 import { useClaimsList } from './hooks/useClaimsList';
 import { useRequestedVerifications } from './hooks/useRequestedVerifications';
-import { unverifiedFirst } from './utils/verifier-answer';
+import { sortUnverifiedFirst } from './utils/claim-status';
 
 // Outbox: claims the current identity created. Inbox: claims others have
 // asked the current identity to verify.
@@ -48,7 +48,7 @@ function InboxPage({ active, ready }: PageProps) {
   );
 
   const claims = useMemo(
-    () => (identityKey ? unverifiedFirst(inbox.claims, identityKey) : []),
+    () => (identityKey ? sortUnverifiedFirst(inbox.claims, identityKey) : []),
     [inbox.claims, identityKey],
   );
 

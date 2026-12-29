@@ -1,5 +1,13 @@
-import type { ClaimWithStatus } from './claim-status';
-import { isVerifiedBy, unverifiedFirst } from './verifier-answer';
+// Only the pure helpers are under test; skip the SDK's native init.
+jest.mock('@polycentric/react-native-sdk', () => ({ v2: {} }));
+jest.mock('../hooks/useClaimById', () => ({}));
+jest.mock('./platforms', () => ({ PLATFORM_SCHEMA_NAME: 'Platform' }));
+
+import {
+  type ClaimWithStatus,
+  isVerifiedBy,
+  sortUnverifiedFirst,
+} from './claim-status';
 
 function claim(id: string, verifiedBy: string[]): ClaimWithStatus {
   const verifiers = ['me', 'carol'].map((identity) => ({
@@ -28,7 +36,7 @@ describe('isVerifiedBy', () => {
   });
 });
 
-describe('unverifiedFirst', () => {
+describe('sortUnverifiedFirst', () => {
   it('leads with the claims the identity has yet to verify', () => {
     const claims = [
       claim('newest', ['me']),
@@ -37,7 +45,7 @@ describe('unverifiedFirst', () => {
       claim('oldest', []),
     ];
 
-    expect(unverifiedFirst(claims, 'me').map((c) => c.id)).toEqual([
+    expect(sortUnverifiedFirst(claims, 'me').map((c) => c.id)).toEqual([
       'newer',
       'oldest',
       'newest',

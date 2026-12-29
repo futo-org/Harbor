@@ -10,11 +10,13 @@ import { useLabelModeration } from '@/src/features/moderation/hooks/useLabelMode
 import { LabelPill } from '@/src/features/moderation/LabelPill';
 import { LabelWarnOverlay } from '@/src/features/moderation/LabelWarnOverlay';
 import type { DecodedClaim } from '../hooks/useClaimById';
-import type { ClaimVerificationStatus } from '../utils/claim-status';
+import {
+  type ClaimVerificationStatus,
+  isVerifiedBy,
+} from '../utils/claim-status';
 import { CLAIM_TYPES } from '../utils/forms';
 import { getPlatformFromClaim } from '../utils/platforms';
 import { resolveClaimTitle } from '../utils/render';
-import { isVerifiedBy } from '../utils/verifier-answer';
 import { ClaimAuthorLine } from './ClaimAuthorLine';
 import { ClaimMenu } from './ClaimMenu';
 import { ClaimTypeChip } from './toolbar/ClaimTypeChip';
