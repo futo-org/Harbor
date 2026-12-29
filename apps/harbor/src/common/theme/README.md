@@ -103,6 +103,8 @@ translucent, so they show on any background.
 - `media_control.bg`: controls over images.
 - `shadow.accent`, `shadow.neutral`
 - `transparent.bg`, `transparent.border`
+- `feed_stripe`: every other post in a feed. Light in both themes, so wrap its
+  content in `<ThemeOverride scheme="light">`.
 
 ## Changing colors
 
