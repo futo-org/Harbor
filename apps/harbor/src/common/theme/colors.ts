@@ -27,7 +27,7 @@ const SHARED_COLORS = {
 
   // Every other post in a feed. Light in both themes, so its content needs the
   // light theme.
-  feed_stripe: `linear-gradient(45deg, #F6AF79, ${palette.white})`,
+  feed_stripe: `linear-gradient(135deg, ${palette.white}, #F6AF79)`,
 
   backdrop: {
     modal: withOpacity(palette.black, 0.45),
