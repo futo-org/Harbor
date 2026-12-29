@@ -15,7 +15,6 @@ jest.mock('@/src/common/theme/provider', () => ({
 jest.mock('@/src/common/theme/tokens', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
   BorderRadius: {},
-  typography: { lineHeight: { xs: 16 } },
 }));
 
 // Plain RN Texts; the link stand-in exposes its href.
