@@ -13,7 +13,6 @@ use crate::db::Connection;
 use crate::service::context::PublicContext;
 use crate::service::feeds::repository::EventCreatedAt;
 use crate::service::feeds::rpc::common as feeds_pipeline;
-use crate::service::feeds::util::map_db_err;
 use crate::service::graph::repository::Query as GraphRepository;
 use crate::service::identity::service::list_identity_and_profile_events;
 use crate::service::proofs::service::attach_proofs;
@@ -63,26 +62,30 @@ async fn list_page<C: Connection>(
     params: &Params,
     limit: u32,
     cursor_filter: &CursorFilter<EventCreatedAt>,
-) -> Result<Vec<EventWithContentRow>, sea_orm::DbErr> {
+) -> Result<Vec<EventWithContentRow>, Status> {
     match params.direction {
-        Direction::Following => {
-            GraphRepository::list_following_events(
-                db,
-                &params.identity,
-                limit,
-                cursor_filter,
-            )
-            .await
-        }
-        Direction::Followers => {
-            GraphRepository::list_followers_events(
-                db,
-                &params.identity,
-                limit,
-                cursor_filter,
-            )
-            .await
-        }
+        Direction::Following => GraphRepository::list_following_events(
+            db,
+            &params.identity,
+            limit,
+            cursor_filter,
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "failed to list following");
+            Status::internal("internal server error")
+        }),
+        Direction::Followers => GraphRepository::list_followers_events(
+            db,
+            &params.identity,
+            limit,
+            cursor_filter,
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "failed to list followers");
+            Status::internal("internal server error")
+        }),
     }
 }
 
@@ -96,8 +99,7 @@ async fn fetch(
         params.pagination.limit + 1, // Check for next page
         &params.pagination.cursor_filter,
     )
-    .await
-    .map_err(map_db_err)?;
+    .await?;
 
     let page_info = pipeline::finalize_fetch(
         &mut rows,

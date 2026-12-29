@@ -11,9 +11,9 @@ use sea_orm::sea_query::{
     Alias, Expr, ExprTrait, Func, Order, SelectStatement, Value,
 };
 use sea_orm::{
-    ColumnTrait, Condition, EntityTrait, FromQueryResult, Iterable, JoinType,
-    QueryFilter, QueryOrder, QueryResult, QuerySelect, RelationTrait, Select,
-    TryGetError, TryGetable, TryGetableMany,
+    ColumnTrait, Condition, DbErr, EntityTrait, FromQueryResult, Iterable,
+    JoinType, QueryFilter, QueryOrder, QueryResult, QuerySelect, RelationTrait,
+    Select, TryGetError, TryGetable, TryGetableMany,
 };
 use tonic::Status;
 
@@ -128,7 +128,12 @@ impl Query {
 
         let start_at =
             Expr::col(content_calendar_event::Column::StartAt.as_column_ref());
-        page(db, query, start_at, latest_first, limit, cursor_filter).await
+        page(db, query, start_at, latest_first, limit, cursor_filter)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "failed to list calendar events");
+                Status::internal("internal server error")
+            })
     }
 
     /// Search calendar events, most relevant first
@@ -155,7 +160,12 @@ impl Query {
 
         let query = select_calendar_events()
             .filter(search_data.binary(PgBinOper::Matches, tsquery));
-        page(db, query, rank, true, limit, cursor_filter).await
+        page(db, query, rank, true, limit, cursor_filter)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "failed to search calendar events");
+                Status::internal("internal server error")
+            })
     }
 
     /// Find a calendar event by key
@@ -178,7 +188,10 @@ impl Query {
             .into_tuple()
             .one(db)
             .await
-            .map_err(map_db_err)
+            .map_err(|error| {
+                tracing::error!(%error, "failed to find calendar event");
+                Status::internal("internal server error")
+            })
     }
 
     /// List the RSVPs to a calendar event, newest first
@@ -241,7 +254,10 @@ impl Query {
                 sea_cursor.last(limit);
             }
         }
-        sea_cursor.all(db).await.map_err(map_db_err)
+        sea_cursor.all(db).await.map_err(|error| {
+            tracing::error!(%error, "failed to list calendar event rsvps");
+            Status::internal("internal server error")
+        })
     }
 
     /// RSVP counts for each calendar event. Hosting RSVPs aren't counted
@@ -255,14 +271,12 @@ impl Query {
         }
 
         let rows: Vec<(EventId, i16, i64)> =
+            // This comment is here so that this doesn't get reformatted terribly.
             calendar_event_rsvp::Entity::find()
                 .select_only()
                 .column(calendar_event_rsvp::Column::OnEvent)
                 .column(calendar_event_rsvp::Column::Status)
-                .column_as(
-                    calendar_event_rsvp::Column::EventId.count(),
-                    "count",
-                )
+                .column_as(calendar_event_rsvp::Column::EventId.count(), "count")
                 // Not from deleted identities, whose events are gone
                 .join(
                     JoinType::InnerJoin,
@@ -277,7 +291,10 @@ impl Query {
                 .into_tuple()
                 .all(db)
                 .await
-                .map_err(map_db_err)?;
+                .map_err(|error| {
+                    tracing::error!(%error, "failed to count calendar event rsvps");
+                    Status::internal("internal server error")
+                })?;
 
         let mut stats: HashMap<EventId, CalendarEventStats> = HashMap::new();
         for (on_event, status, count) in rows {
@@ -326,7 +343,10 @@ impl Query {
             .into_tuple()
             .all(db)
             .await
-            .map_err(map_db_err)?;
+            .map_err(|error| {
+                tracing::error!(%error, "failed to list confirmed calendar event hosts");
+                Status::internal("internal server error")
+            })?;
 
         let mut hosts: HashMap<EventId, Vec<String>> = HashMap::new();
         for (on_event, host) in rows {
@@ -367,7 +387,7 @@ async fn page<C, SortedBy>(
     descending: bool,
     limit: u64,
     cursor_filter: &CursorFilter<SortedBy>,
-) -> Result<Vec<CalendarEventRow<SortedBy>>, Status>
+) -> Result<Vec<CalendarEventRow<SortedBy>>, DbErr>
 where
     C: Connection,
     SortedBy: Clone + Into<Value> + TryGetable,
@@ -410,8 +430,7 @@ where
         .limit(limit)
         .into_tuple()
         .all(db)
-        .await
-        .map_err(map_db_err)?;
+        .await?;
     if backward {
         rows.reverse();
     }
@@ -447,9 +466,4 @@ fn rsvp_by(identity: &str) -> SelectStatement {
         )
         .and_where(calendar_event_rsvp::Column::Identity.eq(identity));
     query
-}
-
-fn map_db_err(e: sea_orm::DbErr) -> Status {
-    tracing::error!(error = %e, "calendar repository db error");
-    Status::internal("internal server error")
 }

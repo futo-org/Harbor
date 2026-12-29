@@ -17,7 +17,6 @@ use crate::service::proto::{
 use crate::service::verifications::repository::Query as Repository;
 
 use super::common::claim_bundles::{self, FetchedClaims};
-use super::common::map_db_err;
 
 struct Params {
     target_identity: String,
@@ -63,7 +62,10 @@ async fn fetch(
         &params.target_identity,
     )
     .await
-    .map_err(map_db_err)?;
+    .map_err(|error| {
+        tracing::error!(%error, "failed to list verification targets for identity");
+        Status::internal("internal server error")
+    })?;
 
     let target_keys: Vec<TargetEventKey> =
         targets.iter().map(|t| t.target_key.clone()).collect();
@@ -77,10 +79,15 @@ async fn fetch(
         .filter(|key| seen.insert(key.clone()))
         .collect();
 
-    let claims =
-        Repository::list_claim_events_by_keys(&mut ctx.db, &claim_keys)
-            .await
-            .map_err(map_db_err)?;
+    let claims = Repository::list_claim_events_by_keys(
+        &mut ctx.db,
+        &claim_keys,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "failed to list targeted verification claims");
+        Status::internal("internal server error")
+    })?;
 
     claim_bundles::fetch_verification_state(ctx, claims).await
 }

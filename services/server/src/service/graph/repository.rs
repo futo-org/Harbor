@@ -89,7 +89,10 @@ impl Query {
             .into_tuple::<String>()
             .all(db)
             .await
-            .map_err(map_db_err)
+            .map_err(|error| {
+                tracing::error!(%error, "failed to list blocked identities");
+                Status::internal("internal server error")
+            })
     }
 
     /// [`Query::list_blocked_identities`] as a deduplicated set, for
@@ -155,7 +158,10 @@ impl Query {
             .all(db)
             .await
             .map(HashSet::from_iter)
-            .map_err(map_db_err)
+            .map_err(|error| {
+                tracing::error!(%error, "failed to list identities blocking an identity");
+                Status::internal("internal server error")
+            })
     }
 
     #[tracing::instrument(skip_all)]
@@ -169,7 +175,10 @@ impl Query {
             .filter(block::Column::Blocked.eq(blocked))
             .one(db)
             .await
-            .map_err(map_db_err)?;
+            .map_err(|error| {
+                tracing::error!(%error, "failed to check if identity is blocked");
+                Status::internal("internal server error")
+            })?;
 
         Ok(row.is_some())
     }
@@ -184,7 +193,10 @@ impl Query {
             .filter(follow::Column::Follower.eq(identity))
             .count(db)
             .await
-            .map_err(map_db_err)
+            .map_err(|error| {
+                tracing::error!(%error, "failed to count following");
+                Status::internal("internal server error")
+            })
     }
 
     /// Count of distinct identities following `identity` (tombstone-aware).
@@ -197,7 +209,10 @@ impl Query {
             .filter(follow::Column::Followee.eq(identity))
             .count(db)
             .await
-            .map_err(map_db_err)
+            .map_err(|error| {
+                tracing::error!(%error, "failed to count followers");
+                Status::internal("internal server error")
+            })
     }
 
     /// Follow events authored by `identity` — who they follow. Newest
@@ -549,11 +564,6 @@ impl Query {
             .all(db)
             .await
     }
-}
-
-fn map_db_err(e: sea_orm::DbErr) -> Status {
-    tracing::error!(error = %e, "graph repository db error");
-    Status::internal("internal server error")
 }
 
 #[cfg(test)]

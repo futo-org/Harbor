@@ -18,26 +18,29 @@ pub async fn handle(
 
     let up_to = match Query::id_of_trigger(&mut ctx.db, identity, &last_seen)
         .await
-        .map_err(internal)?
-    {
+        .map_err(|error| {
+            tracing::error!(%error, "failed to find notification that needs to be acknowledged");
+            Status::internal("internal server error")
+        })? {
         Some(id) => id,
         // Not produced here, so this server has nothing newer to show.
         None => Query::newest_id(&mut ctx.db, identity)
             .await
-            .map_err(internal)?
+            .map_err(|error| {
+                tracing::error!(%error, "failed to find newest notification");
+                Status::internal("internal server error")
+            })?
             .unwrap_or(0),
     };
 
     Mutation::mark_read(&mut ctx.db, identity, up_to)
         .await
-        .map_err(internal)?;
+        .map_err(|error| {
+            tracing::error!(%error, "failed to mark notifications as read");
+            Status::internal("internal server error")
+        })?;
 
     changes::notify(identity).await;
 
     Ok(AcknowledgeNotificationsResponse {})
-}
-
-fn internal(e: sea_orm::DbErr) -> Status {
-    tracing::error!(error = %e, "acknowledge_notifications db error");
-    Status::internal("internal server error")
 }

@@ -6,7 +6,6 @@ use crate::data::{rows_into_bundles, rows_into_hints};
 use crate::service::context::PublicContext;
 use crate::service::events::TargetEventKey;
 use crate::service::feeds::repository::Query as FeedsRepository;
-use crate::service::feeds::util::map_db_err;
 use crate::service::graph::repository::Query as GraphRepository;
 use crate::service::identity::service::{
     list_identity_events, list_profile_events,
@@ -35,7 +34,10 @@ pub async fn handle(
     let label_rows =
         FeedsRepository::list_labels_for_event_keys(&mut ctx.db, &profile_keys)
             .await
-            .map_err(map_db_err)?;
+            .map_err(|error| {
+                tracing::error!(%error, "failed to list labels for profile");
+                Status::internal("internal server error")
+            })?;
 
     // The key chains behind the bundles and the labels, so clients can
     // validate them.

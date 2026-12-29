@@ -7,7 +7,6 @@ use crate::service::feeds::repository::Query;
 use crate::service::feeds::rpc::common::{
     self as feeds_pipeline, GetFeedResponseFilter, GetFeedResponseView,
 };
-use crate::service::feeds::util::map_db_err;
 use crate::service::proto::{GetPostRequest, GetPostResponse};
 
 pub async fn handle(
@@ -47,7 +46,10 @@ async fn fetch(
         params.sequence,
     )
     .await
-    .map_err(map_db_err)?;
+    .map_err(|error| {
+        tracing::error!(%error, "failed to list post events at sequence");
+        Status::internal("internal server error")
+    })?;
 
     Ok(feeds_pipeline::Fetched {
         rows,

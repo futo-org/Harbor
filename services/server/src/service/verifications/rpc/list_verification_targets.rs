@@ -13,7 +13,7 @@ use crate::service::verifications::repository::{
     Query as Repository, VerificationEventDto,
 };
 
-use super::common::{self, event_list};
+use super::common::event_list;
 
 struct Params {
     claim_key: TargetEventKey,
@@ -53,7 +53,10 @@ async fn fetch(
         std::slice::from_ref(&params.claim_key),
     )
     .await
-    .map_err(common::map_db_err)?
+    .map_err(|error| {
+        tracing::error!(%error, "failed to list verification targets for claim");
+        Status::internal("internal server error")
+    })?
     .into_iter()
     .map(VerificationEventDto::into_row)
     .collect())

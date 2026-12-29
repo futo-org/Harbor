@@ -4,7 +4,6 @@ use tonic::Status;
 
 use crate::service::context::PublicContext;
 use crate::service::feeds::repository::Query as FeedsRepository;
-use crate::service::feeds::util::map_db_err;
 use crate::service::proto::{
     GetAttributedToStatsRequest, GetAttributedToStatsResponse,
     attributed_to::To,
@@ -27,11 +26,19 @@ pub async fn handle(
     let (upvote_count, downvote_count) =
         StatsRepository::get_attributed_reaction_summary(&mut ctx.db, &url)
             .await
-            .map_err(map_db_err)?;
-    let post_count =
-        FeedsRepository::count_posts_attributed_to_url(&mut ctx.db, url)
-            .await
-            .map_err(map_db_err)?;
+            .map_err(|error| {
+                tracing::error!(%error, "failed to get attributed to url reaction tallies");
+                Status::internal("internal server error")
+            })?;
+    let post_count = FeedsRepository::count_posts_attributed_to_url(
+        &mut ctx.db,
+        url,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "failed to count posts attributed to url");
+        Status::internal("internal server error")
+    })?;
 
     Ok(GetAttributedToStatsResponse {
         post_count,

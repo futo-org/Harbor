@@ -3,13 +3,6 @@
 //! `claim_bundles` serves the claim-list RPCs (claims wrapped with their
 //! targets and verifies) and `event_list` the flat single-list RPCs.
 
-use tonic::Status;
-
-pub(crate) fn map_db_err(e: sea_orm::DbErr) -> Status {
-    tracing::error!(error = %e, "verifications db error");
-    Status::internal("internal server error")
-}
-
 /// Stages producing `VerificationClaimBundle`s: each claim wrapped with the
 /// targets and verifies referencing it.
 pub(crate) mod claim_bundles {
@@ -32,8 +25,6 @@ pub(crate) mod claim_bundles {
         Query as Repository, VerificationEventDto,
     };
 
-    use super::map_db_err;
-
     /// Claim rows together with the verification events that reference them.
     pub(crate) struct FetchedClaims {
         pub claims: Vec<EventWithContentRow>,
@@ -53,11 +44,17 @@ pub(crate) mod claim_bundles {
         let targets =
             Repository::list_target_events_for_claims(&mut ctx.db, &claim_keys)
                 .await
-                .map_err(map_db_err)?;
+                .map_err(|error| {
+                    tracing::error!(%error, "failed to list verification targets for claims");
+                    Status::internal("internal server error")
+                })?;
         let verifies =
             Repository::list_verify_events_for_claims(&mut ctx.db, &claim_keys)
                 .await
-                .map_err(map_db_err)?;
+                .map_err(|error| {
+                    tracing::error!(%error, "failed to list verification verifies for claims");
+                    Status::internal("internal server error")
+                })?;
         Ok(FetchedClaims {
             claims,
             targets,
@@ -117,7 +114,10 @@ pub(crate) mod claim_bundles {
             &label_keys,
         )
         .await
-        .map_err(map_db_err)?;
+        .map_err(|error| {
+            tracing::error!(%error, "failed to list labels");
+            Status::internal("internal server error")
+        })?;
 
         Ok(HydrationState {
             deletes_by_target,

@@ -3,7 +3,6 @@
 //! (sync clients, debug tools) need the unfiltered stream.
 
 use polycentric_common::models::protos_v2::EventBundle;
-use sea_orm::DbErr;
 use tonic::Status;
 
 use crate::data::hydration::{HydrationState, collect_identities};
@@ -90,7 +89,10 @@ async fn fetch(
         params.heads.clone(),
     )
     .await
-    .map_err(map_db_err)
+    .map_err(|error| {
+        tracing::error!(%error, "failed to list events");
+        Status::internal("internal server error")
+    })
 }
 
 #[allow(clippy::ptr_arg)] // signature must match pipeline's HRTB (&Fetched = &Vec<…>)
@@ -116,7 +118,10 @@ async fn hydrate(
 
     let stats = gather_stats_for(&mut ctx.db, rows.iter().map(|(e, _)| e.id))
         .await
-        .map_err(map_db_err)?;
+        .map_err(|error| {
+            tracing::error!(%error, "failed to gather event stats");
+            Status::internal("internal server error")
+        })?;
 
     Ok(HydrationState {
         identity_events,
@@ -169,9 +174,4 @@ async fn view(
         event_bundles,
         event_hints,
     })
-}
-
-fn map_db_err(e: DbErr) -> Status {
-    tracing::error!(error = %e, "list_events db error");
-    Status::internal("internal server error")
 }

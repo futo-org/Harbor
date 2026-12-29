@@ -17,7 +17,6 @@ use crate::service::proto::{
 use crate::service::verifications::repository::Query as Repository;
 
 use super::common::claim_bundles::{self, FetchedClaims};
-use super::common::map_db_err;
 
 struct Params {
     schema_digest: Option<(i32, Vec<u8>)>,
@@ -85,7 +84,10 @@ async fn fetch(
         &params.verified_by,
     )
     .await
-    .map_err(map_db_err)?;
+    .map_err(|error| {
+        tracing::error!(%error, "failed to list verification claims by fields");
+        Status::internal("internal server error")
+    })?;
     claim_bundles::fetch_verification_state(ctx, claims).await
 }
 

@@ -11,7 +11,6 @@ use crate::service::proto::{
 use crate::service::verifications::repository::Query as Repository;
 
 use super::common::claim_bundles::{self, FetchedClaims};
-use super::common::map_db_err;
 
 struct Params {
     identity: String,
@@ -55,7 +54,10 @@ async fn fetch(
         params.sequence,
     )
     .await
-    .map_err(map_db_err)?;
+    .map_err(|error| {
+        tracing::error!(%error, "failed to list verification claims at sequence");
+        Status::internal("internal server error")
+    })?;
     Ok(FetchedClaims {
         claims,
         targets: Vec::new(),

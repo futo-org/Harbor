@@ -12,7 +12,6 @@ use crate::service::feeds::repository::{
     AttributedUrl, AttributedUrlSortKey, AttributedUrlsFilter,
     Query as FeedsRepository,
 };
-use crate::service::feeds::util::map_db_err;
 use crate::service::proto::content::ContentBody;
 use crate::service::proto::{
     AttributedTo, AttributedToFeedItem, Content, GetAttributedToFeedRequest,
@@ -77,7 +76,10 @@ async fn fetch(
         &params.cursor_filter,
     )
     .await
-    .map_err(map_db_err)?;
+    .map_err(|error| {
+        tracing::error!(%error, "failed to list attributed urls");
+        Status::internal("internal server error")
+    })?;
     let page_info = pipeline::finalize_fetch(
         &mut rows,
         &params.cursor_filter,
@@ -105,7 +107,10 @@ async fn hydrate(
         fetched.rows.iter().map(|row| row.latest_event_id).collect(),
     )
     .await
-    .map_err(map_db_err)?;
+    .map_err(|error| {
+        tracing::error!(%error, "failed to list latest events of attributed urls");
+        Status::internal("internal server error")
+    })?;
     Ok(latest
         .into_iter()
         .filter_map(|(event, content)| {

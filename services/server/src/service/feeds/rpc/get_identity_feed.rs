@@ -12,7 +12,6 @@ use crate::service::feeds::repository::{
 use crate::service::feeds::rpc::common::{
     self as feeds_pipeline, GetFeedResponseFilter, GetFeedResponseView,
 };
-use crate::service::feeds::util::map_db_err;
 use crate::service::graph::repository::Query as GraphRepository;
 use crate::service::proto::{GetFeedResponse, GetIdentityFeedRequest};
 
@@ -93,7 +92,10 @@ async fn fetch(
         &params.common.cursor_filter,
     )
     .await
-    .map_err(map_db_err)?;
+    .map_err(|error| {
+        tracing::error!(%error, "failed to list feed events by identity");
+        Status::internal("internal server error")
+    })?;
     Ok(feeds_pipeline::finalize_fetch(rows, &params.common))
 }
 

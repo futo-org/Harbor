@@ -12,7 +12,6 @@ use crate::service::context::PublicContext;
 use crate::service::events::TargetEventKey;
 use crate::service::feeds::{
     repository::Query as FeedsRepository, rpc::common::has_matching_label,
-    util::map_db_err,
 };
 use crate::service::graph::repository::Query as GraphRepository;
 use crate::service::identity::service::{
@@ -93,7 +92,10 @@ async fn fetch(
         params.after_id,
     )
     .await
-    .map_err(map_db_err)?;
+    .map_err(|error| {
+        tracing::error!(%error, "failed to list notifications");
+        Status::internal("internal server error")
+    })?;
 
     let has_next_page = raw.len() > params.limit as usize;
     let rows: Vec<notification::Model> =
@@ -145,22 +147,33 @@ async fn hydrate(
     let fetched =
         FeedsRepository::list_events_by_keys(&mut ctx.db, &proto_keys)
             .await
-            .map_err(map_db_err)?;
+            .map_err(|error| {
+                tracing::error!(%error, "failed to list events referenced by notifications");
+                Status::internal("internal server error")
+            })?;
 
     let identity_events = list_identity_events(ctx, identities.clone()).await?;
     let profile_events = list_profile_events(ctx, identities).await?;
 
-    let stats =
-        gather_stats_for(&mut ctx.db, fetched.iter().map(|(e, _)| e.id))
-            .await
-            .map_err(map_db_err)?;
+    let stats = gather_stats_for(
+        &mut ctx.db,
+        fetched.iter().map(|(e, _)| e.id),
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "failed to gather notification event stats");
+        Status::internal("internal server error")
+    })?;
 
     // Fetch label events for trigger events only: we assume recipient is the target's
     // author and does not object to their own posts.
     let label_rows =
         FeedsRepository::list_labels_for_event_keys(&mut ctx.db, &trigger_keys)
             .await
-            .map_err(map_db_err)?;
+            .map_err(|error| {
+                tracing::error!(%error, "failed to list labels for notification events");
+                Status::internal("internal server error")
+            })?;
 
     let blocked = GraphRepository::blocked_set_for_caller(ctx).await?;
 

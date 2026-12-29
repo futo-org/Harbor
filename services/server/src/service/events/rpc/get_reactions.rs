@@ -8,7 +8,7 @@ use crate::service::context::PublicContext;
 use crate::service::events::TargetEventKey;
 use crate::service::events::tombstone::{self, HasEventKey};
 use crate::service::feeds::repository::Query as FeedsRepository;
-use crate::service::feeds::util::{map_db_err, page_limit};
+use crate::service::feeds::util::page_limit;
 use crate::service::identity::service::list_identity_and_profile_events;
 use crate::service::proofs::service::attach_proofs;
 use crate::service::proto::{GetReactionsRequest, GetReactionsResponse};
@@ -45,7 +45,10 @@ async fn fetch(
         params.limit,
     )
     .await
-    .map_err(map_db_err)
+    .map_err(|error| {
+        tracing::error!(%error, "failed to get reactions");
+        Status::internal("internal server error")
+    })
 }
 
 #[allow(clippy::ptr_arg)] // signature must match pipeline's HRTB (&Fetched = &Vec<…>)

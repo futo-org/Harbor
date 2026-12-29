@@ -14,7 +14,6 @@ use crate::service::feeds::repository::Query as FeedsRepository;
 use crate::service::feeds::rpc::common::{
     self as feeds_pipeline, GetFeedResponseFilter, GetFeedResponseView,
 };
-use crate::service::feeds::util::map_db_err;
 use crate::service::proto::{GetPostThreadRequest, GetPostThreadResponse};
 
 const PARENT_HEIGHT_LIMIT: i32 = 50;
@@ -78,7 +77,10 @@ async fn fetch(
         params.sequence,
     )
     .await
-    .map_err(map_db_err)?
+    .map_err(|error| {
+        tracing::error!(%error, "failed to find thread subject event");
+        Status::internal("internal server error")
+    })?
     .ok_or_else(|| Status::not_found("event not found"))?;
     let subject_id = subject_row.0.id;
 
@@ -88,7 +90,10 @@ async fn fetch(
         PARENT_HEIGHT_LIMIT,
     )
     .await
-    .map_err(map_db_err)?;
+    .map_err(|error| {
+        tracing::error!(%error, "failed to list thread ancestors");
+        Status::internal("internal server error")
+    })?;
 
     let descendant_refs = FeedsRepository::list_descendant_refs(
         &mut ctx.db,
@@ -97,7 +102,10 @@ async fn fetch(
         params.descendants_limit,
     )
     .await
-    .map_err(map_db_err)?;
+    .map_err(|error| {
+        tracing::error!(%error, "failed to list thread descendants");
+        Status::internal("internal server error")
+    })?;
 
     // parent → [children, newest-first]. Order is (depth ASC,
     // created_at DESC), so per-parent order is newest first.
@@ -135,7 +143,10 @@ async fn fetch(
     let mut by_id: HashMap<i64, EventWithContentRow> =
         FeedsRepository::list_events_by_ids(&mut ctx.db, all_ids)
             .await
-            .map_err(map_db_err)?
+            .map_err(|error| {
+                tracing::error!(%error, "failed to list thread events");
+                Status::internal("internal server error")
+            })?
             .into_iter()
             .map(|row| (row.0.id, row))
             .collect();

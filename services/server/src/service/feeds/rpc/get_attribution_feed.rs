@@ -11,7 +11,6 @@ use crate::service::feeds::repository::Query as FeedsRepository;
 use crate::service::feeds::rpc::common::{
     self as feeds_pipeline, GetFeedResponseFilter, GetFeedResponseView,
 };
-use crate::service::feeds::util::map_db_err;
 use crate::service::proto::{
     GetAttributionFeedRequest, GetFeedResponse, attributed_to::To,
 };
@@ -62,7 +61,10 @@ async fn fetch(
         &params.common.cursor_filter,
     )
     .await
-    .map_err(map_db_err)?;
+    .map_err(|error| {
+        tracing::error!(%error, "failed to list feed events by attributed url");
+        Status::internal("internal server error")
+    })?;
     Ok(feeds_pipeline::finalize_fetch(rows, &params.common))
 }
 
