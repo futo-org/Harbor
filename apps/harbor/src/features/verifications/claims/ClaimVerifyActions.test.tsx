@@ -44,6 +44,25 @@ jest.mock('@/src/common/lib/polycentric-hooks/PolycentricProvider', () => ({
   useCurrentIdentity: () => ({ identityKey: mockIdentityKey }),
 }));
 
+// The share button renders its menu's item labels.
+jest.mock('@/src/common/components/ActionMenu/ActionMenu', () => {
+  const react = require('react');
+  const { Text } = require('react-native');
+  return {
+    ActionMenu: ({ items }: { items: ({ label: string } | false)[] }) =>
+      react.createElement(
+        Text,
+        null,
+        items.map((item) => item && item.label).join(', '),
+      ),
+  };
+});
+jest.mock('./ClaimMenu', () => ({
+  useClaimShareItems: (claim: { id: string }) => [
+    { label: `share ${claim.id}` },
+  ],
+}));
+
 const mockVerify = jest.fn(async () => undefined);
 jest.mock('../hooks/useVerifyClaim', () => ({
   __esModule: true,
@@ -195,6 +214,19 @@ describe('author of a non-platform claim', () => {
   });
 });
 
+describe('sharing the claim', () => {
+  it.each([
+    ['platform', PLATFORM_CLAIM],
+    ['non-platform', FREEFORM_CLAIM],
+  ])('gives the author of a %s claim a share button', async (_kind, claim) => {
+    const screen = await render(
+      <ClaimVerifyActions claim={claim} verifiers={[]} />,
+    );
+
+    expect(screen.getByText('share aabb')).toBeTruthy();
+  });
+});
+
 describe('viewer', () => {
   beforeEach(() => {
     mockIdentityKey = 'viewer';
@@ -207,6 +239,7 @@ describe('viewer', () => {
 
     expect(screen.queryByText('Request verification')).toBeNull();
     expect(screen.queryByText('Verify this claim')).toBeNull();
+    expect(screen.queryByText('share aabb')).toBeNull();
   });
 
   it('lets a requested viewer verify the claim', async () => {

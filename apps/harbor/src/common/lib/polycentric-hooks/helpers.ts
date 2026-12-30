@@ -189,6 +189,20 @@ export type DecodedBundle<K extends ContentKind> = {
 };
 
 /**
+ * The kind of content an `EventBundle` carries, or `null` when it is
+ * malformed.
+ */
+export function contentKind(bundle: v2.EventBundle): ContentKind | null {
+  const contentBytes = bundle.serializedContent?.contentBytes;
+  if (!bundle.signedEvent || !contentBytes) return null;
+  try {
+    return v2.Content.fromBinary(contentBytes).contentBody.oneofKind ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Decode an `EventBundle` as a specific content kind, replacing the
  * per-kind `decodeReaction` / `decodeFollow` / `decodePost` helpers.
  *
