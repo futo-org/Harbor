@@ -1,6 +1,5 @@
 //! Tests for the event sync service.
 
-use crate::calendar::bundle_key;
 use crate::feeds::test_get_post;
 use crate::*;
 use polycentric_common::models::protos_v2::attributed_to::To;

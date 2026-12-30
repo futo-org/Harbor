@@ -12,14 +12,6 @@ fn event_keys(bundles: &[CalendarEventBundle]) -> Vec<EventKey> {
         .collect()
 }
 
-pub(crate) fn bundle_key(bundle: &EventBundle) -> EventKey {
-    let signed_event = bundle.signed_event.as_ref().unwrap();
-    Event::decode(&*signed_event.event_bytes)
-        .unwrap()
-        .key
-        .unwrap()
-}
-
 /// (going, maybe, not going)
 pub(crate) fn counts(bundle: &CalendarEventBundle) -> (i64, i64, i64) {
     let stats = bundle.stats.as_ref().unwrap();
