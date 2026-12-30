@@ -34,7 +34,7 @@ impl Query {
     #[tracing::instrument(skip_all)]
     pub async fn find_digests_in_db<C: Connection>(
         db: &mut C,
-        digests: &Vec<&ContentDigest>,
+        digests: &[&ContentDigest],
     ) -> Result<HashSet<ContentDigest>, DbErr> {
         if digests.is_empty() {
             return Ok(HashSet::new());
