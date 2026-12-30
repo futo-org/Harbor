@@ -10,6 +10,7 @@ import { useCurrentAuthorization } from '@/src/common/lib/polycentric-hooks/useC
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { AddServerForm } from './AddServerForm';
+import { ServerRemovalSheet } from './ServerRemovalSheet';
 import { ServerRow } from './ServerRow';
 import { useServerSettings } from './useServerSettings';
 
@@ -23,7 +24,11 @@ export default function ServersSettingsScreen() {
     isBusy,
     addError,
     addServer,
-    removeServer,
+    removal,
+    requestRemoval,
+    confirmRemoval,
+    removeAnyway,
+    cancelRemoval,
   } = useServerSettings();
   const { canRotate } = useCurrentAuthorization();
 
@@ -55,7 +60,7 @@ export default function ServersSettingsScreen() {
                     server={server}
                     status="active"
                     onAction={
-                      canRotate ? () => removeServer(server) : undefined
+                      canRotate ? () => requestRemoval(server) : undefined
                     }
                   />
                 ))}
@@ -84,6 +89,14 @@ export default function ServersSettingsScreen() {
               />
             ) : null}
           </ScrollView>
+
+          <ServerRemovalSheet
+            removal={removal}
+            isBusy={isBusy}
+            onConfirm={confirmRemoval}
+            onRemoveAnyway={removeAnyway}
+            onClose={cancelRemoval}
+          />
         </View>
       </Screen.PrimaryColumn>
     </Screen>

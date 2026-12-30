@@ -66,7 +66,10 @@ export type {
   PublishArgs,
 } from './polycentric-client/identity-manager';
 export { IdentityManager } from './polycentric-client/identity-manager';
-export type { IdentityUpdate } from './polycentric-client/identity-mutator';
+export type {
+  IdentityUpdate,
+  RemoveServerOptions,
+} from './polycentric-client/identity-mutator';
 export { IdentityMutator } from './polycentric-client/identity-mutator';
 export type {
   PendingLogin,
