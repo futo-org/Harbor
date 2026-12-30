@@ -1,5 +1,6 @@
 //! Tests for the event sync service.
 
+use crate::calendar::bundle_key;
 use crate::feeds::test_get_post;
 use crate::*;
 use polycentric_common::models::protos_v2::attributed_to::To;
@@ -17,6 +18,7 @@ async fn put_then_list_round_trip() {
         .event_sync_client()
         .list_events(ListEventsRequest {
             size: Some(100),
+            page_params: None,
             filters: Some(ListEventsFilters {
                 identity,
                 ..Default::default()
@@ -34,6 +36,93 @@ async fn put_then_list_round_trip() {
             .unwrap_or(false)),
         "expected our post in the list response",
     );
+}
+
+#[tokio::test]
+async fn list_events_pagination() {
+    let mut client = TestClient::new().await;
+    let identity_key = client.get_last_event_key();
+
+    client.post_text("Post 1", current_timestamp());
+    let post1_key = client.get_last_event_key();
+    client.profile_update(
+        ProfileUpdate {
+            name: Some("Name 1".to_owned()),
+            ..Default::default()
+        },
+        current_timestamp(),
+    );
+    let profile1_key = client.get_last_event_key();
+    client.post_text("Post 2", current_timestamp());
+    let post2_key = client.get_last_event_key();
+    client.profile_update(
+        ProfileUpdate {
+            name: Some("Name 2".to_owned()),
+            ..Default::default()
+        },
+        current_timestamp(),
+    );
+    let profile2_key = client.get_last_event_key();
+    client.submit_events().await;
+
+    let first_page = vec![profile2_key, post2_key];
+    let second_page = vec![profile1_key, post1_key];
+    let last_page = vec![identity_key];
+
+    // Forward.
+    let mut page_info: Option<PageInfo> = None;
+    let mut expected_iter =
+        [first_page.clone(), second_page.clone(), last_page].into_iter();
+    while let Some(expected) = expected_iter.next() {
+        let page_params = PageParams {
+            limit: Some(2),
+            backward_token: None,
+            forward_token: page_info.take().map(|i| i.end_cursor),
+        };
+        let (got, info) = list_events_page(&mut client, page_params).await;
+        assert_eq!(got, expected);
+        assert_eq!(info.has_previous_page, expected_iter.len() != 2);
+        assert_eq!(info.has_next_page, expected_iter.len() >= 1);
+        page_info = Some(info);
+    }
+
+    // Backward.
+    let mut expected_iter = [second_page, first_page].into_iter();
+    while let Some(expected) = expected_iter.next() {
+        let page_params = PageParams {
+            limit: Some(2),
+            backward_token: page_info.take().map(|i| i.start_cursor),
+            forward_token: None,
+        };
+        let (got, info) = list_events_page(&mut client, page_params).await;
+        assert_eq!(got, expected);
+        assert_eq!(info.has_previous_page, expected_iter.len() >= 1);
+        assert!(info.has_next_page);
+        page_info = Some(info);
+    }
+}
+
+/// List a single page of all the client's own events.
+async fn list_events_page(
+    client: &mut TestClient,
+    page_params: PageParams,
+) -> (Vec<EventKey>, PageInfo) {
+    let identity = client.identity().to_owned();
+    let response = client
+        .event_sync_client()
+        .list_events(ListEventsRequest {
+            size: None,
+            page_params: Some(page_params),
+            filters: Some(ListEventsFilters {
+                identity,
+                ..Default::default()
+            }),
+        })
+        .await
+        .expect("list_events failed")
+        .into_inner();
+    let keys = response.event_bundles.iter().map(bundle_key).collect();
+    (keys, response.page_info.expect("missing page_info"))
 }
 
 /// Clients that send no token keep working.
@@ -257,6 +346,7 @@ async fn revoked_key_pre_revocation_events_remain_valid() {
     let response = client
         .list_events(ListEventsRequest {
             size: Some(100),
+            page_params: None,
             filters: Some(ListEventsFilters {
                 identity,
                 ..Default::default()
@@ -488,6 +578,7 @@ async fn post_revocation_event_returns_without_proof() {
     let response = client
         .list_events(ListEventsRequest {
             size: Some(100),
+            page_params: None,
             filters: Some(ListEventsFilters {
                 identity,
                 ..Default::default()
@@ -650,6 +741,7 @@ async fn rewritten_event_invalidates_proofs() {
     let response = client
         .list_events(ListEventsRequest {
             size: Some(100),
+            page_params: None,
             filters: Some(ListEventsFilters {
                 identity: identity.clone(),
                 ..Default::default()
@@ -754,6 +846,7 @@ async fn put_verification_claim_is_ingested_and_listable() {
     let listed = client
         .list_events(ListEventsRequest {
             size: Some(100),
+            page_params: None,
             filters: Some(ListEventsFilters {
                 identity,
                 collection: Some(COLLECTION_VERIFICATIONS),
@@ -790,6 +883,7 @@ async fn events_submitted_twice_are_ignored() {
         .event_sync_client()
         .list_events(ListEventsRequest {
             size: Some(100),
+            page_params: None,
             filters: Some(ListEventsFilters {
                 identity,
                 ..Default::default()
@@ -1180,6 +1274,7 @@ async fn validation_event_key_sequence_duplicate() {
                 ..Default::default()
             }),
             size: None,
+            page_params: None,
         })
         .await
         .unwrap()

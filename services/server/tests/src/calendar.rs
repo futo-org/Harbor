@@ -12,7 +12,7 @@ fn event_keys(bundles: &[CalendarEventBundle]) -> Vec<EventKey> {
         .collect()
 }
 
-fn bundle_key(bundle: &EventBundle) -> EventKey {
+pub(crate) fn bundle_key(bundle: &EventBundle) -> EventKey {
     let signed_event = bundle.signed_event.as_ref().unwrap();
     Event::decode(&*signed_event.event_bytes)
         .unwrap()

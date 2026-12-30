@@ -751,6 +751,7 @@ async fn no_events(client: &mut TestClient) {
         .event_sync_client()
         .list_events(ListEventsRequest {
             size: Some(100),
+            page_params: None,
             filters: Some(ListEventsFilters {
                 identity,
                 ..Default::default()

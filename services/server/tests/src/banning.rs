@@ -559,6 +559,7 @@ pub(crate) async fn set_ban_status(identity: &str, banned: bool) {
             .event_sync_client()
             .list_events(ListEventsRequest {
                 size: Some(1),
+                page_params: None,
                 filters: Some(ListEventsFilters {
                     identity: identity.to_owned(),
                     ..Default::default()
