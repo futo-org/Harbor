@@ -617,6 +617,7 @@ jobs:
       - uses: ./.forgejo/actions/kotlin-sdk-build
         with:
           task: ":core:assembleRelease :core:compileDebugUnitTestKotlin"
+          rust-debug: "true"
       - uses: ./.forgejo/actions/r2-cache
         if: ${{ !cancelled() }}
         continue-on-error: true

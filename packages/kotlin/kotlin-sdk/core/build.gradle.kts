@@ -23,6 +23,12 @@ val uniffiOutDir =
 val jniLibsDir = File(projectDir, "src/main/jniLibs")
 val skipRust = (findProperty("skipRust") as? String) == "true"
 
+// CI passes -PrustDebug=true for pull requests, which only check that the
+// SDK compiles. Never publish an AAR built with it.
+val rustDebug = (findProperty("rustDebug") as? String) == "true"
+val cargoProfileArgs = if (rustDebug) emptyList<String>() else listOf("--release")
+val cargoProfileDir = if (rustDebug) "debug" else "release"
+
 tasks.register("checkNativeLibs") {
     group = "verification"
     description = "Fails when skipRust=true but rs-core artifacts is missing."
@@ -143,7 +149,7 @@ val cargoNdkBuild =
             "-o",
             jniLibsDir.absolutePath,
             "build",
-            "--release",
+            *cargoProfileArgs.toTypedArray(),
             "-p",
             "polycentric-core",
         )
@@ -163,7 +169,7 @@ val cargoHostBuild =
         group = "rust"
         description = "Build rs-core for the host so uniffi-bindgen can read its metadata"
         workingDir = repoRoot
-        commandLine("cargo", "build", "--release", "-p", "polycentric-core")
+        commandLine("cargo", "build", *cargoProfileArgs.toTypedArray(), "-p", "polycentric-core")
     }
 
 val uniffiGenerate =
@@ -173,11 +179,11 @@ val uniffiGenerate =
         dependsOn(cargoHostBuild)
         workingDir = repoRoot
         // Linux host library name; use libpolycentric_core.dylib on macOS.
-        val hostLib = File(repoRoot, "target/release/libpolycentric_core.so")
+        val hostLib = File(repoRoot, "target/$cargoProfileDir/libpolycentric_core.so")
         commandLine(
             "cargo",
             "run",
-            "--release",
+            *cargoProfileArgs.toTypedArray(),
             "--manifest-path",
             File(repoRoot, "tools/uniffi-bindgen/Cargo.toml").absolutePath,
             "--",

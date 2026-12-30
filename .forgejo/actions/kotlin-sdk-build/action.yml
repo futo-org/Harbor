@@ -4,6 +4,9 @@ inputs:
   task:
     description: Gradle tasks to run
     default: ":core:assembleRelease"
+  rust-debug:
+    description: Build the Rust crates with a debug profile. Only for builds that are not published.
+    default: "false"
   save-cache:
     description: Save Gradle wrapper and dependency cache. Disable for check-only jobs.
     default: "true"
@@ -15,7 +18,7 @@ runs:
   steps:
     - uses: ./.forgejo/actions/rust-env
       with:
-        cache: kotlin-sdk
+        cache: ${{ inputs.rust-debug == 'true' && 'kotlin-sdk-debug' || 'kotlin-sdk' }}
     - uses: ./.forgejo/actions/r2-cache
       with:
         mode: restore
@@ -26,7 +29,8 @@ runs:
     - shell: bash
       env:
         KOTLIN_SDK_GRADLE_TASK: ${{ inputs.task }}
-      run: cd packages/kotlin/kotlin-sdk && ./gradlew ${KOTLIN_SDK_GRADLE_TASK:-:core:assembleRelease}
+        RUST_DEBUG: ${{ inputs.rust-debug }}
+      run: cd packages/kotlin/kotlin-sdk && ./gradlew ${KOTLIN_SDK_GRADLE_TASK:-:core:assembleRelease} -PrustDebug="$RUST_DEBUG"
     - uses: ./.forgejo/actions/r2-cache
       if: inputs.save-cache == 'true'
       with:
