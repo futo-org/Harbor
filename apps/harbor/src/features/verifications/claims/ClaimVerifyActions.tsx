@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
+import { View } from 'react-native';
 import { Button } from '@/src/common/components/primitives/Button';
 import { useToast } from '@/src/common/components/toast/useToast';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 import type { DecodedClaim } from '../hooks/useClaimById';
 import useRequestPlatformVerification from '../hooks/useRequestPlatformVerification';
@@ -13,7 +15,8 @@ import { getPlatformFromClaim } from '../utils/platforms';
 /**
  * The claim page's verify buttons. Authors get "Verify with <Platform>" for
  * platform claims and the request-verification picker otherwise; a viewer
- * who was asked to verify gets a verify button.
+ * who was asked to verify gets a verify button. Renders as a bar meant to sit
+ * pinned under the page's scroll view.
  */
 export function ClaimVerifyActions({
   claim,
@@ -25,6 +28,7 @@ export function ClaimVerifyActions({
   // Open the request-verification sheet immediately (create-flow handoff).
   requestOnOpen?: boolean;
 }) {
+  const { theme } = useTheme();
   const toast = useToast();
   const { identityKey } = useCurrentIdentity();
   const [sheetOpen, setSheetOpen] = useState(requestOnOpen);
@@ -52,8 +56,10 @@ export function ClaimVerifyActions({
       );
   };
 
+  let actions: ReactNode = null;
+
   if (isAuthor && platform) {
-    return (
+    actions = (
       <Button
         title={
           platformVerification.isPending
@@ -66,12 +72,10 @@ export function ClaimVerifyActions({
         style={[Atoms.w_full]}
       />
     );
-  }
-
-  // Platform claims verify through their verifier server; the identity
-  // picker only applies to the other claim types.
-  if (isAuthor) {
-    return (
+  } else if (isAuthor) {
+    // Platform claims verify through their verifier server; the identity
+    // picker only applies to the other claim types.
+    actions = (
       <>
         <Button
           title="Request verification"
@@ -87,10 +91,8 @@ export function ClaimVerifyActions({
         />
       </>
     );
-  }
-
-  if (verifyRequest) {
-    return (
+  } else if (verifyRequest) {
+    actions = (
       <Button
         title={verifyRequest.verified ? 'Verified' : 'Verify this claim'}
         variant="primary"
@@ -101,5 +103,19 @@ export function ClaimVerifyActions({
     );
   }
 
-  return null;
+  if (!actions) return null;
+
+  return (
+    <View
+      style={[
+        Atoms.px_lg,
+        Atoms.py_md,
+        Atoms.border_t,
+        theme.atoms.box.primary.border,
+        theme.atoms.box.primary.bg,
+      ]}
+    >
+      {actions}
+    </View>
+  );
 }

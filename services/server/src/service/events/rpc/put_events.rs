@@ -495,6 +495,8 @@ fn validate_content(
             check_collection(collection, collections::FEED);
         }
         ContentBody::Delete(delete) => {
+            // NOTE: keep any additional validation in sync with the
+            // notification worker.
             if let Some(delete_key) = delete.event_key.as_ref() {
                 check_collection(collection, delete_key.collection);
                 if delete_key.identity != key.identity {
