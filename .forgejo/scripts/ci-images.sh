@@ -34,7 +34,8 @@ build_image() {
     return
   fi
   for attempt in 1 2 3; do
-    docker buildx build --push "$@" \
+    docker buildx build "$@" \
+      --output type=image,push=true,compression=zstd \
       --cache-from "type=registry,ref=$REGISTRY/ci/$name:latest" \
       --cache-to type=inline \
       --tag "$REGISTRY/ci/$name:$TAG" \
