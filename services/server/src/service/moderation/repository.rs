@@ -132,9 +132,8 @@ fn list_reports_query(
                     .equals((content::Entity, content::Column::DigestBytes)),
                 )
                 .and(
-                    Expr::col((event::Entity, event::Column::Collection)).eq(
-                        Expr::Constant(collections::REPORTS.into()),
-                    ),
+                    Expr::col((event::Entity, event::Column::Collection))
+                        .eq(Expr::Constant(collections::REPORTS.into())),
                 ),
         )
         .left_join(
