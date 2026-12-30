@@ -1,6 +1,14 @@
 // The barrel pulls in native uniffi init at import time — expose just what
 // the hook needs.
 jest.mock('@polycentric/react-native-sdk', () => ({
+  RemoteIdentityDeletionError: class RemoteIdentityDeletionError extends Error {
+    identityUnknown: boolean;
+
+    constructor(server: string, identityUnknown: boolean) {
+      super(server);
+      this.identityUnknown = identityUnknown;
+    }
+  },
   ServerAlreadyAddedError: class ServerAlreadyAddedError extends Error {},
 }));
 
@@ -41,12 +49,10 @@ jest.mock('@/src/common/components/toast/useToast', () => ({
   useToast: () => mockToast,
 }));
 
-const mockConfirm = jest.fn(async () => true);
-jest.mock('@/src/common/lib/dialogs/alert', () => ({
-  confirm: (...args: unknown[]) => mockConfirm(...(args as [])),
-}));
-
-import { ServerAlreadyAddedError } from '@polycentric/react-native-sdk';
+import {
+  RemoteIdentityDeletionError,
+  ServerAlreadyAddedError,
+} from '@polycentric/react-native-sdk';
 import * as React from 'react';
 import { act } from 'react';
 import TestRenderer from 'react-test-renderer';
@@ -69,7 +75,6 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockIdentity = null;
   mockIdentityKey = 'me';
-  mockConfirm.mockResolvedValue(true);
 });
 
 describe('server list', () => {
@@ -212,50 +217,190 @@ describe('addServer', () => {
   });
 });
 
-describe('removeServer', () => {
-  it('asks for confirmation before removing', async () => {
+describe('removing a server', () => {
+  const SERVER = 'https://default.example';
+
+  const failDeletion = (identityUnknown = false) =>
+    mockActor.identityMutator.removeServer.mockRejectedValueOnce(
+      new RemoteIdentityDeletionError(SERVER, identityUnknown),
+    );
+
+  // Requests the removal, then confirms it.
+  const requestAndConfirm = async () => {
     const hook = renderHook();
 
     await act(async () => {
-      await hook.current.removeServer('https://default.example');
+      hook.current.requestRemoval(SERVER);
+    });
+    await act(async () => {
+      await hook.current.confirmRemoval();
     });
 
-    expect(mockConfirm).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: 'Remove https://default.example?',
-      }),
-    );
+    return hook;
+  };
+
+  // Suppress the console error that we expect from cluttering the output
+  const silenceConsoleError = () =>
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+
+  it('waits for confirmation before removing', async () => {
+    const hook = renderHook();
+
+    await act(async () => {
+      hook.current.requestRemoval(SERVER);
+    });
+
+    expect(hook.current.removal).toEqual({
+      server: SERVER,
+      deletionFailed: false,
+    });
+    expect(mockActor.identityMutator.removeServer).not.toHaveBeenCalled();
+  });
+
+  it('removes nothing when the confirmation is cancelled', async () => {
+    const hook = renderHook();
+
+    await act(async () => {
+      hook.current.requestRemoval(SERVER);
+    });
+    await act(async () => {
+      hook.current.cancelRemoval();
+    });
+
+    expect(hook.current.removal).toBeNull();
+    expect(mockActor.identityMutator.removeServer).not.toHaveBeenCalled();
+  });
+
+  it('removes the server once confirmed', async () => {
+    const hook = await requestAndConfirm();
+
     expect(mockActor.identityMutator.removeServer).toHaveBeenCalledWith(
-      'https://default.example',
+      SERVER,
+      { skipRemoteDeletion: false },
     );
+    expect(hook.current.removal).toBeNull();
     expect(invalidateAllQueries).toHaveBeenCalledWith(mockClient);
     expect(mockToast.success).toHaveBeenCalledWith('Server removed');
   });
 
-  it('does nothing when the confirmation is declined', async () => {
-    mockConfirm.mockResolvedValueOnce(false);
-    const hook = renderHook();
+  describe('when the server fails to delete the identity', () => {
+    it('holds the removal without a toast', async () => {
+      failDeletion();
+      const error = silenceConsoleError();
+      const hook = await requestAndConfirm();
 
-    await act(async () => {
-      await hook.current.removeServer('https://default.example');
+      expect(hook.current.removal).toEqual({
+        server: SERVER,
+        deletionFailed: true,
+      });
+      expect(mockToast.success).not.toHaveBeenCalled();
+      expect(mockToast.error).not.toHaveBeenCalled();
+      expect(hook.current.isBusy).toBe(false);
+
+      error.mockRestore();
     });
 
-    expect(mockActor.identityMutator.removeServer).not.toHaveBeenCalled();
+    it('keeps the server on cancel', async () => {
+      failDeletion();
+      const error = silenceConsoleError();
+      const hook = await requestAndConfirm();
+
+      await act(async () => {
+        hook.current.cancelRemoval();
+      });
+
+      expect(hook.current.removal).toBeNull();
+      expect(mockActor.identityMutator.removeServer).toHaveBeenCalledTimes(1);
+
+      error.mockRestore();
+    });
+
+    it('deletes again on retry', async () => {
+      failDeletion();
+      const error = silenceConsoleError();
+      const hook = await requestAndConfirm();
+
+      await act(async () => {
+        await hook.current.confirmRemoval();
+      });
+
+      expect(mockActor.identityMutator.removeServer).toHaveBeenLastCalledWith(
+        SERVER,
+        { skipRemoteDeletion: false },
+      );
+      expect(hook.current.removal).toBeNull();
+      expect(mockToast.success).toHaveBeenCalledWith('Server removed');
+
+      error.mockRestore();
+    });
+
+    it('skips the deletion on remove anyway', async () => {
+      failDeletion();
+      const error = silenceConsoleError();
+      const hook = await requestAndConfirm();
+
+      await act(async () => {
+        await hook.current.removeAnyway();
+      });
+
+      expect(mockActor.identityMutator.removeServer).toHaveBeenLastCalledWith(
+        SERVER,
+        { skipRemoteDeletion: true },
+      );
+      expect(hook.current.removal).toBeNull();
+      expect(mockToast.success).toHaveBeenCalledWith('Server removed');
+
+      error.mockRestore();
+    });
   });
 
-  it('surfaces failures via toast', async () => {
+  describe('when a retry finds the identity unknown to the server', () => {
+    const confirmThenRetry = async (firstFailureUnknown: boolean) => {
+      failDeletion(firstFailureUnknown);
+      failDeletion(true);
+      const error = silenceConsoleError();
+      const hook = await requestAndConfirm();
+
+      await act(async () => {
+        await hook.current.confirmRemoval();
+      });
+
+      error.mockRestore();
+      return hook;
+    };
+
+    it('removes the server when the first request went unanswered', async () => {
+      const hook = await confirmThenRetry(false);
+
+      expect(mockActor.identityMutator.removeServer).toHaveBeenLastCalledWith(
+        SERVER,
+        { skipRemoteDeletion: true },
+      );
+      expect(hook.current.removal).toBeNull();
+      expect(mockToast.success).toHaveBeenCalledWith('Server removed');
+    });
+
+    it('keeps asking when the server never knew the identity', async () => {
+      const hook = await confirmThenRetry(true);
+
+      expect(mockActor.identityMutator.removeServer).toHaveBeenCalledTimes(2);
+      expect(hook.current.removal).toEqual({
+        server: SERVER,
+        deletionFailed: true,
+      });
+      expect(mockToast.success).not.toHaveBeenCalled();
+    });
+  });
+
+  it('surfaces other failures via toast', async () => {
     mockActor.identityMutator.removeServer.mockRejectedValueOnce(
       new Error('offline'),
     );
-    // Suppress the console error that we expect from cluttering the output
-    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
-    const hook = renderHook();
-
-    await act(async () => {
-      await hook.current.removeServer('https://default.example');
-    });
+    const error = silenceConsoleError();
+    const hook = await requestAndConfirm();
 
     expect(mockToast.error).toHaveBeenCalledWith('offline');
+    expect(hook.current.removal).toBeNull();
     expect(hook.current.isBusy).toBe(false);
 
     error.mockRestore();

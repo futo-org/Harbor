@@ -1,5 +1,9 @@
 import { COLLECTION, KEY_TYPE, SyncStrategy } from '../constants';
-import { ServerAlreadyAddedError } from '../errors';
+import {
+  isIdentityUnknownError,
+  RemoteIdentityDeletionError,
+  ServerAlreadyAddedError,
+} from '../errors';
 import type * as Proto from '../proto/v2';
 import {
   IdentityManager,
@@ -13,6 +17,11 @@ import type { PolycentricClient } from './polycentric-client';
 export interface IdentityUpdate {
   identityKey: string;
   signedEvent: Proto.SignedEvent;
+}
+
+export interface RemoveServerOptions {
+  /** Leave this identity's data on the server being removed. */
+  skipRemoteDeletion?: boolean;
 }
 
 /**
@@ -173,16 +182,34 @@ export class IdentityMutator {
   }
 
   /**
-   * Removes a server from this actor's identity document and publishes the
-   * update.
+   * Asks a server to delete this identity
+   * (`IdentityService.DeleteIdentity`), then removes it from this actor's
+   * identity document and publishes the update. Throws
+   * `RemoteIdentityDeletionError` and leaves the document unchanged when the
+   * deletion fails; `skipRemoteDeletion` removes the server without it.
    */
-  async removeServer(url: string): Promise<Proto.SignedEvent> {
+  async removeServer(
+    url: string,
+    options?: RemoveServerOptions,
+  ): Promise<Proto.SignedEvent> {
     const state = this.resolveState();
 
     const current = state.servers ?? this.client.seedServers;
     const servers = current.filter((s) => s !== url);
     if (servers.length === current.length) {
       throw new Error('Server not found');
+    }
+
+    if (!options?.skipRemoteDeletion) {
+      try {
+        await this.client.core.deleteIdentity(url, this.actor.login);
+      } catch (e) {
+        throw new RemoteIdentityDeletionError(
+          url,
+          isIdentityUnknownError(e),
+          e,
+        );
+      }
     }
 
     const { signedEvent } = await this.publishUpdate({ ...state, servers });

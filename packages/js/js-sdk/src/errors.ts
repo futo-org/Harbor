@@ -299,6 +299,36 @@ export class ServerAlreadyAddedError extends WrapperError {
 }
 
 /**
+ * Whether `error` is rs-core's `CoreError.Unauthenticated`: the server does
+ * not recognise the identity, as it does once it has deleted it. Matched by
+ * tag, as each driver generates its own error class.
+ */
+export function isIdentityUnknownError(error: unknown): boolean {
+  return (error as { tag?: unknown } | null)?.tag === 'Unauthenticated';
+}
+
+/**
+ * Error thrown when a server being removed from the identity document did
+ * not confirm that it deleted the identity. The server is still on the
+ * document.
+ */
+export class RemoteIdentityDeletionError extends WrapperError {
+  constructor(
+    public readonly server: string,
+    /**
+     * The server answered that it does not recognise the identity, as it
+     * does once it has deleted it.
+     */
+    public readonly identityUnknown: boolean,
+    originalError?: unknown,
+  ) {
+    super(`Could not delete identity from ${server}`, originalError);
+    Object.setPrototypeOf(this, RemoteIdentityDeletionError.prototype);
+    this.name = 'RemoteIdentityDeletionError';
+  }
+}
+
+/**
  * Error thrown when an HTTP request fails.
  *
  * This error is thrown when an HTTP request fails, such as when a server

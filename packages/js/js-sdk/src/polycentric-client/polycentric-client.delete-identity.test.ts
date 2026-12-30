@@ -1,6 +1,7 @@
 import type { PolycentricCoreLike } from '@polycentric/js-wasm';
 import { describe, expect, it, vi } from 'vitest';
 import { StorageHandle } from '../data-store/storage-handle';
+import { RemoteIdentityDeletionError } from '../errors';
 import {
   MemoryFileStoreDriver,
   MemoryStorageDriver,
@@ -171,6 +172,18 @@ describe('deleteRemoteIdentity', () => {
     error.mockRestore();
   });
 
+  it('counts a server that no longer knows the identity as deleted', async () => {
+    const { client, actor } = await makeClient();
+    const request = client.core.deleteIdentity as ReturnType<typeof vi.fn>;
+    request.mockRejectedValueOnce(
+      Object.assign(new Error('unauthenticated'), { tag: 'Unauthenticated' }),
+    );
+
+    expect(await actor.deleteRemoteIdentity()).toEqual(
+      SERVERS.map((server) => ({ server, deleted: true })),
+    );
+  });
+
   it('includes servers the identity listed in the past', async () => {
     const { client, actor } = await makeClient();
     const identityBundle = (urls: string[]) =>
@@ -201,6 +214,90 @@ describe('deleteRemoteIdentity', () => {
       ...SERVERS,
       'https://old.example',
     ]);
+  });
+});
+
+describe('removeServer', () => {
+  async function makeMutator() {
+    const { client, actor } = await makeClient();
+    const signedEvent = Proto.SignedEvent.create();
+    vi.spyOn(client.identityManager, 'resolveIdentity').mockReturnValue({
+      servers: SERVERS,
+    } as any);
+    const publish = vi
+      .spyOn(actor.identityMutator, 'publishUpdate')
+      .mockResolvedValue({ identityKey: IDENTITY, signedEvent });
+    const request = client.core.deleteIdentity as ReturnType<typeof vi.fn>;
+
+    return { actor, signedEvent, publish, request };
+  }
+
+  it('deletes the identity from only the removed server', async () => {
+    const { actor, signedEvent, publish, request } = await makeMutator();
+
+    const result = await actor.identityMutator.removeServer(SERVERS[1]!);
+
+    expect(result).toBe(signedEvent);
+    expect(publish).toHaveBeenCalledWith({ servers: [SERVERS[0]] });
+    expect(request.mock.calls).toEqual([[SERVERS[1], actor.login]]);
+    expect(request.mock.invocationCallOrder[0]!).toBeLessThan(
+      publish.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it('keeps the server when the deletion fails', async () => {
+    const { actor, publish, request } = await makeMutator();
+    const cause = new Error('offline');
+    request.mockRejectedValueOnce(cause);
+
+    const error = await actor.identityMutator
+      .removeServer(SERVERS[1]!)
+      .catch((e) => e);
+
+    expect(error).toBeInstanceOf(RemoteIdentityDeletionError);
+    expect(error).toMatchObject({
+      server: SERVERS[1],
+      identityUnknown: false,
+      originalError: cause,
+    });
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it('reports a server that does not recognise the identity', async () => {
+    const { actor, publish, request } = await makeMutator();
+    request.mockRejectedValueOnce(
+      Object.assign(new Error('unauthenticated'), { tag: 'Unauthenticated' }),
+    );
+
+    const error = await actor.identityMutator
+      .removeServer(SERVERS[1]!)
+      .catch((e) => e);
+
+    expect(error).toMatchObject({ identityUnknown: true });
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it('removes the server without deleting when asked to skip', async () => {
+    const { actor, signedEvent, publish, request } = await makeMutator();
+
+    const result = await actor.identityMutator.removeServer(SERVERS[1]!, {
+      skipRemoteDeletion: true,
+    });
+
+    expect(result).toBe(signedEvent);
+    expect(publish).toHaveBeenCalledWith({ servers: [SERVERS[0]] });
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('deletes nothing when the server is not listed', async () => {
+    const { actor, publish, request } = await makeMutator();
+
+    await expect(
+      actor.identityMutator.removeServer('https://unknown.example'),
+    ).rejects.toThrow('Server not found');
+
+    expect(publish).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
   });
 });
 

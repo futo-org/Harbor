@@ -119,13 +119,62 @@ jest.mock('@/src/common/lib/polycentric-hooks/useCurrentAuthorization', () => ({
   }),
 }));
 
+// The real sheet needs the native TrueSheet module; render its content
+// in place while it is open.
+jest.mock('@/src/common/components/sheet/Sheet', () => {
+  const react = require('react');
+  const rn = require('react-native');
+  const Sheet = ({
+    open,
+    header,
+    footer,
+    children,
+  }: {
+    open: boolean;
+    header?: unknown;
+    footer?: unknown;
+    children?: unknown;
+  }) =>
+    open ? react.createElement(rn.View, null, header, children, footer) : null;
+
+  Sheet.Header = ({ title, onClose }: { title: string; onClose: () => void }) =>
+    react.createElement(
+      rn.Pressable,
+      { onPress: onClose, accessibilityLabel: 'Close sheet' },
+      react.createElement(rn.Text, null, title),
+    );
+  Sheet.Content = ({ children }: { children?: unknown }) =>
+    react.createElement(rn.View, null, children);
+
+  Sheet.Footer = ({ left }: { left?: unknown }) =>
+    react.createElement(rn.View, null, left);
+
+  return { Sheet };
+});
+jest.mock('@/src/common/components/primitives/Button', () => {
+  const react = require('react');
+  const rn = require('react-native');
+  return {
+    Button: ({ title, ...props }: { title: string }) =>
+      react.createElement(
+        rn.Pressable,
+        props,
+        react.createElement(rn.Text, null, title),
+      ),
+  };
+});
+
 const mockHook = {
   servers: [] as string[],
   suggestedServers: [] as string[],
   isBusy: false,
   addError: null as Error | null,
   addServer: jest.fn(async (_url: string) => true),
-  removeServer: jest.fn(async (_server: string) => undefined),
+  removal: null as { server: string; deletionFailed: boolean } | null,
+  requestRemoval: jest.fn((_server: string) => undefined),
+  confirmRemoval: jest.fn(async () => undefined),
+  removeAnyway: jest.fn(async () => undefined),
+  cancelRemoval: jest.fn(),
 };
 jest.mock('./useServerSettings', () => ({
   useServerSettings: () => mockHook,
@@ -145,6 +194,7 @@ beforeEach(() => {
   mockHook.suggestedServers = [];
   mockHook.isBusy = false;
   mockHook.addError = null;
+  mockHook.removal = null;
   mockHook.addServer.mockResolvedValue(true);
 });
 
@@ -162,7 +212,55 @@ describe('server list', () => {
     expect(screen.getByText('https://one.example')).toBeTruthy();
 
     await fireEvent.press(screen.getAllByTestId('icon-remove')[1]);
-    expect(mockHook.removeServer).toHaveBeenCalledWith('https://two.example');
+    expect(mockHook.requestRemoval).toHaveBeenCalledWith('https://two.example');
+  });
+});
+
+describe('removal sheet', () => {
+  it('stays hidden until a removal is requested', async () => {
+    const screen = await renderScreen();
+
+    expect(screen.queryByText('Remove server?')).toBeNull();
+  });
+
+  it('confirms the removal, and keeps the server on cancel', async () => {
+    mockHook.removal = { server: 'https://one.example', deletionFailed: false };
+    const screen = await renderScreen();
+
+    expect(screen.getByText('Remove server?')).toBeTruthy();
+    expect(screen.getByText('https://one.example')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('server-removal-confirm'));
+    expect(mockHook.confirmRemoval).toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId('server-removal-cancel'));
+    expect(mockHook.cancelRemoval).toHaveBeenCalled();
+  });
+
+  it('retries after a failed deletion', async () => {
+    mockHook.removal = { server: 'https://one.example', deletionFailed: true };
+    const screen = await renderScreen();
+
+    expect(screen.getByText('Could not delete your data')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('server-removal-retry'));
+    expect(mockHook.confirmRemoval).toHaveBeenCalled();
+  });
+
+  it('removes anyway only once the user accepts their data may stay', async () => {
+    mockHook.removal = { server: 'https://one.example', deletionFailed: true };
+    const screen = await renderScreen();
+
+    await fireEvent.press(screen.getByTestId('server-removal-remove-anyway'));
+    expect(mockHook.removeAnyway).not.toHaveBeenCalled();
+
+    await fireEvent(
+      screen.getByTestId('server-removal-accept'),
+      'valueChange',
+      true,
+    );
+    await fireEvent.press(screen.getByTestId('server-removal-remove-anyway'));
+    expect(mockHook.removeAnyway).toHaveBeenCalled();
   });
 });
 
