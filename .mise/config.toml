@@ -45,6 +45,17 @@ depends = ["js:build"]
 raw = true
 run = "pnpm dev --filter='!@polycentric/verifier-bot' --filter='!@polycentric/scraper'"
 
+[tasks."android:dev"]
+alias = "android"
+description = "Build the app's dependencies, then run the Android dev client and Metro"
+depends = ["js:install"]
+raw = true
+run = [
+  "pnpm exec turbo run build --filter='polycentric-app^...'",
+  "adb reverse tcp:3000 tcp:3000",
+  "pnpm run:android",
+]
+
 [tasks."docker:check"]
 description = "Check that a Docker API (Docker, or rootless Podman) is reachable; mise cannot install one, as it is a system service"
 hide = true
