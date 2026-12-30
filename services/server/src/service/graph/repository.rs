@@ -538,7 +538,10 @@ impl Query {
             .select_also(content::Entity)
             .join(JoinType::InnerJoin, content_join())
             .join(JoinType::InnerJoin, follow::Relation::Event.def().rev())
-            .filter(event::Column::Collection.eq(collections::SOCIAL_GRAPH))
+            .filter(
+                Expr::col(event::Column::Collection.as_column_ref())
+                    .eq(Expr::Constant(collections::SOCIAL_GRAPH.into())),
+            )
             .filter(
                 Expr::tuple([
                     Expr::col(follow::Column::Followee),

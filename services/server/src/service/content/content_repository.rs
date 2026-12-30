@@ -142,7 +142,10 @@ impl Mutation {
             None => content::Entity::find()
                 .select_only()
                 .column(content::Column::Id)
-                .filter(content::Column::DigestType.eq(digest_type))
+                .filter(
+                    Expr::col(content::Column::DigestType.as_column_ref())
+                        .eq(Expr::Constant(digest_type.into())),
+                )
                 .filter(content::Column::DigestBytes.eq(blob_bytes_digest))
                 .into_tuple::<i64>()
                 .one(&*db)

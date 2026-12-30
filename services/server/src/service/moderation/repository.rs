@@ -133,7 +133,7 @@ fn list_reports_query(
                 )
                 .and(
                     Expr::col((event::Entity, event::Column::Collection))
-                        .eq(collections::REPORTS as i16),
+                        .eq(Expr::Constant(collections::REPORTS.into())),
                 ),
         )
         .left_join(

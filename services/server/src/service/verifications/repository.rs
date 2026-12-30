@@ -109,7 +109,10 @@ impl Query {
             .select_also(content::Entity)
             .join(JoinType::InnerJoin, content_join())
             .join(JoinType::InnerJoin, claim_join())
-            .filter(event::Column::Collection.eq(VERIFICATIONS_COLLECTION))
+            .filter(
+                Expr::col(event::Column::Collection.as_column_ref())
+                    .eq(Expr::Constant(VERIFICATIONS_COLLECTION.into())),
+            )
             .filter(event::Column::Identity.eq(identity))
             .order_by_desc(event::Column::Sequence)
             .limit(MAX_ROWS)
@@ -129,7 +132,10 @@ impl Query {
             .select_also(content::Entity)
             .join(JoinType::InnerJoin, content_join())
             .join(JoinType::InnerJoin, claim_join())
-            .filter(event::Column::Collection.eq(VERIFICATIONS_COLLECTION))
+            .filter(
+                Expr::col(event::Column::Collection.as_column_ref())
+                    .eq(Expr::Constant(VERIFICATIONS_COLLECTION.into())),
+            )
             .filter(event::Column::Identity.eq(identity))
             .filter(event::Column::Sequence.eq(sequence))
             .limit(MAX_ROWS)
@@ -161,7 +167,10 @@ impl Query {
             .select_also(content::Entity)
             .join(JoinType::InnerJoin, content_join())
             .join(JoinType::InnerJoin, claim_join())
-            .filter(event::Column::Collection.eq(VERIFICATIONS_COLLECTION))
+            .filter(
+                Expr::col(event::Column::Collection.as_column_ref())
+                    .eq(Expr::Constant(VERIFICATIONS_COLLECTION.into())),
+            )
             .filter(
                 Expr::col((
                     content_verification_claim::Entity,
@@ -208,7 +217,10 @@ impl Query {
             .select_also(content::Entity)
             .join(JoinType::InnerJoin, content_join())
             .and_also_related(content_verification_target::Entity)
-            .filter(event::Column::Collection.eq(VERIFICATIONS_COLLECTION))
+            .filter(
+                Expr::col(event::Column::Collection.as_column_ref())
+                    .eq(Expr::Constant(VERIFICATIONS_COLLECTION.into())),
+            )
             .filter(claim_keys_condition!(
                 content_verification_target,
                 claim_keys
@@ -258,7 +270,10 @@ impl Query {
             .select_also(content::Entity)
             .join(JoinType::InnerJoin, content_join())
             .and_also_related(content_verification_verify::Entity)
-            .filter(event::Column::Collection.eq(VERIFICATIONS_COLLECTION))
+            .filter(
+                Expr::col(event::Column::Collection.as_column_ref())
+                    .eq(Expr::Constant(VERIFICATIONS_COLLECTION.into())),
+            )
             .filter(claim_keys_condition!(
                 content_verification_verify,
                 claim_keys
@@ -297,7 +312,10 @@ impl Query {
             .select_also(content_verification_target::Entity)
             .join(JoinType::InnerJoin, content_join())
             .join(JoinType::InnerJoin, target_join())
-            .filter(event::Column::Collection.eq(VERIFICATIONS_COLLECTION))
+            .filter(
+                Expr::col(event::Column::Collection.as_column_ref())
+                    .eq(Expr::Constant(VERIFICATIONS_COLLECTION.into())),
+            )
             .filter(
                 content_verification_target::Column::TargetIdentity
                     .eq(target_identity),
@@ -339,7 +357,10 @@ impl Query {
         let count = event::Entity::find()
             .join(JoinType::InnerJoin, content_join())
             .join(JoinType::InnerJoin, target_join())
-            .filter(event::Column::Collection.eq(VERIFICATIONS_COLLECTION))
+            .filter(
+                Expr::col(event::Column::Collection.as_column_ref())
+                    .eq(Expr::Constant(VERIFICATIONS_COLLECTION.into())),
+            )
             .filter(
                 content_verification_target::Column::TargetIdentity
                     .eq(target_identity),
@@ -447,7 +468,7 @@ fn verified_by_trusted_subquery(
         )
         .and_where(
             Expr::col((ve.clone(), event::Column::Collection))
-                .eq(VERIFICATIONS_COLLECTION),
+                .eq(Expr::Constant(VERIFICATIONS_COLLECTION.into())),
         )
         .and_where(
             Expr::col((ve.clone(), event::Column::Identity))
