@@ -8,8 +8,8 @@ import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 import {
   COMPACT_IMAGE_WIDTH,
-  LinkPreviewCard,
-} from '@/src/features/post/content/LinkPreviewCard';
+  LinkCard,
+} from '@/src/features/post/content/LinkCard';
 import { commentCountLabel } from './hooks/useAnywhereCommentCount';
 
 /** The page the posts below are about. */
@@ -38,7 +38,7 @@ export function AnywhereCard({
       {skeleton || loading ? (
         <AnywhereCardSkeleton compact={compact} />
       ) : (
-        <LinkPreviewCard link={link} compact={compact} />
+        <LinkCard link={link} compact={compact} />
       )}
       <Text color="muted" style={Atoms.mt_md}>
         {commentCount === undefined

@@ -1,6 +1,31 @@
-import { fallbackImage } from './fallback-image';
+import { renderHook, waitFor } from '@testing-library/react-native';
+import { useAnywhereLink } from './useAnywhereLink';
 
-describe('fallbackImage', () => {
+const mockClient = {
+  urlInfo: jest.fn(async () => undefined),
+  resolveServersFor: () => [],
+};
+
+jest.mock('@polycentric/react-native-sdk', () => ({
+  v2: { Link: { create: (link: unknown) => link } },
+}));
+jest.mock('@/src/common/lib/polycentric-hooks/context', () => ({
+  usePolycentric: () => ({ client: mockClient, actor: null }),
+}));
+jest.mock('@/src/common/link-previews/provider', () => ({
+  useLinkPreviews: () => ({ enabled: true }),
+}));
+
+async function previewImage(url: string): Promise<string | undefined> {
+  const { result, unmount } = await renderHook(() => useAnywhereLink(url));
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  const image = result.current.link?.image;
+  await unmount();
+  return image;
+}
+
+// Use distinct page URLs for each scenario because the hook caches settled links.
+describe('useAnywhereLink fallback images', () => {
   const fetchMock = jest.fn();
   const realFetch = global.fetch;
 
@@ -20,7 +45,7 @@ describe('fallbackImage', () => {
       'https://youtu.be/dQw4w9WgXcQ?si=abc',
       'https://youtube.com/shorts/dQw4w9WgXcQ',
     ]) {
-      expect(await fallbackImage(url)).toBe(
+      expect(await previewImage(url)).toBe(
         'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg',
       );
     }
@@ -32,7 +57,7 @@ describe('fallbackImage', () => {
       ok: true,
       json: async () => ({ thumbnail_url: 'https://cdn.example/thumb.jpg' }),
     });
-    expect(await fallbackImage('https://rumble.com/v1abcd-a-video.html')).toBe(
+    expect(await previewImage('https://rumble.com/v1abcd-a-video.html')).toBe(
       'https://cdn.example/thumb.jpg',
     );
     expect(fetchMock).toHaveBeenCalledWith(
@@ -43,16 +68,16 @@ describe('fallbackImage', () => {
   it('is nothing when Rumble does not answer', async () => {
     fetchMock.mockRejectedValue(new Error('offline'));
     expect(
-      await fallbackImage('https://rumble.com/v1abcd-a-video.html'),
+      await previewImage('https://rumble.com/v2abcd-a-video.html'),
     ).toBeUndefined();
   });
 
   it('is nothing for other addresses', async () => {
     expect(
-      await fallbackImage('https://example.com/watch?v=abc'),
+      await previewImage('https://example.com/watch?v=abc'),
     ).toBeUndefined();
     expect(
-      await fallbackImage('https://www.youtube.com/@channel'),
+      await previewImage('https://www.youtube.com/@channel'),
     ).toBeUndefined();
     expect(fetchMock).not.toHaveBeenCalled();
   });

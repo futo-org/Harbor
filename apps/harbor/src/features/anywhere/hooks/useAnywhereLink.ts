@@ -1,8 +1,8 @@
 import { v2 } from '@polycentric/react-native-sdk';
 import { useEffect, useReducer } from 'react';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
+import { parseVideoLink } from '@/src/common/lib/video-links';
 import { useLinkPreviews } from '@/src/common/link-previews/provider';
-import { fallbackImage } from '../lib/fallback-image';
 
 /** What has been learned of a page, kept so it shows at once next time. */
 type Known = {
@@ -17,6 +17,29 @@ type Known = {
 };
 
 const known = new Map<string, Known>();
+
+const RUMBLE_OEMBED = 'https://rumble.com/api/Media/oembed.json';
+
+async function rumbleImage(url: string): Promise<string | undefined> {
+  try {
+    const response = await fetch(
+      `${RUMBLE_OEMBED}?url=${encodeURIComponent(new URL(url).href)}`,
+    );
+    if (!response.ok) return undefined;
+    const { thumbnail_url: image } = await response.json();
+    return typeof image === 'string' && image ? image : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** An image for a page whose link preview came without one. */
+async function fallbackImage(url: string): Promise<string | undefined> {
+  const video = parseVideoLink(url);
+  if (!video) return undefined;
+  if (video.provider === 'youtube') return video.thumbnailUrl;
+  return rumbleImage(url);
+}
 
 function knownOf(url: string): Known {
   let entry = known.get(url);

@@ -18,7 +18,7 @@ import {
   typography,
   ZIndex,
 } from '@/src/common/theme/tokens';
-import { COMPACT_IMAGE_WIDTH } from '@/src/features/post/content/LinkPreviewCard';
+import { COMPACT_IMAGE_WIDTH } from '@/src/features/post/content/LinkCard';
 import { POST_SKELETON_LIST_COUNT } from '@/src/features/post/PostSkeleton';
 
 const BOOT_SKELETON_ID = 'boot-skeleton';

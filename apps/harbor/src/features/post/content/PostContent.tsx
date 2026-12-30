@@ -7,7 +7,7 @@ import { Atoms } from '@/src/common/theme/tokens';
 import { LabelPill } from '@/src/features/moderation/LabelPill';
 import { openPostImage } from '../PostImageViewerScreen';
 import { PostText } from '../PostText';
-import { LinkPreviewCard } from './LinkPreviewCard';
+import { LinkCard } from './LinkCard';
 import { PostContentQuote } from './PostContentQuote';
 import { PostSubheader } from './PostSubheader';
 
@@ -58,7 +58,7 @@ export const PostContent = memo(function PostContent({
       {/* Render only the first link preview. A post may carry multiple
         `links` (e.g. from another client), but we cap the UI at one. */}
       {post.links?.[0] ? (
-        <LinkPreviewCard link={post.links[0]} compact={compactLinkPreview} />
+        <LinkCard link={post.links[0]} compact={compactLinkPreview} />
       ) : null}
       {post.images?.length > 0 && (
         <ImageGrid
