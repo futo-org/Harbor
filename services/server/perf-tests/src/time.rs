@@ -397,7 +397,7 @@ async fn time_list_events(address: String, amount: usize, identity: String) {
                 identity: identity.clone(),
                 ..Default::default()
             }),
-            size: None,
+            ..Default::default()
         };
         let start = Instant::now();
         client.list_events(request).await.unwrap();
