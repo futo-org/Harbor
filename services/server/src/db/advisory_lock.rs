@@ -17,6 +17,7 @@ const GRAVITY: i8 = 1;
 const BLOB_PRUNE: i8 = 2;
 const IDENTITY_ERASE: i8 = 3;
 const IDENTITY_DOCUMENT: i8 = 4;
+const SERVER_EVENTS: i8 = 5;
 
 impl AdvisoryLock {
     pub(crate) const fn gravity() -> AdvisoryLock {
@@ -25,6 +26,11 @@ impl AdvisoryLock {
 
     pub(crate) fn blob_prune() -> AdvisoryLock {
         AdvisoryLock(BLOB_PRUNE as i64)
+    }
+
+    /// Lock for appending an event signed by the server's own identity.
+    pub(crate) fn server_events() -> AdvisoryLock {
+        AdvisoryLock(SERVER_EVENTS as i64)
     }
 
     /// Lock for erasing `identity`.

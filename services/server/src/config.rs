@@ -96,6 +96,23 @@ fn env_non_empty(name: &str) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
+impl Config {
+    /// The identities whose `Labels` events this server serves: its own, and
+    /// the trusted moderation service's while that is still configured.
+    pub fn trusted_labelers(&self) -> Vec<&str> {
+        let mut labelers: Vec<&str> = Vec::new();
+        if let Some(server) = &self.identity {
+            labelers.push(&server.identity);
+        }
+        if let Some(moderator) = self.trusted_moderator.as_deref()
+            && !labelers.contains(&moderator)
+        {
+            labelers.push(moderator);
+        }
+        labelers
+    }
+}
+
 static CONFIG: OnceLock<Config> = OnceLock::new();
 
 /// Read the environment into the process-wide [`Config`]. Called once at

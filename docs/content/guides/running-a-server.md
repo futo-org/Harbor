@@ -262,16 +262,32 @@ Beyond blob deletion and `Report` events, the moderation service can also
 identifying the kind of violation detected — the vocabulary used by FUTO's
 service is `hate`, `self-harm`, `sexually-suggestive`, `sexually-explicit`, and `violence`.
 
+#### Labels from the server
+
+A server with an [identity of its own](#server-identity) labels content
+itself. When one of its moderators files a
+[`Report`](../protocol/data-model.md#report) in a category that has a label
+(see the table below), the `server-moderation-worker` background worker
+publishes a `Labels` event for the reported content, signed by the server's
+identity, and resolves the reports on it. A report on an identity labels that
+identity's latest profile.
+
+A moderator can be a person or a bot that files reports for them: add its
+identity to the server's `moderator` table. Reports from anyone else are left
+for a moderator to review.
+
 #### Trusting a moderation service
 
-Set the **single** moderation service the server trusts via an environment
-variable `HARBOR_MODERATION_IDENTITY`. It should be equal to the hex identity
-string of the trusted moderation service. This identity is always consider a
-moderator, even if it's not stored in the moderator table as such.
+A server can also trust a **single** separate moderation service, via the
+environment variable `HARBOR_MODERATION_IDENTITY`. It should be equal to the
+hex identity string of the trusted moderation service. This identity is always
+consider a moderator, even if it's not stored in the moderator table as such.
 
-Until the identity is set, clients will not be served label events alongside the
-feed events such that they can filter locally, nor will the labels they wish to
-omit be actually omitted by the server during feed requests.
+Clients are served the labels signed by the server's own identity and by this
+moderation service. Until one of the two is set, clients will not be served
+label events alongside the feed events such that they can filter locally, nor
+will the labels they wish to omit be actually omitted by the server during feed
+requests.
 
 #### Client filtering contract
 
@@ -350,10 +366,10 @@ between explicit/suggestive.
 #### Changing the trusted service
 
 Any identity can sign label events for any content, even if the server only
-trusts one identity. The server stores all such label events. Thus, setting a
-new `HARBOR_MODERATION_IDENTITY` will instantly update the moderation
-labels served. Following requests will only serve the labels the server has
-stored that match the trusted identity.
+trusts its own and one other identity. The server stores all such label events.
+Thus, setting a new `HARBOR_MODERATION_IDENTITY` will instantly update the
+moderation labels served. Following requests will only serve the labels the
+server has stored that match its own identity or the trusted one.
 
 ## TLS and production
 

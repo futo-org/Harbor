@@ -11,6 +11,7 @@ members = [
     "services/moderation",
     "services/moderation/entity",
     "services/moderation/migration",
+    "services/moderation-bot",
     "services/grayjay-migrator",
     "services/grayjay-migrator/entity",
     "services/grayjay-migrator/migration",

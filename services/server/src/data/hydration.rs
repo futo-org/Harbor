@@ -142,14 +142,13 @@ where
     for row in referenced.iter() {
         row.collect_identities(&mut identities);
     }
-    // Add moderation service identity to every request, such that clients can
+    // Add the labelers' identities to every request, such that clients can
     // verify label events. This ships the identity events more times than the
     // client needs, and even when labels aren't present in the feed page -- can
     // be optimized later.
-    if let Some(moderator) = config::get().trusted_moderator.as_deref()
-        && !identities.is_empty()
-    {
-        identities.insert(moderator.to_owned());
+    if !identities.is_empty() {
+        let labelers = config::get().trusted_labelers();
+        identities.extend(labelers.into_iter().map(str::to_owned));
     }
     let identities: Vec<_> = identities.into_iter().collect();
 
@@ -366,14 +365,13 @@ where
         row.collect_identities(&mut identities);
     }
 
-    // Add moderation service identity to every request, such that clients can
+    // Add the labelers' identities to every request, such that clients can
     // verify label events. This ships the identity events more times than the
     // client needs, and even when labels aren't present in the feed page -- can
     // be optimized later.
-    if let Some(moderator) = config::get().trusted_moderator.as_deref()
-        && !identities.is_empty()
-    {
-        identities.insert(moderator.to_owned());
+    if !identities.is_empty() {
+        let labelers = config::get().trusted_labelers();
+        identities.extend(labelers.into_iter().map(str::to_owned));
     }
 
     identities.into_iter().collect()

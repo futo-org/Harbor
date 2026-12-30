@@ -2686,6 +2686,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "moderation-bot"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "common-dotenv",
+ "common-kafka",
+ "common-object-store",
+ "common-telemetry",
+ "opentelemetry",
+ "polycentric-sdk",
+ "prost",
+ "reqwest",
+ "serde_json",
+ "sha2",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "moderation-entity"
 version = "0.1.0"
 dependencies = [

@@ -855,9 +855,10 @@ impl Query {
         db: &mut C,
         keys: &[TargetEventKey],
     ) -> Result<Vec<EventWithContentRow>, DbErr> {
-        let Some(moderator) = config::get().trusted_moderator.as_deref() else {
+        let labelers = config::get().trusted_labelers();
+        if labelers.is_empty() {
             return Ok(Vec::new());
-        };
+        }
 
         if keys.is_empty() {
             return Ok(Vec::new());
@@ -893,7 +894,7 @@ impl Query {
 
         // Join label information with the identity that signed the label,
         // then filter based on the event key filter constructed above. Also,
-        // only select events from the trusted moderator identity
+        // only select events from the trusted labelers
         let mut query = SeaQuery::select();
         query
             .column((content_label::Entity, content_label::Column::ContentId))
@@ -923,7 +924,7 @@ impl Query {
             )
             .and_where(
                 Expr::col((event::Entity, event::Column::Identity))
-                    .eq(moderator.to_owned()),
+                    .is_in(labelers),
             )
             .and_where(event_key_filter.into());
 

@@ -14,6 +14,7 @@ use tokio::task::JoinSet;
 use tracing::Instrument;
 
 use crate::service::context::ServiceContext;
+use crate::service::moderation::worker::ModerationWorker;
 use crate::service::notifications::worker::NotificationWorker;
 
 /// A fatal error that ends a worker (and, with it, the `workers` process).
@@ -42,7 +43,7 @@ fn count_message(group_id: &str, outcome: &'static str) {
 /// Exit with an error if any name is not a registered worker. Called before
 /// any connection is made, so typos fail fast.
 pub fn validate_worker_names(only: &[String]) {
-    let known = ["all", NotificationWorker::NAME];
+    let known = ["all", NotificationWorker::NAME, ModerationWorker::NAME];
     for name in only {
         if !known.contains(&name.as_str()) {
             // Startup CLI misuse — plain stderr, logging may not matter yet.
@@ -99,6 +100,16 @@ pub async fn run_all_workers(ctx: Arc<ServiceContext>, only: Vec<String>) {
             (
                 NotificationWorker::NAME,
                 NotificationWorker::new(ctx).run().await,
+            )
+        });
+    }
+
+    if should_run(ModerationWorker::NAME) {
+        let ctx = ctx.clone();
+        set.spawn(async move {
+            (
+                ModerationWorker::NAME,
+                ModerationWorker::new(ctx).run().await,
             )
         });
     }

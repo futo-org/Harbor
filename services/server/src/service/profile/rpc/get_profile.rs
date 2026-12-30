@@ -41,7 +41,8 @@ pub async fn handle(
     // validate them.
     let mut identities = vec![req.identity.clone()];
     if !label_rows.is_empty() {
-        identities.extend(config::get().trusted_moderator.clone());
+        let labelers = config::get().trusted_labelers();
+        identities.extend(labelers.into_iter().map(str::to_owned));
     }
     let mut hint_rows = list_identity_events(&mut ctx, identities).await?;
     hint_rows.extend(label_rows);

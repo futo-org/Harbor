@@ -5,6 +5,8 @@
 //! specific label values which are defined as markers for objectionable
 //! content for warnings or filtering, as defined in this file.
 
+use crate::models::protos_v2::ReportCategory;
+
 /// Label values defined to be relevant for moderation, for use with
 /// content warnings and filtering.
 ///
@@ -47,6 +49,23 @@ impl ModerationLabel {
     pub fn from_value(value: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|label| label.value() == value)
     }
+
+    /// The label a report in `category` asks for. `None` for the categories
+    /// without a label counterpart, and for unknown values.
+    pub fn from_report_category(category: i32) -> Option<Self> {
+        match ReportCategory::try_from(category).ok()? {
+            ReportCategory::Hate => Some(Self::Hate),
+            ReportCategory::SelfHarm => Some(Self::SelfHarm),
+            ReportCategory::SexuallySuggestive => Some(Self::SexuallySuggestive),
+            ReportCategory::SexuallyExplicit => Some(Self::SexuallyExplicit),
+            ReportCategory::Violence => Some(Self::Violence),
+            ReportCategory::Unspecified
+            | ReportCategory::Spam
+            | ReportCategory::ChildSafety
+            | ReportCategory::Copyright
+            | ReportCategory::ServerPolicy => None,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -72,6 +91,20 @@ mod tests {
         for label in ModerationLabel::ALL {
             assert_eq!(ModerationLabel::from_value(label.value()), Some(label));
         }
+    }
+
+    #[test]
+    fn report_categories_map_to_their_labels() {
+        let label =
+            |category: ReportCategory| ModerationLabel::from_report_category(category as i32);
+        assert_eq!(label(ReportCategory::Hate), Some(ModerationLabel::Hate));
+        assert_eq!(
+            label(ReportCategory::SexuallySuggestive),
+            Some(ModerationLabel::SexuallySuggestive)
+        );
+        assert_eq!(label(ReportCategory::Spam), None);
+        assert_eq!(label(ReportCategory::ChildSafety), None);
+        assert_eq!(ModerationLabel::from_report_category(9999), None);
     }
 
     #[test]
