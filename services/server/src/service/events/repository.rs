@@ -21,6 +21,7 @@ use sea_orm::sea_query::{
 use sea_orm::*;
 use tonic::Status;
 
+use crate::data::{Cursor, CursorFilter, EventSequence};
 use crate::db::Connection;
 use crate::db::fns::{decay_interaction_count, decay_interaction_count1};
 use crate::service::calendar::repository::ends_at;
@@ -41,7 +42,8 @@ impl Query {
     #[tracing::instrument(skip_all)]
     pub async fn list_events<C: Connection>(
         db: &mut C,
-        mut limit: Option<u64>,
+        cursor_filter: CursorFilter<EventSequence>,
+        limit: u32,
         collection: Option<i32>,
         identity: String,
         signed_by: Option<crate::service::proto::PublicKey>,
@@ -49,10 +51,6 @@ impl Query {
         sequence_lt: Option<i64>,
         heads: Vec<EventKey>,
     ) -> Result<Vec<(event::Model, Option<content::Model>)>, DbErr> {
-        if limit > Some(200) || limit.is_none() {
-            limit = Some(200);
-        }
-
         let mut query = event::Entity::find()
             .select_also(content::Entity)
             .join(
@@ -112,11 +110,34 @@ impl Query {
             )
         }
 
-        query
-            .order_by_desc(event::Column::Sequence)
-            .limit(limit)
-            .all(db)
-            .await
+        let mut query =
+            query.cursor_by((event::Column::Sequence, event::Column::Id));
+        query.desc();
+
+        match cursor_filter {
+            CursorFilter::Forward(cur) => {
+                match cur {
+                    Cursor::Start => { /* No filtering. */ }
+                    Cursor::Mid(marker) => {
+                        query.after(marker.values());
+                    }
+                    Cursor::End => return Ok(Vec::new()),
+                }
+                query.first(limit.into());
+            }
+            CursorFilter::Backward(cur) => {
+                match cur {
+                    Cursor::Start => return Ok(Vec::new()),
+                    Cursor::Mid(marker) => {
+                        query.before(marker.values());
+                    }
+                    Cursor::End => { /* No filtering. */ }
+                }
+                query.last(limit.into());
+            }
+        }
+
+        query.all(db).await
     }
 
     /// Find the latest sequence numbers for an identity

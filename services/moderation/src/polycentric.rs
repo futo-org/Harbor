@@ -5,8 +5,8 @@ use ed25519_dalek::{Signer, SigningKey};
 use polycentric_common::models::collections;
 use polycentric_common::models::protos_v2::{
     Content, ContentDigest, ContentDigestType, Event, EventBundle, EventKey, KeyType, Labels,
-    ListEventsFilters, ListEventsRequest, PublicKey, PutEventsRequest, Report, ReportCategory,
-    SerializedContent, SignedEvent, content::ContentBody,
+    ListEventsFilters, ListEventsRequest, PageParams, PublicKey, PutEventsRequest, Report,
+    ReportCategory, SerializedContent, SignedEvent, content::ContentBody,
     event_sync_service_client::EventSyncServiceClient,
 };
 use tracing::{info, warn};
@@ -181,7 +181,7 @@ impl PolycentricClient {
                         identity: self.identity.clone(),
                         ..Default::default()
                     }),
-                    size: None,
+                    ..Default::default()
                 })
                 .await
                 .map_err(|e| format!("list_events(collection={collection}): {e}"))?;
@@ -224,7 +224,11 @@ impl PolycentricClient {
                         identity: identity.to_string(),
                         ..Default::default()
                     }),
-                    size: Some(1),
+                    page_params: Some(PageParams {
+                        limit: Some(1),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
                 })
                 .await;
             match response {

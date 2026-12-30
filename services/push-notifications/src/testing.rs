@@ -77,6 +77,7 @@ impl EventSyncService for MockEventSync {
         Ok(Response::new(ListEventsResponse {
             event_bundles,
             event_hints: vec![],
+            ..Default::default()
         }))
     }
 
