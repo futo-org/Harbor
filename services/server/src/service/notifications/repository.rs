@@ -184,8 +184,8 @@ impl Mutation {
 
     /// Delete notifications triggered by an event.
     ///
-    /// Returns the identities for which the notifications have changed and the
-    /// number of notifications deleted.
+    /// Returns the identities for which *unread* notifications have changed and
+    /// the total number of notifications deleted.
     pub(crate) async fn delete_for_event<C: Connection>(
         db: &mut C,
         event: &TargetEventKey,
@@ -273,9 +273,10 @@ impl Mutation {
                     }),
                 )
             })
-            .returning(ReturningClause::Exprs(vec![Expr::col(
-                notification::Column::ToIdentity.as_column_ref(),
-            )]));
+            .returning(ReturningClause::Exprs(vec![
+                Expr::col(notification::Column::ToIdentity.as_column_ref()),
+                Expr::col(notification::Column::Id.as_column_ref()),
+            ]));
 
         let mut cte = CommonTableExpression::new();
         const DELETED_NOTIFICATIONS: &str = "deleted_notifications";
@@ -285,11 +286,48 @@ impl Mutation {
 
         let mut results = SelectStatement::new();
         results
-            .expr(PgFunc::array_agg_distinct(Expr::col(
-                notification::Column::ToIdentity,
-            )))
+            .expr(
+                PgFunc::array_agg_distinct(Expr::col(
+                    notification::Column::ToIdentity,
+                ))
+                // Only interested in identities with unread notifications.
+                .filter(
+                    Condition::any()
+                        // In case this is the first notification.
+                        .add(
+                            Expr::col(
+                                notification_read_marker::Column::LastReadId
+                                    .as_column_ref(),
+                            )
+                            .is_null(),
+                        )
+                        // Otherwise, ensure the notification is unread.
+                        .add(
+                            Expr::col((
+                                DELETED_NOTIFICATIONS,
+                                notification::Column::Id,
+                            ))
+                            .gt(Expr::col(
+                                notification_read_marker::Column::LastReadId
+                                    .as_column_ref(),
+                            )),
+                        ),
+                ),
+            )
             .expr(Func::count(Expr::col(Asterisk)))
-            .from(DELETED_NOTIFICATIONS);
+            .from(DELETED_NOTIFICATIONS)
+            .left_join(notification_read_marker::Entity, {
+                Condition::all().add(
+                    Expr::col(
+                        notification_read_marker::Column::Identity
+                            .as_column_ref(),
+                    )
+                    .eq(Expr::col((
+                        DELETED_NOTIFICATIONS,
+                        notification::Column::ToIdentity,
+                    ))),
+                )
+            });
 
         let query = with.query(results);
 
