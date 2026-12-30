@@ -88,6 +88,7 @@ impl PolycentricClient {
                 ..Default::default()
             }),
             size: None,
+            page_params: None,
         };
         let mut failures = Vec::new();
         for server in servers {

@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use polycentric_common::models::protos_v2::feeds_service_client::FeedsServiceClient;
 use polycentric_common::models::protos_v2::{
     EventBundle, EventHint, GetPostRequest, GetPostResponse, ListEventsFilters, ListEventsRequest,
-    ListEventsResponse, event_sync_service_client::EventSyncServiceClient,
+    ListEventsResponse, PageParams, event_sync_service_client::EventSyncServiceClient,
 };
 use polycentric_common::models::{collections, protos_v2};
 use prost::Message;
@@ -119,7 +119,11 @@ pub fn list_events(
             sequence_lt,
             heads,
         }),
-        size,
+        size: None,
+        page_params: Some(PageParams {
+            limit: size,
+            ..Default::default()
+        }),
     };
 
     let client = query_client.client().clone();
@@ -207,6 +211,7 @@ pub fn get_event(
             heads: vec![],
         }),
         size: None,
+        page_params: None,
     };
 
     let client = query_client.client().clone();

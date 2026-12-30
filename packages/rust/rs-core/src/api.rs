@@ -310,6 +310,7 @@ impl PolycentricCore {
         let response = ListEventsResponse {
             event_bundles,
             event_hints: Vec::new(),
+            page_info: None,
         };
 
         Ok(response.encode_to_vec())
@@ -447,6 +448,7 @@ impl PolycentricCore {
         let response = ListEventsResponse {
             event_bundles,
             event_hints: Vec::new(),
+            page_info: None,
         };
 
         Ok(response.encode_to_vec())
