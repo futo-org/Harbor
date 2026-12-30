@@ -202,11 +202,11 @@ fn posts_and_profile_updates(
     let mut post_keys = Vec::with_capacity(posts);
     let mut profile_keys = Vec::with_capacity(profile_updates);
     for n in 0..posts.max(profile_updates) {
-        if n <= posts {
+        if n < posts {
             client.post_text(&format!("Post {n}"), current_timestamp());
             post_keys.push(client.get_last_event_key());
         }
-        if n <= profile_updates {
+        if n < profile_updates {
             client.profile_update(
                 ProfileUpdate {
                     name: Some(format!("Name {n}")),
