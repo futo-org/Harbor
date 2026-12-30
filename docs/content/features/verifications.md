@@ -1,4 +1,5 @@
 ---
+
 title: Verifications
 sidebar_label: Verifications
 sidebar_position: 8
@@ -33,6 +34,16 @@ verified by people instead of bots. Create the claim, pick a person, and
 they get a request in their Verifications inbox. If they vouch for it,
 their verification appears with your claim, and on their profile under
 Verifications Vouched.
+
+## Sharing a claim
+
+Press the share button on your claim's page, or open the "…" menu of any
+claim, then choose **Share to feed** to share it in a post. The claim shows up
+in the feed with its type and how many people have verified it, and links to
+its page.
+
+In the same menu, you can also copy a link to the claim, or open it in another
+app.
 
 ## Where verifications live
 
