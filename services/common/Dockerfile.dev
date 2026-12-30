@@ -1,5 +1,7 @@
 # Rust services for the k3d stack; SERVICE picks the binary.
 FROM rust:1.101-slim-trixie@sha256:80ef3a39857119e38e07dec5b547e64e0834a0454a94786fd3b4addf82d18f97 AS builder
+# Used to prune old build-stage images with Podman
+LABEL org.futo.harbor.build-stage=true
 WORKDIR /app
 COPY services/common/build-deps.sh build-deps.sh
 RUN sh build-deps.sh
@@ -21,13 +23,23 @@ RUN --mount=type=cache,target=/app/target \
     && cp server server-migration push-notifications-service push-notifications-migration \
           otlp-service moderation-service moderation-migration polycentric-identity /out/
 
-FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS runtime
 WORKDIR /app
 COPY services/common/runtime-deps.sh runtime-deps.sh
 RUN sh runtime-deps.sh
 COPY --chmod=755 --from=builder /out/ /app/
 # The server chart runs /app/migration.
 RUN ln -s server-migration migration
-ARG SERVICE
-ENV SERVICE=$SERVICE
-CMD exec /app/$SERVICE
+
+# Pick the service to build with --target
+FROM runtime AS server
+CMD ["/app/server"]
+
+FROM runtime AS push-notifications-service
+CMD ["/app/push-notifications-service"]
+
+FROM runtime AS otlp-service
+CMD ["/app/otlp-service"]
+
+FROM runtime AS moderation-service
+CMD ["/app/moderation-service"]

@@ -6,5 +6,8 @@ if [ -z "${DOCKER_HOST:-}" ] && ! [ -w /var/run/docker.sock ]; then
     export DOCKER_HOST="unix://$podman_sock"
     # k3d mounts this into its tools container (image import).
     export DOCKER_SOCK="$podman_sock"
+    # Podman's Docker API doesn't work with BuildKit, but the Buildah API is still compatible
+    # with our images, so we disable Tilt BuildKit for podman
+    export DOCKER_BUILDKIT=0
   fi
 fi

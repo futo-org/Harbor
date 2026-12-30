@@ -9,6 +9,8 @@
 
 # Stage 1: Build — Rust + Node toolchain, compile rs-core to wasm, build JS SDKs
 FROM rust:1.101-slim-trixie@sha256:80ef3a39857119e38e07dec5b547e64e0834a0454a94786fd3b4addf82d18f97 AS build
+# Used to prune old build-stage images with Podman
+LABEL org.futo.harbor.build-stage=true
 WORKDIR /app
 ENV PNPM_HOME="/pnpm"
 ENV PATH="/pnpm:$PATH"
