@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 import {
-  bytesToHex,
+  eventKeyId,
   type PostData,
 } from '@/src/common/lib/polycentric-hooks/helpers';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
@@ -85,6 +85,13 @@ function SampleCard({ content, links, quotedContent, isReply }: StoryArgs) {
 
   // Signed out, the posts have no author
   const identity = identityKey ?? '';
+  const samplePostId = eventKeyId(
+    v2.EventKey.create({
+      collection: COLLECTION.FEED,
+      identity,
+      sequence: 1n,
+    }),
+  );
   const post: PostData = {
     ...buildSamplePost('story-post', identity, Date.UTC(2026, 11, 17, 14, 32)),
     content,
@@ -101,22 +108,14 @@ function SampleCard({ content, links, quotedContent, isReply }: StoryArgs) {
     ],
     ...(isReply && {
       reply: {
-        parentId: bytesToHex(
-          v2.EventKey.toBinary(
-            v2.EventKey.create({
-              collection: COLLECTION.FEED,
-              identity,
-              sequence: 1n,
-            }),
-          ),
-        ),
+        parentId: samplePostId,
       },
     }),
     ...(quotedContent && {
-      quoteId: 'story-quoted-post',
+      quoteId: samplePostId,
       quotePost: {
         ...buildSamplePost(
-          'story-quoted-post',
+          samplePostId,
           identity,
           Date.UTC(2025, 10, 3, 9, 15),
         ),

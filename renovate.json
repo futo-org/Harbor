@@ -9,6 +9,13 @@
       "transformTemplates": [
         "{\"sourceUrl\": \"https://github.com/mozilla/sccache\", \"releases\": [$[draft = false and prerelease = false].($name := \"sccache-\" & tag_name & \"-x86_64-unknown-linux-musl.tar.gz\"; $digest := assets[name = $name].digest; $digest ? {\"version\": $substringAfter(tag_name, \"v\"), \"releaseTimestamp\": published_at, \"digest\": $substringAfter($digest, \"sha256:\")})]}"
       ]
+    },
+    "wasm-bindgen-cli": {
+      "description": "wasm-bindgen releases with the sha256 GitHub records for the x86_64 musl tarball. Same approach as sccache above.",
+      "defaultRegistryUrlTemplate": "https://api.github.com/repos/wasm-bindgen/wasm-bindgen/releases?per_page=50",
+      "transformTemplates": [
+        "{\"sourceUrl\": \"https://github.com/wasm-bindgen/wasm-bindgen\", \"releases\": [$[draft = false and prerelease = false].($name := \"wasm-bindgen-\" & tag_name & \"-x86_64-unknown-linux-musl.tar.gz\"; $digest := assets[name = $name].digest; $digest ? {\"version\": tag_name, \"releaseTimestamp\": published_at, \"digest\": $substringAfter($digest, \"sha256:\")})]}"
+      ]
     }
   },
   "customManagers": [
@@ -21,6 +28,21 @@
       ],
       "depNameTemplate": "mozilla/sccache",
       "datasourceTemplate": "custom.sccache",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "description": "Updates the WASM_BINDGEN_CLI_VERSION and WASM_BINDGEN_CLI_SHA256 values below a `# renovate-wasm-bindgen:` comment together.",
+      "managerFilePatterns": [
+        "/(^|/)Dockerfile$/",
+        "/^\\.github/workflows/publish-npm\\.yml$/"
+      ],
+      "matchStrings": [
+        "# renovate-wasm-bindgen:[^\\n]*\\nARG WASM_BINDGEN_CLI_VERSION=(?<currentValue>\\S+)\\nARG WASM_BINDGEN_CLI_SHA256=(?<currentDigest>[a-f0-9]{64})",
+        "# renovate-wasm-bindgen:[^\\n]*\\n\\s*WASM_BINDGEN_CLI_VERSION: (?<currentValue>\\S+)\\n\\s*WASM_BINDGEN_CLI_SHA256: (?<currentDigest>[a-f0-9]{64})"
+      ],
+      "depNameTemplate": "wasm-bindgen-cli",
+      "datasourceTemplate": "custom.wasm-bindgen-cli",
       "versioningTemplate": "semver"
     }
   ],

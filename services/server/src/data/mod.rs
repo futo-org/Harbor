@@ -14,6 +14,7 @@ pub mod hydration;
 pub mod pipeline;
 
 pub type EventId = i64;
+pub type EventSequence = i64;
 
 /// Row that contains an event.
 pub trait EventRow {

@@ -15,8 +15,8 @@ use polycentric_common::models::{
     collections,
     protos_v2::{
         Blob, Content, ContentDigest, ContentDigestType, Event, EventBundle, EventKey, Identity,
-        Image, ImageSet, KeyType, ListEventsFilters, ListEventsRequest, Post, PublicKey,
-        PutEventsRequest, Report, ReportCategory, SerializedContent, SignedEvent,
+        Image, ImageSet, KeyType, ListEventsFilters, ListEventsRequest, PageParams, Post,
+        PublicKey, PutEventsRequest, Report, ReportCategory, SerializedContent, SignedEvent,
         UploadBlobRequest, VectorClock, content::ContentBody,
         content_service_client::ContentServiceClient,
         event_sync_service_client::EventSyncServiceClient,
@@ -464,7 +464,11 @@ async fn report_exists(identity: &str, target: &EventKey) -> Result<bool, String
                 identity: identity.to_string(),
                 ..Default::default()
             }),
-            size: Some(100),
+            page_params: Some(PageParams {
+                limit: Some(100),
+                ..Default::default()
+            }),
+            ..Default::default()
         })
         .await
         .map_err(|e| e.to_string())?

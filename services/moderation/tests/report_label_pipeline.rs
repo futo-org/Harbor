@@ -17,7 +17,7 @@ use polycentric_common::models::{
     collections,
     protos_v2::{
         Content, ContentDigest, ContentDigestType, Event, EventBundle, EventKey, Identity, KeyType,
-        Labels, ListEventsFilters, ListEventsRequest, Post, ProfileUpdate, PublicKey,
+        Labels, ListEventsFilters, ListEventsRequest, PageParams, Post, ProfileUpdate, PublicKey,
         PutEventsRequest, Report, ReportCategory, SerializedContent, SignedEvent, VectorClock,
         content::ContentBody, event_sync_service_client::EventSyncServiceClient,
     },
@@ -261,7 +261,11 @@ async fn label_exists(identity: &str, target: &EventKey, label: &str) -> Result<
                 identity: identity.to_string(),
                 ..Default::default()
             }),
-            size: Some(100),
+            page_params: Some(PageParams {
+                limit: Some(100),
+                ..Default::default()
+            }),
+            ..Default::default()
         })
         .await
         .map_err(|e| e.to_string())?

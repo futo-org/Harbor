@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { View } from 'react-native';
+import { ActionMenu } from '@/src/common/components/ActionMenu/ActionMenu';
 import { Button } from '@/src/common/components/primitives/Button';
 import { useToast } from '@/src/common/components/toast/useToast';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
@@ -11,12 +12,12 @@ import useVerifyClaim from '../hooks/useVerifyClaim';
 import { RequestVerificationSheet } from '../RequestVerificationSheet';
 import type { ClaimVerifier } from '../utils/claim-status';
 import { getPlatformFromClaim } from '../utils/platforms';
+import { useClaimShareItems } from './ClaimMenu';
 
 /**
- * The claim page's verify buttons. Authors get "Verify with <Platform>" for
- * platform claims and the request-verification picker otherwise; a viewer
- * who was asked to verify gets a verify button. Renders as a bar meant to sit
- * pinned under the page's scroll view.
+ * The claim page action buttons either allow the author to request verification
+ * or share the claim; while non-authors can only verify. Renders as a bar meant
+ * to sit pinned under the page's scroll view.
  */
 export function ClaimVerifyActions({
   claim,
@@ -56,10 +57,12 @@ export function ClaimVerifyActions({
       );
   };
 
-  let actions: ReactNode = null;
+  // Platform claims only have a preset verifier bot
+  const canRequest = isAuthor && !platform;
 
+  let verifyButton: ReactNode = null;
   if (isAuthor && platform) {
-    actions = (
+    verifyButton = (
       <Button
         title={
           platformVerification.isPending
@@ -69,39 +72,48 @@ export function ClaimVerifyActions({
         variant="primary"
         disabled={platformVerification.isPending}
         onPress={onPlatformVerify}
-        style={[Atoms.w_full]}
+        style={Atoms.w_full}
       />
     );
-  } else if (isAuthor) {
-    // Platform claims verify through their verifier server; the identity
-    // picker only applies to the other claim types.
-    actions = (
-      <>
-        <Button
-          title="Request verification"
-          variant="primary"
-          onPress={() => setSheetOpen(true)}
-          style={[Atoms.w_full]}
-        />
-
-        <RequestVerificationSheet
-          open={sheetOpen}
-          onClose={() => setSheetOpen(false)}
-          claimId={claim.id}
-        />
-      </>
+  } else if (canRequest) {
+    verifyButton = (
+      <Button
+        title="Request verification"
+        variant="primary"
+        onPress={() => setSheetOpen(true)}
+        style={Atoms.w_full}
+      />
     );
   } else if (verifyRequest) {
-    actions = (
+    verifyButton = (
       <Button
         title={verifyRequest.verified ? 'Verified' : 'Verify this claim'}
         variant="primary"
         disabled={verifyRequest.verified || isVerifyPending}
         onPress={() => verify({ claimId: claim.id })}
-        style={[Atoms.w_full]}
+        style={Atoms.w_full}
       />
     );
   }
+
+  const actions = isAuthor ? (
+    <>
+      <View style={[Atoms.flex_row, Atoms.gap_sm]}>
+        <View style={Atoms.flex_1}>{verifyButton}</View>
+        <ClaimShareButton claim={claim} />
+      </View>
+
+      {canRequest ? (
+        <RequestVerificationSheet
+          open={sheetOpen}
+          onClose={() => setSheetOpen(false)}
+          claimId={claim.id}
+        />
+      ) : null}
+    </>
+  ) : (
+    verifyButton
+  );
 
   if (!actions) return null;
 
@@ -117,5 +129,21 @@ export function ClaimVerifyActions({
     >
       {actions}
     </View>
+  );
+}
+
+/** Icon button opening the claim's share options. */
+function ClaimShareButton({ claim }: { claim: DecodedClaim }) {
+  const items = useClaimShareItems(claim);
+
+  return (
+    <ActionMenu asChild align="end" side="top" items={items}>
+      <Button
+        title=""
+        icon="share"
+        variant="tertiary"
+        accessibilityLabel="Share"
+      />
+    </ActionMenu>
   );
 }

@@ -25,6 +25,8 @@ import { StatusChip } from './toolbar/StatusChip';
 export function ClaimListItem({
   claim,
   linkToClaim = false,
+  embedded = false,
+  hideAuthor = false,
   verifier,
   onPress,
 }: {
@@ -36,6 +38,8 @@ export function ClaimListItem({
    * Cmd/Ctrl-click and middle-click open it in a new tab instead.
    */
   linkToClaim?: boolean;
+  embedded?: boolean;
+  hideAuthor?: boolean;
   onPress?: () => void;
 }) {
   const { theme } = useTheme();
@@ -71,9 +75,19 @@ export function ClaimListItem({
     <Pressable
       {...cardLinkProps}
       style={({ hovered, pressed }) => [
-        Atoms.flex_1,
         Atoms.flex_row,
-        (hovered || pressed) && theme.atoms.box.primary.bg_hover,
+        embedded
+          ? [
+              Atoms.rounded_md,
+              Atoms.mt_sm,
+              Atoms.border,
+              Atoms.overflow_hidden,
+              theme.atoms.outline,
+            ]
+          : [
+              Atoms.flex_1,
+              (hovered || pressed) && theme.atoms.box.primary.bg_hover,
+            ],
       ]}
     >
       <View
@@ -94,21 +108,25 @@ export function ClaimListItem({
         style={[
           Atoms.flex_1,
           Atoms.gap_sm,
-          Atoms.px_lg,
           Atoms.py_md,
-          theme.atoms.box.primary.border,
-          Atoms.border_b,
+          embedded
+            ? Atoms.px_md
+            : [Atoms.px_lg, theme.atoms.box.primary.border, Atoms.border_b],
         ]}
       >
-        <View style={[Atoms.flex_row, Atoms.align_center, Atoms.gap_sm]}>
-          <View style={Atoms.flex_1}>
-            <ClaimAuthorLine
-              identity={claim.identity}
-              createdAt={claim.createdAt}
-            />
+        {hideAuthor ? null : (
+          <View style={[Atoms.flex_row, Atoms.align_center, Atoms.gap_sm]}>
+            <View style={Atoms.flex_1}>
+              <ClaimAuthorLine
+                identity={claim.identity}
+                createdAt={claim.createdAt}
+              />
+            </View>
+            {embedded ? null : (
+              <ClaimMenu claim={claim} icon="more" iconSize={16} />
+            )}
           </View>
-          <ClaimMenu claim={claim} icon="more" iconSize={16} />
-        </View>
+        )}
         {isHidden ? (
           <LabelWarnOverlay
             labels={warnLabels}
@@ -117,7 +135,11 @@ export function ClaimListItem({
           />
         ) : (
           <>
-            <Text variant="body" selectable={false}>
+            <Text
+              variant="body"
+              selectable={false}
+              numberOfLines={embedded ? 1 : undefined}
+            >
               {title}
             </Text>
             {claim.labels && claim.labels.length > 0 ? (
@@ -133,24 +155,27 @@ export function ClaimListItem({
           style={[
             Atoms.flex_row,
             Atoms.align_center,
-            Atoms.gap_sm,
-            Atoms.flex_wrap,
+            embedded ? Atoms.gap_xs : [Atoms.gap_sm, Atoms.flex_wrap],
           ]}
         >
           {/* A custom schema's name is claim text, hidden with the rest. */}
           {isHidden ? null : (
-            <ClaimTypeChip
-              name={platform?.name ?? claim.schemaName}
-              icon={claimType?.icon ?? 'verify'}
-              logo={platform?.logo}
-              tint={platform?.tint ?? claimType?.tint}
+            <View style={Atoms.flex_shrink_1}>
+              <ClaimTypeChip
+                name={platform?.name ?? claim.schemaName}
+                icon={claimType?.icon ?? 'verify'}
+                logo={platform?.logo}
+                tint={platform?.tint ?? claimType?.tint}
+              />
+            </View>
+          )}
+          {embedded && !claim.status ? null : (
+            <StatusChip
+              verifiedCount={claim.status?.verifiedCount}
+              totalCount={claim.status?.totalCount}
+              verifiedByViewer={verifiedByViewer}
             />
           )}
-          <StatusChip
-            verifiedCount={claim.status?.verifiedCount}
-            totalCount={claim.status?.totalCount}
-            verifiedByViewer={verifiedByViewer}
-          />
         </View>
       </View>
     </Pressable>

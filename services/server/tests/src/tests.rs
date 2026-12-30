@@ -728,10 +728,7 @@ impl TestClient {
 
     #[track_caller]
     pub fn get_last_event_key(&self) -> EventKey {
-        let event = self.pending.last().expect("no pending events");
-        let signed_event = event.signed_event.as_ref().unwrap();
-        let event = Event::decode(&*signed_event.event_bytes).unwrap();
-        event.key.unwrap()
+        bundle_key(&self.pending.last().expect("no pending events"))
     }
 
     pub fn get_last_event_bundle(&self) -> EventBundle {
@@ -1280,6 +1277,14 @@ fn bundle(signed_event: SignedEvent, content_bytes: Vec<u8>) -> EventBundle {
         event_proofs: vec![],
         meta: None,
     }
+}
+
+fn bundle_key(bundle: &EventBundle) -> EventKey {
+    let signed_event = bundle.signed_event.as_ref().unwrap();
+    Event::decode(&*signed_event.event_bytes)
+        .unwrap()
+        .key
+        .unwrap()
 }
 
 /// Fake previous signature that passed validation (but is not valid).

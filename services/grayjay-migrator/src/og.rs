@@ -94,12 +94,11 @@ fn meta(html: &str, key: &str) -> Option<String> {
         let tag = &rest[..end];
         rest = &rest[end..];
         let prop = attr(tag, "property").or_else(|| attr(tag, "name"));
-        if prop.as_deref() == Some(key) {
-            if let Some(content) = attr(tag, "content") {
-                if !content.is_empty() {
-                    return Some(content);
-                }
-            }
+        if prop.as_deref() == Some(key)
+            && let Some(content) = attr(tag, "content")
+            && !content.is_empty()
+        {
+            return Some(content);
         }
     }
     None
@@ -112,16 +111,14 @@ fn attr(tag: &str, name: &str) -> Option<String> {
         let start = from + p;
         let before_ok = start == 0 || !tag.as_bytes()[start - 1].is_ascii_alphanumeric();
         let after = tag[start + name.len()..].trim_start();
-        if before_ok {
-            if let Some(v) = after.strip_prefix('=') {
-                let v = v.trim_start();
-                let (quote, body) = match v.strip_prefix('"') {
-                    Some(b) => ('"', b),
-                    None => ('\'', v.strip_prefix('\'')?),
-                };
-                let end = body.find(quote)?;
-                return Some(body[..end].to_string());
-            }
+        if before_ok && let Some(v) = after.strip_prefix('=') {
+            let v = v.trim_start();
+            let (quote, body) = match v.strip_prefix('"') {
+                Some(b) => ('"', b),
+                None => ('\'', v.strip_prefix('\'')?),
+            };
+            let end = body.find(quote)?;
+            return Some(body[..end].to_string());
         }
         from = start + name.len();
     }

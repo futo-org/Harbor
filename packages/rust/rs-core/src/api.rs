@@ -63,6 +63,10 @@ pub enum CoreError {
     #[error("Network: {0}")]
     Network(String),
 
+    /// The server answered that it does not recognise the caller.
+    #[error("Unauthenticated: {0}")]
+    Unauthenticated(String),
+
     #[error("Callback: {0}")]
     Callback(String),
 
@@ -310,6 +314,7 @@ impl PolycentricCore {
         let response = ListEventsResponse {
             event_bundles,
             event_hints: Vec::new(),
+            page_info: None,
         };
 
         Ok(response.encode_to_vec())
@@ -447,6 +452,7 @@ impl PolycentricCore {
         let response = ListEventsResponse {
             event_bundles,
             event_hints: Vec::new(),
+            page_info: None,
         };
 
         Ok(response.encode_to_vec())
@@ -833,7 +839,9 @@ impl PolycentricCore {
     }
 
     /// `IdentityService.DeleteIdentity` on one server. Deletes the identity
-    /// authenticated by the bearer JWT.
+    /// authenticated by the bearer JWT. Fails with
+    /// [`CoreError::Unauthenticated`] when the server does not recognise the
+    /// identity, as after it has already deleted it.
     pub async fn delete_identity(
         &self,
         server_url: String,
@@ -843,7 +851,12 @@ impl PolycentricCore {
         client
             .delete_identity(tonic::Request::new(DeleteIdentityRequest {}))
             .await
-            .map_err(|e| CoreError::Network(format!("delete_identity: {e}")))?;
+            .map_err(|e| match e.code() {
+                tonic::Code::Unauthenticated => {
+                    CoreError::Unauthenticated(format!("delete_identity: {e}"))
+                }
+                _ => CoreError::Network(format!("delete_identity: {e}")),
+            })?;
         Ok(())
     }
 

@@ -150,7 +150,13 @@ jest.mock('./ClaimAuthorLine', () => ({
   ClaimAuthorLine: () => null,
 }));
 
-jest.mock('./ClaimMenu', () => ({ ClaimMenu: () => null }));
+jest.mock('./ClaimMenu', () => ({
+  ClaimMenu: () => null,
+  useClaimShareItems: () => [],
+}));
+jest.mock('@/src/common/components/ActionMenu/ActionMenu', () => ({
+  ActionMenu: () => null,
+}));
 // Their import chains load the wasm module, which Jest can't parse.
 jest.mock('@/src/features/moderation/hooks/useLabelModeration', () => ({
   useLabelModeration: () => ({ hasWarnContent: false, warnLabels: [] }),

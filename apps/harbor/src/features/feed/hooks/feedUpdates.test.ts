@@ -1,6 +1,7 @@
 import {
   COLLECTION,
   type PolycentricActor,
+  Query,
   QueryStatus,
   v2,
 } from '@polycentric/react-native-sdk';
@@ -92,9 +93,41 @@ const post: PostData = {
 
 const localEvents: v2.EventBundle[] = [];
 const invalidateQuery = jest.fn<void, [string[]]>();
-const fetchQuery = jest.fn().mockReturnValue({
-  subscribe: ({ complete }: { complete: () => void }) => complete(),
+// The composer looks up a quoted event to learn its type, so `GetEvent`
+// answers with `post` as a stored event.
+const postBundle = v2.EventBundle.create({
+  signedEvent: v2.SignedEvent.create({
+    eventBytes: v2.Event.toBinary(v2.Event.create({ key: postKey })),
+  }),
+  serializedContent: {
+    contentBytes: v2.Content.toBinary(
+      v2.Content.create({
+        contentBody: { oneofKind: 'post', post: v2.Post.create() },
+      }),
+    ),
+  },
 });
+const fetchQuery = jest.fn((_key: unknown, query: unknown) => ({
+  subscribe({
+    next,
+    complete,
+  }: {
+    next: (result: Partial<QueryRef>) => void;
+    complete: () => void;
+  }) {
+    if (query instanceof Query.GetEvent) {
+      next({
+        data: v2.EventBundle.toBinary(postBundle).slice().buffer,
+        status: QueryStatus.Success,
+        successfulServers: 0,
+        pendingServers: 0,
+      });
+    }
+    complete();
+
+    return { unsubscribe: jest.fn() };
+  },
+}));
 const postsAtSync: Record<string, PostData>[] = [];
 const sync = jest.fn(async () => {
   postsAtSync.push(readCachedPosts());

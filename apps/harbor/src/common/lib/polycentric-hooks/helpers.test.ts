@@ -7,7 +7,7 @@ jest.mock('@noble/hashes/sha2.js', () => ({
 }));
 
 import { v2 } from '@polycentric/react-native-sdk';
-import { postLinks } from './helpers';
+import { contentKind, postLinks } from './helpers';
 
 const GRAYJAY = v2.Application.create({
   name: 'Grayjay',
@@ -52,5 +52,30 @@ describe('postLinks', () => {
     );
     expect(links).toEqual([]);
     expect(attributedLink?.url).toBe(VIDEO);
+  });
+});
+
+describe('contentKind', () => {
+  const signedEvent = v2.SignedEvent.create({ eventBytes: new Uint8Array() });
+  const bundleWith = (contentBytes: Uint8Array) =>
+    v2.EventBundle.create({
+      signedEvent,
+      serializedContent: v2.SerializedContent.create({ contentBytes }),
+    });
+
+  it.each([
+    ['post', { oneofKind: 'post', post: v2.Post.create() }],
+    [
+      'calendarEvent',
+      { oneofKind: 'calendarEvent', calendarEvent: v2.CalendarEvent.create() },
+    ],
+  ] as const)('reads a %s', (kind, contentBody) => {
+    const bytes = v2.Content.toBinary(v2.Content.create({ contentBody }));
+    expect(contentKind(bundleWith(bytes))).toBe(kind);
+  });
+
+  it('gives null for empty or malformed content', () => {
+    expect(contentKind(v2.EventBundle.create())).toBeNull();
+    expect(contentKind(bundleWith(new Uint8Array([0xff])))).toBeNull();
   });
 });

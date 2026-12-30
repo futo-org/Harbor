@@ -1,4 +1,4 @@
-FROM rust:1.100-slim-trixie@sha256:ad7ede69a91f2774ba938f9beeb7971568f056854f269b7be7b27cfb4d72062e
+FROM rust:1.101-slim-trixie@sha256:80ef3a39857119e38e07dec5b547e64e0834a0454a94786fd3b4addf82d18f97
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
@@ -17,9 +17,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Rust deps
 RUN rustup component add clippy rustfmt && rustup target add wasm32-unknown-unknown
 # wasm-bindgen-cli must match the `wasm-bindgen` pin in packages/rust/rs-core/Cargo.toml.
-# renovate: datasource=crate depName=wasm-bindgen-cli
+# renovate-wasm-bindgen: updates WASM_BINDGEN_CLI_VERSION and WASM_BINDGEN_CLI_SHA256 together
 ARG WASM_BINDGEN_CLI_VERSION=0.2.131
-RUN cargo install just wasm-bindgen-cli@${WASM_BINDGEN_CLI_VERSION} && rm -rf /usr/local/cargo/registry
+ARG WASM_BINDGEN_CLI_SHA256=98086fb6ceb07d67906c476c7d1ea86fa1a0c6b8ccf5d1023acdaf7088fec862
+RUN curl -fsSL -o wasm-bindgen.tar.gz "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${WASM_BINDGEN_CLI_VERSION}/wasm-bindgen-${WASM_BINDGEN_CLI_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
+    && echo "${WASM_BINDGEN_CLI_SHA256}  wasm-bindgen.tar.gz" | sha256sum -c \
+    && tar xzf wasm-bindgen.tar.gz --strip-components=1 -C /usr/local/bin "wasm-bindgen-${WASM_BINDGEN_CLI_VERSION}-x86_64-unknown-linux-musl/wasm-bindgen" \
+    && rm wasm-bindgen.tar.gz
 
 # binaryen's wasm-opt, for .forgejo/actions/wasm-build (statically linked).
 RUN curl -fsSL -o binaryen.tar.gz "https://github.com/WebAssembly/binaryen/releases/download/version_133/binaryen-version_133-x86_64-linux.tar.gz" \

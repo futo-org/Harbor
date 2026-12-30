@@ -128,7 +128,9 @@ jobs:
     env:
       CARGO_INCREMENTAL: "0"
       # Note wasm-bindgen-cli version must match `wasm-bindgen` version in Cargo.lock.
-      WASM_BINDGEN_CLI_VERSION: 0.2.130
+      # renovate-wasm-bindgen: updates WASM_BINDGEN_CLI_VERSION and WASM_BINDGEN_CLI_SHA256 together
+      WASM_BINDGEN_CLI_VERSION: 0.2.131
+      WASM_BINDGEN_CLI_SHA256: 98086fb6ceb07d67906c476c7d1ea86fa1a0c6b8ccf5d1023acdaf7088fec862
       BINARYEN_VERSION: "133"
       BINARYEN_SHA256: 2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489
     steps:
@@ -139,13 +141,19 @@ jobs:
       - name: Install system packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends protobuf-compiler just
+          sudo apt-get install -y --no-install-recommends protobuf-compiler
 
       - name: Install Rust
         run: |
           rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
           rustup default stable
-          cargo install --locked "wasm-bindgen-cli@${WASM_BINDGEN_CLI_VERSION}"
+
+      - name: Install wasm-bindgen
+        run: |
+          curl --max-time 60 -fsSL -o wasm-bindgen.tar.gz "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${WASM_BINDGEN_CLI_VERSION}/wasm-bindgen-${WASM_BINDGEN_CLI_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+          echo "${WASM_BINDGEN_CLI_SHA256}  wasm-bindgen.tar.gz" | sha256sum -c
+          sudo tar xzf wasm-bindgen.tar.gz --strip-components=1 -C /usr/local/bin "wasm-bindgen-${WASM_BINDGEN_CLI_VERSION}-x86_64-unknown-linux-musl/wasm-bindgen"
+          rm wasm-bindgen.tar.gz
 
       - name: Install wasm-opt
         run: |

@@ -115,6 +115,10 @@ jest.mock('@/src/common/query/hooks/useQuery', () => ({
   invalidateQuery: jest.fn(),
 }));
 
+jest.mock('@/src/common/lib/polycentric-hooks/useEventContentKind', () => ({
+  useEventContentKind: () => ({ kind: null, isLoading: false }),
+}));
+
 // --- Helpers --------------------------------------------------------------
 
 const picker = ImagePicker as jest.Mocked<typeof ImagePicker>;

@@ -1,5 +1,6 @@
 import {
   COLLECTION,
+  type FetchMode,
   labelsFromGetVerificationClaimResponse,
   type PostLabel,
   Query,
@@ -80,11 +81,15 @@ export function decodeClaimBundle(bundle: v2.EventBundle): DecodedClaim | null {
 /**
  * Load a single verification claim by its (identity, sequence) route params.
  * Mirrors `usePostById`: `keyFingerprint` picks the expected signer's claim.
+ *
+ * Pass `FetchMode.OfflineFirst` to only ask the servers when the claim isn't
+ * stored locally.
  */
 export function useClaimById(
   identityId: string | undefined,
   keyFingerprint: string | undefined,
   sequence: bigint | undefined,
+  fetchMode?: FetchMode,
 ): {
   claim: DecodedClaim | null;
   isLoading: boolean;
@@ -107,7 +112,7 @@ export function useClaimById(
       sequence: sequence ?? 0n,
       signerKeyPrefix: keyFingerprint,
     }),
-    undefined,
+    fetchMode ? { fetchMode } : undefined,
     enabled,
   );
 

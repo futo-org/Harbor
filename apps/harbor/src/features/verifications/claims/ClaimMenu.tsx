@@ -2,11 +2,16 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { View } from 'react-native';
 import { ActionMenu } from '@/src/common/components/ActionMenu/ActionMenu';
+import type { ActionMenuItem } from '@/src/common/components/ActionMenu/ActionMenuSheet';
 import Icon, { type IconName } from '@/src/common/components/Icon';
+import { HARBOR_APP_URL } from '@/src/common/constants/constants';
+import { openCompose, Routes } from '@/src/common/constants/routes';
 import { useCurrentIdentity } from '@/src/common/lib/polycentric-hooks/PolycentricProvider';
+import { useCopyToClipboard } from '@/src/common/lib/useCopyToClipboard';
 import { useTheme } from '@/src/common/theme/provider';
 import { Atoms } from '@/src/common/theme/tokens';
 import { Alert } from '@/src/common/util/Alert';
+import { canShareUrl, nativeShareUrl } from '@/src/common/util/nativeShareUrl';
 import { useReportSheetStore } from '@/src/features/moderation/report-sheet/useReportSheetStore';
 import useClaimActions from '../hooks/useClaimActions';
 import type { DecodedClaim } from '../hooks/useClaimById';
@@ -14,7 +19,7 @@ import { useClaimLinkShareSheetStore } from './link/ClaimLinkShareSheet';
 import { claimCloneLink } from './link/lib/claim-clone-link';
 import { claimLinkRoute } from './link/lib/claim-link';
 
-// Overflow menu for a claim: anyone can clone it, the author can delete it,
+// Overflow menu for a claim: anyone can share or clone it, the author can delete it,
 // everyone else can report it.
 export function ClaimMenu({
   claim,
@@ -34,6 +39,7 @@ export function ClaimMenu({
   const openClaimLinkShareSheet = useClaimLinkShareSheetStore(
     (s) => s.openWith,
   );
+  const shareItems = useClaimShareItems(claim);
   const cloneLink = useMemo(() => claimCloneLink(claim), [claim]);
 
   const onDeletePress = async () => {
@@ -51,6 +57,7 @@ export function ClaimMenu({
       hitSlop={16}
       style={Atoms.outline_none}
       items={[
+        ...shareItems,
         !!cloneLink && {
           label: 'Clone',
           icon: 'copy',
@@ -93,4 +100,37 @@ export function ClaimMenu({
       )}
     </ActionMenu>
   );
+}
+
+export function useClaimShareItems(
+  claim: DecodedClaim,
+): (ActionMenuItem | false)[] {
+  const { copyToClipboard } = useCopyToClipboard({ showToast: true });
+
+  return [
+    {
+      label: 'Share to feed',
+      icon: 'quote',
+      onPress: () => openCompose({ quote: claim.id }),
+    },
+    {
+      label: 'Copy link',
+      icon: 'copy',
+      onPress: () => copyToClipboard(claimLink(claim)),
+    },
+    canShareUrl && {
+      label: 'Share link',
+      icon: 'share',
+      onPress: () => nativeShareUrl(claimLink(claim)),
+    },
+  ];
+}
+
+function claimLink(claim: DecodedClaim) {
+  const path = Routes.tabs.verification(
+    claim.identity,
+    claim.keyFingerprint,
+    claim.sequence.toString(),
+  );
+  return `${HARBOR_APP_URL}${path}`;
 }
