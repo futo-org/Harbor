@@ -138,13 +138,18 @@ message ListEventsFilters {
 message ListEventsRequest {
   // Filters
   ListEventsFilters filters = 1;
-  // Max number of events to return
+  // Max number of events to return.
+  //
+  // NOTE: soft deprecated, use `page_params` instead. If `page_params` this
+  // value is ignored.
   optional int32 size = 2;
+  optional PageParams page_params = 3;
 }
 
 message ListEventsResponse {
   repeated EventBundle event_bundles = 1;
   repeated EventHint event_hints = 2;
+  optional PageInfo page_info = 3;
 }
 
 message PutEventsRequest {
