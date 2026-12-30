@@ -3,6 +3,7 @@ import type { EventPushIssues, Login, PushResult } from '@polycentric/js-wasm';
 import { Query } from '@polycentric/js-wasm/generated';
 import { COLLECTION, SyncStrategy } from '../constants';
 import { createServerJwt, DEFAULT_EXPIRY_SECONDS } from '../crypto/server-jwt';
+import { isIdentityUnknownError } from '../errors';
 import * as Proto from '../proto/v2';
 import { toArrayBuffer } from '../utils/bytes';
 import { bytesToHex, toDigestKey } from '../utils/hex';
@@ -235,6 +236,11 @@ export class PolycentricActor {
     return results.map((result, i): IdentityDeletionResult => {
       const server = servers[i]!;
       if (result.status === 'fulfilled') return { server, deleted: true };
+      // Already gone there, e.g. deleted when the server was removed.
+      if (isIdentityUnknownError(result.reason)) {
+        return { server, deleted: true };
+      }
+
       console.error(`Identity deletion failed for ${server}:`, result.reason);
       return { server, deleted: false, error: result.reason };
     });
