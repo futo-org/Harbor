@@ -189,8 +189,17 @@ mise android  # Build/install Harbor Local and start Metro
 ```
 
 Use `mise js` with the Kubernetes stack; it skips services the stack already
-runs. `mise android` builds the app's dependencies and forwards the device's
-port 3000 to the host automatically.
+runs. `mise android` installs the JDK, Android SDK/NDK, and Rust Android tools,
+builds the app's dependencies, and forwards the device's port 3000 to the host
+automatically.
+
+Android SDK package installation requires mise 2026.10.0 or newer and acceptance of
+[Google's Android SDK licenses](https://developer.android.com/studio/terms).
+If you accept them, run the first installation with:
+
+```sh
+ANDROID_SDK_ACCEPT_LICENSES=1 mise android
+```
 
 ## Tests, linting, and types
 
