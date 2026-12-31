@@ -169,25 +169,39 @@ they delete.
 
 ## Run the app
 
-```sh
-# Start the dev servers for every package that has one.
-pnpm dev
-```
+Copy `apps/harbor/.env.example` to `apps/harbor/.env` and configure the servers
+the client talks to.
 
-With the stack on Kubernetes, use `mise js` instead: it builds the workspace
-first and leaves out the services the stack already runs.
-
-To start a single platform directly:
+### Without mise
 
 ```sh
+pnpm dev          # Start all workspace dev servers
 pnpm run:web      # Expo web on http://localhost:8081
 pnpm run:android  # Build and install the Android dev client
 pnpm run:ios      # Build and install the iOS dev client (macOS only)
 ```
 
-Environment overrides — including which servers the client talks to — go in
-`apps/harbor/.env`. Copy `apps/harbor/.env.example` and edit it; it documents
-the seed server, notification, and verifier server lists.
+### With mise
+
+```sh
+mise js       # Build the workspace and start JS dev servers
+mise android  # Build/install Harbor Local and start Metro
+```
+
+Use `mise js` with the Kubernetes stack; it skips services the stack already
+runs. `mise android` installs the JDK, Android SDK/NDK, and Rust Android tools,
+builds the app's dependencies, and forwards the device's port 3000 to the host
+automatically.
+
+The Android workflow requires mise 2026.12.23 or newer to install the declared
+SDK packages, including Platform-Tools for ADB. Package installation requires
+acceptance of
+[Google's Android SDK licenses](https://developer.android.com/studio/terms).
+If you accept them, run the first installation with:
+
+```sh
+ANDROID_SDK_ACCEPT_LICENSES=1 mise android
+```
 
 ## Tests, linting, and types
 
