@@ -31,7 +31,7 @@ use providers::{
 // Aliased: `Message` above is rdkafka's message trait; this brings the
 // prost decode trait into scope without shadowing it.
 use prost::Message as ProstMessage;
-use sea_orm::error::SqlErr;
+use sea_orm::error::{DbErr, RuntimeErr, SqlErr, SqlxError};
 use sea_orm::sea_query::value::prelude::serde_json;
 
 /// Duration before retrying a Retry event
@@ -625,6 +625,12 @@ async fn process(ctx: &Context, message: &BorrowedMessage<'_>) -> Outcome {
             {
                 if let Some(SqlErr::UniqueConstraintViolation(constraint)) = err.sql_err()
                     && constraint == "processed_content_pkey"
+                {
+                    // See next branch.
+                } else if let DbErr::Query(err) = &err
+                    && let RuntimeErr::SqlxError(err) = err
+                    && let SqlxError::Database(err) = &**err
+                    && let Some("processed_content_pkey") = err.constraint()
                 {
                     // The pending row is already created.
                     //
