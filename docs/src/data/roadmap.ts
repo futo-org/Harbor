@@ -54,15 +54,21 @@ export const roadmap: (RoadmapItem | RoadmapPhase | RoadmapGap)[] = [
     link: { label: 'Web of Trust', to: '/docs/features/web-of-trust' },
   },
   {
-    title: 'Verifications in the feed',
-    description:
-      "When someone verifies a claim or vouches for a person, it shows up in their followers' feeds, the way a repost does.",
-  },
-  {
     title: 'Embedded media',
     description: 'Media players and animated GIFs inside posts.',
   },
   { phase: 'Alpha' },
+  {
+    date: '2026-12-30',
+    commit: '9d89fcbe63a26c8be33920348c7fe4cdb718c7b2',
+    title: 'Verifications in the feed',
+    description:
+      'Share a verification claim to the feed in a post. It shows its type and how many people have verified it.',
+    link: {
+      label: 'Sharing a claim',
+      to: '/docs/features/verifications#sharing-a-claim',
+    },
+  },
   {
     date: '2026-12-10',
     version: 'v2.27.0',

@@ -19,6 +19,9 @@ No single server can alter them or take them away from your audience.
 Every post can be replied to, and threads keep the conversation together.
 You can also quote a post to share it with your own comment on top.
 
+A [verification claim](./verifications.md#sharing-a-claim) can be quoted the
+same way, so you can share a claim to the feed.
+
 ## Posts from other apps
 
 Polycentric is an open network, so posts can come from applications other

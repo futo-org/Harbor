@@ -137,7 +137,8 @@ company in the middle, so it uses **verifications** instead:
 - **Vouched for by people.** Ask someone to confirm a claim about you, such as
   where you work or that you attended an event.
 
-Verified claims appear on your profile, and anyone can check them.
+Verified claims appear on your profile, and anyone can check them. You can
+also share a claim to the feed in a post.
 
 See [Verifications](./features/verifications.md).
 
