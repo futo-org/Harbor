@@ -120,10 +120,16 @@ env = { DOCKER_CONFIG = "{{config_root}}/deploy/local/docker" }
 raw = true
 run = '''
 pkill -f '^tilt up -f deploy/local/Tiltfile' && while pgrep -f '^tilt up -f deploy/local/Tiltfile' >/dev/null; do sleep 0.2; done
-# Podman keeps old build stages as untagged images, which Tilt does not prune.
-# Instead, when podman is detected we manually delete images with the build-stage label.
+# Tilt's own pruning fails on Podman, which lacks Docker's build cache API, so prune here instead.
 case "${DOCKER_HOST:-}" in
-  *podman*) podman image prune --force --filter label=org.futo.harbor.build-stage=true --filter until=24h || true ;;
+  *podman*)
+    # Service images Tilt built; the cluster runs the copies in its registry.
+    podman image prune --force --all --filter label=dev.tilt.gc=true --filter until=24h || true
+    # Build stages. Each is held by a leftover build container, hence --external.
+    podman image prune --force --external --filter label=org.futo.harbor.build-stage=true --filter until=24h || true
+    # Unnamed volumes left behind by removed containers, such as old databases.
+    podman volume ls --quiet --filter dangling=true | grep -xE '[0-9a-f]{64}' | xargs -r podman volume rm || true
+    ;;
 esac
 tilt up -f deploy/local/Tiltfile --context k3d-harbor -- "$@"
 '''

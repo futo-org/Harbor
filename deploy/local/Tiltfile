@@ -13,6 +13,10 @@ config.set_enabled_resources(config.parse().get('to-run', []))
 ROOT = os.path.abspath('../..')
 RUST_SOURCES = ['Cargo.toml', 'Cargo.lock', 'protos', 'packages/rust/rs-common', 'packages/rust/rs-core', 'packages/rust/rs-sdk', 'services', 'tools']
 RUST_IGNORE = ['services/scraper', 'services/verifier-bot']
+# Several generated files are not in .dockerignore, because CI images copy them. We need to ignore
+# them in Tilt because images generate their own, and we don't want the js:dev workflow to cause
+# the server to rebuild.
+GENERATED = ['**/dist', '**/.turbo', '**/src/generated', '**/_tmp_*', 'packages/js/js-sdk/src/proto/*', '!packages/js/js-sdk/src/proto/tsconfig.json']
 JS_SOURCES = ['turbo.jsonc', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json', 'patches']
 
 def rust(service):
@@ -140,7 +144,7 @@ for overlay in listdir('kubernetes/apps/local', recursive=True):
     image_deps, image_keys = [], []
     if local_chart and 'image' in wiring:
         image = wiring['image']
-        docker_build(name, ROOT, dockerfile=os.path.join(ROOT, image['dockerfile']), target=image.get('target', ''), only=image['only'], ignore=image.get('ignore', []))
+        docker_build(name, ROOT, dockerfile=os.path.join(ROOT, image['dockerfile']), target=image.get('target', ''), only=image['only'], ignore=GENERATED + image.get('ignore', []))
         image_deps, image_keys = [name], [('image.repository', 'image.tag')]
     helm_resource(
         name,

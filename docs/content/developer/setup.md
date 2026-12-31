@@ -147,9 +147,9 @@ since the stack already runs them.
 
 The wasm build of the Rust core is built once when `mise js` starts and is
 not watched. After changing `packages/rust/rs-core` or `packages/rust/rs-common`, rebuild
-it with `pnpm --filter @polycentric/js-wasm... build` (or restart its task in
-turbo). The Android and iOS dev clients compile the Rust core into the app, so
-a Rust change reaches them through `pnpm run:android` / `pnpm run:ios`.
+it with `pnpm --filter @polycentric/js-wasm... build`. The Android and iOS dev
+clients compile the Rust core into the app, so a Rust change reaches them
+through `pnpm run:android` / `pnpm run:ios`.
 
 Stop either terminal with Ctrl-C. Secrets such as the Azure keys go in
 `deploy/local/.env`, which the stack mounts as the `harbor-dev-env` Secret.
