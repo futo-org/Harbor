@@ -12,7 +12,9 @@ function observe(node: Element, listener: (onScreen: boolean) => void) {
   observer ??= new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        listeners.get(entry.target)?.(entry.isIntersecting);
+        listeners.get(entry.target)?.(
+          entry.isIntersecting && entry.intersectionRatio >= VISIBLE_RATIO,
+        );
       }
     },
     { threshold: VISIBLE_RATIO },

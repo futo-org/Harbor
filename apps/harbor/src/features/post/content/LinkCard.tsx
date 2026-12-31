@@ -1,10 +1,25 @@
 import type { v2 } from '@polycentric/react-native-sdk';
-import { memo, type ReactNode, useMemo, useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import {
+  memo,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  Linking,
+  Pressable,
+  StyleSheet,
+  View,
+  type ViewInstance,
+} from 'react-native';
 import { ExternalLinkPressable } from '@/src/common/components/ExternalLinkPressable';
 import Icon from '@/src/common/components/Icon';
 import { Image } from '@/src/common/components/Image/Image';
 import { Text } from '@/src/common/components/primitives/Text';
+import { useOnScreen } from '@/src/common/components/Video/hooks/useOnScreen';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { proxiedImageUrls } from '@/src/common/lib/polycentric-hooks/media';
 import {
@@ -23,6 +38,7 @@ const OG_ASPECT = 1.91;
 export const COMPACT_IMAGE_WIDTH = 96;
 
 const PLAY_BUTTON_SIZE = 56;
+const YOUTUBE_EMBED_ORIGIN = 'https://www.youtube-nocookie.com';
 
 const PROVIDER_NAMES: Record<VideoProvider, string> = {
   youtube: 'YouTube',
@@ -188,7 +204,42 @@ function VideoPreviewMedia({
 }) {
   const { theme } = useTheme();
   const [playing, setPlaying] = useState(false);
+  const mediaRef = useRef<ViewInstance>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const onScreen = useOnScreen(mediaRef);
+  const seenOnScreen = useRef(false);
   const { embedUrl } = video;
+
+  // YouTube auto-pause: enable the iframe API and send pause commands.
+  const iframeUrl = useMemo(() => {
+    if (!isWeb || !playing || !embedUrl) return undefined;
+    const src = new URL(embedUrl);
+    src.searchParams.set('autoplay', video.provider === 'youtube' ? '1' : '2');
+    if (video.provider === 'youtube') {
+      src.searchParams.set('enablejsapi', '1');
+      src.searchParams.set('origin', window.location.origin);
+    }
+    return src.href;
+  }, [playing, embedUrl, video.provider]);
+
+  const pauseYouTube = useCallback(() => {
+    iframeRef.current?.contentWindow?.postMessage(
+      JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }),
+      YOUTUBE_EMBED_ORIGIN,
+    );
+  }, []);
+
+  useEffect(() => {
+    if (onScreen) seenOnScreen.current = true;
+    if (!isWeb || !playing || onScreen) return;
+    if (video.provider === 'youtube') {
+      pauseYouTube();
+    } else if (seenOnScreen.current) {
+      // Rumble's iframe has no pause API. Unload it and restore the thumbnail.
+      setPlaying(false);
+    }
+  }, [onScreen, playing, video.provider, pauseYouTube]);
+
   const providerName = PROVIDER_NAMES[video.provider];
   const style = [
     Atoms.w_full,
@@ -196,12 +247,13 @@ function VideoPreviewMedia({
     { aspectRatio: video.aspectRatio },
   ];
 
-  if (isWeb && playing && embedUrl) {
-    return (
-      <View testID="videoPreviewMedia" style={style}>
+  return (
+    <View ref={mediaRef} testID="videoPreviewMedia" style={style}>
+      {isWeb && playing && iframeUrl ? (
         <iframe
+          ref={iframeRef}
           title={`${providerName} video player`}
-          src={`${embedUrl}?autoplay=${video.provider === 'youtube' ? 1 : 2}`}
+          src={iframeUrl}
           allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
           allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
@@ -213,59 +265,56 @@ function VideoPreviewMedia({
             ...Atoms.border_0,
           }}
         />
-      </View>
-    );
-  }
-
-  return (
-    <Pressable
-      testID="videoPreviewMedia"
-      accessibilityRole="button"
-      accessibilityLabel={
-        isWeb && embedUrl
-          ? `Play ${providerName} video`
-          : `Open ${providerName} video`
-      }
-      onPress={(event) => {
-        event.stopPropagation();
-        if (isWeb && embedUrl) {
-          setPlaying(true);
-        } else if (isWeb) {
-          // Watch-page Rumble IDs cannot be used as iframe IDs.
-          void Linking.openURL(url).catch(() => {});
-        } else {
-          void openVideoExternally(video);
-        }
-      }}
-      style={style}
-    >
-      {image}
-      <View
-        pointerEvents="none"
-        style={[
-          Atoms.absolute,
-          Atoms.inset_0,
-          Atoms.items_center,
-          Atoms.justify_center,
-        ]}
-      >
-        <View
-          testID="videoPreviewPlayIcon"
-          style={[
-            Atoms.items_center,
-            Atoms.justify_center,
-            Atoms.rounded_full,
-            theme.atoms.media_control.bg,
-            { width: PLAY_BUTTON_SIZE, height: PLAY_BUTTON_SIZE },
-          ]}
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            isWeb && embedUrl
+              ? `Play ${providerName} video`
+              : `Open ${providerName} video`
+          }
+          onPress={(event) => {
+            event.stopPropagation();
+            if (isWeb && embedUrl) {
+              setPlaying(true);
+            } else if (isWeb) {
+              // Watch-page Rumble IDs cannot be used as iframe IDs.
+              void Linking.openURL(url).catch(() => {});
+            } else {
+              void openVideoExternally(video);
+            }
+          }}
+          style={Atoms.flex_1}
         >
-          {isWeb && embedUrl ? (
-            <Icon name="play" size={28} color="light" style={Atoms.ml_xs} />
-          ) : (
-            <Icon name="openExternal" size={26} color="light" />
-          )}
-        </View>
-      </View>
-    </Pressable>
+          {image}
+          <View
+            pointerEvents="none"
+            style={[
+              Atoms.absolute,
+              Atoms.inset_0,
+              Atoms.items_center,
+              Atoms.justify_center,
+            ]}
+          >
+            <View
+              testID="videoPreviewPlayIcon"
+              style={[
+                Atoms.items_center,
+                Atoms.justify_center,
+                Atoms.rounded_full,
+                theme.atoms.media_control.bg,
+                { width: PLAY_BUTTON_SIZE, height: PLAY_BUTTON_SIZE },
+              ]}
+            >
+              {isWeb && embedUrl ? (
+                <Icon name="play" size={28} color="light" style={Atoms.ml_xs} />
+              ) : (
+                <Icon name="openExternal" size={26} color="light" />
+              )}
+            </View>
+          </View>
+        </Pressable>
+      )}
+    </View>
   );
 }

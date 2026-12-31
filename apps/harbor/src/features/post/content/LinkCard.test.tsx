@@ -9,6 +9,23 @@ import type { ReactTestRendererJSON } from 'react-test-renderer';
 import { COMPACT_IMAGE_WIDTH, LinkCard } from './LinkCard';
 
 let mockIsWeb = false;
+let mockOnScreen = true;
+jest.mock('@/src/common/components/Video/hooks/useOnScreen', () => ({
+  useOnScreen: () => mockOnScreen,
+}));
+
+const locationDescriptor = Object.getOwnPropertyDescriptor(window, 'location');
+beforeAll(() => {
+  Object.defineProperty(window, 'location', {
+    configurable: true,
+    value: { origin: 'https://harbor.test' },
+  });
+});
+afterAll(() => {
+  if (locationDescriptor)
+    Object.defineProperty(window, 'location', locationDescriptor);
+  else Reflect.deleteProperty(window, 'location');
+});
 jest.mock('@/src/common/util/platform', () => ({
   get isWeb() {
     return mockIsWeb;
@@ -78,6 +95,7 @@ describe('LinkCard', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockIsWeb = false;
+    mockOnScreen = true;
   });
 
   afterEach(() => {
@@ -279,7 +297,7 @@ describe('LinkCard', () => {
             {
               type: 'iframe',
               props: {
-                src: 'https://www.youtube-nocookie.com/embed/abc123?autoplay=1',
+                src: `https://www.youtube-nocookie.com/embed/abc123?autoplay=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`,
                 title: 'YouTube video player',
                 allowFullScreen: true,
                 referrerPolicy: 'strict-origin-when-cross-origin',
@@ -318,6 +336,89 @@ describe('LinkCard', () => {
       StyleSheet.flatten(getByTestId('videoPreviewMedia').props.style),
     ).toMatchObject({ width: '100%', aspectRatio: 16 / 9 });
     expect(openURL).not.toHaveBeenCalled();
+  });
+
+  it('pauses YouTube offscreen without reloading or resuming', async () => {
+    mockIsWeb = true;
+    const link = makeLink({ url: 'https://youtu.be/abc123' });
+    const screen = await render(<LinkCard link={link} />);
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Play YouTube video' }),
+      { stopPropagation: jest.fn() },
+    );
+    const iframe = findIframe(screen.container);
+    const postMessage = jest.fn();
+    iframe.props.ref.current = { contentWindow: { postMessage } };
+    expect(postMessage).not.toHaveBeenCalled();
+
+    mockOnScreen = false;
+    await screen.rerender(<LinkCard link={{ ...link }} />);
+    expect(postMessage.mock.calls).toEqual([
+      [
+        JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }),
+        'https://www.youtube-nocookie.com',
+      ],
+    ]);
+    expect(findIframe(screen.container)).toBe(iframe);
+
+    mockOnScreen = true;
+    await screen.rerender(<LinkCard link={{ ...link }} />);
+    expect(postMessage).toHaveBeenCalledTimes(1);
+    expect(findIframe(screen.container)).toBe(iframe);
+  });
+
+  it('unloads Rumble offscreen and requires a fresh click on return', async () => {
+    mockIsWeb = true;
+    const link = makeLink({
+      url: 'https://rumble.com/embed/vb0ofn/',
+      image: 'https://img.test/rumble.png',
+    });
+    const screen = await render(<LinkCard link={link} />);
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Play Rumble video' }),
+      {
+        stopPropagation: jest.fn(),
+      },
+    );
+    expect(findIframe(screen.container)).toBeDefined();
+    mockOnScreen = false;
+    await screen.rerender(<LinkCard link={{ ...link }} />);
+    expect(findIframe(screen.container)).toBeUndefined();
+    expect(screen.getByTestId('videoPreviewImage')).toBeTruthy();
+    mockOnScreen = true;
+    await screen.rerender(<LinkCard link={{ ...link }} />);
+    expect(findIframe(screen.container)).toBeUndefined();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Play Rumble video' }),
+      {
+        stopPropagation: jest.fn(),
+      },
+    );
+    expect(findIframe(screen.container)?.props.src).toBe(
+      'https://rumble.com/embed/vb0ofn/?autoplay=2',
+    );
+  });
+
+  it('does not unload Rumble before the observer first reports it visible', async () => {
+    mockIsWeb = true;
+    mockOnScreen = false;
+    const link = makeLink({
+      url: 'https://rumble.com/embed/vb0ofn/',
+      image: 'https://img.test/rumble.png',
+    });
+    const screen = await render(<LinkCard link={link} />);
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Play Rumble video' }),
+      {
+        stopPropagation: jest.fn(),
+      },
+    );
+    expect(findIframe(screen.container)).toBeDefined();
+    mockOnScreen = true;
+    await screen.rerender(<LinkCard link={{ ...link }} />);
+    mockOnScreen = false;
+    await screen.rerender(<LinkCard link={{ ...link }} />);
+    expect(findIframe(screen.container)).toBeUndefined();
   });
 
   it('opens Rumble watch pages externally instead of using their ID in an iframe', async () => {
