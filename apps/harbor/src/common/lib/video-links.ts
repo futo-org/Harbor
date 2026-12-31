@@ -4,7 +4,11 @@ export type VideoLink = {
   provider: VideoProvider;
   id: string;
   watchUrl: string;
-  embedUrl: string;
+  /**
+   * Rumble watch IDs differ from their embedded player IDs, so we cannot
+   * produce a Rumble embed URL unless the post links to an embed URL.
+   */
+  embedUrl?: string;
   thumbnailUrl?: string;
   /** 16:9 player area, reserved before playback. */
   aspectRatio: number;
@@ -39,7 +43,9 @@ function parseYouTube(url: URL): VideoLink | null {
   };
 }
 
-function rumbleVideo(url: URL): { id: string; watchUrl: string } | null {
+function rumbleVideo(
+  url: URL,
+): { id: string; watchUrl: string; embedUrl?: string } | null {
   const host = url.hostname.toLowerCase().replace(/^(www|m|music)\./, '');
   if (host !== 'rumble.com') return null;
   const { pathname } = url;
@@ -50,11 +56,13 @@ function rumbleVideo(url: URL): { id: string; watchUrl: string } | null {
       watchUrl: `https://rumble.com${pathname}`,
     };
   }
-  const embed = pathname.match(/^\/embed\/(v[\w]+)\/?$/);
+  const embed = pathname.match(/^\/embed\/(?:u[a-z0-9]+\.)?(v[a-z0-9]+)\/?$/i);
   if (embed) {
+    const embedUrl = `https://rumble.com${pathname.replace(/\/?$/, '/')}`;
     return {
       id: embed[1],
-      watchUrl: `https://rumble.com/${embed[1]}.html`,
+      watchUrl: embedUrl,
+      embedUrl,
     };
   }
   return null;
@@ -67,7 +75,7 @@ function parseRumble(url: URL): VideoLink | null {
     provider: 'rumble',
     id: video.id,
     watchUrl: video.watchUrl,
-    embedUrl: `https://rumble.com/embed/${video.id}/`,
+    embedUrl: video.embedUrl,
     aspectRatio: VIDEO_ASPECT,
   };
 }

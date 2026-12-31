@@ -1,5 +1,9 @@
 import type { v2 } from '@polycentric/react-native-sdk';
-import { fireEvent, render } from '@testing-library/react-native';
+import {
+  fireEvent,
+  type RenderResult,
+  render,
+} from '@testing-library/react-native';
 import { Linking, StyleSheet } from 'react-native';
 import type { ReactTestRendererJSON } from 'react-test-renderer';
 import { COMPACT_IMAGE_WIDTH, LinkCard } from './LinkCard';
@@ -65,6 +69,10 @@ const makeLink = (overrides: Partial<v2.Link> = {}): v2.Link =>
     image: '',
     ...overrides,
   }) as v2.Link;
+
+function findIframe(container: RenderResult['container']) {
+  return container.queryAll((node) => node.type === 'iframe')[0];
+}
 
 describe('LinkCard', () => {
   beforeEach(() => {
@@ -241,16 +249,22 @@ describe('LinkCard', () => {
     ]);
   });
 
-  it('does not link to the video page when its thumbnail/play button is clicked', async () => {
+  it.each([
+    'https://youtu.be/abc123?t=42',
+    'https://www.youtube.com/watch?v=abc123',
+    'https://youtube.com/shorts/abc123',
+    'https://youtube.com/live/abc123',
+    'https://youtube.com/embed/abc123',
+  ])('loads a YouTube player only after a click on web: %s', async (url) => {
     mockIsWeb = true;
     const openURL = jest
       .spyOn(Linking, 'openURL')
       .mockResolvedValue(true as never);
-    const url = 'https://youtu.be/abc123?t=42';
-    const { getByRole, toJSON } = await render(
+    const { getByRole, queryByTestId, toJSON, container } = await render(
       <LinkCard link={makeLink({ url })} />,
     );
     const stopPropagation = jest.fn();
+    expect(findIframe(container)).toBeUndefined();
 
     await fireEvent.press(getByRole('button', { name: 'Play YouTube video' }), {
       stopPropagation,
@@ -260,10 +274,90 @@ describe('LinkCard', () => {
     expect(toJSON()).not.toHaveProperty('props.href');
     expect(toJSON()).toMatchObject({
       children: [
-        { props: { accessibilityRole: 'button' } },
+        {
+          children: [
+            {
+              type: 'iframe',
+              props: {
+                src: 'https://www.youtube-nocookie.com/embed/abc123?autoplay=1',
+                title: 'YouTube video player',
+                allowFullScreen: true,
+                referrerPolicy: 'strict-origin-when-cross-origin',
+              },
+            },
+          ],
+        },
         { props: { href: url, hrefAttrs: { target: '_blank' } } },
       ],
     });
+    expect(queryByTestId('videoPreviewImage')).toBeNull();
+    expect(queryByTestId('videoPreviewPlayIcon')).toBeNull();
+  });
+
+  it.each([
+    'https://rumble.com/embed/vb0ofn/',
+    'https://rumble.com/embed/vb0ofn',
+    'https://www.rumble.com/embed/ufe9n.vb0ofn/?pub=4',
+  ])('plays a direct Rumble embed URL on web: %s', async (url) => {
+    mockIsWeb = true;
+    const openURL = jest.spyOn(Linking, 'openURL');
+    const { getByRole, getByTestId, container } = await render(
+      <LinkCard
+        link={makeLink({ url, image: 'https://img.test/rumble.png' })}
+      />,
+    );
+    expect(findIframe(container)).toBeUndefined();
+    await fireEvent.press(getByRole('button', { name: 'Play Rumble video' }), {
+      stopPropagation: jest.fn(),
+    });
+    const expectedPath = new URL(url).pathname.replace(/\/?$/, '/');
+    expect(findIframe(container)?.props.src).toBe(
+      `https://rumble.com${expectedPath}?autoplay=2`,
+    );
+    expect(
+      StyleSheet.flatten(getByTestId('videoPreviewMedia').props.style),
+    ).toMatchObject({ width: '100%', aspectRatio: 16 / 9 });
+    expect(openURL).not.toHaveBeenCalled();
+  });
+
+  it('opens Rumble watch pages externally instead of using their ID in an iframe', async () => {
+    mockIsWeb = true;
+    const openURL = jest
+      .spyOn(Linking, 'openURL')
+      .mockResolvedValue(true as never);
+    const url = 'https://rumble.com/vdmum1-example.html?share=1';
+    const { getByRole, container } = await render(
+      <LinkCard
+        link={makeLink({ url, image: 'https://img.test/rumble.png' })}
+      />,
+    );
+    const stopPropagation = jest.fn();
+    await fireEvent.press(getByRole('button', { name: 'Open Rumble video' }), {
+      stopPropagation,
+    });
+    expect(stopPropagation).toHaveBeenCalledTimes(1);
+    expect(openURL).toHaveBeenCalledWith(url);
+    expect(openURL).toHaveBeenCalledTimes(1);
+    expect(findIframe(container)).toBeUndefined();
+  });
+
+  it('resets playback when a card is reused, including when the old URL returns', async () => {
+    mockIsWeb = true;
+    const first = makeLink({ url: 'https://youtu.be/abc123' });
+    const second = makeLink({ url: 'https://youtu.be/def456' });
+    const { getByRole, rerender, container } = await render(
+      <LinkCard link={first} />,
+    );
+    await fireEvent.press(getByRole('button', { name: 'Play YouTube video' }), {
+      stopPropagation: jest.fn(),
+    });
+    expect(findIframe(container)?.props.src).toContain('/abc123?');
+    await rerender(<LinkCard link={second} />);
+    expect(findIframe(container)).toBeUndefined();
+    expect(getByRole('button', { name: 'Play YouTube video' })).toBeTruthy();
+    await rerender(<LinkCard link={first} />);
+    expect(findIframe(container)).toBeUndefined();
+    expect(getByRole('button', { name: 'Play YouTube video' })).toBeTruthy();
   });
 
   it('renders no image and only the host line when optional fields are empty', async () => {

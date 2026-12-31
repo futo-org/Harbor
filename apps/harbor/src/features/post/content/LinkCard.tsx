@@ -1,5 +1,5 @@
 import type { v2 } from '@polycentric/react-native-sdk';
-import { memo, useMemo } from 'react';
+import { memo, type ReactNode, useMemo, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { ExternalLinkPressable } from '@/src/common/components/ExternalLinkPressable';
 import Icon from '@/src/common/components/Icon';
@@ -139,53 +139,14 @@ export const LinkCard = memo(function LinkCard({
   ];
 
   if (video) {
-    const providerName = PROVIDER_NAMES[video.provider];
     return (
       <View style={cardStyle}>
-        <Pressable
-          testID="videoPreviewMedia"
-          accessibilityRole="button"
-          accessibilityLabel={
-            isWeb ? `Play ${providerName} video` : `Open ${providerName} video`
-          }
-          onPress={(event) => {
-            event.stopPropagation();
-            if (!isWeb) void openVideoExternally(video);
-          }}
-          style={[
-            Atoms.w_full,
-            theme.atoms.box.raised.bg,
-            { aspectRatio: video.aspectRatio },
-          ]}
-        >
-          {image}
-          <View
-            pointerEvents="none"
-            style={[
-              Atoms.absolute,
-              Atoms.inset_0,
-              Atoms.items_center,
-              Atoms.justify_center,
-            ]}
-          >
-            <View
-              testID="videoPreviewPlayIcon"
-              style={[
-                Atoms.items_center,
-                Atoms.justify_center,
-                Atoms.rounded_full,
-                theme.atoms.media_control.bg,
-                { width: PLAY_BUTTON_SIZE, height: PLAY_BUTTON_SIZE },
-              ]}
-            >
-              {isWeb ? (
-                <Icon name="play" size={28} color="light" style={Atoms.ml_xs} />
-              ) : (
-                <Icon name="openExternal" size={26} color="light" />
-              )}
-            </View>
-          </View>
-        </Pressable>
+        <VideoPreviewMedia
+          key={link.url}
+          video={video}
+          url={link.url}
+          image={image}
+        />
         <ExternalLinkPressable
           url={link.url}
           style={({ pressed }) => [pressed && Atoms.faded_subtle]}
@@ -215,3 +176,96 @@ export const LinkCard = memo(function LinkCard({
     </ExternalLinkPressable>
   );
 });
+
+function VideoPreviewMedia({
+  video,
+  url,
+  image,
+}: {
+  video: VideoLink;
+  url: string;
+  image: ReactNode;
+}) {
+  const { theme } = useTheme();
+  const [playing, setPlaying] = useState(false);
+  const { embedUrl } = video;
+  const providerName = PROVIDER_NAMES[video.provider];
+  const style = [
+    Atoms.w_full,
+    theme.atoms.box.raised.bg,
+    { aspectRatio: video.aspectRatio },
+  ];
+
+  if (isWeb && playing && embedUrl) {
+    return (
+      <View testID="videoPreviewMedia" style={style}>
+        <iframe
+          title={`${providerName} video player`}
+          src={`${embedUrl}?autoplay=${video.provider === 'youtube' ? 1 : 2}`}
+          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+          style={{
+            ...Atoms.absolute,
+            ...Atoms.inset_0,
+            ...Atoms.w_full,
+            ...Atoms.h_full,
+            ...Atoms.border_0,
+          }}
+        />
+      </View>
+    );
+  }
+
+  return (
+    <Pressable
+      testID="videoPreviewMedia"
+      accessibilityRole="button"
+      accessibilityLabel={
+        isWeb && embedUrl
+          ? `Play ${providerName} video`
+          : `Open ${providerName} video`
+      }
+      onPress={(event) => {
+        event.stopPropagation();
+        if (isWeb && embedUrl) {
+          setPlaying(true);
+        } else if (isWeb) {
+          // Watch-page Rumble IDs cannot be used as iframe IDs.
+          void Linking.openURL(url).catch(() => {});
+        } else {
+          void openVideoExternally(video);
+        }
+      }}
+      style={style}
+    >
+      {image}
+      <View
+        pointerEvents="none"
+        style={[
+          Atoms.absolute,
+          Atoms.inset_0,
+          Atoms.items_center,
+          Atoms.justify_center,
+        ]}
+      >
+        <View
+          testID="videoPreviewPlayIcon"
+          style={[
+            Atoms.items_center,
+            Atoms.justify_center,
+            Atoms.rounded_full,
+            theme.atoms.media_control.bg,
+            { width: PLAY_BUTTON_SIZE, height: PLAY_BUTTON_SIZE },
+          ]}
+        >
+          {isWeb && embedUrl ? (
+            <Icon name="play" size={28} color="light" style={Atoms.ml_xs} />
+          ) : (
+            <Icon name="openExternal" size={26} color="light" />
+          )}
+        </View>
+      </View>
+    </Pressable>
+  );
+}
