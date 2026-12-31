@@ -42,9 +42,9 @@ export const roadmap: (RoadmapItem | RoadmapPhase | RoadmapGap)[] = [
   },
   {
     when: '2027 - Q1',
-    title: 'harbor.surf 🏄‍♂️',
+    title: 'Harbor Anywhere',
     description:
-      'Comment on and react to any page on the web, from a blog post to a video, and see what others are saying about it. Comes with a browser extension.',
+      'Public release of Harbor Anywhere. Comment on and react to any page on the web, from a blog post to a video, and see what others are saying about it.',
   },
   {
     when: '2027 - Q1',
@@ -60,7 +60,7 @@ export const roadmap: (RoadmapItem | RoadmapPhase | RoadmapGap)[] = [
   { phase: 'Alpha' },
   {
     date: '2026-12-30',
-    commit: '9d89fcbe63a26c8be33920348c7fe4cdb718c7b2',
+    version: 'v2.31.0',
     title: 'Verifications in the feed',
     description:
       'Share a verification claim to the feed in a post. It shows its type and how many people have verified it.',
@@ -82,6 +82,23 @@ export const roadmap: (RoadmapItem | RoadmapPhase | RoadmapGap)[] = [
     milestone: true,
   },
   { phase: 'Pre-alpha' },
+  {
+    date: '2026-11-27',
+    version: 'v2.25.0',
+    title: 'Events',
+    description: 'RSVP to events and verify attendance with claims.',
+  },
+  {
+    date: '2026-11-18',
+    version: 'v2.24.0',
+    title: 'Harbor Anywhere Prototype',
+    description:
+      'A first look at Harbor Anywhere, a browser extension that opens Harbor beside the page you are on.',
+    link: {
+      label: 'Browser Extension',
+      to: '/docs/features/browser-extension',
+    },
+  },
   {
     date: '2026-11-17',
     title: 'Harbor merch store',
