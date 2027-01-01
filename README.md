@@ -25,6 +25,6 @@ The docs site itself is in [`docs/`](docs).
 
 ## License
 
-Copyright 2026 FUTO Holdings Inc.
+Copyright 2027 FUTO Holdings Inc.
 
 Everything under [`apps/`](apps) is licensed under the [Source First License 1.1](apps/LICENSE.md). The rest of the repository is [MIT](LICENSE).

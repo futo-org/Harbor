@@ -90,7 +90,7 @@ export const appStore = {
     'network',
   ],
   whatsNew: `Harbor is now on the App Store. ${releaseNotes}`,
-  copyright: '2026 FUTO Holdings Inc.',
+  copyright: '2027 FUTO Holdings Inc.',
   primaryCategory: 'SOCIAL_NETWORKING',
   secondaryCategory: 'NEWS',
   contentRightsDeclaration: 'USES_THIRD_PARTY_CONTENT',
