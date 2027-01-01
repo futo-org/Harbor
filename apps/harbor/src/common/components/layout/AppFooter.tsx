@@ -43,7 +43,7 @@ const linksFor = (signedIn: boolean): FooterLinkProps[] => [
   { text: 'Content Policy', href: CONTENT_POLICY_URL },
 ];
 
-const COPYRIGHT: FooterLinkProps = { text: '© 2026 FUTO', href: FUTO_URL };
+const COPYRIGHT: FooterLinkProps = { text: '© 2027 FUTO', href: FUTO_URL };
 
 type AppFooterProps = ComponentProps<typeof View> & {
   /** Off where the screen already has a theme control, such as settings. */
